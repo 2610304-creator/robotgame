@@ -2623,12 +2623,16 @@ function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.explod
       if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<.6)sever(T,kk,ss,rnd(),false);chips(T,c.x,c.y,c.z,rnd(),10)}catch(e){}
     // scorch: swap every material for a darkened copy (restored on reset)
     const cache=new Map();H.CHAR=H.CHAR||[];H.root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.userData.charOrig)return;let d=cache.get(o.material);
-      if(!d){d=o.material.clone();if(d.color)d.color.multiplyScalar(.2);if(d.emissive)d.emissive.setRGB(0,0,0);cache.set(o.material,d)}o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}}
+      if(!d){d=o.material.clone();const k=.07+Math.random()*.1;if(d.color){d.color.multiplyScalar(k).lerp(SOOT,.7)}if('roughness'in d)d.roughness=Math.min(1,(d.roughness||.5)+.45);if('metalness'in d)d.metalness=(d.metalness||0)*.5;
+        if('clearcoat'in d)d.clearcoat=0;if(d.emissive){d.emissive.setRGB(1,.22,.03);d.emissiveIntensity=.05+Math.random()*.08;d.userData.ember=d.emissiveIntensity}cache.set(o.material,d);(H.CHARM=H.CHARM||[]).push(d)}
+      o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}}
+const SOOT=new THREE.Color(0x0e0a08);
 function canSeverDead(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.H.bn&&T.H.bn.el}
 function deathTick(F,dt){const P=F.P;if(P.hp>0)return;if(!P.exploded&&P.deathT>0){P.deathT-=dt;if(P.deathT<=0)explodeRobot(F)}
-  if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(Math.random()<.6*k){fireFx(P.pos.x+(Math.random()-.5)*2*s,P.pos.y+(.5+Math.random()*1.5)*s,P.pos.z+(Math.random()-.5)*2*s,(1+Math.random())*s*k,1.5)}
+  if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(F.H.CHARM)for(const m of F.H.CHARM)if(m.userData.ember)m.emissiveIntensity=m.userData.ember*Math.pow(k,3)*(.8+.2*Math.sin(time*9+m.id));if(Math.random()<.6*k){fireFx(P.pos.x+(Math.random()-.5)*2*s,P.pos.y+(.5+Math.random()*1.5)*s,P.pos.z+(Math.random()-.5)*2*s,(1+Math.random())*s*k,1.5)}
     if(Math.random()<.25){exSprite(P.pos.x,P.pos.y+1.5*s,P.pos.z,(Math.random()-.5)*1.5,2+Math.random()*2,(Math.random()-.5)*1.5,(1.5+Math.random()*2)*s,2.2,true)}if(Math.random()<.05)sparks2(P.pos.x,P.pos.y+2*s,P.pos.z,0,1,0,6,5,1)}}
-function charReset(F){const H=F.H;if(!H.CHAR)return;for(const o of H.CHAR){if(o.userData.charOrig){o.material=o.userData.charOrig;o.userData.charOrig=null}}H.CHAR=[]}
+function charReset(F){const H=F.H;if(H.CHAR){for(const o of H.CHAR){if(o.userData.charOrig){o.material=o.userData.charOrig;o.userData.charOrig=null}}H.CHAR=[]}H.CHARM=[];
+  H.root.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.material.vertexColors&&!(o.geometry.attributes&&o.geometry.attributes.color)){if(o.userData.origMat){o.material=o.userData.origMat;o.userData.origMat=null}else{o.material=o.material.clone();o.material.vertexColors=false}}})}
 // blade sounds: 1 = out, 0 = in, 2 = slash
 function bladeSfx(k){try{if(k===2){clank(520+Math.random()*120,0,.06);bnoise(.09,.2,5200,3)}else if(k){clank(780,0,.09);clank(1180,.07,.07);bnoise(.12,.15,6000,2)}else{clank(500,0,.06);bnoise(.08,.12,3000,2)}}catch(e){}}
 // ---------- dismemberment: forearms and shins come off under enough punishment ----------
@@ -3132,7 +3136,7 @@ function update(dt){
 const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCount:3};
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
-function resetFighter(F,x,z,face){if(F.split){F.H.root.visible=x<50000;F.split=false}resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
+function resetFighter(F,x,z,face){if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
   can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
 function clearFx(){FWAVES.length=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
