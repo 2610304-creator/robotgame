@@ -110,6 +110,13 @@ h1{font:400 clamp(34px,6.5vw,64px)/1.05 'Black Han Sans',sans-serif;margin:0;col
 @media (hover:none){.keys{display:none}}
 #rot{background:#120f0c;z-index:50}
 #rot .card{justify-self:center;margin:0;text-align:center}
+
+/* buttons show icons; the text stays for screen readers */
+#pad .b{font-size:0!important;color:transparent!important;text-shadow:none!important}
+#pad .b::before{content:"";position:absolute;inset:22%;background:center/contain no-repeat;filter:drop-shadow(0 1px 2px #000a);pointer-events:none}
+#bA::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2011V7.5a1.5%201.5%200%200%201%203%200V10m0-2.5a1.5%201.5%200%200%201%203%200V10m0-1.5a1.5%201.5%200%200%201%203%200V11m0-.5a1.5%201.5%200%200%201%203%200V14a6%206%200%200%201-6%206h-1.5A5.5%205.5%200%200%201%206%2014.5V13a2%202%200%200%201%202-2h2.5a1.5%201.5%200%200%201%200%203H9%22/%3E%3C/svg%3E")!important}body.car #bA::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M13%202%204%2014h7l-1%208%209-12h-7z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.25%22/%3E%3C/svg%3E")!important}
+#bB::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14.5%2017.5%203%206V3h3l11.5%2011.5%22/%3E%3Cpath%20d%3D%22m13%2019%206-6%22/%3E%3Cpath%20d%3D%22m16%2016%204%204%22/%3E%3Cpath%20d%3D%22m19%2021%202-2%22/%3E%3C/svg%3E")!important}#bS::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202.5l2.6%206.2%206.7.5-5.1%204.4%201.6%206.5L12%2016.6%206.2%2020.1l1.6-6.5L2.7%209.2l6.7-.5z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.25%22/%3E%3C/svg%3E")!important}
+#bJ::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2019V5%22/%3E%3Cpath%20d%3D%22m5%2012%207-7%207%207%22/%3E%3Cpath%20d%3D%22M5%2021h14%22/%3E%3C/svg%3E")!important}#bT::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209a8%208%200%200%201%2014.3-3.5L20%208%22/%3E%3Cpath%20d%3D%22M20%203v5h-5%22/%3E%3Cpath%20d%3D%22M20%2015a8%208%200%200%201-14.3%203.5L4%2016%22/%3E%3Cpath%20d%3D%22M4%2021v-5h5%22/%3E%3C/svg%3E")!important}
 </style></head>
 <body>
 <div id="game"></div>
@@ -121,11 +128,11 @@ h1{font:400 clamp(34px,6.5vw,64px)/1.05 'Black Han Sans',sans-serif;margin:0;col
 <div id="joyHint" class="ui">이동</div>
 <div id="joy"><div id="knob"></div></div>
 <div id="pad">
-  <div class="b" id="bT" data-k="t">변신</div>
-  <div class="b" id="bJ" data-k="j">점프</div>
-  <div class="b" id="bB" data-k="b">공격2</div>
-  <div class="b" id="bS" data-k="s">필살기</div>
-  <div class="b" id="bA" data-k="a">공격1</div>
+  <div class="b" id="bT" data-k="t" role="button" aria-label="변신">변신</div>
+  <div class="b" id="bJ" data-k="j" role="button" aria-label="점프">점프</div>
+  <div class="b" id="bB" data-k="b" role="button" aria-label="공격2">공격2</div>
+  <div class="b" id="bS" data-k="s" role="button" aria-label="필살기">필살기</div>
+  <div class="b" id="bA" data-k="a" role="button" aria-label="공격1">공격1</div>
 </div>
 <div id="start" class="ov">
 <div class="mm" id="mMain">
@@ -3207,7 +3214,7 @@ function hud(){const PL=FIGHTERS[0];
     $('cur1').style.width=T&&T.P.hp>0?(T.P.hp/T.S.hp*100)+'%':'0%';$('lag1').style.width=T&&T.P.hp>0?(T.P.lag/T.S.hp*100)+'%':'0%';$('nm1').textContent=`적 부대 ${alive.length}/${G.squadCount}`;$('timer').textContent=alive.length+'대';
   }else{for(let i=0;i<2;i++){const P=FIGHTERS[i].P;const mh=FIGHTERS[i].S.hp;$('cur'+i).style.width=(P.hp/mh*100)+'%';$('lag'+i).style.width=(P.lag/mh*100)+'%'}$('timer').textContent=Math.ceil(G.timer)}
   const c=PL.P.comboT>0&&PL.P.combo>1?PL.P.combo+' HIT':'';if($('combo').textContent!==c)$('combo').textContent=c;
-  const pc=Math.floor((PL.P.uc||0)*100),bS=$('bS');bS.style.display=PL.S.noUlt?'none':'';if(bS.dataset.u!=pc){bS.dataset.u=pc;const full=pc>=100;bS.textContent=full?'필살기':pc+'%';bS.classList.toggle('cd',!full);bS.classList.toggle('ready',full);bS.style.setProperty('--uc',pc+'%')}}
+  const pc=Math.floor((PL.P.uc||0)*100),bS=$('bS');bS.style.display=PL.S.noUlt?'none':'';if(bS.dataset.u!=pc){bS.dataset.u=pc;const full=pc>=100;bS.textContent='필살기';bS.classList.toggle('cd',!full);bS.classList.toggle('ready',full);bS.style.setProperty('--uc',pc+'%')}}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.88,d3:1,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
 // ---------- pose / transform ----------
 const BN=['hips','waist','chest','neck','head'];
