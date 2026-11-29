@@ -213,6 +213,9 @@ const skyTex=(()=>{const c=document.createElement('canvas');c.width=4;c.height=2
 scene.background=new THREE.Color(HORIZON);
 {const es=new THREE.Scene();const sp=new THREE.Mesh(new THREE.SphereGeometry(50,24,12),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide}));es.add(sp);
  const gr=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshBasicMaterial({color:0x6f6d66}));gr.rotation.x=-PI/2;gr.position.y=-3;es.add(gr);
+ // city skyline and a bright sun patch in the reflection environment, so metal and paint reflect buildings instead of a plain gradient
+ for(let i=0;i<26;i++){const a=i/26*PI*2+Math.random()*.1,h=6+Math.random()*16,w=4+Math.random()*7,d=38+Math.random()*6,c=new THREE.Color().setHSL(.6,.08,.42+Math.random()*.28);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),new THREE.MeshBasicMaterial({color:c}));b.position.set(Math.cos(a)*d,-3+h/2,Math.sin(a)*d);b.lookAt(0,b.position.y,0);es.add(b)}
+ {const sd=new THREE.Mesh(new THREE.SphereGeometry(3.5,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(6,5.4,4.6)}));sd.position.set(-25,32,18);es.add(sd)}
  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.02).texture}
 scene.add(new THREE.HemisphereLight(0xd4e6ff,0x86796a,.72));
 const sun=new THREE.DirectionalLight(0xfff0dc,2.6);sun.castShadow=true;
@@ -2432,7 +2435,7 @@ const _dh=(x,y,z,s)=>{const h=Math.sin(Math.round(x*997)*12.9898+Math.round(y*99
 function dentMesh(m,hit,dir,depth,seed){const g=m.geometry,P=g.attributes&&g.attributes.position;if(!P||!P.array)return;
   m.updateMatrixWorld(true);const sc=m.matrixWorld.getMaxScaleOnAxis?m.matrixWorld.getMaxScaleOnAxis():1,isc=1/(sc||1);
   if(!m.userData.orig){m.userData.orig=g;m.geometry=tessellate(g,.32*isc,1600);
-    const mat=m.material;if(mat&&!Array.isArray(mat)&&mat.clone){m.userData.origMat=mat;const c=mat.clone();c.vertexColors=true;c.flatShading=false;m.material=c}}
+    const mat=m.material;if(mat&&!Array.isArray(mat)&&mat.clone){m.userData.origMat=mat;const c=mat.clone();c.vertexColors=true;c.flatShading=false;m.material=redetail(c)}}
   const G2=m.geometry,A=G2.attributes.position.array,Cc=G2.attributes.color?G2.attributes.color.array:null;_dkM.copy(m.matrixWorld).invert();
   const hl=_dkP.copy(hit).applyMatrix4(_dkM),dl=_dkV.copy(dir).transformDirection(_dkM);
   let nx=0,ny=0,nz=0,bd=1e9;for(let q=0;q<A.length;q+=3){const d=(A[q]-hl.x)**2+(A[q+1]-hl.y)**2+(A[q+2]-hl.z)**2;if(d<bd){bd=d;nx=A[q];ny=A[q+1];nz=A[q+2]}}
@@ -2663,7 +2666,7 @@ function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.explod
     // scorch: swap every material for a darkened copy (restored on reset)
     const cache=new Map();H.CHAR=H.CHAR||[];H.root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.userData.charOrig)return;let d=cache.get(o.material);
       if(!d){d=o.material.clone();const k=.07+Math.random()*.1;if(d.color){d.color.multiplyScalar(k).lerp(SOOT,.7)}if('roughness'in d)d.roughness=Math.min(1,(d.roughness||.5)+.45);if('metalness'in d)d.metalness=(d.metalness||0)*.5;
-        if('clearcoat'in d)d.clearcoat=0;if(d.emissive){d.emissive.setRGB(1,.22,.03);d.emissiveIntensity=.05+Math.random()*.08;d.userData.ember=d.emissiveIntensity}cache.set(o.material,d);(H.CHARM=H.CHARM||[]).push(d)}
+        if('clearcoat'in d)d.clearcoat=0;redetail(d);if(d.emissive){d.emissive.setRGB(1,.22,.03);d.emissiveIntensity=.05+Math.random()*.08;d.userData.ember=d.emissiveIntensity}cache.set(o.material,d);(H.CHARM=H.CHARM||[]).push(d)}
       o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}}
 const SOOT=new THREE.Color(0x0e0a08);
 function canSeverDead(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.H.bn&&T.H.bn.el}
@@ -2875,7 +2878,7 @@ function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.sp
     return Math.abs(dd)<r*.55?2:dd>=0?1:-1});
   renderer.localClippingEnabled=true;
   const halves=[];for(const sg of[1,-1]){const g=H.root.clone(true),off=sg*.12*s,plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*(d0+off));let k=0;
-    let used=false;g.traverse(o=>{if(!o.isMesh)return;const sd=side[k++];if(sd===2){used=true;const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
+    let used=false;g.traverse(o=>{if(!o.isMesh)return;const sd=side[k++];if(sd===2){used=true;const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return redetail(c)};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
     g.position.addScaledVector(n,off);scene.add(g);g.updateMatrixWorld(true);
     // the cut plane rides with the half (clipping planes are in world space, so re-place it every frame)
     const local=plane.clone().applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());halves.push([g,sg,used?{plane,local}:null])}
@@ -3597,6 +3600,44 @@ resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5
     const r=g.boundingSphere.radius*Math.max(_bs.x,_bs.y,_bs.z)/(H.root.scale.x||1);if(r<.45)o.castShadow=false;if(r<.35)H.DET1.push(o);else if(r<.6)H.DET2.push(o)});H.lod=0}}
 function robotLod(F){const H=F.H;if(!H.DET1||!H.root.visible)return;const d=camera.position.distanceTo(F.P.pos)/H.HSC,l=d>60?2:d>26?1:0;if(l===H.lod)return;H.lod=l;
   for(const o of H.DET1)o.visible=l<1;for(const o of H.DET2)o.visible=l<2}
+// ---------- surface detail for robot materials (shader patch, no textures needed) ----------
+// paint: scuffs and fine scratches that show bare metal, grime in broad patches, hammered micro-bumps, uneven gloss
+// inner frame / mechanics: machined grain, heavier grime, oily darker patches
+const DETAIL_GLSL=`
+varying vec3 vRP;
+float dh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float dn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(dh3(i),dh3(i+vec3(1,0,0)),f.x),mix(dh3(i+vec3(0,1,0)),dh3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(dh3(i+vec3(0,0,1)),dh3(i+vec3(1,0,1)),f.x),mix(dh3(i+vec3(0,1,1)),dh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float dfbm(vec3 p){return .65*dn3(p)+.35*dn3(p*2.31);}
+`;
+function applyDetail(m,kind){if(!m||m.userData.detailOn||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial))return;m.userData.detail=kind;m.userData.detailOn=1;
+  const inner=kind==='inner',chrome=kind==='chrome';
+  m.onBeforeCompile=sh=>{
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRP=position;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+DETAIL_GLSL)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        float dFw=length(fwidth(vRP));float dNear=1.-smoothstep(.03,.12,dFw);   // fine detail fades out with distance (no sparkle)
+        float gLow=dfbm(vRP*${inner?'1.1':'.7'});
+        float gMid=dn3(vRP*${inner?'3.':'2.2'});
+        float scr=0.,scuff=0.;if(dNear>.01){scr=smoothstep(.9,.985,dn3(vec3(vRP.x*7.,vRP.y*.8+vRP.z*.6,vRP.z*7.+vRP.x*1.3)))*smoothstep(.45,.7,gLow)*dNear;scuff=smoothstep(.8,.95,dn3(vRP*1.6+7.))*dNear;}
+        diffuseColor.rgb*=${inner?'.72+.28*gLow':'.9+.1*gLow'};
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6),${inner?'scr*.2':chrome?'scr*.1':'scr*.45+scuff*.12'});`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor*(.85+.3*gMid)+${inner?'(1.-gLow)*.18':'(1.-gLow)*.08'}-scr*.2,.04,1.);`)
+      .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+        metalnessFactor=clamp(metalnessFactor+scr*${chrome?'0.':'.4'},0.,1.);`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        if(dNear>.01){float h=dn3(vRP*${inner?'5.':'3.'})*${inner?'.35':'.18'}*dNear;
+         vec2 dhv=vec2(dFdx(h),dFdy(h));vec3 dSx=dFdx(-vViewPosition),dSy=dFdy(-vViewPosition),dR1=cross(dSy,normal),dR2=cross(normal,dSx);float dDet=dot(dSx,dR1);
+         vec3 grad=sign(dDet)*(dhv.x*dR1+dhv.y*dR2);normal=normalize(abs(dDet)*normal-grad);}`)};
+  m.customProgramCacheKey=()=>'detail-'+kind;m.extensions=m.extensions||{};m.extensions.derivatives=true;m.needsUpdate=true}
+function detailKindOf(m){if(!m||!m.color||m.transparent)return null;const c=m.color,l=.2126*c.r+.7152*c.g+.0722*c.b;
+  if(m.metalness>=.95&&m.roughness<.25)return 'chrome';if(l<.06)return 'inner';return 'paint'}
+function detailRobot(root){root.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){const k=detailKindOf(m);if(k)applyDetail(m,k)}})}
+// materials cloned later (dents, scorch, clipped halves) keep the detail
+function redetail(c){if(c&&c.userData&&c.userData.detail){c.userData.detailOn=0;applyDetail(c,c.userData.detail)}return c}
+// applied from the main loop file once settings are loaded (skipped on the low graphics setting)
 // ---------- layout / fullscreen ----------
 let portrait=false;
 function layout(){portrait=innerHeight>innerWidth;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.toggle('hide',!portrait)}
@@ -3910,6 +3951,7 @@ function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=perfor
   {// physics in small equal substeps (<=1/120 s): same feel at any frame rate, no tunnelling at boost speed
     const sim=dt*slowmo,n=Math.min(4,Math.max(1,Math.ceil(sim/SUBDT-1e-6))),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible){if(F.SW)swordFx(F,0);continue}pose(F,dt*slowmo);applyHero(F,dt*slowmo);swordFx(F,dt*slowmo)}updFireFx(dt*slowmo);updSparks(dt*slowmo);updExplo(dt*slowmo);updCam(dt);MAPO.tick(dt);for(const F of FIGHTERS)robotLod(F);// shadows are redrawn every other frame (half the shadow-pass draw calls)
   renderer.shadowMap.autoUpdate=false;if((loop.fr=(loop.fr|0)+1)%2===0||hitstop>0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera)}
+if(SET.q!==0)for(const k in ALL)detailRobot(ALL[k].H.root);
 loop();
 }
 </script>

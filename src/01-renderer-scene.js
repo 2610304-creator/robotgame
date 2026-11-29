@@ -14,6 +14,9 @@ const skyTex=(()=>{const c=document.createElement('canvas');c.width=4;c.height=2
 scene.background=new THREE.Color(HORIZON);
 {const es=new THREE.Scene();const sp=new THREE.Mesh(new THREE.SphereGeometry(50,24,12),new THREE.MeshBasicMaterial({map:skyTex,side:THREE.BackSide}));es.add(sp);
  const gr=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshBasicMaterial({color:0x6f6d66}));gr.rotation.x=-PI/2;gr.position.y=-3;es.add(gr);
+ // city skyline and a bright sun patch in the reflection environment, so metal and paint reflect buildings instead of a plain gradient
+ for(let i=0;i<26;i++){const a=i/26*PI*2+Math.random()*.1,h=6+Math.random()*16,w=4+Math.random()*7,d=38+Math.random()*6,c=new THREE.Color().setHSL(.6,.08,.42+Math.random()*.28);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),new THREE.MeshBasicMaterial({color:c}));b.position.set(Math.cos(a)*d,-3+h/2,Math.sin(a)*d);b.lookAt(0,b.position.y,0);es.add(b)}
+ {const sd=new THREE.Mesh(new THREE.SphereGeometry(3.5,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(6,5.4,4.6)}));sd.position.set(-25,32,18);es.add(sd)}
  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.02).texture}
 scene.add(new THREE.HemisphereLight(0xd4e6ff,0x86796a,.72));
 const sun=new THREE.DirectionalLight(0xfff0dc,2.6);sun.castShadow=true;

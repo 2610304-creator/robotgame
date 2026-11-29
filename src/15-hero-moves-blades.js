@@ -145,7 +145,7 @@ function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.sp
     return Math.abs(dd)<r*.55?2:dd>=0?1:-1});
   renderer.localClippingEnabled=true;
   const halves=[];for(const sg of[1,-1]){const g=H.root.clone(true),off=sg*.12*s,plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*(d0+off));let k=0;
-    let used=false;g.traverse(o=>{if(!o.isMesh)return;const sd=side[k++];if(sd===2){used=true;const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
+    let used=false;g.traverse(o=>{if(!o.isMesh)return;const sd=side[k++];if(sd===2){used=true;const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return redetail(c)};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
     g.position.addScaledVector(n,off);scene.add(g);g.updateMatrixWorld(true);
     // the cut plane rides with the half (clipping planes are in world space, so re-place it every frame)
     const local=plane.clone().applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());halves.push([g,sg,used?{plane,local}:null])}
