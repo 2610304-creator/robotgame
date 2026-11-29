@@ -102,6 +102,8 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
       if(!(F.H.CAN.c>.02))for(const q of[1,-1]){setT('sh'+q,-.3+.3*Math.sin(P.wob*1.3+q),0,q*(1.15+.3*Math.sin(P.wob*1.7+q*2)));setT('el'+q,-.3+.2*Math.sin(P.wob*2+q))}hy=HIP-.34-.12*h}}
   // no legs: whatever it is doing (attacking, knocked down, getting up, stunned), the hips stay on the ground
   if(P.legLost>1&&P.mode==='robot'&&P.state!=='move'&&P.state!=='hurt'){for(const q of[1,-1]){setT('th'+q,-.15,0,q*.1);setT('kn'+q,0)}hy=Math.max(HIP*.4,Math.min(hy,(P.state==="down"||P.state==="getup")?HIP*.43:HIP*.52))}
+  if(P.swT>0&&P.state==='move'){setT('sh-1',-.95,0,-.18);setT('el-1',-.45);if(Math.hypot(P.vel.x,P.vel.z)<.6){setT('sh1',-.25,0,.35);setT('el1',-.6)}}// sword held ready
+  if(P.state==='ultAtk')rate=ultAtkPose(F,setT);
   if(P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot')rate=ultPose(F,setT);
   if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){rate=Math.max(rate,12);// blade stance: arms hanging at the sides, elbows a little bent, blades pointing down and out past the knees
     const br=Math.sin(time*1.8)*.03,mv2=Math.hypot(P.vel.x,P.vel.z),sw2=mv2>.6?Math.sin(P.ph)*.35*Math.min(1,mv2/F.S.run):0;for(const q of[1,-1]){setT('sh'+q,-.22+br+q*sw2,0,q*.3);setT('el'+q,-.42-(mv2>.6?.25:0))}if(mv2<.6){setT('chest',.04);setT('neck',-.08)}
@@ -139,7 +141,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot',cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),P.face,0);root.scale.setScalar(s);
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
-  {const fist=P.state==='ult'||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
+  {const fist=P.state==='ult'||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
   root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
   for(const p of parts){if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);
     if(p.ride){// glued to another part (a window sliding down into its door)

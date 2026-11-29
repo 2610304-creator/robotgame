@@ -1,6 +1,7 @@
 // ---------- update ----------
 function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy||0)+.001,O=opp(F);
   if(P.pin&&P.state!=='atkS'){P.pin=null}// interrupted while impaling: drop the enemy
+  if(P.swT>0){P.swT=Math.max(0,P.swT-dt);if(P.armLost>1||P.hp<=0)P.swT=0}
   const helpless=P.armLost>1&&P.legLost>1;if(helpless&&P.hp>0&&P.state!=='down'){P.state='down';P.st=.5;P.react=null}
   if(helpless&&P.hp>0&&G.state==='fight'){const t0=P.sdT||0;P.sdT=t0+dt;const per=P.sdT<3?.5:P.sdT<4.3?.25:.1;if(Math.floor(t0/per)!==Math.floor(P.sdT/per)){const s2=F.H.HSC;
       sparks2(P.pos.x,P.pos.y+1.2*s2,P.pos.z,0,1,0,10,4,1);try{fireFx(P.pos.x,P.pos.y+1.2*s2,P.pos.z,.9*s2,.5)}catch(e){}}
@@ -15,6 +16,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     if(P.hp>0&&!helpless&&P.st>(F.isPlayer?.6:1.25)&&G.state!=='ko'){P.state='getup';P.st=0}}
   else if(P.state==='getup'){P.st+=dt;P.fall=Math.max(0,P.fall-dt*2.2);P.vel.set(0,0,0);if(P.fall<=0){P.state='move';P.inv=.7}}
   else if(P.state==='stun'){P.st+=dt;P.conc-=dt;P.vel.set(0,0,0);if(P.conc<=0){P.state='move';P.inv=.5;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1.5*s,P.pos.z,14,9,1.2);puff(P.pos.x,1,P.pos.z,8,5);sfx.crack()}}
+  else if(P.state==='ultAtk')ultAtk(F,dt);
   else if(P.state==='atkH')updHero(F,dt);
   else if(P.state==='atkS')updSword(F,dt);
   else if(P.state==='atkA'&&P.armLost>1){P.state='move';P.step=0}
@@ -68,9 +70,10 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
           else if(P.can){if((inp.a||inp.ah)&&F.H.CAN.c>.95&&P.fcd<=0){faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
           else if(inp.a&&!(P.armLost>1))startA(F)}
         else{
-        if(inp.b&&P.K>.9){P.blade=!P.blade;bladeSfx(P.blade?1:0)}
+        if((P.swT||0)>0){if(inp.a&&!(P.armLost>1))startUltAtk(F)}
+        else{if(inp.b&&P.K>.9){P.blade=!P.blade;bladeSfx(P.blade?1:0)}
         if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
-        else if(inp.a&&!(P.armLost>1))startA(F)}}
+        else if(inp.a&&!(P.armLost>1))startA(F)}}}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
         else if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
@@ -172,7 +175,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
+  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
 function clearFx(){FWAVES.length=0;for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)scene.remove(c.m);CHIPS.length=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
