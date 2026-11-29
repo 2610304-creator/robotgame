@@ -2228,7 +2228,10 @@ Object.assign(sfx,{
 document.addEventListener('visibilitychange',()=>{if(!AC)return;try{document.hidden?AC.suspend():AC.resume()}catch(e){}});
 addEventListener('pagehide',()=>{try{AC&&AC.suspend()}catch(e){}});addEventListener('blur',()=>{try{AC&&AC.suspend()}catch(e){}});addEventListener('focus',()=>{try{AC&&!document.hidden&&AC.resume()}catch(e){}});
 // ---------- fighters ----------
-const GRAV=-70;
+const GRAV=-70,SUBDT=1/120;
+// body mass for collisions between fighters (relative; car form is heavier)
+const MASS={speed:1,mixer:2.2,g1:1.3,g2:.8};
+function massOf(F){const s=F.H.HSC0??F.H.HSC;return(MASS[F.type]??1)*s*s*(F.P.mode==='car'?1.35:1)}
 // Enemy balance pass: 추고 is the player baseline. Each enemy is deliberately weaker
 // because several enemies can attack the player together. atk = damage dealt multiplier;
 // def = damage received multiplier (larger means the enemy takes more damage).
@@ -2527,7 +2530,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k);
     F.back=false;if(mag>.1&&G.free&&F.isPlayer){const cf=-Math.sin(camYawV),cz=-Math.cos(camYawV),ff=fwd(F);if(dx*cf+dz*cz<-.45&&ff.x*cf+ff.z*cz>.35)F.back=true}
     if(mag>.1&&!G.free&&O.P.hp>0){const ex=O.P.pos.x-P.pos.x,ez=O.P.pos.z-P.pos.z,ed=Math.hypot(ex,ez);if(ed<30&&(dx*ex+dz*ez)/(ed||1)<-.45){F.back=true}}
-    if(F.back){P.vel.x*=.985;P.vel.z*=.985;if(!G.free)P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),10*dt)}
+    if(F.back){const kb=Math.pow(.985,dt*60);P.vel.x*=kb;P.vel.z*=kb;if(!G.free)P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),10*dt)}
     else if(mag>.1)P.face=lerpAng(P.face,Math.atan2(dx,dz),(onG?12:6)*dt);
     if(live){
       if(inp.j&&onG){P.vy=S.jump;sfx.jump();puff(P.pos.x,P.pos.y+.2,P.pos.z,6,4)}
@@ -2548,7 +2551,9 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   const boost=inp.boost&&thr>0,max=(boost?S.boost:S.carMax)*(inPuddle(F)||P.wet?.45:1);
   if(thr>0)P.carSpd=appr(P.carSpd,max*thr,(boost?63:36)*dt);else P.carSpd=appr(P.carSpd,0,22*dt);
   P.turn=lerp(P.turn,clamp(d,-1,1)*Math.min(1,P.carSpd/20),1-Math.exp(-6*dt));
-  const f=fwd(F);P.vel.set(f.x*P.carSpd,0,f.z*P.carSpd);
+  const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=(P.wet||inPuddle(F)?2:boost?3.5:6.5)+(thr>0?0:2);lat*=Math.exp(-grip*dt);
+    if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)puff(P.pos.x-f.x*1.8,P.pos.y+.2,P.pos.z-f.z*1.8,1,2,.5)}
+  P.vel.set(f.x*P.carSpd+rx*lat,0,f.z*P.carSpd+rz*lat);P.slip=lat;
   if(boost&&Math.random()<.6)puff(P.pos.x-f.x*2.4,P.pos.y+.3,P.pos.z-f.z*2.4,1,2,.5);
   if(P.carSpd>8)for(const p of props){const dx=p.pos.x-P.pos.x,dz=p.pos.z-P.pos.z;if(dx*dx+dz*dz<(2.4+p.r)**2&&dx*f.x+dz*f.z>-.5&&p.vel.x*f.x+p.vel.z*f.z<P.carSpd*.6){
     const n=strike(p.pos.x,p.pos.y,p.pos.z,.1,f.x,f.z,P.carSpd*.9,P.carSpd*.35);if(n){P.carSpd*=.85;sfx.hit();if(F.isPlayer)shake=Math.max(shake,.2)}}}
@@ -2571,14 +2576,15 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
     if(P.wasAir&&P.mode==='robot'&&P.hp>0&&P.state==='move'&&(P.airTop??gy)-gy>5.5*s&&!(P.climbW>0)){const hv=F.kit==='mixer',hero=F.H.type==='speed';P.landD=P.landT=hero?.75:hv?.7:.55;P.vel.x*=.15;P.vel.z*=.15;
       puff(P.pos.x,gy+.2,P.pos.z,hv?22:14,hv?11:8,hv?1.8:1.3);if(hv){sfx.slam();burst(P.pos.x,gy+.3,P.pos.z,10,7,1)}if(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30)shake=Math.max(shake,hv?.55:.35)}
     P.pos.y=gy;P.vy=0;P.wasAir=false;P.airTop=gy}else{P.wasAir=true;P.airTop=Math.max(P.airTop??P.pos.y,P.pos.y)}
-  if(P.landT>0){P.landT=Math.max(0,P.landT-dt);const u=1-P.landT/P.landD,k=u<.6?.08:ss(.6,1,u);P.vel.x*=k;P.vel.z*=k}
+  if(P.landT>0){P.landT=Math.max(0,P.landT-dt);const u=1-P.landT/P.landD,k=Math.pow(u<.6?.08:Math.max(1e-3,ss(.6,1,u)),dt*60);P.vel.x*=k;P.vel.z*=k}
   P.gy=gy;P.wet=inWater(P.pos.x,P.pos.z,P.pos.y);
   {let tp=0;if(P.mode==='car'&&!P.wasAir){const f=fwd(F),y=P.pos.y+1;tp=Math.atan2(groundAt(P.pos.x+f.x*1.9,P.pos.z+f.z*1.9,y)-groundAt(P.pos.x-f.x*1.9,P.pos.z-f.z*1.9,y),3.8)}P.pitch=lerp(P.pitch||0,tp,1-Math.exp(-10*dt))}
   if(P.mode==='car'&&Math.abs(P.carSpd||0)>11){const f=fwd(F);if(breakNear(P.pos.x+f.x*2.2,P.pos.y+1,P.pos.z+f.z*2.2,1.3,f.x,f.z,Math.abs(P.carSpd))){P.carSpd*=.8;if(F.isPlayer)shake=Math.max(shake,.25)}}
   {const f=fwd(F),cv=P.mode==='car'?P.carSpd||0:0;kickSmall(P.pos.x,P.pos.z,P.mode==='car'?f.x*cv:P.vel.x,P.mode==='car'?f.z*cv:P.vel.z,(P.mode==='car'?1.5:1.1)*s)}
   const pushed=bodyPush(P.pos.x,P.pos.z,P.vel.x,P.vel.z,(P.mode==='car'?1.5:1.1)*s,P.mode==='car'?1.05:.8);
   if(pushed&&P.mode==='car'&&Math.abs(P.carSpd)>9){P.carSpd*=.85;sfx.crash();if(F.isPlayer)shake=Math.max(shake,.3)}
-  const hit=collide(P.pos,(P.mode==='car'?1.5:1.1)*s,P.wasAir?0:.65,(P.mode==='car'?1.6:3.6)*s);
+  const hit=(()=>{const r=(P.mode==='car'?1.5:1.1)*s,st=P.wasAir?0:.65,bh=(P.mode==='car'?1.6:3.6)*s,h1=collide(P.pos,r,st,bh),h2=collide(P.pos,r,st,bh);
+    for(const h of[h1,h2])if(h){const vn=P.vel.x*h.x+P.vel.z*h.z;if(vn<0){P.vel.x-=vn*h.x;P.vel.z-=vn*h.z}}return h1||h2})();
   // robot pushing into anything climbs up it (low ledges in a hop, walls and buildings hand over hand); over the top it walks on
   {const inp=F.inp,m=inp.mag||0;P.climb=false;if(P.mode==='robot'&&P.hp>0&&m>.3&&!pushed&&(P.state==='move'||P.state==='air'||P.state==='jump'||P.state===undefined)){
     const C=climbCol(P.pos,1.1*s,inp.x/m,inp.z/m);if(C&&(!hit||(inp.x*hit.x+inp.z*hit.z)/m<-.35)){const up=C.h-P.pos.y;
@@ -2586,7 +2592,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   if(hit&&P.mode==='car'&&P.carSpd>9){const f=fwd(F),imp=-(f.x*hit.x+f.z*hit.z);
     if(imp>.55){sfx.crash();if(F.isPlayer)shake=Math.max(shake,.35);burst(P.pos.x-hit.x*1.4,P.pos.y+1,P.pos.z-hit.z*1.4,10,7);P.carSpd*=.35}
     else{// glancing: scrape along the wall and turn with it
-      const tx=-hit.z,tz=hit.x,sg=tx*f.x+tz*f.z>=0?1:-1;P.face=lerpAng(P.face,Math.atan2(tx*sg,tz*sg),.25);P.carSpd*=1-.08*Math.max(0,imp)-.003;
+      const tx=-hit.z,tz=hit.x,sg=tx*f.x+tz*f.z>=0?1:-1;P.face=lerpAng(P.face,Math.atan2(tx*sg,tz*sg),1-Math.exp(-17*dt));P.carSpd*=Math.pow(1-.08*Math.max(0,imp)-.003,dt*60);
       if(Math.random()<.5)burst(P.pos.x-hit.x*1.5,P.pos.y+.6,P.pos.z-hit.z*1.5,2,5,.6)}}
   if(!isFinite(P.pos.x)||!isFinite(P.pos.y)||!isFinite(P.pos.z)){P.pos.set(isFinite(ox)?ox:0,isFinite(oy)?oy:1,isFinite(oz)?oz:0);P.vel.set(0,0,0);P.vy=0;if(!isFinite(P.carSpd))P.carSpd=0}
   F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97)?1:0,dt*(P.state==='ult'?5:3.2));
@@ -2601,7 +2607,11 @@ function update(dt){
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
     const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0)continue;
     const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=(a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC;
-    if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const o=(m-d)/2;a.pos.x-=dx/d*o;a.pos.z-=dz/d*o;b.pos.x+=dx/d*o;b.pos.z+=dz/d*o}
+    if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),ia=mb/(ma+mb),ib=ma/(ma+mb),o=m-d;
+      a.pos.x-=nx*o*ia;a.pos.z-=nz*o*ia;b.pos.x+=nx*o*ib;b.pos.z+=nz*o*ib;
+      const vn=(b.vel.x-a.vel.x)*nx+(b.vel.z-a.vel.z)*nz;if(vn<0){const j=-(1+.2)*vn/(1/ma+1/mb);
+        a.vel.x-=nx*j/ma;a.vel.z-=nz*j/ma;b.vel.x+=nx*j/mb;b.vel.z+=nz*j/mb;
+        for(const[X,sg]of[[A,-1],[B,1]])if(X.P.mode==='car'){const f=fwd(X);X.P.carSpd=X.P.vel.x*f.x+X.P.vel.z*f.z}}}
   }
   // props
   for(const p of props){p.vel.y-=30*dt;p.pos.addScaledVector(p.vel,dt);
@@ -2612,7 +2622,7 @@ function update(dt){
         const tq=new Q4().setFromUnitVectors(best,new V3(0,Math.sign(best.y)||1,0)).multiply(p.q);p.q.slerp(tq,Math.min(1,5*dt))}}
     const h=collide(p.pos,p.r);if(h){const vn=p.vel.x*h.x+p.vel.z*h.z;if(vn<0){p.vel.x-=1.5*vn*h.x;p.vel.z-=1.5*vn*h.z}}
     for(const F of FIGHTERS){const P=F.P,dx=p.pos.x-P.pos.x,dz=p.pos.z-P.pos.z,d=Math.hypot(dx,dz),m=p.r+(P.mode==='car'?1.3:1.1)*F.H.HSC;
-      if(d<m&&d>1e-4&&p.pos.y<P.pos.y+3){p.pos.x=P.pos.x+dx/d*m;p.pos.z=P.pos.z+dz/d*m;p.vel.x+=dx/d*2;p.vel.z+=dz/d*2}}
+      if(d<m&&d>1e-4&&p.pos.y<P.pos.y+3){p.pos.x=P.pos.x+dx/d*m;p.pos.z=P.pos.z+dz/d*m;p.vel.x+=dx/d*120*dt;p.vel.z+=dz/d*120*dt}}
     p.m.position.copy(p.pos);p.m.quaternion.copy(p.q)}
   for(let i=0;i<props.length;i++)for(let j=i+1;j<props.length;j++){const a=props[i],b=props[j],dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,dy=b.pos.y-a.pos.y,m=a.r+b.r;
     if(Math.abs(dy)<m&&dx*dx+dz*dz<m*m){const d=Math.hypot(dx,dz)||.01,o=(m-d)/2;a.pos.x-=dx/d*o;a.pos.z-=dz/d*o;b.pos.x+=dx/d*o;b.pos.z+=dz/d*o;
@@ -3250,9 +3260,10 @@ body.mapon #bigMap{display:block}
  return M})();
 
 // ---------- loop ----------
-function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=performance.now()/1000;let dt=Math.min(.033,now-last);last=now;if(portrait)return;
+function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=performance.now()/1000;let dt=Math.min(.05,now-last);last=now;if(portrait)return;
   time+=dt;if(hitstop>0){hitstop-=dt;dt*=.12}
-  update(dt*slowmo);for(const F of FIGHTERS){if(!F.H.root.visible)continue;pose(F,dt*slowmo);applyHero(F,dt*slowmo)}updCam(dt);MAPO.tick(dt);renderer.render(scene,camera)}
+  {// physics in small equal substeps (<=1/120 s): same feel at any frame rate, no tunnelling at boost speed
+    const sim=dt*slowmo,n=Math.max(1,Math.ceil(sim/SUBDT-1e-6)),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible)continue;pose(F,dt*slowmo);applyHero(F,dt*slowmo)}updCam(dt);MAPO.tick(dt);renderer.render(scene,camera)}
 loop();
 }
 </script>
