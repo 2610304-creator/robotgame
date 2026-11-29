@@ -2449,27 +2449,51 @@ function autoAim(F,range=7.5){const P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.p
 function steerFace(F){const i=F.inp,P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z;
   if(!G.free&&O.P.hp>0&&Math.hypot(dx,dz)<16*F.H.HSC){P.face=Math.atan2(dx,dz);return}if(F.isPlayer&&i.mag>.3)P.face=Math.atan2(i.x,i.z);else autoAim(F)}
 // ---------- ultimate: summoned flame sword ----------
-// 0-.95 s summon (light pillar, sword spins down from the sky) · .95 grip, sword ignites · 1.45 raise back · 1.6-1.9 huge downward slash + fire wave · 2.9 sword fades
-const SW_SCALE=.72,SW_T={grip:.95,wind:1.45,swing:1.62,hit:1.78,end:2.9},FIREFX=[],FWAVES=[];
-const mSwBlade=new THREE.MeshStandardMaterial({color:0xe9edf2,metalness:.75,roughness:.22,emissive:0xff5a00,emissiveIntensity:0}),
-  mSwEdge=new THREE.MeshStandardMaterial({color:0xfff6e0,metalness:.5,roughness:.2,emissive:0xffa030,emissiveIntensity:0}),
-  mSwGold=std(0xe0a82a,.85,.28),mSwRed=new THREE.MeshStandardMaterial({color:0xd0122a,metalness:.3,roughness:.15,emissive:0x900010,emissiveIntensity:.6}),mSwGrip=std(0x2a2d33,.5,.6);
-function buildSword(){const g=new THREE.Group(),L=4.6,w=.72,sh=new THREE.Shape();
-  // broad blade along -y, width along z, short taper then a sharp point
-  sh.moveTo(-w*.42,0);sh.lineTo(-w/2,-.5);sh.lineTo(-w/2,-L+1.0);sh.lineTo(0,-L);sh.lineTo(w/2,-L+1.0);sh.lineTo(w/2,-.5);sh.lineTo(w*.42,0);sh.closePath();
-  const bg=new THREE.ExtrudeGeometry(sh,{depth:.06,bevelEnabled:true,bevelThickness:.04,bevelSize:.05,bevelSegments:1});bg.translate(0,0,-.03);bg.rotateY(PI/2);
-  const blade=mk(bg,mSwBlade,g,0,-.55,0);
-  const eg=new THREE.ExtrudeGeometry((()=>{const e=new THREE.Shape(),k=.13;e.moveTo(-k,0);e.lineTo(-k,-L+1.2);e.lineTo(0,-L+.35);e.lineTo(k,-L+1.2);e.lineTo(k,0);e.closePath();return e})(),{depth:.13,bevelEnabled:false});eg.translate(0,0,-.065);eg.rotateY(PI/2);
-  mk(eg,mSwEdge,g,0,-.62,0);// raised centre ridge that glows hottest
-  // guard: gold bar with swept wings and a red gem
-  mk(rbox(.34,.3,1.5,.06),mSwGold,g,0,-.45,0);for(const z of[1,-1]){mk(rbox(.22,.75,.24,.05),mSwGold,g,0,-.2,z*.82,z*-.5,0,0);mk(rbox(.16,.3,.16,.04),mSwGold,g,0,.15,z*1.0,z*-.9,0,0)}
-  mk(new THREE.OctahedronGeometry(.22),mSwRed,g,0,-.46,0).scale.set(1.3,1,1);
-  mk(cylG(.1,.75,10),mSwGrip,g,0,-.02,0);for(const y of[.12,-.12])mk(cylG(.115,.05,10),mSwGold,g,0,y,0);
-  mk(new THREE.OctahedronGeometry(.17),mSwGold,g,0,.45,0);
-  g.userData.blade=blade;g.userData.L=L;g.visible=false;return g}
+// 0-.95 s summon (light pillar, sword spins down from the sky into the hand) · .95 grip, sword ignites · 1.45 wind-up · 1.62-1.9 lunging downward slash + fire wave · 2.9 sword fades
+const SW_SCALE=.7,SW_T={grip:.95,wind:1.45,swing:1.62,hit:1.78,end:2.9},FIREFX=[],FWAVES=[];
+const PHYS_MAT=THREE.MeshPhysicalMaterial||THREE.MeshStandardMaterial;
+const mSwBlade=new PHYS_MAT({color:0x9a1022,metalness:.55,roughness:.28,clearcoat:1,clearcoatRoughness:.12,emissive:0xff3a00,emissiveIntensity:0}),// crimson core
+  mSwEdge=new THREE.MeshStandardMaterial({color:0xffb347,metalness:.3,roughness:.3,emissive:0xff7a10,emissiveIntensity:.25}),// glowing inlay
+  mSwSil=new PHYS_MAT({color:0xe4e8ee,metalness:.8,roughness:.2,clearcoat:.6,clearcoatRoughness:.15}),mSwSilD=std(0x9aa3ae,.8,.3),
+  mSwGold=new PHYS_MAT({color:0xe5a92c,metalness:.9,roughness:.25,clearcoat:.5}),mSwGun=std(0x33373e,.7,.4),
+  mSwRed=new THREE.MeshStandardMaterial({color:0xff2a3a,metalness:.2,roughness:.1,emissive:0xb0001a,emissiveIntensity:.7}),mSwGrip=std(0x1f2126,.3,.75);
+// extrude a 2D outline (u = across the blade -> z, v = along it -> y), centred in thickness (x)
+function swEx(pts,depth,holes,bev=.02){const sh=new THREE.Shape();sh.moveTo(pts[0][0],pts[0][1]);for(const p of pts.slice(1))sh.lineTo(p[0],p[1]);sh.closePath();
+  if(holes)for(const h of holes){const H=new THREE.Path();H.moveTo(h[0][0],h[0][1]);for(const p of h.slice(1))H.lineTo(p[0],p[1]);H.closePath();sh.holes.push(H)}
+  const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:bev>0,bevelThickness:bev,bevelSize:bev,bevelSegments:2,curveSegments:4});g.translate(0,0,-depth/2);g.rotateY(PI/2);return g}
+const swS=(pts,k)=>pts.map(p=>[p[0]*k,p[1]]),swM=pts=>pts.map(p=>[-p[0],p[1]]).reverse();
+function buildSword(){const g=new THREE.Group(),piv=new THREE.Group(),b=new THREE.Group();g.add(piv);piv.add(b);
+  piv.rotation.x=-PI/2;// blade leaves the fist at a right angle to the forearm
+  b.position.y=-.92;// grip centre sits in the fist
+  const L=3.55;
+  // crimson core blade with a silver cutting-edge frame around it
+  const out=[[-.4,.05],[-.5,-.22],[-.5,-2.95],[0,-3.75],[.5,-2.95],[.5,-.22],[.4,.05]],inn=[[-.3,-.08],[-.37,-.3],[-.37,-2.88],[0,-3.45],[.37,-2.88],[.37,-.3],[.3,-.08]];
+  const core=mk(swEx(inn,.1,null,.02),mSwBlade,b);
+  mk(swEx(out,.13,[inn],.02),mSwSil,b);
+  // armour plates over the core: lower collar, mid band, with the glowing flame channel running up the middle
+  mk(swEx([[-.38,-.12],[-.38,-.62],[0,-.82],[.38,-.62],[.38,-.12]],.17,null,.025),mSwSil,b);
+  mk(swEx([[-.38,-1.72],[-.38,-1.98],[0,-2.12],[.38,-1.98],[.38,-1.72],[0,-1.86]],.17,null,.02),mSwSil,b);
+  mk(swEx([[-.09,-.78],[-.13,-1.0],[-.13,-1.7],[0,-1.84],[.13,-1.7],[.13,-1.0],[.09,-.78]],.14,null,.01),mSwEdge,b);
+  mk(swEx([[-.1,-2.12],[-.12,-2.3],[-.12,-2.85],[0,-3.15],[.12,-2.85],[.12,-2.3],[.1,-2.12]],.14,null,.01),mSwEdge,b);
+  // dark seams and small vents
+  for(const z of[1,-1]){mk(new THREE.BoxGeometry(.15,.9,.025),mSwGun,b,0,-1.3,z*.255);for(let k=0;k<3;k++)mk(new THREE.BoxGeometry(.19,.03,.13),mSwGun,b,0,-.3-k*.1,z*.2)}
+  mk(new THREE.BoxGeometry(.19,.05,.2),mSwGun,b,0,-.45,0);
+  // guard: gunmetal housing, hex shield plates both faces, gem in a gold ring, swept gold prongs
+  mk(rbox(.36,.56,1.04,.06),mSwGun,b,0,.24,0);
+  const hex=[[-.56,.04],[-.46,.46],[0,.62],[.46,.46],[.56,.04],[0,-.18]];
+  for(const x of[1,-1]){const p=mk(swEx(hex,.05,null,.015),mSwSil,b,x*.2,.22,0);
+    const ring=mk(new THREE.TorusGeometry(.15,.04,8,20),mSwGold,b,x*.25,.25,0,0,PI/2,0);const gem=mk(new THREE.OctahedronGeometry(.13),mSwRed,b,x*.25,.25,0);gem.scale.set(.6,1.25,1)}
+  const prong=[[0,.12],[0,.42],[.5,-.08],[.74,-.62],[.58,-.56],[.3,-.12]],prong2=[[0,.0],[0,.22],[.32,-.12],[.46,-.5],[.34,-.46],[.18,-.12]];
+  for(const z of[1,-1]){const P1=z>0?swM(prong):prong,P2=z>0?swM(prong2):prong2;/* the extrusion maps u to -z */mk(swEx(P1,.14,null,.02),mSwGold,b,0,.16,z*.46);mk(swEx(P2,.2,null,.02),mSwSilD,b,0,.5,z*.42)}
+  // grip with gold bands, pommel with a short spike
+  mk(cylG(.1,.86,12),mSwGrip,b,0,.92,0);for(const y of[.58,.92,1.26])mk(cylG(.118,.06,12),mSwGold,b,0,y,0);
+  for(let k=0;k<5;k++)mk(new THREE.TorusGeometry(.104,.018,6,12),mSwGun,b,0,.66+k*.13,0,PI/2,0,0);
+  mk(new THREE.CylinderGeometry(.17,.13,.2,6),mSwSil,b,0,1.45,0);mk(cylG(.15,.05,6),mSwGold,b,0,1.36,0);
+  mk(new THREE.CylinderGeometry(.025,.06,.38,8),mSwGun,b,0,1.72,0);mk(new THREE.SphereGeometry(.06,10,8),mSwGold,b,0,1.92,0);
+  g.userData.blade=core;g.userData.L=L;g.visible=false;return g}
 function swordOf(F){if(!F.SW){const g=buildSword();scene.add(g);const pil=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.2,70,24,1,true),new THREE.MeshBasicMaterial({color:0xffc35a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
     const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,3.4,40),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));ring.rotation.x=-PI/2;
-    pil.visible=ring.visible=false;scene.add(pil);scene.add(ring);F.SW={g,pil,ring,held:false}}return F.SW}
+    pil.visible=ring.visible=false;scene.add(pil);scene.add(ring);F.SW={g,pil,ring,held:false,E:-1.5}}return F.SW}
 // flame particles (own texture: hot white core, orange body, red rim - reads on bright backgrounds too)
 const fireTex=HAS_DOM&&THREE.Sprite?(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(255,250,215,1)');g.addColorStop(.3,'rgba(255,196,60,.95)');g.addColorStop(.62,'rgba(255,92,12,.7)');g.addColorStop(1,'rgba(190,24,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})():null;
@@ -2494,14 +2518,16 @@ function swordFx(F,dt){const P=F.P,on=P.state==='ult'&&F.kit==='speed'&&!F.S.noU
     W.ring.position.set(P.pos.x,P.pos.y+.08,P.pos.z);W.ring.rotation.z+=dt*4;W.ring.scale.setScalar(s*(1+.25*Math.sin(t*9)));W.ring.material.opacity=.8*pa}
   if(t<SW_T.grip){// spins down from the sky into the raised hand
     if(g.parent!==scene)scene.attach(g);hand.updateMatrixWorld(true);hand.getWorldPosition(_swV);const u=ss(0,SW_T.grip,t),h=(1-u)*26*s;
-    g.position.set(_swV.x,_swV.y+h+.6*s,_swV.z);g.rotation.set(PI,t*14*(1-u),0);g.scale.setScalar(SW_SCALE*s*Math.min(1,t*3.5));
+    g.position.set(_swV.x,_swV.y+h+.6*s,_swV.z);g.rotation.order='YXZ';g.rotation.set(PI/2,t*14*(1-u),0);g.scale.setScalar(SW_SCALE*s*Math.min(1,t*3.5));
     if(Math.random()<.6)fireFx(g.position.x,g.position.y,g.position.z,1.4*s,1)}
-  else{if(!W.held){W.held=true;hand.add(g);g.position.set(0,.02,0);g.rotation.set(0,0,0);g.scale.setScalar(SW_SCALE);hand.getWorldPosition(_swV);
+  else{if(!W.held){W.held=true;hand.add(g);g.rotation.order='XYZ';g.position.set(0,-.26,0);g.rotation.set(0,0,0);g.scale.setScalar(SW_SCALE);W.E=-1.5;hand.getWorldPosition(_swV);
       burst(_swV.x,_swV.y,_swV.z,26,12,1.4);puff(P.pos.x,P.pos.y+.3,P.pos.z,14,7,1.4);shake=Math.max(shake,.35);try{sfx.ult();clank(900,0,.1);clank(1350,.06,.08)}catch(e){}}}
+  if(W.held){const AN=F.H.AN,bn=F.H.bn,arm=AN.get(bn.sh[-1]).x+AN.get(bn.el[-1]).x,E=t<SW_T.wind?-1.45:t<SW_T.swing?-3.7:t<SW_T.hit+.45?.55:-.9,r=t>=SW_T.swing&&t<SW_T.hit+.1?32:14;
+    W.E+=(E-W.E)*Math.min(1,r*dt);g.rotation.x=W.E-arm}// blade angle = arm angle + wrist; -1.57 points straight up
   // flames: ignite after the grip, roar during the swing
-  const ig=t<SW_T.grip?0:ss(SW_T.grip,SW_T.grip+.3,t)*(1-ss(SW_T.end-.3,SW_T.end,t));mSwBlade.emissiveIntensity=.22*ig;mSwEdge.emissiveIntensity=1.6*ig;
-  if(ig>.05){const bl=g.userData.blade,n=t>SW_T.wind&&t<SW_T.hit+.25?10:6;bl.updateMatrixWorld(true);
-    for(let k=0;k<n;k++){_swV2.set((Math.random()-.5)*.1,-.6-Math.random()*(g.userData.L-.3),(Math.random()-.5)*.6);bl.localToWorld(_swV2);fireFx(_swV2.x,_swV2.y,_swV2.z,(1.4+Math.random()*1.4)*s*ig,2.5)}}}
+  const ig=t<SW_T.grip?0:ss(SW_T.grip,SW_T.grip+.3,t)*(1-ss(SW_T.end-.3,SW_T.end,t));mSwBlade.emissiveIntensity=.35*ig;mSwEdge.emissiveIntensity=.25+2.2*ig;
+  if(ig>.05){const bl=g.userData.blade,sw=t>SW_T.wind&&t<SW_T.hit+.25,n=sw?8:3;bl.updateMatrixWorld(true);
+    for(let k=0;k<n;k++){_swV2.set((Math.random()-.5)*.1,-.3-Math.random()*(g.userData.L-.1),(Math.random()<.5?-1:1)*(.42+Math.random()*.15));bl.localToWorld(_swV2);fireFx(_swV2.x,_swV2.y,_swV2.z,(sw?1.1+Math.random()*1.1:.6+Math.random()*.6)*s*ig,2.5)}}}
 // gameplay side of the ultimate (inside the fixed-step update)
 function ultSword(F,dt){const P=F.P,t=P.st,s=F.H.HSC,f=fwd(F);
   if(t<SW_T.swing)faceOpp(F,.25);
@@ -2516,8 +2542,8 @@ function ultSword(F,dt){const P=F.P,t=P.st,s=F.H.HSC,f=fwd(F);
   if(t>SW_T.end){P.state='move';P.hitDone=false}}
 // pose overrides for the ultimate (right hand = -1 holds the sword)
 function ultPose(F,setT){const P=F.P,t=P.st,R=-1,Lh=1;
-  if(t<SW_T.wind){// summon: right arm straight up to the sky, left fist on the hip, wide stance
-    setT('sh'+R,-2.95,0,R*.12);setT('el'+R,-.05);setT('sh'+Lh,.25,0,Lh*.55);setT('el'+Lh,-1.5);setT('chest',-.12,R*.15);setT('neck',.25);
+  if(t<SW_T.wind){// summon: right arm raised high holding the sword up, left fist on the hip, wide stance
+    setT('sh'+R,-2.45,0,R*.1);setT('el'+R,-.25);setT('sh'+Lh,.25,0,Lh*.55);setT('el'+Lh,-1.5);setT('chest',-.12,R*.15);setT('neck',.25);
     for(const q of[1,-1]){setT('th'+q,-.2,0,q*.22);setT('kn'+q,.35);setT('ft'+q,-.1)}return 26}
   if(t<SW_T.swing){// wind up: sword back over the head with both hands
     for(const q of[1,-1]){setT('sh'+q,-3.25,0,q*.05);setT('el'+q,-.5)}setT('chest',-.35);setT('waist',-.15);setT('th'+R,-.6);setT('kn'+R,.6);setT('th'+Lh,.3);setT('kn'+Lh,.3);return 22}
