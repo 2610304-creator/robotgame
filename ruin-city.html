@@ -2226,7 +2226,8 @@ return{WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined
 const props=[];
 const drumG=new THREE.CylinderGeometry(.48,.48,1.25,14),crateG=rbox(1.15,1.15,1.15,.06),blockG=rbox(1.6,.9,.9,.08);
 const mDrumA=std(0xe8661c,.2,.5),mDrumB=std(0xf2c230,.2,.5),mCrate=std(0x7b6a48,.1,.9),mBlock=std(0x9a958c,0,.95);
-function addProp(type,x,z){let geo,mat,ex;
+function addProp(type,x,z){if(type!==0)return;// crates and blocks removed; only drums remain
+  let geo,mat,ex;
   if(type===0){geo=drumG;mat=rnd()<.5?mDrumA:mDrumB;ex=[.48,.625,.48]}else if(type===1){geo=crateG;mat=mCrate;ex=[.58,.58,.58]}else{geo=blockG;mat=mBlock;ex=[.8,.45,.45]}
   const m=new THREE.Mesh(geo,mat);m.castShadow=m.receiveShadow=true;scene.add(m);
   const p={m,pos:new V3(x,ex[1],z),vel:new V3(),q:new Q4().setFromAxisAngle(new V3(0,1,0),rnd()*7),w:new V3(),ex,r:Math.max(ex[0],ex[2])+.1,mass:type===2?1.8:1};props.push(p)}
