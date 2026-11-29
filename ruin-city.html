@@ -2972,8 +2972,8 @@ const shotG=new THREE.CylinderGeometry(.08,.08,1.3,6),shotBig=new THREE.Cylinder
 const slugG=(()=>{const g=new THREE.CylinderGeometry(.055,.065,.32,8);g.translate(0,.06,0);return g})(),slugTipG=(()=>{const g=new THREE.ConeGeometry(.055,.14,8);g.translate(0,.29,0);return g})(),
   slugBigG=(()=>{const g=new THREE.CylinderGeometry(.09,.1,.5,10);g.translate(0,.1,0);return g})(),slugBigTipG=(()=>{const g=new THREE.ConeGeometry(.09,.22,10);g.translate(0,.46,0);return g})(),
   mSlug=std(0x4a4d52,.85,.35),mSlugTip=std(0xb5892f,.9,.3),
-  tracerG=(()=>{const g=new THREE.CylinderGeometry(.018,.006,1,6,1,true);g.translate(0,-.5,0);return g})(),
-  mTracer=new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}),
+  tracerG=(()=>{const g=new THREE.CylinderGeometry(.05,.012,1,6,1,true);g.translate(0,-.5,0);return g})(),
+  mTracer=new THREE.MeshBasicMaterial({color:0xffd060,transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}),
   caseG=new THREE.CylinderGeometry(.045,.045,.2,8),mCase=std(0xc9a14a,.95,.28),casings=[];
 function ejectCase(F,s,m,dir,big){if(casings.length>40){const o=casings.shift();scene.remove(o.m)}const c=new THREE.Mesh(caseG,mCase);c.castShadow=false;if(big)c.scale.setScalar(1.6);c.position.copy(m);
   const side=new V3(dir.z*s,0,-dir.x*s);scene.add(c);casings.push({m:c,v:new V3(side.x*(3+Math.random()*2)-dir.x*1.5,3+Math.random()*2.5,side.z*(3+Math.random()*2)-dir.z*1.5),w:new V3(Math.random()*20,Math.random()*20,Math.random()*20),t:2.5,gy:groundAt(m.x,m.z,m.y)})}
@@ -2989,16 +2989,16 @@ function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.po
 function faceOpp(F,k=.5){const O=opp(F),P=F.P;if((G.free||O.P.hp<=0||O.P.pos.distanceTo(P.pos)>50)&&F.isPlayer){if(F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);return}P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),k)}
 function fire(F,s,big){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cut)s=-s;if(LB['arm'+s]&&LB['arm'+s].cut)return}const H=F.H;H.root.updateMatrixWorld(true);const m=H.bn.el[s].localToWorld(new V3(0,-1.3,0)),dir=gunAim(F,m);
   if(big){dir.x+=(Math.random()-.5)*.07;dir.y+=(Math.random()-.5)*.03;dir.z+=(Math.random()-.5)*.07;dir.normalize()}
-  const spd=big?150:135,wall=rayDist(m,dir,110),gr=dir.y<0?m.y/-dir.y:1e9,dist=Math.min(wall,gr,110);
+  const spd=big?110:100,wall=rayDist(m,dir,110),gr=dir.y<0?m.y/-dir.y:1e9,dist=Math.min(wall,gr,110);
   const g=new THREE.Group();g.add(new THREE.Mesh(big?slugBigG:slugG,mSlug));g.add(new THREE.Mesh(big?slugBigTipG:slugTipG,mSlugTip));
-  const tr=new THREE.Mesh(tracerG,mTracer);tr.scale.set(big?1.8:1.2,.01,big?1.8:1.2);g.add(tr);
+  const tr=new THREE.Mesh(tracerG,mTracer);tr.scale.set(big?1.8:1.3,.01,big?1.8:1.3);g.add(tr);if(glowTex){const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffb840,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(big?1.3:.9);g.add(gl)}g.scale.setScalar(1.6);
   g.position.copy(m);g.quaternion.setFromUnitVectors(new V3(0,1,0),dir);scene.add(g);
   // muzzle: bright flash, a short cone of sparks, a wisp of smoke, and a casing kicked out to the side
   try{fireFx(m.x+dir.x*.4,m.y+dir.y*.4,m.z+dir.z*.4,big?1.6:1.0,0);sparks2(m.x,m.y,m.z,dir.x,dir.y,dir.z,big?14:7,14,.35);exSprite(m.x,m.y,m.z,dir.x*2,1.2,dir.z*2,big?1.4:.9,.9+Math.random()*.4,true);ejectCase(F,s,m,dir,big)}catch(e){}
   shots.push({g,tr,v:dir.clone().multiplyScalar(spd),life:dist/spd,age:0,big,F});
   if(H.FLASH[s])H.FLASH[s].material.opacity=1;F.P.rec[s]=1;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
 function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,.3,z,5,6,1.2);if(Math.random()<.3){ringT=.5;ring.position.set(x,.08,z)}}}
-function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;s.age+=dt;if(s.tr)s.tr.scale.y=Math.min(s.big?9:7,s.age*120);let hit=false;
+function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;s.age+=dt;if(s.tr)s.tr.scale.y=Math.min(s.big?7:5.5,s.age*90);let hit=false;
     const h=Math.hypot(s.v.x,s.v.z)||1,dx=s.v.x/h,dz=s.v.z/h;let target=null,blocked=false;
     for(let k=0;k<3&&!target;k++){q.addScaledVector(s.v,dt/3);for(const T of opponentsOf(s.F)){
       if(shieldHit(T,q.x,q.y,q.z)){target=T;blocked=true;break}
