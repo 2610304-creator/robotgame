@@ -2661,30 +2661,35 @@ function heroPose(F,setT){const P=F.P,M=HMV[P.mv]||HMV.jab,u=P.st,s=M.s,o=-s,HIP
     case 'front':if(w){setT('th'+s,-1.4);setT('kn'+s,2.0);setT('chest',-.05)}else if(k){setT('th'+s,-1.6);setT('kn'+s,.05);setT('ft'+s,-.5);setT('chest',-.35);for(const q of[1,-1]){setT('sh'+q,.3,0,q*.4);setT('el'+q,-.9)}setT('th'+o,.15);setT('kn'+o,.3)}break;
     case 'air':setT('th'+s,-1.45);setT('kn'+s,.05);setT('ft'+s,-.4);setT('th'+o,-1.3);setT('kn'+o,2.1);setT('chest',-.2);for(const q of[1,-1]){setT('sh'+q,.55,0,q*.6);setT('el'+q,-.5)}hy=HIP;break}
   return hy}
-// ---------- Chugo attack 2: sword techniques (slash, sweeping cut, heart thrust, limb stab, cleave in half) ----------
+// ---------- Chugo attack 2: blade fighting in the style of the live-action robot films ----------
+// heavy coils and full-body follow-through, leaping chops, impaling an enemy and lifting it on the blade
 const SMV={
-  slashR:{d:.5, a:.18,b:.3, s:-1,reach:3.0,hy:2.8,r:2.3,pow:20,dmg:68,kind:'heavy',react:'side',lunge:8,blk:1},
-  slashL:{d:.5, a:.18,b:.3, s:1, reach:3.0,hy:2.8,r:2.3,pow:20,dmg:68,kind:'heavy',react:'side',lunge:8,blk:1},
-  slashDown:{d:.68,a:.3,b:.48,s:-1,reach:2.8,hy:2.9,r:2.4,pow:28,dmg:98,kind:'down',react:'push',lunge:8,blk:1},
-  sweep:{d:.9,a:.34,b:.62,s:1, reach:0,hy:2.6,r:4.8,pow:34,dmg:82,kind:'down',react:'push',lunge:0,aoe:1,spin:1},
-  heart:{d:.78,a:.32,b:.56,s:-1,reach:3.3,hy:3.0,r:1.5,pow:38,dmg:140,kind:'down',react:'body',lunge:15},
-  limb: {d:.56,a:.22,b:.4, s:-1,reach:3.0,hy:1.2,r:1.8,pow:18,dmg:52,kind:'heavy',react:'side',lunge:9,limb:1},
-  cleave:{d:1.05,a:.52,b:.82,s:-1,reach:2.6,hy:2.5,r:2.4,pow:40,dmg:170,kind:'down',react:'cleave',lunge:5,exec:1}};
+  slashR:{d:.56,a:.2, b:.34,s:-1,reach:3.0,hy:2.8,r:2.4,pow:22,dmg:70,kind:'heavy',react:'side',lunge:9,blk:1},
+  slashL:{d:.56,a:.2, b:.34,s:1, reach:3.0,hy:2.8,r:2.4,pow:22,dmg:70,kind:'heavy',react:'side',lunge:9,blk:1},
+  slashDown:{d:.8,a:.4, b:.6, s:-1,reach:2.9,hy:2.6,r:2.6,pow:30,dmg:105,kind:'down',react:'push',lunge:11,blk:1,leap:13},
+  sweep:{d:.95,a:.36,b:.66,s:1, reach:0,hy:2.6,r:4.9,pow:34,dmg:84,kind:'down',react:'push',lunge:0,aoe:1,spin:1},
+  heart:{d:1.0,a:.3, b:.86,s:-1,reach:3.3,hy:3.0,r:1.6,pow:20,dmg:120,kind:'heavy',react:'body',lunge:15,pin:1},
+  limb: {d:.6, a:.24,b:.42,s:-1,reach:3.0,hy:1.1,r:1.9,pow:18,dmg:52,kind:'heavy',react:'side',lunge:10,limb:1},
+  cleave:{d:1.1,a:.5, b:.86,s:-1,reach:2.7,hy:2.5,r:2.5,pow:42,dmg:170,kind:'down',react:'cleave',lunge:6,exec:1,leap:9}};
 function resolveSM(mv,O){if(mv==='cleave'&&!(O&&O.P.hp<=O.S.hp*.5))return 'slashDown';return mv}
 function startSword(F){const P=F.P;if(P.K<.9||P.mode!=='robot')return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
   const around=opponentsOf(F).filter(T=>T.P.hp>0&&Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)<5.4*s).length;let ch;
   if(around>=2)ch=['sweep','slashDown'];
   else if(O&&O.P.hp<=O.S.hp*.5&&d<5)ch=['slashR','cleave'];
-  else if(O&&(O.P.state==='down'||O.P.state==='getup'))ch=['heart'];
-  else if(d>4.6)ch=Math.random()<.6?['heart']:['slashR','slashL'];
+  else if(O&&(O.P.state==='down'||O.P.state==='getup'))ch=['slashDown'];
+  else if(d>4.6)ch=Math.random()<.6?['heart']:['slashDown','slashR'];
   else{const C=[['slashR','slashL','heart'],['slashR','limb','slashDown'],['slashL','slashR','limb','cleave'],['limb','slashL','heart']];ch=C[Math.random()*C.length|0].slice()}
   if(!P.blade){P.blade=true;bladeSfx(1)}P.bladeT=3.2;
-  P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;steerFace(F);heroWhoosh('slash');try{sfx.swing()}catch(e){}}
+  P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;P.pin=null;steerFace(F);try{sfx.swing()}catch(e){}}
+const _bt=new V3();
 function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=F.inp;P.st+=dt;const u=P.st;P.bladeT=3.2;
+  if(M.leap&&!P.leapt&&u>M.a*.35){P.leapt=true;P.vy=M.leap*Math.sqrt(s);puff(P.pos.x,P.pos.y+.2,P.pos.z,8,5,1)}
   if(M.spin){if(u<M.a+.3)P.face+=PI*2/(M.a+.3)*dt;P.vel.multiplyScalar(Math.pow(.03,dt))}
-  else if(u<M.a+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=14){P.vel.x=f.x*M.lunge*s;P.vel.z=f.z*M.lunge*s}else{P.vel.x*=.6;P.vel.z*=.6}}
+  else if(u<M.a+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=14||M.leap){P.vel.x=f.x*M.lunge*s;P.vel.z=f.z*M.lunge*s}else{P.vel.x*=.6;P.vel.z*=.6}}
   else P.vel.multiplyScalar(Math.pow(.02,dt));
-  if(u>=M.a&&u<M.a+.08&&!P.hitDone){P.hitDone=true;const rch=M.reach*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch;let any=false;
+  // blade-tip sparks through the cut
+  if(u>M.a-.08&&u<M.a+.12){const g=F.H.BL&&F.H.BL[M.s];if(g&&g.visible){g.updateMatrixWorld(true);g.localToWorld(_bt.set(0,-2.1,0));burst(_bt.x,_bt.y,_bt.z,1,3,.5);if(M.spin){F.H.BL[-M.s].localToWorld(_bt.set(0,-2.1,0));burst(_bt.x,_bt.y,_bt.z,1,3,.5)}}}
+  if(u>=M.a&&u<M.a+.1&&!P.hitDone){P.hitDone=true;const rch=M.reach*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch;let any=false;
     for(const T of opponentsOf(F)){const tp=T.P,ts=T.H.HSC;let hitIt,dir=f;
       if(M.aoe){const dx=tp.pos.x-P.pos.x,dz=tp.pos.z-P.pos.z,dist=Math.hypot(dx,dz);hitIt=tp.hp>0&&dist<M.r*s+1.1*ts&&Math.abs(tp.pos.y-P.pos.y)<4*s;if(hitIt&&dist>.01)dir=new V3(dx/dist,0,dz/dist)}
       else hitIt=hitTest(T,cx,cy,cz,M.r*s*.85);
@@ -2692,12 +2697,18 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       if(M.limb&&canSever(T)){const LB=limbState(T),armOk=!LB.arm1.cut||!LB['arm-1'].cut,arm=armOk&&Math.random()<.5;limbHit(F,T,new V3(tp.pos.x,tp.pos.y+(arm?2.8:.9)*ts,tp.pos.z),f,999,{force:1,arm,low:!arm,blade:1})}
       let dmg=M.dmg;if(M.exec&&tp.hp<=T.S.hp*.5)dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
       const bl=M.blk&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:tp.pos.x,y:cy,z:tp.pos.z});
-      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,M.react)){any=true;if(M.exec&&tp.hp<=0)bisect(T,f)}}
-    strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);burst(cx,cy,cz,any?22:10,12,.9);bladeSfx(2);for(let k=0;k<4;k++)fireFx(cx+(Math.random()-.5)*2,cy+(Math.random()-.5)*2,cz+(Math.random()-.5)*2,1.1,1.5);
-    if(any){hitstop=Math.max(hitstop,M.kind==='down'?.09:.05);shake=Math.max(shake,M.kind==='down'?.5:.25);try{sfx.hit()}catch(e){}}}
+      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,M.react)){any=true;if(M.exec&&tp.hp<=0)bisect(T,f);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
+    strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);burst(cx,cy,cz,any?24:10,12,.9);bladeSfx(2);
+    if(any){hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}
+    if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
+  // impaled: the enemy hangs on the blade, gets lifted, then is kicked off
+  if(P.pin){const T=P.pin,tp=T.P;if(u<.74&&tp.hp>0){const lift=ss(M.a,.66,u)*2.2*s,bx=P.pos.x+f.x*(M.reach-.2)*s,bz=P.pos.z+f.z*(M.reach-.2)*s;
+      tp.state='hurt';tp.st=0;tp.hurtT=.4;tp.react='body';tp.vel.set(0,0,0);tp.vy=0;tp.wasAir=true;tp.pos.x+=(bx-tp.pos.x)*Math.min(1,dt*16);tp.pos.z+=(bz-tp.pos.z)*Math.min(1,dt*16);tp.pos.y=(P.gy||P.pos.y)+lift;tp.face=Math.atan2(-f.x,-f.z);
+      if(Math.random()<.35)burst(bx,P.pos.y+3*s+lift,bz,2,5,.6)}
+    else{tp.hurtT=0;if(tp.hp>0)damage(F,T,40,f,'down',tp.pos.x,tp.pos.y+2*T.H.HSC,tp.pos.z,'push');try{sfx.slam()}catch(e){}shake=Math.max(shake,.4);P.pin=null}}
   if(inp.b&&u>.08)P.queued=true;
-  if(u>=M.b&&P.queued&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;steerFace(F);try{sfx.swing()}catch(e){}}
-  else if(u>=M.d){P.state='move';P.step=0}}
+  if(u>=M.b&&P.queued&&!P.pin&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;steerFace(F);try{sfx.swing()}catch(e){}}
+  else if(u>=M.d){P.state='move';P.step=0;P.pin=null}}
 // cut an enemy in half down the line of the attack: two clipped copies of the robot fall apart as rigid bodies
 function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;renderer.localClippingEnabled=true;H.root.updateMatrixWorld(true);
   const n=new V3(f.z,0,-f.x),ofs=.5*s,halves=[];
@@ -2710,22 +2721,34 @@ function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)re
     physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.55,.9)],v:{x:n.x*sg*5+f.x*4,y:4+Math.random()*3,z:n.z*sg*5+f.z*4},w:{x:(Math.random()-.5)*3+f.z*sg*2.4,y:(Math.random()-.5)*1.5,z:(Math.random()-.5)*3-f.x*sg*2.4},ccd:true,gm:5,rad:2,temp:true,fr:.8,rs:.1,ld:.05,ad:.5,sync:grpSync(g)}).retT=7}
   burst(pos.x,pos.y+2.5*s,pos.z,50,18,1.8);puff(pos.x,pos.y+1,pos.z,18,8,1.8);for(let k=0;k<14;k++)fireFx(pos.x+(Math.random()-.5)*2*s,pos.y+Math.random()*5*s,pos.z+(Math.random()-.5)*2*s,1.4+Math.random(),2);
   hitstop=Math.max(hitstop,.14);shake=Math.max(shake,.8);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
-function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.16;let hy=HIP-.12;
-  setT('chest',.15);setT('neck',-.15);
-  for(const q of[1,-1]){setT('th'+q,q===s?.1:-.3,0,q*.09);setT('kn'+q,.4)}
-  setT('sh'+o,-.5,0,o*.45);setT('el'+o,-1.3);setT('sh'+s,-1.0,0,s*.2);setT('el'+s,-1.0);
+function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.16;let hy=HIP-.25;
+  // base: low wide fighting stance, sword arm forward, other blade up on guard
+  setT('chest',.25,s*.2);setT('neck',-.25);setT('waist',.08);
+  for(const q of[1,-1]){setT('th'+q,q===s?-.45:.25,0,q*.22);setT('kn'+q,q===s?.75:.45);setT('ft'+q,-.15)}
+  setT('sh'+s,-1.0,0,s*.15);setT('el'+s,-.55);setT('sh'+o,-1.7,0,o*.35);setT('el'+o,-1.6);
   switch(P.mv){
-    case 'slashR':case 'slashL':if(w){setT('chest',.1,s*.85);setT('waist',0,s*.3);setT('sh'+s,-1.25,0,s*1.15);setT('el'+s,-.45);setT('th'+o,-.4);setT('kn'+o,.55)}
-      else if(k){setT('chest',.2,-s*1.0);setT('waist',.05,-s*.4);setT('sh'+s,-1.5,0,-s*.5);setT('el'+s,-.08);setT('th'+s,-.55);setT('kn'+s,.5);setT('th'+o,.4);setT('hips',0,-s*.35)}break;
-    case 'slashDown':if(w){setT('chest',-.45);setT('waist',-.15);setT('sh'+s,-3.1,0,s*.12);setT('el'+s,-.6);setT('sh'+o,-2.6,0,o*.3);setT('el'+o,-1.0);setT('th'+s,.3);setT('th'+o,-.5);setT('kn'+o,.5);hy=HIP+.03}
-      else if(k){setT('chest',.8);setT('waist',.3);setT('neck',-.35);setT('sh'+s,-.7,0,s*.06);setT('el'+s,-.1);setT('sh'+o,-.9,0,o*.2);setT('el'+o,-.6);setT('th'+s,-.9);setT('kn'+s,.9);setT('th'+o,.4);hy=HIP-.4}break;
-    case 'sweep':hy=HIP-.35;for(const q of[1,-1]){setT('sh'+q,-.2,0,q*1.45);setT('el'+q,-.1);setT('th'+q,-.35,0,q*.35);setT('kn'+q,.8)}setT('chest',.18);setT('waist',.05);break;
-    case 'heart':if(w){hy=HIP-.25;setT('chest',.1,s*.7);setT('waist',0,s*.3);setT('sh'+s,.35,0,s*.3);setT('el'+s,-1.95);setT('sh'+o,-1.0,0,o*.2);setT('el'+o,-.5);setT('th'+s,.3);setT('kn'+s,.4);setT('th'+o,-.9);setT('kn'+o,.7)}
-      else if(k){hy=HIP-.35;setT('chest',.45,-s*.5);setT('waist',.15,-s*.2);setT('sh'+s,-1.57,0,s*.02);setT('el'+s,0);setT('sh'+o,.2,0,o*.6);setT('el'+o,-.7);setT('th'+s,.5);setT('kn'+s,.05);setT('th'+o,-1.1);setT('kn'+o,.9)}break;
-    case 'limb':if(w){hy=HIP-.4;setT('chest',.35,s*.5);setT('sh'+s,-.3,0,s*.3);setT('el'+s,-1.7);setT('th'+s,.3);setT('th'+o,-.7);setT('kn'+o,1.0)}
-      else if(k){hy=HIP-.75;setT('chest',.75,-s*.35);setT('waist',.3);setT('sh'+s,-.95,0,s*.05);setT('el'+s,-.05);setT('th'+o,-1.2);setT('kn'+o,1.5);setT('th'+s,.5);setT('kn'+s,.3)}break;
-    case 'cleave':if(w){hy=HIP+.06;setT('chest',-.55);setT('waist',-.2);setT('neck',.15);for(const q of[1,-1]){setT('sh'+q,-3.2,0,q*.1);setT('el'+q,-.7)}setT('th'+s,.35);setT('th'+o,-.4);setT('kn'+o,.4)}
-      else if(k){hy=HIP-.5;setT('chest',.95);setT('waist',.4);setT('neck',-.4);for(const q of[1,-1]){setT('sh'+q,-.65,0,q*.05);setT('el'+q,-.05)}setT('th'+s,-1.0);setT('kn'+s,1.1);setT('th'+o,.4);setT('kn'+o,.5)}break}
+    case 'slashR':case 'slashL':
+      if(w){setT('chest',.15,s*1.05);setT('waist',.05,s*.45);setT('hips',0,s*.3);setT('sh'+s,-1.0,0,s*1.35);setT('el'+s,-.3);setT('th'+o,-.3);setT('kn'+o,.8);setT('th'+s,.3);hy=HIP-.35}
+      else if(k){setT('chest',.3,-s*1.2);setT('waist',.1,-s*.5);setT('hips',0,-s*.4);setT('sh'+s,-1.45,0,-s*.6);setT('el'+s,-.05);setT('th'+s,-.75);setT('kn'+s,.65);setT('th'+o,.45);setT('kn'+o,.35);hy=HIP-.4}
+      else{setT('chest',.3,-s*.6);setT('sh'+s,-.9,0,-s*.9);setT('el'+s,-.2)}break;
+    case 'slashDown':
+      if(u<M.a*.35){hy=HIP-.6;for(const q of[1,-1]){setT('kn'+q,1.2);setT('th'+q,-.6,0,q*.2)}setT('chest',.5);setT('sh'+s,-.6,0,s*.4);setT('el'+s,-1.4)}
+      else if(w){hy=HIP;setT('chest',-.5);setT('waist',-.2);setT('neck',.2);setT('sh'+s,-3.15,0,s*.1);setT('el'+s,-.55);setT('sh'+o,-2.7,0,o*.35);setT('el'+o,-1.2);for(const q of[1,-1]){setT('th'+q,-.7,0,q*.1);setT('kn'+q,1.3)}}
+      else if(k){hy=HIP-.55;setT('chest',1.0);setT('waist',.4);setT('neck',-.4);setT('sh'+s,-.55,0,s*.05);setT('el'+s,-.05);setT('sh'+o,-1.0,0,o*.4);setT('el'+o,-1.0);setT('th'+s,-1.1);setT('kn'+s,1.3);setT('th'+o,.5);setT('kn'+o,.6)}break;
+    case 'sweep':
+      if(u<M.a*.5){hy=HIP-.45;for(const q of[1,-1]){setT('sh'+q,-1.35,0,-q*.45);setT('el'+q,-1.7);setT('kn'+q,.9);setT('th'+q,-.45,0,q*.3)}setT('chest',.45)}
+      else{hy=HIP-.4;for(const q of[1,-1]){setT('sh'+q,-.15,0,q*1.5);setT('el'+q,0);setT('th'+q,-.4,0,q*.4);setT('kn'+q,.85)}setT('chest',.2);setT('waist',.05)}break;
+    case 'heart':
+      if(w){hy=HIP-.35;setT('chest',.15,s*.85);setT('waist',0,s*.35);setT('sh'+s,.45,0,s*.35);setT('el'+s,-2.0);setT('sh'+o,-1.4,0,o*.3);setT('el'+o,-.4);setT('th'+s,.35);setT('kn'+s,.45);setT('th'+o,-1.0);setT('kn'+o,.9)}
+      else if(u<M.a+.12){hy=HIP-.45;setT('chest',.5,-s*.55);setT('waist',.15,-s*.25);setT('sh'+s,-1.57,0,s*.02);setT('el'+s,0);setT('sh'+o,.3,0,o*.6);setT('el'+o,-.8);setT('th'+s,.55);setT('kn'+s,.1);setT('th'+o,-1.15);setT('kn'+o,1.0)}
+      else if(P.pin||u<.74){hy=HIP-.2;setT('chest',-.25,-s*.3);setT('neck',.15);setT('sh'+s,-2.15,0,s*.05);setT('el'+s,-.1);setT('sh'+o,-1.6,0,o*.15);setT('el'+o,-.4);setT('th'+o,-.6);setT('kn'+o,.7);setT('th'+s,.4)}
+      else{setT('th'+s,-1.55);setT('kn'+s,.1);setT('ft'+s,-.5);setT('chest',-.35);setT('sh'+s,-.4,0,s*.5);setT('el'+s,-.6);setT('th'+o,.15);setT('kn'+o,.35);hy=HIP-.1}break;
+    case 'limb':
+      if(w){hy=HIP-.55;setT('chest',.45,s*.7);setT('sh'+s,.3,0,s*.6);setT('el'+s,-.5);setT('th'+s,.35);setT('th'+o,-.8);setT('kn'+o,1.1)}
+      else if(k){hy=HIP-.85;setT('chest',.8,-s*.65);setT('waist',.3);setT('sh'+s,-.75,0,-s*.5);setT('el'+s,-.05);setT('th'+o,-1.25);setT('kn'+o,1.6);setT('th'+s,.55);setT('kn'+s,.35)}break;
+    case 'cleave':
+      if(w){hy=HIP+.05;setT('chest',-.6);setT('waist',-.2);setT('neck',.2);for(const q of[1,-1]){setT('sh'+q,-3.1,0,-q*.2);setT('el'+q,-1.0);setT('th'+q,-.55,0,q*.12);setT('kn'+q,1.0)}}
+      else if(k){hy=HIP-.6;setT('chest',1.0);setT('waist',.45);setT('neck',-.45);for(const q of[1,-1]){setT('sh'+q,-.55,0,q*.35);setT('el'+q,-.05)}setT('th'+s,-1.1);setT('kn'+s,1.3);setT('th'+o,.45);setT('kn'+o,.6)}break}
   return hy}
 function startA(F){const P=F.P;if(P.K<.9)return;if(F.type==='speed')return startHero(F);P.state='atkA';P.st=0;P.step=0;P.hitDone=false;P.queued=false;steerFace(F);sfx.swing()}
 function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.1;const O=opp(F),d=O.P.pos.distanceTo(P.pos);
@@ -3149,7 +3172,9 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   // no legs: whatever it is doing (attacking, knocked down, getting up, stunned), the hips stay on the ground
   if(P.legLost>1&&P.mode==='robot'&&P.state!=='move'&&P.state!=='hurt'){for(const q of[1,-1]){setT('th'+q,-.15,0,q*.1);setT('kn'+q,0)}hy=Math.min(hy,(P.state==='down'||P.state==='getup')?HIP*.22:HIP*.32)}
   if(P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot')rate=ultPose(F,setT);
-  if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){const ap=aimPitch(F);rate=Math.max(rate,14);setT('sh-1',-1.0-ap*.5,0,-.22);setT('el-1',-1.05);setT('sh1',-.45,0,.45);setT('el1',-1.25);setT('chest',.12,.18)}
+  if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){const ap=aimPitch(F);rate=Math.max(rate,14);// blade stance: sword arm low and forward (blade toward the enemy), other blade raised on guard, knees bent
+    setT('sh-1',-1.0-ap*.5,0,-.15);setT('el-1',-.55);setT('sh1',-1.7,0,.35);setT('el1',-1.6);setT('chest',.25,-.2);setT('neck',-.25);
+    if(Math.hypot(P.vel.x,P.vel.z)<.6){for(const q of[1,-1]){setT('th'+q,q<0?-.45:.25,0,q*.22);setT('kn'+q,q<0?.75:.45);setT('ft'+q,-.15)}hy=Math.min(hy,F.H.HIP-.25)}}
   const k=1-Math.exp(-rate*dt),ap=(o,t)=>{const a=AN.get(o);a.x=lerp(a.x,t[0],k);a.y=lerp(a.y,t[1],k);a.z=lerp(a.z,t[2],k)};
   for(const b of BN)ap(bn[b],T[b]);for(const s of[1,-1]){ap(bn.sh[s],T['sh'+s]);ap(bn.el[s],T['el'+s]);ap(bn.th[s],T['th'+s]);ap(bn.kn[s],T['kn'+s]);ap(bn.ft[s],T['ft'+s])}
   F.hyCur=lerp(F.hyCur,hy,k)}
