@@ -2450,7 +2450,7 @@ function steerFace(F){const i=F.inp,P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.p
   if(!G.free&&O.P.hp>0&&Math.hypot(dx,dz)<16*F.H.HSC){P.face=Math.atan2(dx,dz);return}if(F.isPlayer&&i.mag>.3)P.face=Math.atan2(i.x,i.z);else autoAim(F)}
 // ---------- ultimate: summoned flame sword ----------
 // 0-.95 s summon (light pillar, sword spins down from the sky) · .95 grip, sword ignites · 1.45 raise back · 1.6-1.9 huge downward slash + fire wave · 2.9 sword fades
-const SW_T={grip:.95,wind:1.45,swing:1.62,hit:1.78,end:2.9},FIREFX=[],FWAVES=[];
+const SW_SCALE=.72,SW_T={grip:.95,wind:1.45,swing:1.62,hit:1.78,end:2.9},FIREFX=[],FWAVES=[];
 const mSwBlade=new THREE.MeshStandardMaterial({color:0xe9edf2,metalness:.75,roughness:.22,emissive:0xff5a00,emissiveIntensity:0}),
   mSwEdge=new THREE.MeshStandardMaterial({color:0xfff6e0,metalness:.5,roughness:.2,emissive:0xffa030,emissiveIntensity:0}),
   mSwGold=std(0xe0a82a,.85,.28),mSwRed=new THREE.MeshStandardMaterial({color:0xd0122a,metalness:.3,roughness:.15,emissive:0x900010,emissiveIntensity:.6}),mSwGrip=std(0x2a2d33,.5,.6);
@@ -2494,9 +2494,9 @@ function swordFx(F,dt){const P=F.P,on=P.state==='ult'&&F.kit==='speed'&&!F.S.noU
     W.ring.position.set(P.pos.x,P.pos.y+.08,P.pos.z);W.ring.rotation.z+=dt*4;W.ring.scale.setScalar(s*(1+.25*Math.sin(t*9)));W.ring.material.opacity=.8*pa}
   if(t<SW_T.grip){// spins down from the sky into the raised hand
     if(g.parent!==scene)scene.attach(g);hand.updateMatrixWorld(true);hand.getWorldPosition(_swV);const u=ss(0,SW_T.grip,t),h=(1-u)*26*s;
-    g.position.set(_swV.x,_swV.y+h+.6*s,_swV.z);g.rotation.set(PI,t*14*(1-u),0);g.scale.setScalar(1.45*s*Math.min(1,t*3.5));
+    g.position.set(_swV.x,_swV.y+h+.6*s,_swV.z);g.rotation.set(PI,t*14*(1-u),0);g.scale.setScalar(SW_SCALE*s*Math.min(1,t*3.5));
     if(Math.random()<.6)fireFx(g.position.x,g.position.y,g.position.z,1.4*s,1)}
-  else{if(!W.held){W.held=true;hand.add(g);g.position.set(0,-.18,0);g.rotation.set(0,0,0);g.scale.setScalar(1.45);hand.getWorldPosition(_swV);
+  else{if(!W.held){W.held=true;hand.add(g);g.position.set(0,.02,0);g.rotation.set(0,0,0);g.scale.setScalar(SW_SCALE);hand.getWorldPosition(_swV);
       burst(_swV.x,_swV.y,_swV.z,26,12,1.4);puff(P.pos.x,P.pos.y+.3,P.pos.z,14,7,1.4);shake=Math.max(shake,.35);try{sfx.ult();clank(900,0,.1);clank(1350,.06,.08)}catch(e){}}}
   // flames: ignite after the grip, roar during the swing
   const ig=t<SW_T.grip?0:ss(SW_T.grip,SW_T.grip+.3,t)*(1-ss(SW_T.end-.3,SW_T.end,t));mSwBlade.emissiveIntensity=.22*ig;mSwEdge.emissiveIntensity=1.6*ig;
