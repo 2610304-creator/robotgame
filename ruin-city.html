@@ -2609,7 +2609,7 @@ function updExplo(dt){for(const f of EXF){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){
     if(f.smoke){f.s.scale.setScalar(f.sz*(.5+u*1.3));const c=.22+.12*(1-u);f.s.material.color.setRGB(c,c*.92,c*.85);f.s.material.opacity=.75*(1-u)*Math.min(1,u*6)}
     else{f.s.scale.setScalar(f.sz*(.7+u*1.5));f.s.material.color.setRGB(1,Math.max(.25,1-u*.9),Math.max(.05,.85-u*1.4));f.s.material.opacity=Math.min(1,1.4*(1-u))}}
   if(exLight&&exLight.intensity>0){exLight.intensity=Math.max(0,exLight.intensity-dt*exLight.userData.k)}}
-function boom(x,y,z,sc){try{bnoise(1.1,.6,240,1);bnoise(.5,.4,900,1,.02);tone(55,.9,'sawtooth',.18,28);tone(90,.5,'square',.08,40,.05)}catch(e){}
+function deathBoom(x,y,z,sc){try{bnoise(1.1,.6,240,1);bnoise(.5,.4,900,1,.02);tone(55,.9,'sawtooth',.18,28);tone(90,.5,'square',.08,40,.05)}catch(e){}
   for(let k=0;k<46;k++){const a=Math.random()*6.283,e=Math.random()*1.2-.2,sp=(5+Math.random()*13)*sc;exSprite(x,y,z,Math.cos(a)*Math.cos(e)*sp,Math.abs(Math.sin(e))*sp*.8+3,Math.sin(a)*Math.cos(e)*sp,(5+Math.random()*7)*sc,.7+Math.random()*.8,false)}
   for(let k=0;k<34;k++){const a=Math.random()*6.283,r=Math.random()*2.5*sc;exSprite(x+Math.cos(a)*r,y+Math.random()*2*sc,z+Math.sin(a)*r,Math.cos(a)*3,3+Math.random()*4,Math.sin(a)*3,(3+Math.random()*4)*sc,2+Math.random()*1.8,true)}
   sparks2(x,y,z,0,.6,0,140,22*Math.sqrt(sc),1.3);
@@ -2617,8 +2617,8 @@ function boom(x,y,z,sc){try{bnoise(1.1,.6,240,1);bnoise(.5,.4,900,1,.02);tone(55
   puff(x,y-1,z,26,12,2.2);const PL=FIGHTERS[0];if(PL)shake=Math.max(shake,Math.max(.2,1.1-PL.P.pos.distanceTo(_exV.set(x,y,z))/60));
   strike(x,y,z,6*sc,0,0,30,16);try{pushCarsNear(x,y,z,6*sc,0,0,40);breakNear(x,y,z,4*sc,0,0,40)}catch(e){}}
 // a destroyed robot blows apart: fireball, scorched hull, panels and limbs thrown off, burns for a while
-function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=5;const c=P.pos.clone();c.y+=2.2*s;boom(c.x,c.y,c.z,s);
-  setTimeout(()=>{try{boom(c.x+(Math.random()-.5)*2*s,c.y+1.5*s,c.z+(Math.random()-.5)*2*s,s*.75)}catch(e){}},170);hitstop=Math.max(hitstop,.04);
+function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=5;const c=P.pos.clone();c.y+=2.2*s;deathBoom(c.x,c.y,c.z,s);
+  setTimeout(()=>{try{deathBoom(c.x+(Math.random()-.5)*2*s,c.y+1.5*s,c.z+(Math.random()-.5)*2*s,s*.75)}catch(e){}},170);hitstop=Math.max(hitstop,.04);
   if(!T.split){try{const DM=dmgInit(T),rnd=()=>new V3(Math.random()-.5,.4,Math.random()-.5).normalize();let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=6)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}
       if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<.6)sever(T,kk,ss,rnd(),false);chips(T,c.x,c.y,c.z,rnd(),10)}catch(e){}
     // scorch: swap every material for a darkened copy (restored on reset)
@@ -2746,9 +2746,11 @@ const SMV={
   sweep:{d:.95,a:.36,b:.66,s:1, reach:0,hy:2.6,r:4.9,pow:34,dmg:84,kind:'down',react:'push',lunge:0,aoe:1,spin:1},
   heart:{d:1.0,a:.3, b:.86,s:-1,reach:3.3,hy:3.0,r:1.6,pow:20,dmg:120,kind:'heavy',react:'body',lunge:15,pin:1},
   limb: {d:.6, a:.24,b:.42,s:-1,reach:3.0,hy:1.1,r:1.9,pow:18,dmg:52,kind:'heavy',react:'side',lunge:10,limb:1},
+  airSlam:{d:.7,a:99,b:.6,s:-1,reach:2.6,hy:.6,r:5.2,pow:40,dmg:120,kind:'down',react:'push',lunge:0,aoe:1,air:1},
   cleave:{d:1.1,a:.5, b:.86,s:-1,reach:2.7,hy:2.5,r:2.5,pow:42,dmg:170,kind:'down',react:'cleave',lunge:6,exec:1,leap:9}};
 function resolveSM(mv,O){if(mv==='cleave'&&!(O&&O.P.hp<=O.S.hp*.5))return 'slashDown';return mv}
 function startSword(F){const P=F.P;if(P.K<.9||P.mode!=='robot')return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
+  if(P.pos.y>(P.gy||0)+1.2){if(!P.blade){P.blade=true;bladeSfx(1)}P.state='atkS';P.chain=['airSlam'];P.step=0;P.mv='airSlam';P.st=0;P.hitDone=false;P.queued=false;P.pin=null;P.slamT=0;P.vy=Math.max(P.vy,6);steerFace(F);try{sfx.swing()}catch(e){}return}
   const around=opponentsOf(F).filter(T=>T.P.hp>0&&Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)<5.4*s).length;let ch;
   if(around>=2)ch=['sweep','slashDown'];
   else if(O&&O.P.hp<=O.S.hp*.5&&d<5)ch=['slashR','cleave'];
@@ -2759,6 +2761,9 @@ function startSword(F){const P=F.P;if(P.K<.9||P.mode!=='robot')return;const O=op
   P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;P.pin=null;steerFace(F);try{sfx.swing()}catch(e){}}
 const _bt=new V3();
 function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=F.inp;P.st+=dt;const u=P.st;P.bladeT=3.2;
+  if(M.air){if(!P.hitDone){faceOpp(F,.3);if(u<.22){P.vel.multiplyScalar(Math.pow(.05,dt));P.vy=Math.max(P.vy,2)}else{P.vy=Math.min(P.vy,-48*Math.sqrt(s));P.vel.x=f.x*7*s;P.vel.z=f.z*7*s}
+      if(u>.22&&P.pos.y<=(P.gy||0)+.08){P.hitDone=true;P.slamT=u;airSlamHit(F)}else if(u>3){P.state='move'}}
+    else{P.vel.multiplyScalar(Math.pow(.002,dt));if(u-P.slamT>M.d)P.state='move'}return}
   if(M.leap&&!P.leapt&&u>M.a*.35){P.leapt=true;P.vy=M.leap*Math.sqrt(s);puff(P.pos.x,P.pos.y+.2,P.pos.z,8,5,1)}
   if(M.spin){if(u<M.a+.3)P.face+=PI*2/(M.a+.3)*dt;P.vel.multiplyScalar(Math.pow(.03,dt))}
   else if(u<M.a+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=14||M.leap){P.vel.x=f.x*M.lunge*s;P.vel.z=f.z*M.lunge*s}else{P.vel.x*=.6;P.vel.z*=.6}}
@@ -2785,6 +2790,15 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
   if(inp.a&&u>.08)P.queued=true;
   if(u>=M.b&&P.queued&&!P.pin&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;steerFace(F);try{sfx.swing()}catch(e){}}
   else if(u>=M.d){P.state='move';P.step=0;P.pin=null}}
+// the jumping strike lands: one blade driven into the ground, shockwave, fire and sparks all around
+function airSlamHit(F){const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f.x*2.2*s,cz=P.pos.z+f.z*2.2*s,cy=P.pos.y;let any=false;
+  for(const T of opponentsOf(F)){const tp=T.P,dx=tp.pos.x-cx,dz=tp.pos.z-cz,d=Math.hypot(dx,dz);if(tp.hp<=0||d>M.r*s+1.1*T.H.HSC||Math.abs(tp.pos.y-cy)>4*s)continue;
+    const dir=d>.01?new V3(dx/d,0,dz/d):f;const near=d<2.4*s;if(damage(F,T,M.dmg*(near?1.4:1),dir,'down',tp.pos.x,tp.pos.y+1.5*T.H.HSC,tp.pos.z,'push')){any=true;tp.vy=Math.max(tp.vy,10)}}
+  strike(cx,cy+.5,cz,M.r*s,f.x,f.z,M.pow,14);burst(cx,cy+.4,cz,40,14,1.4);puff(cx,cy+.2,cz,30,11,2.2);sparks2(cx,cy+.3,cz,0,.5,0,90,16,1.3);
+  for(let k=0;k<22;k++){const a=k/22*6.283;fireFx(cx+Math.cos(a)*2.5*s,cy+.5,cz+Math.sin(a)*2.5*s,2*s,3)}
+  FWAVES.push({F,x:cx,y:cy,z:cz,dx:f.x,dz:f.z,w:3*s,t:.25,hit:new Set()});
+  if(typeof ringT!=='undefined'){ringT=.5;ring.position.set(cx,cy+.1,cz)}
+  hitstop=Math.max(hitstop,any?.09:.05);shake=Math.max(shake,.75);try{sfx.slam();bladeSfx(2);bnoise(.4,.35,300,1)}catch(e){}}
 // cut an enemy in half down the line of the attack: two clipped copies of the robot fall apart as rigid bodies
 function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);
   const n=new V3(f.z,0,-f.x),d0=n.dot(pos),orig=[];H.root.traverse(o=>{if(o.isMesh)orig.push(o)});
@@ -2805,6 +2819,12 @@ function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)re
   for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,10,9,1);fireFx(pos.x+n.x*.2,yy,pos.z+n.z*.2,1.3,1)}puff(pos.x,pos.y+1,pos.z,16,7,1.6);
   hitstop=Math.max(hitstop,.06);shake=Math.max(shake,.7);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
 function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.16;let hy=HIP-.25;
+  if(M.air){if(!P.hitDone){// both arms high, the sword arm cocked back over the head, knees tucked
+      setT('sh'+s,-3.1,0,s*.1);setT('el'+s,-1.1);setT('sh'+o,-2.6,0,o*.4);setT('el'+o,-.8);setT('chest',-.45);setT('waist',-.15);setT('neck',.2);
+      for(const q of[1,-1]){setT('th'+q,-1.0,0,q*.18);setT('kn'+q,1.6);setT('ft'+q,-.3)}return HIP}
+    // landed: one knee down, sword arm driven straight down into the ground, other arm thrown back
+    setT('sh'+s,-1.15,0,s*.05);setT('el'+s,0);setT('sh'+o,.6,0,o*.55);setT('el'+o,-.4);setT('chest',.85);setT('waist',.35);setT('neck',-.45);
+    setT('th'+s,-1.4,0,s*.15);setT('kn'+s,2.1);setT('ft'+s,-.6);setT('th'+o,.4);setT('kn'+o,1.6);setT('ft'+o,-.2);return HIP-.95}
   // base: low wide fighting stance, sword arm forward, other blade up on guard
   setT('chest',.25,s*.2);setT('neck',-.25);setT('waist',.08);
   for(const q of[1,-1]){setT('th'+q,q===s?-.45:.25,0,q*.22);setT('kn'+q,q===s?.75:.45);setT('ft'+q,-.15)}
@@ -3256,9 +3276,9 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   // no legs: whatever it is doing (attacking, knocked down, getting up, stunned), the hips stay on the ground
   if(P.legLost>1&&P.mode==='robot'&&P.state!=='move'&&P.state!=='hurt'){for(const q of[1,-1]){setT('th'+q,-.15,0,q*.1);setT('kn'+q,0)}hy=Math.min(hy,(P.state==='down'||P.state==='getup')?HIP*.22:HIP*.32)}
   if(P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot')rate=ultPose(F,setT);
-  if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){const ap=aimPitch(F);rate=Math.max(rate,14);// blade stance: sword arm low and forward (blade toward the enemy), other blade raised on guard, knees bent
-    setT('sh-1',-1.0-ap*.5,0,-.15);setT('el-1',-.55);setT('sh1',-1.7,0,.35);setT('el1',-1.6);setT('chest',.25,-.2);setT('neck',-.25);
-    if(Math.hypot(P.vel.x,P.vel.z)<.6){for(const q of[1,-1]){setT('th'+q,q<0?-.45:.25,0,q*.22);setT('kn'+q,q<0?.75:.45);setT('ft'+q,-.15)}hy=Math.min(hy,F.H.HIP-.25)}}
+  if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){rate=Math.max(rate,12);// blade stance: arms hanging at the sides, elbows a little bent, blades pointing down and out past the knees
+    const br=Math.sin(time*1.8)*.03;for(const q of[1,-1]){setT('sh'+q,-.22+br,0,q*.3);setT('el'+q,-.42)}setT('chest',.04);setT('neck',-.08);
+    if(Math.hypot(P.vel.x,P.vel.z)<.6){for(const q of[1,-1]){setT('th'+q,-.06,0,q*.17);setT('kn'+q,.14);setT('ft'+q,-.04)}hy=Math.min(hy,F.H.HIP-.05)}}
   const k=1-Math.exp(-rate*dt),ap=(o,t)=>{const a=AN.get(o);a.x=lerp(a.x,t[0],k);a.y=lerp(a.y,t[1],k);a.z=lerp(a.z,t[2],k)};
   for(const b of BN)ap(bn[b],T[b]);for(const s of[1,-1]){ap(bn.sh[s],T['sh'+s]);ap(bn.el[s],T['el'+s]);ap(bn.th[s],T['th'+s]);ap(bn.kn[s],T['kn'+s]);ap(bn.ft[s],T['ft'+s])}
   F.hyCur=lerp(F.hyCur,hy,k)}
