@@ -2673,12 +2673,14 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   const m=Math.hypot(mx,mz);i.x=m?mx/m:0;i.z=m?mz/m:0;i.mag=m?1:0;
   a.think-=dt;
   if(a.think<=0){a.think=.435+Math.random()*.52;if(Math.random()<.18)a.strafe=-a.strafe;
-    a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(Math.random()<.18?'circle':'approach'):(Math.random()<.12?'circle':'approach');
+    a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(F.type==='speed'?(Math.random()<.18?'circle':'approach'):(d>9&&Math.random()<.55?'kite':'approach')):(Math.random()<.12?'circle':'approach');
     if(P.ucd<=0&&P.state==='move'&&d<(F.kit==='speed'?16:30)&&d>(F.kit==='mixer'?6:3)&&Math.random()<.12){i.s=1;return}
-    if(F.kit==='speed'){if(!P.blade&&d<10&&P.state==='move')i.b=1;else if(P.blade&&d>18&&P.state==='move')i.b=1}
+    if(F.type==='speed'){if(!P.blade&&d<10&&P.state==='move')i.b=1;else if(P.blade&&d>18&&P.state==='move')i.b=1}
+    else if(F.kit==='speed'){if(a.mode==='kite'&&!P.can&&d>8&&P.state==='move')i.b=1;else if(P.can&&d<6&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
     if(Math.random()<.06)i.j=1}
-  if(d<reach&&Math.random()<dt*1.8)i.a=1;}
+  if(d<reach&&Math.random()<dt*1.8)i.a=1;
+  if(F.kit==='speed'&&F.type!=='speed'&&P.can&&d>5&&d<45)i.ah=(time%2.2)<1.2}
 
 // ---------- update ----------
 function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy||0)+.001,O=opp(F);
@@ -2734,9 +2736,16 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     if(live){
       if(inp.j&&onG){P.vy=S.jump;sfx.jump();puff(P.pos.x,P.pos.y+.2,P.pos.z,6,4)}
       if(F.kit==='speed'){
+        if(F.type!=='speed'){// mass-production units keep the arm cannons
+          if(inp.b&&P.K>.9){P.can=!P.can;if(F.isPlayer)$('bB').classList.toggle('on2',P.can);sfx.cannon()}
+          if(inp.s&&P.K>.9&&P.ucd<=0&&!S.noUlt)startUlt(F);
+          else if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
+          else if(P.can){if((inp.a||inp.ah)&&F.H.CAN.c>.95&&P.fcd<=0){faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
+          else if(inp.a)startA(F)}
+        else{
         if(inp.b&&P.K>.9){P.blade=!P.blade;if(F.isPlayer)$('bB').classList.toggle('on2',P.blade);bladeSfx(P.blade)}
         if(inp.s&&P.K>.9&&P.ucd<=0&&!S.noUlt)startUlt(F);
-        else if(inp.a)startA(F)}
+        else if(inp.a)startA(F)}}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
         else if(inp.s&&P.K>.9&&P.ucd<=0&&!S.noUlt)startUlt(F);
@@ -3243,7 +3252,7 @@ document.querySelectorAll('#mSet [data-q]').forEach(b=>b.addEventListener('click
 $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet();applyVol();applyGfx();saveSet()});
 syncSet();applyGfx();
 
-const RINFO={speed:{car:'스포츠카',a1:'주먹 연타 · 블레이드일 때는 베기',a2:'암 블레이드 꺼내기 / 넣기',ult:'불꽃검 소환 → 내려베기 + 불꽃 파도'},
+const RINFO={speed:{car:'스포츠카',a1:'주먹 연타 · 블레이드일 때는 베기 (양산기는 캐논 사격)',a2:'암 블레이드 꺼내기 / 넣기',ult:'불꽃검 소환 → 내려베기 + 불꽃 파도'},
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ult:'등 캐논 콘크리트 발사 (맞으면 3초 굳음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
