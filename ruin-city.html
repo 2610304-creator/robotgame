@@ -2639,11 +2639,11 @@ function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
   if(t<UA_T.hit){P.vel.x=f.x*7*s;P.vel.z=f.z*7*s}else{P.vel.x*=Math.pow(.01,dt);P.vel.z*=Math.pow(.01,dt)}
   if(t>=UA_T.hit&&!P.hitDone){P.hitDone=true;const side=P.uv==='side',cx=P.pos.x+f.x*3.4*s,cy=P.pos.y+(side?2.6:1.8)*s,cz=P.pos.z+f.z*3.4*s;
     strike(cx,cy,cz,3*s,f.x,f.z,30,side?6:12);
-    for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,(side?3.6:2.6)*s))damage(F,T,side?75:95,f,'down',cx,cy,cz,side?'push':'cleave');
-    if(side)FWAVES.push({F,arc:1,x:P.pos.x+f.x*2.5*s,y:cy,z:P.pos.z+f.z*2.5*s,dx:f.x,dz:f.z,w:6.5*s,t:0,life:.75,dmg:60,hit:new Set()});
-    else{FWAVES.push({F,x:P.pos.x+f.x*3*s,y:P.pos.y,z:P.pos.z+f.z*3*s,dx:f.x,dz:f.z,w:3.4*s,t:0,life:.75,dmg:70,hit:new Set()});puff(cx,P.pos.y+.3,cz,14,8,1.6)}
+    for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,(side?3.6:2.6)*s))damage(F,T,side?190:230,f,'down',cx,cy,cz,side?'push':'cleave');
+    if(side)FWAVES.push({F,arc:1,x:P.pos.x+f.x*2.5*s,y:cy,z:P.pos.z+f.z*2.5*s,dx:f.x,dz:f.z,w:6.5*s,t:0,life:.75,dmg:150,hit:new Set()});
+    else{FWAVES.push({F,x:P.pos.x+f.x*3*s,y:P.pos.y,z:P.pos.z+f.z*3*s,dx:f.x,dz:f.z,w:3.4*s,t:0,life:.75,dmg:170,hit:new Set()});puff(cx,P.pos.y+.3,cz,14,8,1.6)}
     burst(cx,cy,cz,22,12,1.3);for(let k=0;k<12;k++)fireFx(cx+(Math.random()-.5)*3*s,cy+(Math.random()-.5)*2*s,cz+(Math.random()-.5)*3*s,2*s,2);
-    shake=Math.max(shake,side?.4:.6);hitstop=Math.max(hitstop,.04);try{sfx.slam();bladeSfx(2)}catch(e){}}
+    shake=Math.max(shake,side?.55:.8);hitstop=Math.max(hitstop,.07);try{sfx.slam();bladeSfx(2)}catch(e){}}
   if(t>=UA_T.end)P.state='move'}
 // pose overrides for the ultimate (right hand = -1 holds the sword)
 function ultAtkPose(F,setT){const P=F.P,t=P.st,R=-1,Lh=1,w=t<UA_T.wind,k=!w&&t<UA_T.hit+.18;
