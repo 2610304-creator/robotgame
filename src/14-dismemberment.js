@@ -18,7 +18,7 @@ function sever(T,k,s,dir,clean){const L=limbState(T)[k+s];if(L.cut)return;L.cut=
   for(const p of hidden){add(p.g);p.g.visible=false;p.lost=true;H.SEV.push(p)}
   B.visible=false;H.SEV.push(B);scene.add(G0);stumpAdd(T,B,k);try{stumpDecor(G0,new V3(0,.001,0),k==='leg').rotation.x=PI}catch(e){}
   const v=new V3(dir.x*(9+Math.random()*6)+(Math.random()-.5)*5,7+Math.random()*7,dir.z*(9+Math.random()*6)+(Math.random()-.5)*5);
-  LOOSE.push(physLoose({g:G0,v,w:new V3((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14),t:-3,r:.6*H.HSC}));
+  dropPart(G0,v,new V3((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14));
   if(k==='leg'){T.P.legLost=(T.P.legLost||0)+1;T.P.legSide=T.P.legSide||s}else T.P.armLost=(T.P.armLost||0)+1;
   _lv.copy(G0.position);burst(_lv.x,_lv.y,_lv.z,40,16,1.6);puff(_lv.x,_lv.y,_lv.z,14,6,1.4);for(let i=0;i<6;i++)fireFx(_lv.x,_lv.y,_lv.z,1.2+Math.random(),2);
   hitstop=Math.max(hitstop,.1);shake=Math.max(shake,.55);try{clank(clean?900:140,0,.22);clank(clean?1400:90,.05,.2);sfx.crash()}catch(e){}}
@@ -46,6 +46,13 @@ function stumpTick(F,dt){const H=F.H;if(!H.STUMPS||!H.STUMPS.length||!H.root.vis
 function limbReset(F){if(F.H.STUMPS){for(const st of F.H.STUMPS){if(st.g.parent)st.g.parent.remove(st.g)}F.H.STUMPS=[]}const H=F.H;if(H.SEV)for(const o of H.SEV){if(o.g){o.g.visible=true;o.lost=false}else o.visible=true}H.SEV=[];H.LB=null;F.P.legLost=0;F.P.armLost=0;F.P.legSide=0}
 // metal chips torn out of the hull on heavy hits
 let _gChip=null;
+// parts knocked off a robot (not wheels or cut halves): no physics, they fall, bounce once and shrink away
+const DROPS=[];
+function dropPart(g,v,w){if(DROPS.length>40){const o=DROPS.shift();scene.remove(o.g)}g.traverse(o=>{if(o.isMesh)o.castShadow=false});DROPS.push({g,v,w,gy:groundAt(g.position.x,g.position.z,g.position.y+1),land:-1,sc:g.scale.clone(),t:0})}
+function updDrops(dt){for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i],g=d.g;d.t+=dt;
+  if(d.land<0){d.v.y-=26*dt;g.position.addScaledVector(d.v,dt);const a=d.w.length();if(a>.01){_lv.copy(d.w).multiplyScalar(1/a);g.quaternion.premultiply(new Q4().setFromAxisAngle(_lv,a*dt))}
+    if(g.position.y<d.gy+.15||d.t>3){g.position.y=Math.max(g.position.y,d.gy+.15);if(d.v.y<-4&&!d.b){d.b=1;d.v.y*=-.3;d.v.x*=.5;d.v.z*=.5;d.w.multiplyScalar(.4)}else d.land=0}}
+  else{d.land+=dt;const k=Math.max(0,1-d.land/.7);g.scale.copy(d.sc).multiplyScalar(k);if(d.land>=.7){scene.remove(g);DROPS.splice(i,1)}}}}
 // small hull chips: cheap ballistic pieces (no physics bodies) that land, bounce once and shrink away
 const CHIPS=[];
 function chips(T,x,y,z,dir,n){if(!_gChip)_gChip=new THREE.BoxGeometry(1,1,1);const DM=dmgInit(T),mat=DM.P[0]&&DM.P[0].ms[0]?DM.P[0].ms[0].material:mGun;

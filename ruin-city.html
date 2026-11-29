@@ -2477,7 +2477,8 @@ function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
   for(const p of list){if(p.lost)continue;p.g.updateMatrixWorld(true);const H0=new THREE.Group();p.g.matrixWorld.decompose(H0.position,H0.quaternion,H0.scale);
     p.g.traverse(o=>{if(!o.isMesh||!o.visible)return;const c=new THREE.Mesh(o.geometry,o.material);c.castShadow=true;_dkM.copy(p.g.matrixWorld).invert().multiply(o.matrixWorld);_dkM.decompose(c.position,c.quaternion,c.scale);H0.add(c)});
     scene.add(H0);p.g.visible=false;p.lost=true;const v=new V3(dir.x*(6+Math.random()*5)+(Math.random()-.5)*4,6+Math.random()*5,dir.z*(6+Math.random()*5)+(Math.random()-.5)*4);
-    LOOSE.push(physLoose({g:H0,v,w:new V3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),t:0,r:.35*T.H.HSC}))}
+    {const w=new V3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),isWheel=T.H.wheels&&T.H.wheels.some(q=>q.w&&q.w.g===p.g);
+     if(isWheel)LOOSE.push(physLoose({g:H0,v,w,t:0,r:.35*T.H.HSC}));else dropPart(H0,v,w)}}
   T.H.DM.lost++;const q=e.p.g.getWorldPosition(new V3());burst(q.x,q.y,q.z,22,12,1.2);puff(q.x,q.y,q.z,6,4,.8);try{clank(150,0,.2);clank(95,.04,.18)}catch(_){}}
 function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const DM=dmgInit(T),s=T.H.HSC;T.H.root.updateMatrixWorld(true);const hit=new V3(hx,hy,hz);
   const C=[];for(const e of DM.P){if(e.p.lost)continue;const w=e.c.clone().applyMatrix4(e.p.g.matrixWorld),d=w.distanceTo(hit);if(d<2.6*s)C.push([d,e])}C.sort((a,b)=>a[0]-b[0]);
@@ -2724,7 +2725,7 @@ function sever(T,k,s,dir,clean){const L=limbState(T)[k+s];if(L.cut)return;L.cut=
   for(const p of hidden){add(p.g);p.g.visible=false;p.lost=true;H.SEV.push(p)}
   B.visible=false;H.SEV.push(B);scene.add(G0);stumpAdd(T,B,k);try{stumpDecor(G0,new V3(0,.001,0),k==='leg').rotation.x=PI}catch(e){}
   const v=new V3(dir.x*(9+Math.random()*6)+(Math.random()-.5)*5,7+Math.random()*7,dir.z*(9+Math.random()*6)+(Math.random()-.5)*5);
-  LOOSE.push(physLoose({g:G0,v,w:new V3((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14),t:-3,r:.6*H.HSC}));
+  dropPart(G0,v,new V3((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14));
   if(k==='leg'){T.P.legLost=(T.P.legLost||0)+1;T.P.legSide=T.P.legSide||s}else T.P.armLost=(T.P.armLost||0)+1;
   _lv.copy(G0.position);burst(_lv.x,_lv.y,_lv.z,40,16,1.6);puff(_lv.x,_lv.y,_lv.z,14,6,1.4);for(let i=0;i<6;i++)fireFx(_lv.x,_lv.y,_lv.z,1.2+Math.random(),2);
   hitstop=Math.max(hitstop,.1);shake=Math.max(shake,.55);try{clank(clean?900:140,0,.22);clank(clean?1400:90,.05,.2);sfx.crash()}catch(e){}}
@@ -2752,6 +2753,13 @@ function stumpTick(F,dt){const H=F.H;if(!H.STUMPS||!H.STUMPS.length||!H.root.vis
 function limbReset(F){if(F.H.STUMPS){for(const st of F.H.STUMPS){if(st.g.parent)st.g.parent.remove(st.g)}F.H.STUMPS=[]}const H=F.H;if(H.SEV)for(const o of H.SEV){if(o.g){o.g.visible=true;o.lost=false}else o.visible=true}H.SEV=[];H.LB=null;F.P.legLost=0;F.P.armLost=0;F.P.legSide=0}
 // metal chips torn out of the hull on heavy hits
 let _gChip=null;
+// parts knocked off a robot (not wheels or cut halves): no physics, they fall, bounce once and shrink away
+const DROPS=[];
+function dropPart(g,v,w){if(DROPS.length>40){const o=DROPS.shift();scene.remove(o.g)}g.traverse(o=>{if(o.isMesh)o.castShadow=false});DROPS.push({g,v,w,gy:groundAt(g.position.x,g.position.z,g.position.y+1),land:-1,sc:g.scale.clone(),t:0})}
+function updDrops(dt){for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i],g=d.g;d.t+=dt;
+  if(d.land<0){d.v.y-=26*dt;g.position.addScaledVector(d.v,dt);const a=d.w.length();if(a>.01){_lv.copy(d.w).multiplyScalar(1/a);g.quaternion.premultiply(new Q4().setFromAxisAngle(_lv,a*dt))}
+    if(g.position.y<d.gy+.15||d.t>3){g.position.y=Math.max(g.position.y,d.gy+.15);if(d.v.y<-4&&!d.b){d.b=1;d.v.y*=-.3;d.v.x*=.5;d.v.z*=.5;d.w.multiplyScalar(.4)}else d.land=0}}
+  else{d.land+=dt;const k=Math.max(0,1-d.land/.7);g.scale.copy(d.sc).multiplyScalar(k);if(d.land>=.7){scene.remove(g);DROPS.splice(i,1)}}}}
 // small hull chips: cheap ballistic pieces (no physics bodies) that land, bounce once and shrink away
 const CHIPS=[];
 function chips(T,x,y,z,dir,n){if(!_gChip)_gChip=new THREE.BoxGeometry(1,1,1);const DM=dmgInit(T),mat=DM.P[0]&&DM.P[0].ms[0]?DM.P[0].ms[0].material:mGun;
@@ -3283,7 +3291,7 @@ const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
   can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
-function clearFx(){FWAVES.length=0;for(const c of CHIPS)scene.remove(c.m);CHIPS.length=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
+function clearFx(){FWAVES.length=0;for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)scene.remove(c.m);CHIPS.length=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   G.state='intro';G.t=0;G.timer=99;banner('ROUND '+G.round);camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;sfx.bell()}
@@ -4006,7 +4014,7 @@ body.mapon #bigMap{display:block}
 function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=performance.now()/1000;let dt=Math.min(.05,now-last);last=now;if(portrait)return;
   time+=dt;if(hitstop>0){hitstop-=dt;dt*=.12}
   {// physics in small equal substeps (<=1/120 s): same feel at any frame rate, no tunnelling at boost speed
-    const sim=dt*slowmo,n=Math.min(4,Math.max(1,Math.ceil(sim/SUBDT-1e-6))),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible){if(F.SW)swordFx(F,0);continue}pose(F,dt*slowmo);applyHero(F,dt*slowmo);swordFx(F,dt*slowmo)}updFireFx(dt*slowmo);updSparks(dt*slowmo);updChips(dt*slowmo);updExplo(dt*slowmo);updCam(dt);MAPO.tick(dt);for(const F of FIGHTERS)robotLod(F);renderer.render(scene,camera)}
+    const sim=dt*slowmo,n=Math.min(4,Math.max(1,Math.ceil(sim/SUBDT-1e-6))),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible){if(F.SW)swordFx(F,0);continue}pose(F,dt*slowmo);applyHero(F,dt*slowmo);swordFx(F,dt*slowmo)}updFireFx(dt*slowmo);updSparks(dt*slowmo);updChips(dt*slowmo);updDrops(dt*slowmo);updExplo(dt*slowmo);updCam(dt);MAPO.tick(dt);for(const F of FIGHTERS)robotLod(F);renderer.render(scene,camera)}
 if(SET.q!==0)for(const k in ALL)detailRobot(ALL[k].H.root);
 loop();
 }
