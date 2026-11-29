@@ -286,15 +286,15 @@ function physStatic(c){const R=PHYS.R,y0=c.y0||0,top=c.h??1.8,hh=(top-y0)/2;if(!
   return PHYS.W.createCollider(d.setCollisionGroups(PG_S).setFriction(.7))}
 // keep ground tiles, buildings, walls and poles near the moving bodies; wake parked cars they run into
 function physWorld(){const now=PHYS.t,T=16;
-  for(const r of PHYS.recs){const t=r.rb.translation();if(!isFinite(t.x)){physDel(r);continue}const sl=r.rb.isSleeping(),v=r.rb.linvel(),sp=Math.hypot(v.x,v.y,v.z),rad=sl?1:4+Math.min(20,sp*.3);
-    const g=groundAt(t.x,t.z,t.y+2);if(t.y<g-1.2){r.rb.setTranslation({x:t.x,y:g+1,z:t.z},true);r.rb.setLinvel({x:v.x,y:0,z:v.z},true)}// never stay under the ground
+  for(const r of PHYS.recs){const t=r.rb.translation();if(!isFinite(t.x)){physDel(r);continue}const sl=r.rb.isSleeping(),v=r.rb.linvel(),sp=Math.hypot(v.x,v.y,v.z),rad=sl?1:6+Math.min(24,sp*.5);
+    const g=groundAt(t.x,t.z,t.y+.4);if(t.y<g-1.5){r.rb.setTranslation({x:t.x,y:g+.6,z:t.z},true);r.rb.setLinvel({x:v.x*.5,y:0,z:v.z*.5},true)}// fell through the ground right under it
     const lv=Math.floor((t.y+1)/4);for(let i=Math.floor((t.x-rad)/T);i<=Math.floor((t.x+rad)/T);i++)for(let j=Math.floor((t.z-rad)/T);j<=Math.floor((t.z+rad)/T);j++){
       const key=i+','+j+','+lv;let e=PHYS.tiles.get(key);if(!e){e={col:physTile(i,j,lv,t.y+1)};PHYS.tiles.set(key,e)}e.u=now}
     if(sl)continue;
     if(sp>7&&r.kind!=='prop'&&r.kind!=='car')nearChunks(t.x,t.z,C=>{for(const c of C.cars)if(!c.dead&&!c.rb&&c.col&&Math.abs(c.x-t.x)<2.6&&Math.abs(c.z-t.z)<2.6&&Math.abs((c.y||0)+.8-t.y)<1.4)physCar(c)});
     nearCols(t.x,t.z,c=>{if(c.dyn||c.cam)return;const y0=c.y0||0,top=c.h??1.8;if(top<t.y-rad||y0>t.y+rad)return;
       const dx=c.r?Math.abs(t.x-c.cx)-c.r:c.rb?Math.abs(t.x-c.cx)-3:Math.max(c.x0-t.x,t.x-c.x1),dz=c.r?Math.abs(t.z-c.cz)-c.r:c.rb?Math.abs(t.z-c.cz)-3:Math.max(c.z0-t.z,t.z-c.z1);
-      if(dx>rad||dz>rad)return;let e=PHYS.stat.get(c);if(!e){const col=physStatic(c);if(!col)return;e={col};PHYS.stat.set(c,e)}e.u=now})}
+      if(dx>rad||dz>rad)return;let e=PHYS.stat.get(c);if(!e){if(dx<.5&&dz<.5&&t.y>y0-.5&&t.y<top+.5)return;const col=physStatic(c);if(!col)return;e={col};PHYS.stat.set(c,e)}e.u=now})}
   for(const [k,e] of PHYS.tiles)if(now-e.u>4){PHYS.W.removeCollider(e.col,false);PHYS.tiles.delete(k)}
   for(const [c,e] of PHYS.stat)if(now-e.u>3){PHYS.W.removeCollider(e.col,false);PHYS.stat.delete(c)}}
 // fighters are kinematic bodies: they shove everything, nothing shoves them
