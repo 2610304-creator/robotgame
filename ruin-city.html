@@ -237,7 +237,7 @@ let SINK=null,BUCKETS=null,PLAN=true,BRKG=null,CAPC=null;const BROKEN=new Set(),
 // ---------- rigid-body physics (Rapier) for props, debris, torn panels and shoved cars ----------
 // Loaded from a CDN in the background; until it is ready (or if it fails) the simple hand-made motion is used.
 const PHYS={ok:false,R:null,W:null,recs:[],tiles:new Map(),stat:new Map(),fig:new Map(),acc:0,t:0},PHYS_MAX=260;
-const PG_S=(1<<16)|2,PG_D=(2<<16)|7,PG_F=(4<<16)|2;// static: hits dynamic · dynamic: hits all · fighters: push dynamic only
+const PG_S=(1<<16)|10,PG_D=(2<<16)|7,PG_F=(4<<16)|10,PG_H=(8<<16)|5;// halves of a cut robot: ground/walls and fighters only, never each other// static: hits dynamic · dynamic: hits all · fighters: push dynamic only
 (function(){const urls=['https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js','https://unpkg.com/@dimforge/rapier3d-compat@0.14.0/rapier.es.js'];
   const go=i=>{if(i>=urls.length){console.warn('Rapier unavailable: simple physics');return}
     import(urls[i]).then(async m=>{const R=m.default||m;await R.init();PHYS.R=R;PHYS.W=new R.World({x:0,y:-30,z:0});PHYS.ok=true}).catch(()=>go(i+1))};
@@ -245,7 +245,7 @@ const PG_S=(1<<16)|2,PG_D=(2<<16)|7,PG_F=(4<<16)|2;// static: hits dynamic · dy
 const _pV=new V3(),_pQ=new Q4(),_pE=new THREE.Euler(),_pI=new THREE.Matrix4(),_pM=new THREE.Matrix4(),_pM0=new THREE.Matrix4(),_pB=new THREE.Box3(),_pOne=new V3(1,1,1);
 // box around a group's meshes, in the group's own (unscaled) frame
 function localBox(grp){grp.updateMatrixWorld(true);_pI.compose(grp.position,grp.quaternion,_pOne).invert();const B=new THREE.Box3();
-  grp.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();_pM.copy(_pI).multiply(o.matrixWorld);
+  grp.traverse(o=>{if(!o.isMesh||!o.geometry)return;let v=o;while(v&&v!==grp){if(!v.visible)return;v=v.parent}const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();_pM.copy(_pI).multiply(o.matrixWorld);
     if(o.isInstancedMesh){o.getMatrixAt(0,_pM0);_pM.multiply(_pM0)}_pB.copy(g.boundingBox).applyMatrix4(_pM);B.union(_pB)});
   if(B.isEmpty())B.set(new V3(-.3,-.3,-.3),new V3(.3,.3,.3));return B}
 function boxShape(B,kx=1,ky=1){const R=PHYS.R,c=B.getCenter(_pV),s=B.getSize(new V3()),m=kx<1?.2:.06;
@@ -254,7 +254,7 @@ function physAdd(obj,kind,o){const R=PHYS.R,W=PHYS.W;
   if(PHYS.recs.length>=PHYS_MAX){const old=PHYS.recs.find(r=>r.temp&&r.rb.isSleeping())||PHYS.recs.find(r=>r.temp&&Math.hypot(r.rb.linvel().x,r.rb.linvel().y,r.rb.linvel().z)<.5)||PHYS.recs.find(r=>r.temp);if(old){physDel(old);if(old.obj.t!==undefined)old.obj.t=Math.max(old.obj.t,old.retT||0)}}
   const bd=R.RigidBodyDesc.dynamic().setTranslation(o.p.x,o.p.y,o.p.z).setRotation({x:o.q.x,y:o.q.y,z:o.q.z,w:o.q.w}).setLinearDamping(o.ld??.12).setAngularDamping(o.ad??.5).setCcdEnabled(!!o.ccd);
   if(o.v)bd.setLinvel(o.v.x,o.v.y,o.v.z);if(o.w)bd.setAngvel({x:o.w.x,y:o.w.y,z:o.w.z});
-  const rb=W.createRigidBody(bd);for(const s of o.shapes)W.createCollider(s.setCollisionGroups(PG_D).setFriction(o.fr??.7).setRestitution(o.rs??.15),rb);
+  const rb=W.createRigidBody(bd);for(const s of o.shapes)W.createCollider(s.setCollisionGroups(o.grp||PG_D).setFriction(o.fr??.7).setRestitution(o.rs??.15),rb);
   const rec={rb,obj,kind,gm:o.gm||1,rad:o.rad||.8,temp:!!o.temp,sync:o.sync,dead:false,vmax:kind==='car'?9:kind==='deb'?16:12};PHYS.recs.push(rec);PHYS.acc=1;// new body: make sure ground/walls exist before the next step
   obj.rb=rec;return rec}
 // a piece whose rigid body was removed early falls to the ground before it sinks away
@@ -2611,7 +2611,7 @@ const HMV={
 const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','round'],['jab','cross','lowkick','smash']],far:[['cross','hook','round'],['front','hook','smash']]};
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
 function canRip(O){return false;if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
-function startHero(F){const P=F.P;if(P.K<.9)return;if(P.blade)P.bladeT=3.2;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
+function startHero(F){const P=F.P;if(P.K<.9)return;if(P.blade)return startSword(F);const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
   let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(sp>F.S.walk*1.15&&d>3)ch=['front','hook','round'];else if(O&&O.P.state==='guard')ch=['lowkick','smash'];
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
   if(ch[ch.length-1]!=='round'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
@@ -2706,20 +2706,20 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       tp.state='hurt';tp.st=0;tp.hurtT=.4;tp.react='body';tp.vel.set(0,0,0);tp.vy=0;tp.wasAir=true;tp.pos.x+=(bx-tp.pos.x)*Math.min(1,dt*16);tp.pos.z+=(bz-tp.pos.z)*Math.min(1,dt*16);tp.pos.y=(P.gy||P.pos.y)+lift;tp.face=Math.atan2(-f.x,-f.z);
       if(Math.random()<.35)burst(bx,P.pos.y+3*s+lift,bz,2,5,.6)}
     else{tp.hurtT=0;if(tp.hp>0)damage(F,T,40,f,'down',tp.pos.x,tp.pos.y+2*T.H.HSC,tp.pos.z,'push');try{sfx.slam()}catch(e){}shake=Math.max(shake,.4);P.pin=null}}
-  if(inp.b&&u>.08)P.queued=true;
+  if(inp.a&&u>.08)P.queued=true;
   if(u>=M.b&&P.queued&&!P.pin&&P.step<P.chain.length-1){P.step++;P.mv=resolveSM(P.chain[P.step],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;steerFace(F);try{sfx.swing()}catch(e){}}
   else if(u>=M.d){P.state='move';P.step=0;P.pin=null}}
 // cut an enemy in half down the line of the attack: two clipped copies of the robot fall apart as rigid bodies
-function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;renderer.localClippingEnabled=true;H.root.updateMatrixWorld(true);
-  const n=new V3(f.z,0,-f.x),ofs=.5*s,halves=[];
-  for(const sg of[1,-1]){const g=H.root.clone(true),c0=pos.clone().addScaledVector(n,sg*ofs),plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*n.dot(pos));
-    g.position.addScaledVector(n,sg*ofs);
-    g.traverse(o=>{if(!o.isMesh||!o.material)return;const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)});
-    scene.add(g);halves.push([g,sg])}
+function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);
+  const n=new V3(f.z,0,-f.x),d0=n.dot(pos),orig=[];H.root.traverse(o=>{if(o.isMesh)orig.push(o)});
+  const side=orig.map(o=>{let v=o;while(v&&v!==H.root){if(!v.visible)return 0;v=v.parent}const g=o.geometry;if(!g.boundingSphere&&g.computeBoundingSphere)g.computeBoundingSphere();
+    const c=g.boundingSphere?g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld):o.getWorldPosition(new V3());return n.dot(c)-d0>=0?1:-1});
+  const halves=[];for(const sg of[1,-1]){const g=H.root.clone(true);let k=0;g.traverse(o=>{if(o.isMesh){if(side[k]!==sg)o.visible=false;k++}});g.position.addScaledVector(n,sg*.12*s);scene.add(g);halves.push([g,sg])}
   H.root.visible=false;T.split=true;
-  for(const[g,sg]of halves){g.updateMatrixWorld(true);const B=localBox(g),nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag'};DEBRIS.push(nd);
-    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.55,.9)],v:{x:n.x*sg*5+f.x*4,y:4+Math.random()*3,z:n.z*sg*5+f.z*4},w:{x:(Math.random()-.5)*3+f.z*sg*2.4,y:(Math.random()-.5)*1.5,z:(Math.random()-.5)*3-f.x*sg*2.4},ccd:true,gm:5,rad:2,temp:true,fr:.8,rs:.1,ld:.05,ad:.5,sync:grpSync(g)}).retT=7}
-  burst(pos.x,pos.y+2.5*s,pos.z,50,18,1.8);puff(pos.x,pos.y+1,pos.z,18,8,1.8);for(let k=0;k<14;k++)fireFx(pos.x+(Math.random()-.5)*2*s,pos.y+Math.random()*5*s,pos.z+(Math.random()-.5)*2*s,1.4+Math.random(),2);
+  for(const[g,sg]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag'};DEBRIS.push(nd);
+    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.85,1)],v:{x:n.x*sg*2.6+f.x*1.5,y:2.2,z:n.z*sg*2.6+f.z*1.5},w:{x:-f.x*sg*2.3,y:(Math.random()-.5)*.6,z:-f.z*sg*2.3},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:grpSync(g)}).retT=7}
+  // the cut line: a sheet of sparks and molten drips down the middle
+  for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,10,9,1);fireFx(pos.x+n.x*.2,yy,pos.z+n.z*.2,1.3,1)}puff(pos.x,pos.y+1,pos.z,16,7,1.6);
   hitstop=Math.max(hitstop,.14);shake=Math.max(shake,.8);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
 function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.16;let hy=HIP-.25;
   // base: low wide fighting stance, sword arm forward, other blade up on guard
@@ -2878,14 +2878,14 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   if(a.think<=0){a.think=.435+Math.random()*.52;if(Math.random()<.18)a.strafe=-a.strafe;
     a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(F.type==='speed'||F.S.fight==='melee'?'approach':(d>9&&Math.random()<.55?'kite':'approach')):'approach';
     if(!a.wait&&P.ucd<=0&&P.state==='move'&&d<(F.kit==='speed'?16:30)&&d>(F.kit==='mixer'?6:3)&&Math.random()<.12){i.s=1;return}
-    if(F.type==='speed'){if(d<6&&P.state==='move'&&Math.random()<.55)i.b=1}
+    if(F.type==='speed'){if(!P.blade&&d<9&&P.state==='move'&&Math.random()<.5)i.b=1}
     else if(F.kit==='speed'&&F.S.fight==='melee'){if(P.can&&P.state==='move')i.b=1}
     else if(F.kit==='speed'){if((a.ranged||a.mode==='kite')&&!P.can&&d>8&&P.state==='move')i.b=1;else if(P.can&&d<6&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
     if(Math.random()<.06)i.j=1}
   if(!a.wait&&d<reach&&Math.random()<dt*(F.S.fight==='melee'?3.2:1.8))i.a=1;
   if(P.state==='atkH'&&Math.random()<dt*7)i.a=1;
-  if(P.state==='atkS'&&Math.random()<dt*7)i.b=1;
+  if(P.state==='atkS'&&Math.random()<dt*7)i.a=1;
   if(F.kit==='speed'&&F.type!=='speed'&&F.S.fight!=='melee'&&P.can&&d>5&&d<50)i.ah=((time+rank*.9)%2.6)<1.1}
 
 // ---------- update ----------
@@ -2951,7 +2951,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
           else if(P.can){if((inp.a||inp.ah)&&F.H.CAN.c>.95&&P.fcd<=0){faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
           else if(inp.a)startA(F)}
         else{
-        if(inp.b&&P.K>.9)startSword(F);
+        if(inp.b&&P.K>.9){P.blade=!P.blade;bladeSfx(P.blade?1:0)}
         if(inp.s&&P.K>.9&&P.ucd<=0&&!S.noUlt)startUlt(F);
         else if(inp.a)startA(F)}}
       else{
@@ -3009,7 +3009,6 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
       const tx=-hit.z,tz=hit.x,sg=tx*f.x+tz*f.z>=0?1:-1;P.face=lerpAng(P.face,Math.atan2(tx*sg,tz*sg),1-Math.exp(-17*dt));P.carSpd*=Math.pow(1-.08*Math.max(0,imp)-.003,dt*60);
       if(Math.random()<.5)burst(P.pos.x-hit.x*1.5,P.pos.y+.6,P.pos.z-hit.z*1.5,2,5,.6)}}
   if(!isFinite(P.pos.x)||!isFinite(P.pos.y)||!isFinite(P.pos.z)){P.pos.set(isFinite(ox)?ox:0,isFinite(oy)?oy:1,isFinite(oz)?oz:0);P.vel.set(0,0,0);P.vy=0;if(!isFinite(P.carSpd))P.carSpd=0}
-  if(P.blade&&P.state!=='atkS'&&P.state!=='atkH'){P.bladeT=(P.bladeT??3)-dt;if(P.bladeT<=0&&P.state==='move'){P.blade=false;bladeSfx(0)}}
   if(F.isPlayer&&F.bh!==!!P.blade){F.bh=!!P.blade;$('bB').classList.toggle('on2',F.bh)}
   F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&P.mode==='robot'&&P.K>.97&&P.state!=='ult')?1:0,dt*5);
   F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97)?1:0,dt*(P.state==='ult'?5:3.2));
@@ -3483,7 +3482,7 @@ document.querySelectorAll('#mSet [data-q]').forEach(b=>b.addEventListener('click
 $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet();applyVol();applyGfx();saveSet()});
 syncSet();applyGfx();
 
-const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽·훅·니킥·어퍼컷·돌려차기·다리걸기·날아차기) · 블레이드일 때는 베기 (양산기는 캐논 사격)',a2:'검술: 베기·광역 베기·심장 찌르기·팔다리 찌르기·반으로 가르기',ult:'불꽃검 소환 → 내려베기 + 불꽃 파도'},
+const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽·훅·니킥·어퍼컷·돌려차기·다리걸기·날아차기) · 블레이드일 때는 베기 (양산기는 캐논 사격)',a2:'검 꺼내기 / 넣기 · 꺼낸 상태에서 공격1 = 검술 (베기·회전 베기·심장 찌르기·팔다리 찌르기·반으로 가르기)',ult:'불꽃검 소환 → 내려베기 + 불꽃 파도'},
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ult:'등 캐논 콘크리트 발사 (맞으면 3초 굳음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
