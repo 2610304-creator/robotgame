@@ -39,6 +39,10 @@ function updExplo(dt){for(const f of EXF){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){
     if(f.smoke){f.v.y+=1.6*dt;f.s.scale.setScalar(f.sz*(.55+u*1.4));const c=.22+.2*u;m.color.setRGB(c,c*.95,c*.9);m.opacity=.42*(1-u)*Math.min(1,u*5)}
     else{f.s.scale.setScalar(f.sz*(.55+u*.9));const k=1-u;m.color.setRGB(1,.42+.58*k*k,.12+.88*k*k*k);m.opacity=Math.min(1,1.6*k)*(u<.06?u/.06:1)}}
   if(exLight&&exLight.intensity>0){exLight.intensity=Math.max(0,exLight.intensity-dt*exLight.userData.k)}}
+// warm-up (runs once at load): adding a light or first using an effect material later would compile shaders mid-fight and freeze a frame
+function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);exLight.position.set(0,-500,0);scene.add(exLight)}sparkInit();
+  const c=camera.position,f=new V3();camera.getWorldDirection(f);const x=c.x+f.x*6,y=c.y+f.y*6,z=c.z+f.z*6;
+  exSprite(x,y,z,0,0,0,.01,.2,false);exSprite(x,y,z,0,0,0,.01,.2,true);fireFx(x,y,z,.01,0);sparks2(x,y,z,0,1,0,2,1,.1)}catch(e){}}
 function deathBoom(x,y,z,sc){try{bnoise(1.1,.55,240,1);bnoise(.5,.35,900,1,.02);tone(55,.9,'sawtooth',.16,28);tone(90,.5,'square',.07,40,.05)}catch(e){}
   // fireball: a tight bright core plus licks of flame thrown out
   for(let k=0;k<10;k++)exSprite(x+(Math.random()-.5)*sc,y+(Math.random()-.5)*sc,z+(Math.random()-.5)*sc,(Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3,(2.4+Math.random()*1.8)*sc,.34+Math.random()*.18,false);
@@ -52,13 +56,18 @@ function deathBoom(x,y,z,sc){try{bnoise(1.1,.55,240,1);bnoise(.5,.35,900,1,.02);
 // a destroyed robot blows apart: fireball, scorched hull, panels and limbs thrown off, burns for a while
 function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=5;const c=P.pos.clone();c.y+=2.2*s;deathBoom(c.x,c.y,c.z,s);
   setTimeout(()=>{try{deathBoom(c.x+(Math.random()-.5)*1.5*s,c.y+1.2*s,c.z+(Math.random()-.5)*1.5*s,s*.55)}catch(e){}},170);hitstop=Math.max(hitstop,.04);
-  if(!T.split){try{const DM=dmgInit(T),rnd=()=>new V3(Math.random()-.5,.4,Math.random()-.5).normalize();let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=6)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}
-      if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<.6)sever(T,kk,ss,rnd(),false);chips(T,c.x,c.y,c.z,rnd(),10)}catch(e){}
+  // the heavy work is spread over the next frames (one step per frame) so the blast never freezes the game
+  if(!T.split){const rnd=()=>new V3(Math.random()-.5,.4,Math.random()-.5).normalize(),steps=[];
+    steps.push(()=>{const DM=dmgInit(T);let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=6)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}chips(T,c.x,c.y,c.z,rnd(),10)});
+    if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<.6)steps.push(()=>sever(T,kk,ss,rnd(),false));
+    steps.push(()=>scorchRobot(T));steps.push(()=>corpse(T));
+    const run=()=>{const f=steps.shift();if(!f||!P.exploded)return;try{f()}catch(e){}if(steps.length)requestAnimationFrame(run)};requestAnimationFrame(run)}}
+function scorchRobot(T){const H=T.H;{
     // scorch: swap every material for a darkened copy (restored on reset)
     const cache=new Map();H.CHAR=H.CHAR||[];H.root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.userData.charOrig)return;let d=cache.get(o.material);
       if(!d){d=o.material.clone();const k=.07+Math.random()*.1;if(d.color){d.color.multiplyScalar(k).lerp(SOOT,.7)}if('roughness'in d)d.roughness=Math.min(1,(d.roughness||.5)+.45);if('metalness'in d)d.metalness=(d.metalness||0)*.5;
-        if('clearcoat'in d)d.clearcoat=0;redetail(d);if(d.emissive){d.emissive.setRGB(1,.22,.03);d.emissiveIntensity=.05+Math.random()*.08;d.userData.ember=d.emissiveIntensity}cache.set(o.material,d);(H.CHARM=H.CHARM||[]).push(d)}
-      o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}corpse(T)}
+        if('clearcoat'in d&&d.clearcoat>0)d.clearcoat=.001;/* keep the clearcoat define: no shader recompile */redetail(d);if(d.emissive){d.emissive.setRGB(1,.22,.03);d.emissiveIntensity=.05+Math.random()*.08;d.userData.ember=d.emissiveIntensity}cache.set(o.material,d);(H.CHARM=H.CHARM||[]).push(d)}
+      o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}}
 const SOOT=new THREE.Color(0x0e0a08);
 // the wreck becomes one rigid body: it is thrown by the blast, tumbles and settles (removed with the round's debris)
 function corpse(T,kick){try{const H=T.H;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);const g=H.root.clone(true);scene.add(g);g.updateMatrixWorld(true);H.root.visible=false;T.split=true;
