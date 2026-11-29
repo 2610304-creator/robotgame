@@ -1612,7 +1612,7 @@ const panelTex=HAS_DOM?(()=>{const S=256,c=document.createElement('canvas');c.wi
   x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1;for(let i=0;i<40;i++){x.beginPath();const a=Math.random()*S,b=Math.random()*S;x.moveTo(a,b);x.lineTo(a+Math.random()*30-15,b+Math.random()*8-4);x.stroke()}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.encoding=THREE.sRGBEncoding;return t})():null;
 if(panelTex){[mFrame,mDark].forEach(m=>{m.map=panelTex;m.needsUpdate=true})}
-const mGun=std(0x4a4f57,.8,.35),mGlow=new THREE.MeshBasicMaterial({color:0x7fe0ff}),mAmber=new THREE.MeshBasicMaterial({color:0xffa31a}),
+const mBladeS=std(0xaab2bc,.8,.3),mBladeD=std(0x6c747e,.7,.35),mBladeE=std(0xeef1f4,.5,.22),mGun=std(0x4a4f57,.8,.35),mGlow=new THREE.MeshBasicMaterial({color:0x7fe0ff}),mAmber=new THREE.MeshBasicMaterial({color:0xffa31a}),
   mLamp=new THREE.MeshBasicMaterial({color:0xff5050}),mPlate=std(0xe9e6da,.1,.5),mCal=std(0xc81e1e,.5,.35),mRubber=std(0x0e0e10,0,.9);
 if(panelTex){mGun.map=panelTex}
 const cylG=(r,h,n=12)=>new THREE.CylinderGeometry(r,r,h,n);
@@ -1893,7 +1893,7 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
     for(let k=0;k<6;k++)mk(new THREE.BoxGeometry(.86,.06,.1),mxBlack,F,0,-.17,-.36+k*.2)}
 }
 // arm cannons: stowed inside the forearms, the hands tuck up and the barrels slide out
-const CAN={c:0},CN={},FLASH={};
+const CAN={c:0},CN={},FLASH={},BLD={c:0},BL={};
 if(!MIX)for(const s of[1,-1]){const g=CN[s]=grp(bn.el[s],0,-.38,0);
   if(!VR){// rotary gun: motor housing, receiver, side ammo drum + feed, spinning 6-barrel cluster with clamps
     mk(rbox(.32,.2,.32,.05),mRedD,g,0,.2,0);mk(cylG(.155,.24,18),mGun,g,0,.02,0);mk(cylG(.165,.05,18),mFrame,g,0,.15,0);mk(cylG(.165,.04,18),mChrome,g,0,-.1,0);
@@ -1907,6 +1907,12 @@ if(!MIX)for(const s of[1,-1]){const g=CN[s]=grp(bn.el[s],0,-.38,0);
   for(let k=0;k<3;k++)mk(cylG(.142,.03,16),mFrame,g,0,-.04-k*.07,0);
   mk(new THREE.BoxGeometry(.02,.3,.04),mGlow,g,s*.135,-.02,0);mk(new THREE.BoxGeometry(.06,.24,.05),mGun,g,0,-.02,.13)}
   if(glowTex){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x9fe8ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));f.position.set(0,VR?-.42:-.66,0);f.scale.setScalar(VR?.9:1.1);g.add(f);FLASH[s]=f}}
+if(!MIX)for(const s of[1,-1]){const g=BL[s]=grp(bn.el[s],s*.04,-.5,0);g.visible=false;
+  const L=2.0,w=.34,sh=new THREE.Shape();sh.moveTo(-w/2,0);sh.lineTo(-w/2,-L);sh.lineTo(w/2,-L+.36);sh.lineTo(w/2,0);sh.closePath();
+  const bg=new THREE.ExtrudeGeometry(sh,{depth:.03,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1});bg.translate(0,0,-.015);bg.rotateY(PI/2);
+  mk(bg,mBladeS,g,0,0,0);
+  mk(new THREE.BoxGeometry(.045,L*.72,.07),mBladeD,g,0,-L*.42,.07);mk(new THREE.BoxGeometry(.05,L*.86,.02),mBladeE,g,0,-L*.45,-.16);
+  mk(rbox(.15,.3,.3,.035),mFrame,g,0,.02,0);mk(rbox(.18,.05,.34,.02),mBladeS,g,0,-.15,0);mk(cylG(.045,.2,10),mDark,g,0,.14,0,0,0,PI/2)}
 const ALLB=[bn.hips,bn.waist,bn.chest,bn.neck,bn.head];for(const s of[1,-1])ALLB.push(bn.sh[s],bn.el[s],bn.th[s],bn.kn[s],bn.ft[s]);
 const AN=new Map();ALLB.forEach(o=>AN.set(o,{x:0,y:0,z:0}));
 const POSB=[...ALLB,bn.hand[1],bn.hand[-1]];POSB.forEach(o=>o.userData.rp=o.position.clone());
@@ -2174,7 +2180,7 @@ setCarPose();
 for(const p of parts){if(p.parkOff)p.parkM=new THREE.Matrix4().makeTranslation(...p.parkOff).multiply(p.carM);if(p.host)p.hM=new THREE.Matrix4().copy(p.host.matrixWorld).invert().multiply(p.carM);const inv=new THREE.Matrix4().copy(p.bone.matrixWorld).invert();new THREE.Matrix4().multiplyMatrices(inv,p.carM).decompose(p.pC,p.qC,p.sC);
   if(p.parkM){p.pk={p:new V3(),q:new Q4(),s:new V3()};new THREE.Matrix4().multiplyMatrices(inv,p.parkM).decompose(p.pk.p,p.pk.q,p.pk.s)}}
 for(const p of parts)if(p.follow){const f=p.follow;p.L=new THREE.Matrix4().compose(f.pC,f.qC,f.sC).invert().multiply(new THREE.Matrix4().compose(p.pC,p.qC,p.sC))}
-return{WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
+return{WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
 
 // ---------- props (breakables) ----------
 const props=[];
@@ -2342,7 +2348,7 @@ const FIGHTERS=[];
 function makeFighter(type){const H=makeHero(type);H.root.rotation.order='YXZ';
   const F={type,kit:type==='mixer'?'mixer':'speed',H,isPlayer:false,S:STATS[type],ATK:type==='mixer'?ATK_M:ATK_S,
     P:{pos:new V3(),vel:new V3(),vy:0,face:0,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,ph:0,wasAir:false,
-       can:false,fcd:0,fireT:0,side:1,ucd:0,rec:{1:0,'-1':0},bCd:0,hp:STATS[type].hp,lag:STATS[type].hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,hurtT:.3,ramCd:0},
+       can:false,blade:false,fcd:0,fireT:0,side:1,ucd:0,rec:{1:0,'-1':0},bCd:0,hp:STATS[type].hp,lag:STATS[type].hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,hurtT:.3,ramCd:0},
     T:{},hyCur:H.HIP,prevK:1,inp:{x:0,z:0,mag:0,a:0,ah:false,b:0,j:0,t:0,s:0,boost:false},ai:{think:0,strafe:1,mode:'approach'}};
   const cr=new THREE.Group();for(let k=0;k<22;k++){const m=new THREE.Mesh(new THREE.DodecahedronGeometry(.38+((k*37)%10)*.03,0),mConc);const a=k*2.4,lv=k%6,rr=lv>3?1.05:.82;
     m.position.set(Math.cos(a)*rr,.3+lv*.68,Math.sin(a)*rr*.85);m.rotation.set(k,k*2,0);m.castShadow=true;cr.add(m)}
@@ -2423,7 +2429,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz){const P=T.P;if(G.free||P.hp<=0||P.inv
   else if(P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.face=Math.atan2(-dir.x,-dir.z);P.conc=0}
   else if(kind==='chip'){P.vel.addScaledVector(dir,1.5)}
   else if(kind==='conc'&&P.state==='stun'){}
-  else if(kind==='conc'){P.state='stun';P.st=0;P.conc=3;P.vel.set(0,0,0);P.can=false;T.crust.visible=true;if(T.isPlayer)$('bB').classList.remove('on2')}
+  else if(kind==='conc'){P.state='stun';P.st=0;P.conc=3;P.vel.set(0,0,0);P.can=false;P.blade=false;T.crust.visible=true;if(T.isPlayer)$('bB').classList.remove('on2')}
   else if(kind==='down'||P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.face=Math.atan2(-dir.x,-dir.z)}
   else{P.state='hurt';P.st=0;P.hurtT=kind==='heavy'?.45:.3;P.vel.copy(dir).multiplyScalar(kind==='heavy'?11:6)}
   if(!armor&&P.state!=='atkA')P.queued=false;
@@ -2442,6 +2448,8 @@ function autoAim(F,range=7.5){const P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.p
   if(best)P.face=Math.atan2(best.pos.x-P.pos.x,best.pos.z-P.pos.z)}
 function steerFace(F){const i=F.inp,P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z;
   if(!G.free&&O.P.hp>0&&Math.hypot(dx,dz)<16*F.H.HSC){P.face=Math.atan2(dx,dz);return}if(F.isPlayer&&i.mag>.3)P.face=Math.atan2(i.x,i.z);else autoAim(F)}
+// blade sounds: 1 = out, 0 = in, 2 = slash
+function bladeSfx(k){try{if(k===2){clank(520+Math.random()*120,0,.06);bnoise(.09,.2,5200,3)}else if(k){clank(780,0,.09);clank(1180,.07,.07);bnoise(.12,.15,6000,2)}else{clank(500,0,.06);bnoise(.08,.12,3000,2)}}catch(e){}}
 function startA(F){const P=F.P;if(P.K<.9)return;P.state='atkA';P.st=0;P.step=0;P.hitDone=false;P.queued=false;steerFace(F);sfx.swing()}
 function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.1;const O=opp(F),d=O.P.pos.distanceTo(P.pos);
   if(!G.free&&O.P.hp>0&&d<24)P.face=Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z);else if(F.isPlayer&&F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);else if(d<24)P.face=Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z);
@@ -2449,9 +2457,9 @@ function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.
 // enemy inside fist range (cannon mode drops back to fists for close hits)
 function nearPunch(F){const O=opp(F);if(!O||O.P.hp<=0||G.state!=='fight')return false;return Math.hypot(O.P.pos.x-F.P.pos.x,O.P.pos.z-F.P.pos.z)<3.9*F.H.HSC+1}
 function startUlt(F){const P=F.P;P.state='ult';P.st=0;P.ucd=F.S.ucd;P.fcd=0;P.shots=0;P.vel.set(0,0,0);sfx.ult();shake=Math.max(shake,.25);
-  if(F.kit==='speed'){P.can=true;if(F.isPlayer)$('bB').classList.add('on2')}}
+  if(F.kit==='speed'){P.can=true;P.blade=false;if(F.isPlayer)$('bB').classList.remove('on2')}}
 function toggleTf(F){const P=F.P;
-  if(P.mode==='robot'){P.mode='car';P.can=false;P.carSpd=Math.max(Math.hypot(P.vel.x,P.vel.z),0);P.state='move'}
+  if(P.mode==='robot'){P.mode='car';P.can=false;P.blade=false;P.carSpd=Math.max(Math.hypot(P.vel.x,P.vel.z),0);P.state='move'}
   else{P.mode='robot';const f=fwd(F);P.vel.set(f.x*P.carSpd*.5,0,f.z*P.carSpd*.5);P.state='move'}
   if(F.isPlayer){$('bB').classList.remove('on2');document.body.classList.toggle('car',P.mode==='car');$('modeT').textContent=P.mode==='car'?(F.kit==='mixer'?'레미콘':'자동차'):'로봇';$('bA').textContent=P.mode==='car'?'부스트':'공격1'}
   sfx.tf();shake=Math.max(shake,.12)}
@@ -2562,13 +2570,12 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   const m=Math.hypot(mx,mz);i.x=m?mx/m:0;i.z=m?mz/m:0;i.mag=m?1:0;
   a.think-=dt;
   if(a.think<=0){a.think=.435+Math.random()*.52;if(Math.random()<.18)a.strafe=-a.strafe;
-    a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(d>9&&Math.random()<.55?'kite':'approach'):(Math.random()<.12?'circle':'approach');
+    a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(Math.random()<.18?'circle':'approach'):(Math.random()<.12?'circle':'approach');
     if(P.ucd<=0&&P.state==='move'&&d<30&&d>(F.kit==='mixer'?6:3)&&Math.random()<.12){i.s=1;return}
-    if(F.kit==='speed'){if(a.mode==='kite'&&!P.can&&d>8&&P.state==='move')i.b=1;else if(P.can&&d<6&&P.state==='move')i.b=1}
+    if(F.kit==='speed'){if(!P.blade&&d<10&&P.state==='move')i.b=1;else if(P.blade&&d>18&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
     if(Math.random()<.06)i.j=1}
-  if(d<reach&&Math.random()<dt*1.8)i.a=1;
-  if(F.kit==='speed'&&P.can&&d>5&&d<45)i.ah=(time%2.2)<1.2}
+  if(d<reach&&Math.random()<dt*1.8)i.a=1;}
 
 // ---------- update ----------
 function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy||0)+.001,O=opp(F);
@@ -2583,14 +2590,14 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   else if(P.state==='getup'){P.st+=dt;P.fall=Math.max(0,P.fall-dt*2.2);P.vel.set(0,0,0);if(P.fall<=0){P.state='move';P.inv=.7}}
   else if(P.state==='stun'){P.st+=dt;P.conc-=dt;P.vel.set(0,0,0);if(P.conc<=0){P.state='move';P.inv=.5;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1.5*s,P.pos.z,14,9,1.2);puff(P.pos.x,1,P.pos.z,8,5);sfx.crack()}}
   else if(P.state==='atkA'){const A=F.ATK[P.step];P.st+=dt;const u=P.st;
-    if(u>A.a&&!P.hitDone){P.hitDone=true;const f=fwd(F),cx=P.pos.x+f.x*2.1*s,cy=P.pos.y+2.6*s,cz=P.pos.z+f.z*2.1*s;
-      const n=strike(cx,cy,cz,A.r*s,f.x,f.z,A.pow,P.step===2?9:4);
-      let hit=false;for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,A.r*s*.8)){
+    if(u>A.a&&!P.hitDone){P.hitDone=true;const f=fwd(F),bld=F.H.BLD&&F.H.BLD.c>.8,cx=P.pos.x+f.x*(bld?2.9:2.1)*s,cy=P.pos.y+2.6*s,cz=P.pos.z+f.z*(bld?2.9:2.1)*s;
+      const n=strike(cx,cy,cz,A.r*s*(bld?1.35:1),f.x,f.z,A.pow,P.step===2?9:4);if(bld){burst(cx,cy,cz,10,9,.7);bladeSfx(2)}
+      let hit=false;for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,A.r*s*.8*(bld?1.4:1))){
         const bl=segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:T.P.pos.x,y:cy,z:T.P.pos.z});
-        if(damage(F,T,A.dmg,f,bl?'block':A.down?'down':P.step===1?'heavy':'light',cx,cy,cz))hit=true;
+        if(damage(F,T,A.dmg*(bld?1.3:1),f,bl?'block':A.down?'down':P.step===1?'heavy':'light',cx,cy,cz))hit=true;
       }
       if(n&&!hit){sfx.hit();hitstop=.05;shake=Math.max(shake,.15)}}
-    if(u>A.a-.05&&u<A.b){const f=fwd(F);const dd=O.P.pos.distanceTo(P.pos);if(dd>2.6*s){P.pos.x+=f.x*(P.step===2?9:6)*dt;P.pos.z+=f.z*(P.step===2?9:6)*dt}}
+    if(u>A.a-.05&&u<A.b){const f=fwd(F);const dd=O.P.pos.distanceTo(P.pos);if(dd>(F.H.BLD&&F.H.BLD.c>.8?3.4:2.6)*s){P.pos.x+=f.x*(P.step===2?9:6)*dt;P.pos.z+=f.z*(P.step===2?9:6)*dt}}
     if(inp.a&&u>.08)P.queued=true;
     if(u>=A.b&&P.queued&&P.step<2){P.step++;P.st=0;P.hitDone=false;P.queued=false;steerFace(F);sfx.swing()}
     else if(u>=A.d){P.state='move';P.step=0}
@@ -2609,7 +2616,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     if(F.kit==='speed'){P.vel.multiplyScalar(1/Math.pow(.002,dt));const mag=G.state==='fight'?inp.mag:0,k=1-Math.exp(-10*dt),ws=S.walk*.75;
         P.vel.x=lerp(P.vel.x,mag>.1?inp.x/mag*ws*Math.min(1,mag/.8):0,k);P.vel.z=lerp(P.vel.z,mag>.1?inp.z/mag*ws*Math.min(1,mag/.8):0,k);
         {const ex=O.P.pos.x-P.pos.x,ez=O.P.pos.z-P.pos.z;F.back=mag>.1&&(inp.x*ex+inp.z*ez)<0}
-        if(F.H.CAN.c>.95){P.fcd-=dt;if(P.fcd<=0){P.fcd=.12;P.side=-P.side;fire(F,P.side,true)}P.fireT=.3}if(P.st>3.2){P.state='move';P.fireT=.2}}
+        if(F.H.CAN.c>.95){P.fcd-=dt;if(P.fcd<=0){P.fcd=.12;P.side=-P.side;fire(F,P.side,true)}P.fireT=.3}if(P.st>3.2){P.state='move';P.fireT=.2;P.can=false}}
     else{if(P.ca>.95&&P.shots<1&&P.st>.7){P.shots++;fireConcrete(F)}if(P.st>1.9)P.state='move'}}
   else if(P.state==='guard'){const O2=opp(F),mag=inp.mag,k=1-Math.exp(-10*dt);
     F.back=false;if(F.isPlayer){if(mag>.1){const f=fwd(F);if((inp.x*f.x+inp.z*f.z)/mag<-.35)F.back=true;else P.face=lerpAng(P.face,Math.atan2(inp.x,inp.z),5*dt)}}else P.face=lerpAng(P.face,Math.atan2(O2.P.pos.x-P.pos.x,O2.P.pos.z-P.pos.z),6*dt);
@@ -2627,10 +2634,8 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     if(live){
       if(inp.j&&onG){P.vy=S.jump;sfx.jump();puff(P.pos.x,P.pos.y+.2,P.pos.z,6,4)}
       if(F.kit==='speed'){
-        if(inp.b&&P.K>.9){P.can=!P.can;if(F.isPlayer)$('bB').classList.toggle('on2',P.can);sfx.cannon()}
+        if(inp.b&&P.K>.9){P.blade=!P.blade;if(F.isPlayer)$('bB').classList.toggle('on2',P.blade);bladeSfx(P.blade)}
         if(inp.s&&P.K>.9&&P.ucd<=0&&!S.noUlt)startUlt(F);
-        else if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
-        else if(P.can){if((inp.a||inp.ah)&&F.H.CAN.c>.95&&P.fcd<=0){faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
         else if(inp.a)startA(F)}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
@@ -2687,6 +2692,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
       const tx=-hit.z,tz=hit.x,sg=tx*f.x+tz*f.z>=0?1:-1;P.face=lerpAng(P.face,Math.atan2(tx*sg,tz*sg),1-Math.exp(-17*dt));P.carSpd*=Math.pow(1-.08*Math.max(0,imp)-.003,dt*60);
       if(Math.random()<.5)burst(P.pos.x-hit.x*1.5,P.pos.y+.6,P.pos.z-hit.z*1.5,2,5,.6)}}
   if(!isFinite(P.pos.x)||!isFinite(P.pos.y)||!isFinite(P.pos.z)){P.pos.set(isFinite(ox)?ox:0,isFinite(oy)?oy:1,isFinite(oz)?oz:0);P.vel.set(0,0,0);P.vy=0;if(!isFinite(P.carSpd))P.carSpd=0}
+  F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&P.mode==='robot'&&P.K>.97&&P.state!=='ult')?1:0,dt*5);
   F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97)?1:0,dt*(P.state==='ult'?5:3.2));
   if(P.mode==='robot'||F.H.CAN.c<.03)P.K=appr(P.K,P.mode==='robot'?1:0,dt/F.S.tf);
   P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp}
@@ -2730,7 +2736,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,ramCd:0});P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.crust.visible=false;F.prevK=1}
+  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,ramCd:0});P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
 function clearFx(){for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
@@ -2828,6 +2834,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
       if(us>.6){P.ph+=dt*(4.2+us*.5)*(F.back?-1:1);const sp=Math.sin(P.ph),cp=Math.cos(P.ph);{const st=Math.sign(sp);if(st!==F.lastStep){F.lastStep=st;sfx.step(false)}}
         for(const s of[1,-1]){setT('th'+s,-s*sp*.55-.2,0,s*.1);setT('kn'+s,.35+.8*Math.max(0,s*cp));setT('ft'+s,-.15)}hy=HIP-.15+Math.abs(cp)*.08}
       else{for(const s of[1,-1]){setT('th'+s,-.35,0,s*.12);setT('kn'+s,.6);setT('ft'+s,-.25)}hy=HIP-.2}setT('chest',.08);setT('waist',.05)}}
+  if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){const ap=aimPitch(F);rate=Math.max(rate,14);for(const s of[1,-1]){setT('sh'+s,-1.12-ap*.6,0,s*.12);setT('el'+s,-.3)}}
   const k=1-Math.exp(-rate*dt),ap=(o,t)=>{const a=AN.get(o);a.x=lerp(a.x,t[0],k);a.y=lerp(a.y,t[1],k);a.z=lerp(a.z,t[2],k)};
   for(const b of BN)ap(bn[b],T[b]);for(const s of[1,-1]){ap(bn.sh[s],T['sh'+s]);ap(bn.el[s],T['el'+s]);ap(bn.th[s],T['th'+s]);ap(bn.kn[s],T['kn'+s]);ap(bn.ft[s],T['ft'+s])}
   F.hyCur=lerp(F.hyCur,hy,k)}
@@ -2835,7 +2842,7 @@ const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
 const _hA=new THREE.Matrix4(),_hB=new THREE.Matrix4(),_hC=new THREE.Matrix4(),_h1=new V3(),_h2=new V3(),_hs1=new V3(),_hs2=new V3(),_hq1=new Q4(),_hq2=new Q4();
 const _q2=new Q4(),_shM=new THREE.Matrix4(),_shT=new THREE.Matrix4();
-function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN}=H;
+function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
   for(const o of POSB){
@@ -2850,12 +2857,13 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   // head hatch: g-type heads duck a little while the roof panel swings over them
   if(H.hatch&&K<1&&H.type!=='speed')bn.head.position.y-=HT.dip*(ss(HT.d0,HT.d1,K)-ss(HT.d2,HT.d3,K));
   if(H.hatch&&K<1){const r=HT.ld*(ss(HT.e0,HT.e1,K)-ss(HT.e2,HT.e3,K));if(r>.001){const v=_h1.set(0,-1,0).transformDirection(_hA.copy(bn.neck.matrixWorld).invert());bn.head.position.x+=v.x*r;bn.head.position.y+=v.y*r;bn.head.position.z+=v.z*r}}
+  for(const s of[1,-1]){const g=BL[s];if(g){const c=H.BLD.c;g.visible=c>.02;g.scale.set(1,Math.max(.001,ss(.05,1,c)),1)}}
   for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s])CN[s].position.y=-.38-.6*ss(.35,1,c);
     if(FLASH[s]){const f=FLASH[s];f.material.opacity=Math.max(0,f.material.opacity-dt*9)}}
   const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot',cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),P.face,0);root.scale.setScalar(s);
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
-  {const fist=P.state==='atkA'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist;h.Fi.visible=fist}}}
+  {const fist=P.state==='atkA'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
   root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
   for(const p of parts){if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);
     if(p.ride){// glued to another part (a window sliding down into its door)
