@@ -13,8 +13,8 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.st>P.hurtT){P.state='move';P.kb=0}}
   else if(P.state==='down'){P.st+=dt;if(P.faceTo!=null)P.face=lerpAng(P.face,P.faceTo,1-Math.exp(-14*dt));P.fall=Math.min(1.45,P.fall+dt*6);if(onG)P.vel.multiplyScalar(Math.pow(.003,dt));
     if(P.st>.25&&onG&&P.st<.3){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,7,1.2);sfx.land()}
-    if(P.hp>0&&!helpless&&P.st>(F.isPlayer?.6:1.25)&&G.state!=='ko'){P.state='getup';P.st=0}}
-  else if(P.state==='getup'){P.st+=dt;P.fall=Math.max(0,P.fall-dt*2.2);P.vel.set(0,0,0);if(P.fall<=0){P.state='move';P.inv=.7}}
+    if(P.hp>0&&!helpless&&P.st>(F.isPlayer?.4:1.25)&&G.state!=='ko'){P.state='getup';P.st=0}}
+  else if(P.state==='getup'){P.st+=dt;P.fall=Math.max(0,P.fall-dt*(F.isPlayer?3.6:2.2));P.vel.set(0,0,0);if(P.fall<=0){P.state='move';P.inv=.7}}
   else if(P.state==='stun'){P.st+=dt;P.conc-=dt;P.vel.set(0,0,0);if(P.conc<=0){P.state='move';P.inv=.5;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1.5*s,P.pos.z,14,9,1.2);puff(P.pos.x,1,P.pos.z,8,5);sfx.crack()}}
   else if(P.state==='ultAtk')ultAtk(F,dt);
   else if(P.state==='atkH')updHero(F,dt);
