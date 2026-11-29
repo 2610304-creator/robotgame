@@ -237,7 +237,7 @@ let SINK=null,BUCKETS=null,PLAN=true,BRKG=null,CAPC=null;const BROKEN=new Set(),
 // ---------- rigid-body physics (Rapier) for props, debris, torn panels and shoved cars ----------
 // Loaded from a CDN in the background; until it is ready (or if it fails) the simple hand-made motion is used.
 const PHYS={ok:false,R:null,W:null,recs:[],tiles:new Map(),stat:new Map(),fig:new Map(),acc:0,t:0},PHYS_MAX=260;
-const PG_S=(1<<16)|10,PG_D=(2<<16)|7,PG_F=(4<<16)|10,PG_H=(8<<16)|5;// halves of a cut robot: ground/walls and fighters only, never each other// static: hits dynamic · dynamic: hits all · fighters: push dynamic only
+const PG_S=(1<<16)|10,PG_D=(2<<16)|7,PG_F=(4<<16)|2,PG_H=(8<<16)|1;// halves of a cut robot: ground/walls and fighters only, never each other// static: hits dynamic · dynamic: hits all · fighters: push dynamic only
 (function(){const urls=['https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js','https://unpkg.com/@dimforge/rapier3d-compat@0.14.0/rapier.es.js'];
   const go=i=>{if(i>=urls.length){console.warn('Rapier unavailable: simple physics');return}
     import(urls[i]).then(async m=>{const R=m.default||m;await R.init();PHYS.R=R;PHYS.W=new R.World({x:0,y:-30,z:0});PHYS.ok=true}).catch(()=>go(i+1))};
@@ -2730,12 +2730,17 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
 // cut an enemy in half down the line of the attack: two clipped copies of the robot fall apart as rigid bodies
 function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);
   const n=new V3(f.z,0,-f.x),d0=n.dot(pos),orig=[];H.root.traverse(o=>{if(o.isMesh)orig.push(o)});
+  // 1 / -1: whole mesh on that side, 2: crosses the cut -> clipped into both halves, 0: hidden
   const side=orig.map(o=>{let v=o;while(v&&v!==H.root){if(!v.visible)return 0;v=v.parent}const g=o.geometry;if(!g.boundingSphere&&g.computeBoundingSphere)g.computeBoundingSphere();
-    const c=g.boundingSphere?g.boundingSphere.center.clone().applyMatrix4(o.matrixWorld):o.getWorldPosition(new V3());return n.dot(c)-d0>=0?1:-1});
-  const halves=[];for(const sg of[1,-1]){const g=H.root.clone(true);let k=0;g.traverse(o=>{if(o.isMesh){if(side[k]!==sg)o.visible=false;k++}});g.position.addScaledVector(n,sg*.12*s);scene.add(g);halves.push([g,sg])}
+    const bs=g.boundingSphere,c=bs?bs.center.clone().applyMatrix4(o.matrixWorld):o.getWorldPosition(new V3()),r=bs?bs.radius*o.matrixWorld.getMaxScaleOnAxis():0,dd=n.dot(c)-d0;
+    return Math.abs(dd)<r*.55?2:dd>=0?1:-1});
+  renderer.localClippingEnabled=true;
+  const halves=[];for(const sg of[1,-1]){const g=H.root.clone(true),off=sg*.12*s,plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*(d0+off));let k=0;
+    g.traverse(o=>{if(!o.isMesh)return;const sd=side[k++];if(sd===2){const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
+    g.position.addScaledVector(n,off);scene.add(g);halves.push([g,sg])}
   H.root.visible=false;T.split=true;
   for(const[g,sg]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag'};DEBRIS.push(nd);
-    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.85,1)],v:{x:n.x*sg*2.6+f.x*1.5,y:2.2,z:n.z*sg*2.6+f.z*1.5},w:{x:-f.x*sg*2.3,y:(Math.random()-.5)*.6,z:-f.z*sg*2.3},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:grpSync(g)}).retT=7}
+    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:{x:n.x*sg*3.6+f.x*1.5,y:2.6,z:n.z*sg*3.6+f.z*1.5},w:{x:-f.x*sg*5,y:(Math.random()-.5)*.6,z:-f.z*sg*5},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:grpSync(g)}).retT=7}
   // the cut line: a sheet of sparks and molten drips down the middle
   for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,10,9,1);fireFx(pos.x+n.x*.2,yy,pos.z+n.z*.2,1.3,1)}puff(pos.x,pos.y+1,pos.z,16,7,1.6);
   hitstop=Math.max(hitstop,.06);shake=Math.max(shake,.7);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
@@ -2792,7 +2797,7 @@ function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.po
   let best=null,bd=45;for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&e>1&&(ex*f.x+ez*f.z)/e>.55){bd=e;best=p}}
   if(best)return new V3(best.pos.x-m.x,best.pos.y-m.y,best.pos.z-m.z).normalize();{const t=worldTarget(P.pos.x,P.pos.z,f.x,f.z,60);if(t)return new V3(t.x-m.x,t.y-m.y,t.z-m.z).normalize()}return new V3(f.x,-.045,f.z).normalize()}
 function faceOpp(F,k=.5){const O=opp(F),P=F.P;if((G.free||O.P.hp<=0||O.P.pos.distanceTo(P.pos)>50)&&F.isPlayer){if(F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);return}P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),k)}
-function fire(F,s,big){const H=F.H;H.root.updateMatrixWorld(true);const m=H.bn.el[s].localToWorld(new V3(0,-1.3,0)),dir=gunAim(F,m);
+function fire(F,s,big){if(F.P.legLost||F.P.armLost)return;const H=F.H;H.root.updateMatrixWorld(true);const m=H.bn.el[s].localToWorld(new V3(0,-1.3,0)),dir=gunAim(F,m);
   if(big){dir.x+=(Math.random()-.5)*.07;dir.y+=(Math.random()-.5)*.03;dir.z+=(Math.random()-.5)*.07;dir.normalize()}
   const spd=big?75:65,wall=rayDist(m,dir,90),gr=dir.y<0?m.y/-dir.y:1e9,dist=Math.min(wall,gr,90);
   const g=new THREE.Group();g.add(new THREE.Mesh(big?shotBig:shotG,big?shotMB:shotM));
@@ -2963,7 +2968,8 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
       if(inp.j&&onG){P.vy=S.jump;sfx.jump();puff(P.pos.x,P.pos.y+.2,P.pos.z,6,4)}
       if(F.kit==='speed'){
         if(F.type!=='speed'){// mass-production units keep the arm cannons
-          if(inp.b&&P.K>.9){P.can=!P.can;if(F.isPlayer)$('bB').classList.toggle('on2',P.can);sfx.cannon()}
+          if(P.can&&(P.legLost||P.armLost)){P.can=false;if(F.isPlayer)$('bB').classList.remove('on2')}
+          if(inp.b&&P.K>.9&&!(P.legLost||P.armLost)){P.can=!P.can;if(F.isPlayer)$('bB').classList.toggle('on2',P.can);sfx.cannon()}
           if(inp.s&&P.K>.9&&P.ucd<=0&&!S.noUlt)startUlt(F);
           else if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
           else if(P.can){if((inp.a||inp.ah)&&F.H.CAN.c>.95&&P.fcd<=0){faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
