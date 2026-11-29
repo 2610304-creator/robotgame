@@ -1548,7 +1548,7 @@ function breakIt(g,dx,dz,pow){g.broken=true;BROKEN.add(g.key);const grp=new THRE
   DEBRIS.push(physDeb({grp,ax:new V3(ax/l,0,az/l),th:0,w:Math.min(2.5,.4+pow*.04),h:g.h,t:0},g,dx,dz,pow));
   try{burst(g.x,g.y+1.2,g.z,10,7);puff(g.x,g.y+.3,g.z,6,4);sfx.crack()}catch(e){}}
 function updDebris(dt){for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];d.t+=dt;
-  if(d.phys){if(d.rb&&d.t>7)physDel(d.rb);if(!d.rb&&!dropRest(d,d.grp.position,dt)&&d.t>7)d.grp.position.y-=(d.small?.4:.9)*dt;if(d.t>9){scene.remove(d.grp);for(const o of d.grp.children)if(o.dispose)o.dispose();DEBRIS.splice(k,1)}continue}
+  if(d.phys){if(d.rb&&d.t>7)physDel(d.rb);if(!d.rb&&!dropRest(d,d.grp.position,dt)&&d.t>7)d.grp.position.y-=(d.small?.4:.9)*dt;if(d.cut&&!d.rb){d.grp.updateMatrixWorld(true);d.cut.plane.copy(d.cut.local).applyMatrix4(d.grp.matrixWorld)}if(d.t>9){scene.remove(d.grp);for(const o of d.grp.children)if(o.dispose)o.dispose();DEBRIS.splice(k,1)}continue}
   if(d.small){const q=d.grp.position;if(d.t<7){d.v.y-=25*dt;q.addScaledVector(d.v,dt);if(q.y<d.y0){q.y=d.y0;d.v.y=Math.abs(d.v.y)>2?-d.v.y*.3:0;d.v.x*=.55;d.v.z*=.55;d.w*=.6}
       const sp=Math.hypot(d.v.x,d.v.z);d.v.x*=Math.pow(.4,dt);d.v.z*=Math.pow(.4,dt);if(sp>.6||q.y>d.y0+.01)d.th+=d.w*dt;else{const tg=Math.round((d.th-PI/2)/PI)*PI+PI/2;d.th+=(tg-d.th)*Math.min(1,dt*8)}
       d.grp.quaternion.setFromAxisAngle(d.ax,d.th)}else q.y-=dt*.4;
@@ -2794,11 +2794,13 @@ function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)re
     return Math.abs(dd)<r*.55?2:dd>=0?1:-1});
   renderer.localClippingEnabled=true;
   const halves=[];for(const sg of[1,-1]){const g=H.root.clone(true),off=sg*.12*s,plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*(d0+off));let k=0;
-    g.traverse(o=>{if(!o.isMesh)return;const sd=side[k++];if(sd===2){const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
-    g.position.addScaledVector(n,off);scene.add(g);halves.push([g,sg])}
+    let used=false;g.traverse(o=>{if(!o.isMesh)return;const sd=side[k++];if(sd===2){used=true;const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
+    g.position.addScaledVector(n,off);scene.add(g);g.updateMatrixWorld(true);
+    // the cut plane rides with the half (clipping planes are in world space, so re-place it every frame)
+    const local=plane.clone().applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());halves.push([g,sg,used?{plane,local}:null])}
   H.root.visible=false;T.split=true;
-  for(const[g,sg]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag'};DEBRIS.push(nd);
-    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:{x:n.x*sg*3.6+f.x*1.5,y:2.6,z:n.z*sg*3.6+f.z*1.5},w:{x:-f.x*sg*5,y:(Math.random()-.5)*.6,z:-f.z*sg*5},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:grpSync(g)}).retT=7}
+  for(const[g,sg,cut]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag',cut};DEBRIS.push(nd);
+    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:{x:n.x*sg*3.6+f.x*1.5,y:2.6,z:n.z*sg*3.6+f.z*1.5},w:{x:-f.x*sg*5,y:(Math.random()-.5)*.6,z:-f.z*sg*5},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:cut?(r=>{grpSync(g)(r);g.updateMatrixWorld(true);cut.plane.copy(cut.local).applyMatrix4(g.matrixWorld)}):grpSync(g)}).retT=7}
   // the cut line: a sheet of sparks and molten drips down the middle
   for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,10,9,1);fireFx(pos.x+n.x*.2,yy,pos.z+n.z*.2,1.3,1)}puff(pos.x,pos.y+1,pos.z,16,7,1.6);
   hitstop=Math.max(hitstop,.06);shake=Math.max(shake,.7);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
