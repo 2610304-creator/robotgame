@@ -2964,7 +2964,7 @@ function resetFighter(F,x,z,face){resetDamage(F);const P=F.P;Object.assign(P,{vy
 function clearFx(){FWAVES.length=0;for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
-  G.state='intro';G.t=0;G.timer=99;banner('ROUND '+G.round);camYaw=camYawV=0;camPitch=camPitchV=.28;sfx.bell()}
+  G.state='intro';G.t=0;G.timer=99;banner('ROUND '+G.round);camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;sfx.bell()}
 function startMatch(){G.wins=[0,0];G.round=1;$('result').classList.add('hide');pips();startRound()}
 function koEvent(T){if(G.state!=='fight')return;G.state='ko';G.t=0;slowmo=.3;banner('K.O.','ko');sfx.ko();G.winner=FIGHTERS.indexOf(opp(T))}
 function pips(){for(let i=0;i<2;i++)$('pips'+i).innerHTML=[0,1].map(k=>`<b class="${G.wins[i]>k?'on':''}"></b>`).join('')}
@@ -3162,18 +3162,19 @@ function updCam(dt){const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
     const off=2.6*ss;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+lerp(1,2.3,Q.K)*ss,Q.pos.z+Math.sin(camYawV)*off)}
   else if(!started){camYaw+=dt*.12;camPitch=lerp(camPitch,.16,dt);want=12;camT.set(ARENA.x,3,ARENA.z)}
   else{dragT-=dt;
-    if(SET.auto&&dragT<=0&&P.state!=='down'&&P.state!=='getup'){let ty=null;
+    if(SET.auto&&dragT<=0&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
       if(!G.free&&O.hp>0&&d<45&&P.mode==='robot')ty=Math.atan2(dx,dz);
       else if(P.mode==='car'?Math.abs(P.carSpd)>3:Math.hypot(P.vel.x,P.vel.z)>1.5)ty=P.face+PI;
       if(ty!==null)camYaw=lerpAng(camYaw,ty,1-Math.exp(-1.8*dt));camPitch=lerp(camPitch,P.mode==='car'?.17:.21,1-Math.exp(-1.5*dt))}}
   // the view eases toward the wanted angle, so drags and auto-follow never snap
-  const ky=1-Math.exp(-(dragT>0?16:7)*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
+  const snap=started&&G.snapCam;if(snap)G.snapCam=false;
+  const ky=snap?1:1-Math.exp(-(dragT>0?16:7)*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
   {const air=started&&P.mode==='robot'?P.pos.y-(P.gy??P.pos.y):0,fall=started&&P.vy<-5&&air>2.5?clamp((-P.vy-5)/22,0,1):0;camFallP=lerp(camFallP,.5*fall,1-Math.exp(-(fall>0?3:2)*dt))}
   const cpv=clamp(camPitchV+camFallP,-1.2,1.35);camDir.set(Math.sin(camYawV)*Math.cos(cpv),Math.sin(cpv),Math.cos(camYawV)*Math.cos(cpv));
-  const dRay=Math.max(1.5,rayDist(camT,camDir,want)-.6);camDist=dRay<camDist?dRay:lerp(camDist,dRay,1-Math.exp(-4*dt));const dd=camDist;
+  const dRay=Math.max(1.5,rayDist(camT,camDir,want)-.6);camDist=dRay<camDist||snap?dRay:lerp(camDist,dRay,1-Math.exp(-4*dt));const dd=camDist;
   camera.position.copy(camT).addScaledVector(camDir,dd);camera.position.y=Math.max(.6,camera.position.y);{const th=terrH(camera.position.x,camera.position.z,camT.y)+1.2;if(camera.position.y<th)camera.position.y=th}
   if(!SET.shake)shake=0;if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.8)}
-  _cl.copy(camT);if(started&&typeof SET!=='undefined'&&SET.auto){const la=(P.mode==='car'?5.5:3)*s;_cl.x-=Math.sin(camYawV)*la;_cl.z-=Math.cos(camYawV)*la;_cl.y+=.4*s}{const ly=camL.y;camL.lerp(_cl,1-Math.exp(-10*dt));camL.y=lerp(ly,_cl.y,1-Math.exp(-35*dt))}
+  _cl.copy(camT);if(started&&typeof SET!=='undefined'&&SET.auto){const la=(P.mode==='car'?5.5:3)*s;_cl.x-=Math.sin(camYawV)*la;_cl.z-=Math.cos(camYawV)*la;_cl.y+=.4*s}{const ly=camL.y;camL.lerp(_cl,snap?1:1-Math.exp(-10*dt));camL.y=snap?_cl.y:lerp(ly,_cl.y,1-Math.exp(-35*dt))}
   camera.lookAt(camL);
   const fov=60+(P.mode==='car'?Math.max(0,P.carSpd-15)*.32:0);if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,1-Math.exp(-4*dt));camera.updateProjectionMatrix()}
   if(eng){const on=P.mode==='car'||P.K<.98;eng.g.gain.setTargetAtTime(on?.035+P.carSpd*.0008:0,AC.currentTime,.1);eng.o.frequency.setTargetAtTime(38+P.carSpd*2.6,AC.currentTime,.08)}
@@ -3357,10 +3358,10 @@ function assignSquad(count){const A=ALL[pick],keys=Object.keys(ALL).filter(k=>k!
   G.squadCount=chosen.length;G.squadBattle=true;document.body.dataset.hero=pick;}
 function startSquadBattle(){const A=FIGHTERS[0],enemies=FIGHTERS.slice(1);setArena(true);$('result').classList.add('hide');clearFx();
   resetFighter(A,FC.x,FC.z+9*MSCALE,PI);
-  const radius=27*MSCALE;enemies.forEach((F,i)=>{const a=(i/enemies.length)*PI*2+Math.PI/6,x=FC.x+Math.cos(a)*radius,z=FC.z+Math.sin(a)*radius;resetFighter(F,x,z,Math.atan2(FC.x-x,FC.z-z))});
+  const gap=9*MSCALE,zr=FC.z-16*MSCALE;enemies.forEach((F,i)=>{const x=FC.x+(i-(enemies.length-1)/2)*gap;resetFighter(F,x,zr,Math.atan2(A.P.pos.x-x,A.P.pos.z-zr))});
   G.free=false;G.squadBattle=true;G.squadCount=enemies.length;G.timer=0;G.state='intro';G.t=0;G.winner=-1;G.scored=false;slowmo=1;
   document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');$('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=`적 부대 ${enemies.length}/${enemies.length}`;
-  camYaw=camYawV=0;camPitch=camPitchV=.28;banner('적 부대 접근!');}
+  camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;banner('적 부대 접근!');}
 function restoreMenuRoster(){G.squadBattle=false;G.free=false;setArena(false);FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;ALL.mixer.isPlayer=false;
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F!==ALL.speed&&F!==ALL.mixer){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}
   ALL.speed.H.root.visible=true;ALL.mixer.H.root.visible=true;resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('squadBattle','free','car');}
