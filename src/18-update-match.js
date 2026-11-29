@@ -3,7 +3,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   if(P.pin&&P.state!=='atkS'){P.pin=null}// interrupted while impaling: drop the enemy
   const helpless=P.armLost>1&&P.legLost>1;if(helpless&&P.hp>0&&P.state!=='down'){P.state='down';P.st=.5;P.react=null}
   if(helpless&&P.hp>0&&G.state==='fight'){const t0=P.sdT||0;P.sdT=t0+dt;const per=P.sdT<3?.5:P.sdT<4.3?.25:.1;if(Math.floor(t0/per)!==Math.floor(P.sdT/per)){const s2=F.H.HSC;
-      sparks2(P.pos.x,P.pos.y+1.2*s2,P.pos.z,0,1,0,10,4,1);try{fireFx(P.pos.x,P.pos.y+1.2*s2,P.pos.z,.9*s2,.5);tone(1400+P.sdT*160,.07,'square',.05,1400+P.sdT*160)}catch(e){}}
+      sparks2(P.pos.x,P.pos.y+1.2*s2,P.pos.z,0,1,0,10,4,1);try{fireFx(P.pos.x,P.pos.y+1.2*s2,P.pos.z,.9*s2,.5)}catch(e){}}
     if(P.sdT>=5){P.hp=0;P.deathT=.01;if(!G.squadBattle)koEvent(F)}}else if(!helpless)P.sdT=0
   const live=G.state==='fight'&&P.hp>0;
   if(P.conc>0&&P.state!=='stun'&&P.K>.95)breakCrust(F);

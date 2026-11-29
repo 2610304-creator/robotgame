@@ -191,7 +191,7 @@ function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=M.s,o=-s
       if(w){hy=HIP+.05;setT('chest',-.6);setT('waist',-.2);setT('neck',.2);for(const q of[1,-1]){setT('sh'+q,-3.1,0,-q*.2);setT('el'+q,-1.0);setT('th'+q,-.55,0,q*.12);setT('kn'+q,1.0)}}
       else if(k){hy=HIP-.6;setT('chest',1.0);setT('waist',.45);setT('neck',-.45);for(const q of[1,-1]){setT('sh'+q,-.55,0,q*.35);setT('el'+q,-.05)}setT('th'+s,-1.1);setT('kn'+s,1.3);setT('th'+o,.45);setT('kn'+o,.6)}break}
   return hy}
-function startA(F){const P=F.P;if(P.K<.9)return;if(F.type==='speed')return startHero(F);P.state='atkA';P.st=0;P.step=0;P.hitDone=false;P.queued=false;steerFace(F);sfx.swing()}
+function startA(F){const P=F.P;if(P.K<.9)return;return startHero(F)/* every robot fights with the same martial-arts moveset */;P.state='atkA';P.st=0;P.step=0;P.hitDone=false;P.queued=false;steerFace(F);sfx.swing()}
 function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.1;const O=opp(F),d=O.P.pos.distanceTo(P.pos);
   if(!G.free&&O.P.hp>0&&d<24)P.face=Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z);else if(F.isPlayer&&F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);else if(d<24)P.face=Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z);
   if(P.pos.y<(P.gy||0)+.01)P.vy=3;sfx.dash();puff(P.pos.x,P.pos.y+.2,P.pos.z,8,6)}
