@@ -54,12 +54,18 @@ function updDrops(dt){for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i],g=d.g;
     if(g.position.y<d.gy+.15||d.t>3){g.position.y=Math.max(g.position.y,d.gy+.15);if(d.v.y<-4&&!d.b){d.b=1;d.v.y*=-.3;d.v.x*=.5;d.v.z*=.5;d.w.multiplyScalar(.4)}else d.land=0}}
   else{d.land+=dt;const k=Math.max(0,1-d.land/.7);g.scale.copy(d.sc).multiplyScalar(k);if(d.land>=.7){scene.remove(g);DROPS.splice(i,1)}}}}
 // small hull chips: cheap ballistic pieces (no physics bodies) that land, bounce once and shrink away
-const CHIPS=[];
-function chips(T,x,y,z,dir,n){if(!_gChip)_gChip=new THREE.BoxGeometry(1,1,1);const DM=dmgInit(T),mat=DM.P[0]&&DM.P[0].ms[0]?DM.P[0].ms[0].material:mGun;
-  for(let i=0;i<n;i++){if(CHIPS.length>60){const o=CHIPS.shift();scene.remove(o.m)}const m=new THREE.Mesh(_gChip,i%3?mat:mGun),sz=.12+Math.random()*.22;m.scale.set(sz*(1+Math.random()*2),sz*.35,sz*(1+Math.random()));m.castShadow=false;
-    m.position.set(x+(Math.random()-.5)*.6,y+(Math.random()-.5)*.6,z+(Math.random()-.5)*.6);m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);scene.add(m);
-    CHIPS.push({m,v:new V3(dir.x*(4+Math.random()*7)+(Math.random()-.5)*5,3+Math.random()*6,dir.z*(4+Math.random()*7)+(Math.random()-.5)*5),w:new V3((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*16),gy:groundAt(x,z,y+1),land:-1,sc:m.scale.clone()})}}
-function updChips(dt){for(let i=CHIPS.length-1;i>=0;i--){const c=CHIPS[i],m=c.m;
-  if(c.land<0){c.v.y-=28*dt;m.position.addScaledVector(c.v,dt);m.rotation.x+=c.w.x*dt;m.rotation.y+=c.w.y*dt;m.rotation.z+=c.w.z*dt;
-    if(m.position.y<c.gy+.04){m.position.y=c.gy+.04;if(c.v.y<-4&&!c.b){c.b=1;c.v.y*=-.3;c.v.x*=.5;c.v.z*=.5;c.w.multiplyScalar(.4)}else c.land=0}}
-  else{c.land+=dt;const k=Math.max(0,1-c.land/.6);m.scale.copy(c.sc).multiplyScalar(k);if(c.land>=.6){scene.remove(m);CHIPS.splice(i,1)}}}}
+// hull chips: one pooled instanced mesh (a cheap effect), each chip flies, bounces once and shrinks away
+const CHIP_N=160,CHIPS=[],_chM=new THREE.Matrix4(),_chQ=new Q4(),_chS=new V3(),_chE=new THREE.Euler(),_chC=new THREE.Color();let CHIPIM=null,chipI=0;
+function chipInit(){if(CHIPIM)return;CHIPIM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),std(0xffffff,.7,.45),CHIP_N);CHIPIM.frustumCulled=false;CHIPIM.castShadow=false;
+  _chM.makeScale(0,0,0);for(let k=0;k<CHIP_N;k++){CHIPIM.setMatrixAt(k,_chM);CHIPIM.setColorAt(k,_chC.set(0x888888));CHIPS.push({on:0,p:new V3(),v:new V3(),r:new V3(),w:new V3(),sc:new V3(),gy:0,land:-1})}
+  CHIPIM.instanceMatrix.needsUpdate=true;if(CHIPIM.instanceColor)CHIPIM.instanceColor.needsUpdate=true;scene.add(CHIPIM)}
+function chips(T,x,y,z,dir,n){chipInit();const DM=dmgInit(T),m0=DM.P[0]&&DM.P[0].ms[0]?DM.P[0].ms[0].material:null,col=m0&&m0.color?m0.color:_chC.set(0x888888);
+  for(let i=0;i<n;i++){const c=CHIPS[chipI=(chipI+1)%CHIP_N],sz=.12+Math.random()*.22;c.on=1;c.land=-1;c.b=0;c.gy=groundAt(x,z,y+1);
+    c.p.set(x+(Math.random()-.5)*.6,y+(Math.random()-.5)*.6,z+(Math.random()-.5)*.6);c.v.set(dir.x*(4+Math.random()*7)+(Math.random()-.5)*5,3+Math.random()*6,dir.z*(4+Math.random()*7)+(Math.random()-.5)*5);
+    c.r.set(Math.random()*6,Math.random()*6,Math.random()*6);c.w.set((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*16);c.sc.set(sz*(1+Math.random()*2),sz*.35,sz*(1+Math.random()));
+    CHIPIM.setColorAt(chipI,i%3?col:_chC.set(0x4a4f57))}if(CHIPIM.instanceColor)CHIPIM.instanceColor.needsUpdate=true}
+function updChips(dt){if(!CHIPIM)return;let any=false;for(let k=0;k<CHIP_N;k++){const c=CHIPS[k];if(!c.on)continue;any=true;let k2=1;
+  if(c.land<0){c.v.y-=28*dt;c.p.addScaledVector(c.v,dt);c.r.addScaledVector(c.w,dt);if(c.p.y<c.gy+.04){c.p.y=c.gy+.04;if(c.v.y<-4&&!c.b){c.b=1;c.v.y*=-.3;c.v.x*=.5;c.v.z*=.5;c.w.multiplyScalar(.4)}else c.land=0}}
+  else{c.land+=dt;k2=Math.max(0,1-c.land/.6);if(c.land>=.6)c.on=0}
+  _chQ.setFromEuler(_chE.set(c.r.x,c.r.y,c.r.z));_chS.copy(c.sc).multiplyScalar(c.on?k2:0);_chM.compose(c.p,_chQ,_chS);CHIPIM.setMatrixAt(k,_chM)}
+  if(any)CHIPIM.instanceMatrix.needsUpdate=true}

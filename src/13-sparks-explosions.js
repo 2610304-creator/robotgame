@@ -42,7 +42,16 @@ function updExplo(dt){for(const f of EXF){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){
 // warm-up (runs once at load): adding a light or first using an effect material later would compile shaders mid-fight and freeze a frame
 function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);exLight.position.set(0,-500,0);scene.add(exLight)}sparkInit();
   const c=camera.position,f=new V3();camera.getWorldDirection(f);const x=c.x+f.x*6,y=c.y+f.y*6,z=c.z+f.z*6;
-  exSprite(x,y,z,0,0,0,.01,.2,false);exSprite(x,y,z,0,0,0,.01,.2,true);fireFx(x,y,z,.01,0);sparks2(x,y,z,0,1,0,2,1,.1)}catch(e){}}
+  exSprite(x,y,z,0,0,0,.01,.2,false);exSprite(x,y,z,0,0,0,.01,.2,true);fireFx(x,y,z,.01,0);sparks2(x,y,z,0,1,0,2,1,.1);chipInit()}catch(e){}
+  // pre-compile every shader variant the fight can need (dented = vertex colours, cut in half = clipping plane, both),
+  // plus the arena, so no frame ever waits for a shader compile during play
+  try{renderer.localClippingEnabled=true;const tmp=new THREE.Group(),geo=new THREE.BoxGeometry(.01,.01,.01),pl=new THREE.Plane(new V3(0,1,0),0),seen=new Set();
+    geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3));
+    const add=m=>{const o=new THREE.Mesh(geo,m);o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)};
+    for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);
+      const vc=m.clone();vc.vertexColors=true;vc.flatShading=false;add(vc);
+      for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;add(c)}}});
+    scene.add(tmp);const av=ARENA_G.visible;ARENA_G.visible=true;renderer.compile(scene,camera);renderer.render(scene,camera);ARENA_G.visible=av;scene.remove(tmp);geo.dispose()}catch(e){}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
   // small blast from the chest: a few flame licks, a little see-through smoke, sparks
   for(let k=0;k<4;k++)exSprite(x+(Math.random()-.5)*.4*sc,y+(Math.random()-.5)*.4*sc,z+(Math.random()-.5)*.4*sc,(Math.random()-.5)*2,1+Math.random(),(Math.random()-.5)*2,(1+Math.random()*.6)*sc,.3+Math.random()*.12,false);
@@ -51,10 +60,18 @@ function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35
   sparks2(x,y,z,0,.5,0,40,10*Math.sqrt(sc),1.2);
   const PL=FIGHTERS[0];if(PL)shake=Math.max(shake,Math.max(.1,.45-PL.P.pos.distanceTo(_exV.set(x,y,z))/60))}
 // a destroyed robot blows apart: fireball, scorched hull, panels and limbs thrown off, burns for a while
-function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=3;
-  // blow from the heart: chest height, a little in front of the torso
+function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=5;
+  // blows from the heart: chest height
   const c=new V3();try{H.bn.chest.getWorldPosition(c)}catch(e){c.copy(P.pos);c.y+=2.4*s}deathBoom(c.x,c.y,c.z,s*.8);
-  if(!T.split)requestAnimationFrame(()=>{if(P.exploded)try{scorchRobot(T)}catch(e){}})}
+  // the rest is spread over the next frames (one step per frame) so the blast never freezes the game
+  if(!T.split){const rnd=()=>new V3(Math.random()-.5,.4,Math.random()-.5).normalize(),steps=[];
+    steps.push(()=>{strike(c.x,c.y,c.z,5*s,0,0,26,14);chips(T,c.x,c.y,c.z,rnd(),14)});
+    steps.push(()=>{const DM=dmgInit(T);let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=3)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}});
+    steps.push(()=>{const DM=dmgInit(T);let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=3)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}});
+    if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<.6)steps.push(()=>sever(T,kk,ss,rnd(),false));
+    steps.push(()=>{try{pushCarsNear(c.x,c.y,c.z,5*s,0,0,34);breakNear(c.x,c.y,c.z,3.5*s,0,0,34)}catch(e){}});
+    steps.push(()=>scorchRobot(T));steps.push(()=>wreck(T));
+    const run=()=>{const f=steps.shift();if(!f||!P.exploded)return;try{f()}catch(e){}if(steps.length)requestAnimationFrame(run)};requestAnimationFrame(run)}}
 function scorchRobot(T){const H=T.H;{
     // scorch: swap every material for a darkened copy (restored on reset)
     const cache=new Map();H.CHAR=H.CHAR||[];H.root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.userData.charOrig)return;let d=cache.get(o.material);
@@ -63,10 +80,11 @@ function scorchRobot(T){const H=T.H;{
       o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}}
 const SOOT=new THREE.Color(0x0e0a08);
 // the wreck becomes one rigid body: it is thrown by the blast, tumbles and settles (removed with the round's debris)
-function corpse(T,kick){try{const H=T.H;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);const g=H.root.clone(true);scene.add(g);g.updateMatrixWorld(true);H.root.visible=false;T.split=true;
-  const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}
-  const nd={grp:g,small:true,phys:true,t:-6,h:1,kind:'frag'};DEBRIS.push(nd);const k=kick||new V3((Math.random()-.5),0,(Math.random()-.5)).normalize();
-  physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.6,1)],v:{x:k.x*4,y:6,z:k.z*4},w:{x:k.z*3+(Math.random()-.5)*2,y:(Math.random()-.5)*2,z:-k.x*3+(Math.random()-.5)*2},ccd:true,gm:8,rad:2,temp:true,fr:.9,rs:.1,ld:.1,ad:.5,grp:PG_H,sync:grpSync(g)}).retT=12}catch(e){}}
+function wreck(T){try{const H=T.H,P=T.P,s=H.HSC;if(!PHYS.ok||T.split||T.wreck)return;const R=PHYS.R;H.root.updateMatrixWorld(true);
+  const k=new V3(Math.random()-.5,0,Math.random()-.5).normalize(),obj={};T.wreck=obj;
+  const rec=physAdd(obj,'wreck',{p:H.root.position,q:H.root.quaternion,shapes:[R.ColliderDesc.cuboid(1.2*s,1.9*s,.85*s).setTranslation(0,2.1*s,0)],v:{x:k.x*4,y:6,z:k.z*4},w:{x:k.z*3,y:(Math.random()-.5)*2,z:-k.x*3},ccd:true,gm:8,rad:2,fr:.9,rs:.1,ld:.1,ad:.5,grp:PG_H,
+    sync(r){const t=r.rb.translation(),q=r.rb.rotation();H.root.position.set(t.x,t.y,t.z);H.root.quaternion.set(q.x,q.y,q.z,q.w);P.pos.set(t.x,P.pos.y,t.z)}});rec.keep=1}catch(e){}}
+function wreckEnd(F){if(F.wreck){if(F.wreck.rb)physDel(F.wreck.rb);F.wreck=null}}
 function canSeverDead(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.H.bn&&T.H.bn.el}
 function deathTick(F,dt){const P=F.P;if(P.hp>0)return;if(!P.exploded&&P.deathT>0){P.deathT-=dt;if(P.deathT<=0)explodeRobot(F)}
   if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(F.H.CHARM)for(const m of F.H.CHARM)if(m.userData.ember)m.emissiveIntensity=m.userData.ember*Math.pow(k,3)*(.8+.2*Math.sin(time*9+m.id));if(Math.random()<.25*k){fireFx(P.pos.x+(Math.random()-.5)*2*s,P.pos.y+(.5+Math.random()*1.5)*s,P.pos.z+(Math.random()-.5)*2*s,(1+Math.random())*s*k,1.5)}

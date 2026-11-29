@@ -15,7 +15,7 @@ function localBox(grp){grp.updateMatrixWorld(true);_pI.compose(grp.position,grp.
 function boxShape(B,kx=1,ky=1){const R=PHYS.R,c=B.getCenter(_pV),s=B.getSize(new V3()),m=kx<1?.2:.06;
   return R.ColliderDesc.cuboid(Math.max(m,s.x/2*kx),Math.max(.06,s.y/2*ky),Math.max(m,s.z/2*kx)).setTranslation(c.x,c.y,c.z)}
 function physAdd(obj,kind,o){const R=PHYS.R,W=PHYS.W;
-  if(PHYS.recs.length>=PHYS_MAX){const old=PHYS.recs.find(r=>r.temp&&r.rb.isSleeping())||PHYS.recs.find(r=>r.temp&&Math.hypot(r.rb.linvel().x,r.rb.linvel().y,r.rb.linvel().z)<.5)||PHYS.recs.find(r=>r.temp);if(old){physDel(old);if(old.obj.t!==undefined)old.obj.t=Math.max(old.obj.t,old.retT||0)}}
+  if(PHYS.recs.length>=PHYS_MAX){const old=PHYS.recs.find(r=>r.temp&&!r.keep&&r.rb.isSleeping())||PHYS.recs.find(r=>r.temp&&Math.hypot(r.rb.linvel().x,r.rb.linvel().y,r.rb.linvel().z)<.5)||PHYS.recs.find(r=>r.temp);if(old){physDel(old);if(old.obj.t!==undefined)old.obj.t=Math.max(old.obj.t,old.retT||0)}}
   const bd=R.RigidBodyDesc.dynamic().setTranslation(o.p.x,o.p.y,o.p.z).setRotation({x:o.q.x,y:o.q.y,z:o.q.z,w:o.q.w}).setLinearDamping(o.ld??.12).setAngularDamping(o.ad??.5).setCcdEnabled(!!o.ccd);
   if(o.v)bd.setLinvel(o.v.x,o.v.y,o.v.z);if(o.w)bd.setAngvel({x:o.w.x,y:o.w.y,z:o.w.z});
   const rb=W.createRigidBody(bd);for(const s of o.shapes)W.createCollider(s.setCollisionGroups(o.grp||PG_D).setFriction(o.fr??.7).setRestitution(o.rs??.15),rb);
