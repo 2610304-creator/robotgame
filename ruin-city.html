@@ -234,6 +234,88 @@ const _q=new Q4(),_e=new THREE.Euler(),_m=new THREE.Matrix4(),_ps=new V3(),_sc=n
 const cells=new Map(),CKEY=(i,j)=>i*1024+j;
 // generation sink: every triangle / instance / collider / parked car goes to the chunk that owns its position
 let SINK=null,BUCKETS=null,PLAN=true,BRKG=null,CAPC=null;const BROKEN=new Set(),DEBRIS=[],MOVCARS=new Set();
+// ---------- rigid-body physics (Rapier) for props, debris, torn panels and shoved cars ----------
+// Loaded from a CDN in the background; until it is ready (or if it fails) the simple hand-made motion is used.
+const PHYS={ok:false,R:null,W:null,recs:[],tiles:new Map(),stat:new Map(),fig:new Map(),acc:0,t:0},PHYS_MAX=220;
+const PG_S=(1<<16)|2,PG_D=(2<<16)|7,PG_F=(4<<16)|2;// static: hits dynamic · dynamic: hits all · fighters: push dynamic only
+(function(){const urls=['https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js','https://unpkg.com/@dimforge/rapier3d-compat@0.14.0/rapier.es.js'];
+  const go=i=>{if(i>=urls.length){console.warn('Rapier unavailable: simple physics');return}
+    import(urls[i]).then(async m=>{const R=m.default||m;await R.init();PHYS.R=R;PHYS.W=new R.World({x:0,y:-30,z:0});PHYS.ok=true}).catch(()=>go(i+1))};
+  try{go(0)}catch(e){}})();
+const _pV=new V3(),_pQ=new Q4(),_pE=new THREE.Euler(),_pI=new THREE.Matrix4(),_pM=new THREE.Matrix4(),_pM0=new THREE.Matrix4(),_pB=new THREE.Box3(),_pOne=new V3(1,1,1);
+// box around a group's meshes, in the group's own (unscaled) frame
+function localBox(grp){grp.updateMatrixWorld(true);_pI.compose(grp.position,grp.quaternion,_pOne).invert();const B=new THREE.Box3();
+  grp.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();_pM.copy(_pI).multiply(o.matrixWorld);
+    if(o.isInstancedMesh){o.getMatrixAt(0,_pM0);_pM.multiply(_pM0)}_pB.copy(g.boundingBox).applyMatrix4(_pM);B.union(_pB)});
+  if(B.isEmpty())B.set(new V3(-.3,-.3,-.3),new V3(.3,.3,.3));return B}
+function boxShape(B,kx=1,ky=1){const R=PHYS.R,c=B.getCenter(_pV),s=B.getSize(new V3());
+  return R.ColliderDesc.cuboid(Math.max(.06,s.x/2*kx),Math.max(.06,s.y/2*ky),Math.max(.06,s.z/2*kx)).setTranslation(c.x,c.y,c.z)}
+function physAdd(obj,kind,o){const R=PHYS.R,W=PHYS.W;
+  if(PHYS.recs.length>=PHYS_MAX){const old=PHYS.recs.find(r=>r.temp);if(old){physDel(old);if(old.obj.t!==undefined)old.obj.t=Math.max(old.obj.t,old.retT||0)}}
+  const bd=R.RigidBodyDesc.dynamic().setTranslation(o.p.x,o.p.y,o.p.z).setRotation({x:o.q.x,y:o.q.y,z:o.q.z,w:o.q.w}).setLinearDamping(o.ld??.12).setAngularDamping(o.ad??.5).setCcdEnabled(!!o.ccd);
+  if(o.v)bd.setLinvel(o.v.x,o.v.y,o.v.z);if(o.w)bd.setAngvel({x:o.w.x,y:o.w.y,z:o.w.z});
+  const rb=W.createRigidBody(bd);for(const s of o.shapes)W.createCollider(s.setCollisionGroups(PG_D).setFriction(o.fr??.7).setRestitution(o.rs??.15),rb);
+  const rec={rb,obj,kind,gm:o.gm||1,rad:o.rad||.8,temp:!!o.temp,sync:o.sync,dead:false};PHYS.recs.push(rec);obj.rb=rec;return rec}
+function physDel(rec){if(!rec||rec.dead)return;rec.dead=true;try{PHYS.W.removeRigidBody(rec.rb)}catch(e){}if(rec.obj.rb===rec)rec.obj.rb=null;const i=PHYS.recs.indexOf(rec);if(i>=0)PHYS.recs.splice(i,1);if(rec.onDel)rec.onDel()}
+function physDropCol(c){const e=c&&PHYS.stat.get(c);if(e){try{PHYS.W.removeCollider(e.col,false)}catch(_){}PHYS.stat.delete(c)}}
+// add Δv (and optional spin) to a body
+function physKick(rec,vx,vy,vz,spin){const v=rec.rb.linvel();rec.rb.setLinvel({x:v.x+vx,y:v.y+vy,z:v.z+vz},true);
+  if(spin)rec.rb.setAngvel({x:(Math.random()-.5)*spin*1.4,y:(Math.random()-.5)*spin,z:(Math.random()-.5)*spin*1.4},true)}
+// ground under the bodies: 16 m triangle-mesh tiles sampled from groundAt, built on demand
+function physTile(ti,tj,lv,yRef){const T=16,N=16,x0=ti*T,z0=tj*T,v=new Float32Array((N+1)*(N+1)*3),ix=new Uint32Array(N*N*6);let k=0;
+  for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=x0+i*T/N,z=z0+j*T/N;v[k++]=x;v[k++]=groundAt(x,z,yRef);v[k++]=z}
+  k=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const a=j*(N+1)+i,b=a+1,c=a+N+1,d=c+1;ix[k++]=a;ix[k++]=c;ix[k++]=b;ix[k++]=b;ix[k++]=c;ix[k++]=d}
+  return PHYS.W.createCollider(PHYS.R.ColliderDesc.trimesh(v,ix).setCollisionGroups(PG_S).setFriction(.85))}
+function physStatic(c){const R=PHYS.R,y0=c.y0||0,top=c.h??1.8,hh=(top-y0)/2;if(!(hh>.02))return null;let d;
+  if(c.r)d=R.ColliderDesc.cylinder(hh,c.r).setTranslation(c.cx,y0+hh,c.cz);
+  else if(c.rb){_pE.set(0,Math.atan2(c.s,c.c),0);_pQ.setFromEuler(_pE);d=R.ColliderDesc.cuboid(c.hx,hh,c.hz).setTranslation(c.cx,y0+hh,c.cz).setRotation({x:_pQ.x,y:_pQ.y,z:_pQ.z,w:_pQ.w})}
+  else d=R.ColliderDesc.cuboid((c.x1-c.x0)/2,hh,(c.z1-c.z0)/2).setTranslation((c.x0+c.x1)/2,y0+hh,(c.z0+c.z1)/2);
+  return PHYS.W.createCollider(d.setCollisionGroups(PG_S).setFriction(.7))}
+// keep ground tiles, buildings, walls and poles near the moving bodies; wake parked cars they run into
+function physWorld(){const now=PHYS.t,T=16;
+  for(const r of PHYS.recs){const t=r.rb.translation();if(!isFinite(t.x)){physDel(r);continue}const sl=r.rb.isSleeping(),v=r.rb.linvel(),sp=Math.hypot(v.x,v.y,v.z),rad=sl?1:4+Math.min(20,sp*.3);
+    const g=groundAt(t.x,t.z,t.y+2);if(t.y<g-1.2){r.rb.setTranslation({x:t.x,y:g+1,z:t.z},true);r.rb.setLinvel({x:v.x,y:0,z:v.z},true)}// never stay under the ground
+    const lv=Math.floor((t.y+1)/4);for(let i=Math.floor((t.x-rad)/T);i<=Math.floor((t.x+rad)/T);i++)for(let j=Math.floor((t.z-rad)/T);j<=Math.floor((t.z+rad)/T);j++){
+      const key=i+','+j+','+lv;let e=PHYS.tiles.get(key);if(!e){e={col:physTile(i,j,lv,t.y+1)};PHYS.tiles.set(key,e)}e.u=now}
+    if(sl)continue;
+    if(sp>1.5&&r.kind!=='prop')nearChunks(t.x,t.z,C=>{for(const c of C.cars)if(!c.dead&&!c.rb&&c.col&&Math.abs(c.x-t.x)<4.2&&Math.abs(c.z-t.z)<4.2&&Math.abs((c.y||0)-t.y)<4)physCar(c)});
+    nearCols(t.x,t.z,c=>{if(c.dyn||c.cam)return;const y0=c.y0||0,top=c.h??1.8;if(top<t.y-rad||y0>t.y+rad)return;
+      const dx=c.r?Math.abs(t.x-c.cx)-c.r:c.rb?Math.abs(t.x-c.cx)-3:Math.max(c.x0-t.x,t.x-c.x1),dz=c.r?Math.abs(t.z-c.cz)-c.r:c.rb?Math.abs(t.z-c.cz)-3:Math.max(c.z0-t.z,t.z-c.z1);
+      if(dx>rad||dz>rad)return;let e=PHYS.stat.get(c);if(!e){const col=physStatic(c);if(!col)return;e={col};PHYS.stat.set(c,e)}e.u=now})}
+  for(const [k,e] of PHYS.tiles)if(now-e.u>4){PHYS.W.removeCollider(e.col,false);PHYS.tiles.delete(k)}
+  for(const [c,e] of PHYS.stat)if(now-e.u>3){PHYS.W.removeCollider(e.col,false);PHYS.stat.delete(c)}}
+// fighters are kinematic bodies: they shove everything, nothing shoves them
+function physFighters(){const R=PHYS.R,W=PHYS.W;for(const F of FIGHTERS){const P=F.P,s=F.H.HSC,car=P.mode==='car',key=(car?'c':'r')+s;let e=PHYS.fig.get(F);
+  if(!e||e.key!==key){if(e)W.removeRigidBody(e.rb);const rb=W.createRigidBody(R.RigidBodyDesc.kinematicPositionBased().setTranslation(P.pos.x,P.pos.y,P.pos.z));
+    W.createCollider((car?R.ColliderDesc.cuboid(1.15*s,.8*s,2.45*s).setTranslation(0,.85*s,0):R.ColliderDesc.capsule(1.6*s,1.05*s).setTranslation(0,2.65*s,0)).setCollisionGroups(PG_F).setFriction(.4),rb);e={rb,key};PHYS.fig.set(F,e)}
+  const on=F.H.root.visible&&P.hp>0&&isFinite(P.pos.x),tx=P.pos.x,ty=on?P.pos.y:-500,tz=P.pos.z,c=e.rb.translation();
+  _pE.set(0,P.face,0);_pQ.setFromEuler(_pE);const q={x:_pQ.x,y:_pQ.y,z:_pQ.z,w:_pQ.w};
+  if(Math.abs(c.x-tx)+Math.abs(c.y-ty)+Math.abs(c.z-tz)>12){e.rb.setTranslation({x:tx,y:ty,z:tz},true);e.rb.setRotation(q,true)}else{e.rb.setNextKinematicTranslation({x:tx,y:ty,z:tz});e.rb.setNextKinematicRotation(q)}}}
+function physStep(dt){if(!PHYS.ok||!(dt>0))return;PHYS.t+=dt;physFighters();if((PHYS.acc+=dt)>.1){PHYS.acc=0;physWorld()}
+  PHYS.W.timestep=dt;PHYS.W.step();for(const r of PHYS.recs.slice())if(!r.dead)r.sync(r)}
+// parked car becomes a full rigid body: slides, spins, rolls over, stacks
+function physCar(c){if(!PHYS.ok||c.rb||c.dead||!c.col)return null;const col=c.col,R=PHYS.R;physDropCol(col);col.dyn=true;
+  if(!col.rb){col.rb=1;col.hx=1.05;col.hz=2.45;col.c=Math.cos(c.ry);col.s=Math.sin(c.ry);col.cx=c.x;col.cz=c.z}
+  if(!c.q){_pE.set(0,c.ry,0);c.q=new Q4().setFromEuler(_pE)}MOVCARS.delete(c);let still=0;
+  const rec=physAdd(c,'car',{p:{x:c.x,y:c.y||0,z:c.z},q:c.q,shapes:[R.ColliderDesc.cuboid(1.0,.62,2.38).setTranslation(0,.72,0),R.ColliderDesc.cuboid(.85,.35,1.2).setTranslation(0,1.5,-.15)],ld:.25,ad:.7,fr:.75,rs:.08,ccd:true,gm:4,rad:2.6,
+    sync(r){const rb=r.rb,t=rb.translation(),q=rb.rotation();c.x=t.x;c.y=t.y;c.z=t.z;c.q.set(q.x,q.y,q.z,q.w);_pV.set(0,0,1).applyQuaternion(c.q);c.ry=Math.atan2(_pV.x,_pV.z);
+      const v=rb.linvel(),w=rb.angvel();c.vx=v.x;c.vz=v.z;col.cx=c.x;col.cz=c.z;col.c=Math.cos(c.ry);col.s=Math.sin(c.ry);col.y0=c.y-.2;col.h=c.y+1.6;
+      _cp.set(c.x,c.y,c.z);if(c.m)c.m.compose(_cp,c.q,_cs);if(c.im&&!parkNear.has(c)){c.im.setMatrixAt(c.ci,c.m);c.im.instanceMatrix.needsUpdate=true}parkDirty=true;
+      still=Math.hypot(v.x,v.y,v.z)+Math.hypot(w.x,w.y,w.z)<.15?still+1:0;if(c.dead||rb.isSleeping()||still>240)physDel(r)}});
+  rec.onDel=()=>{col.dyn=false;c.vx=c.vz=0};return rec}
+function physProp(p){const R=PHYS.R,cyl=p.ex[0]===p.ex[2]&&p.ex[1]!==p.ex[0];
+  physAdd(p,'prop',{p:p.pos,q:p.q,v:p.vel,w:p.w,shapes:[(cyl?R.ColliderDesc.cylinder(p.ex[1],p.ex[0]):R.ColliderDesc.cuboid(p.ex[0],p.ex[1],p.ex[2])).setDensity(p.mass)],gm:p.mass,rad:p.r,ccd:true,fr:.6,rs:.25,
+    sync(r){const t=r.rb.translation(),q=r.rb.rotation();p.pos.set(t.x,t.y,t.z);p.q.set(q.x,q.y,q.z,q.w);p.m.position.copy(p.pos);p.m.quaternion.copy(p.q)}})}
+function grpSync(grp){return r=>{const t=r.rb.translation(),q=r.rb.rotation();grp.position.set(t.x,t.y,t.z);grp.quaternion.set(q.x,q.y,q.z,q.w)}}
+// broken street furniture (small) and felled trees / poles (big)
+function physDeb(d,g,dx,dz,pow){if(!PHYS.ok)return d;try{const grp=d.grp,small=!!d.small,B=localBox(grp);grp.position.y+=.05;
+  const rec=physAdd(d,'deb',{p:grp.position,q:grp.quaternion,shapes:[boxShape(B,small?1:.55,1)],v:small?d.v:{x:dx*1.2,y:0,z:dz*1.2},w:small?d.ax.clone().multiplyScalar(d.w):null,
+    ccd:small,gm:small?1:6,rad:small?.8:1.6,temp:true,ld:.15,ad:small?.5:.25,fr:.8,sync:grpSync(grp)});rec.retT=7;
+  if(!small){const imp=rec.rb.mass()*Math.min(6,1.4+pow*.05);rec.rb.applyImpulseAtPoint({x:dx*imp,y:0,z:dz*imp},{x:g.x,y:g.y+g.h*.85,z:g.z},true)}d.phys=true}catch(e){d.phys=false}return d}
+// armour panels torn off a robot
+function physLoose(L){if(!PHYS.ok)return L;try{const rec=physAdd(L,'loose',{p:L.g.position,q:L.g.quaternion,shapes:[boxShape(localBox(L.g))],v:L.v,w:L.w,ccd:true,gm:.7,rad:.8,temp:true,rs:.3,fr:.6,sync:grpSync(L.g)});rec.retT=9;L.phys=true}catch(e){L.phys=false}return L}
+function physStrike(cx,cy,cz,rad,dx,dz,pow,up){let n=0;for(const r of PHYS.recs){if(r.kind==='car')continue;const t=r.rb.translation(),ox=t.x-cx,oy=t.y-cy,oz=t.z-cz;if(Math.hypot(ox,oy,oz)>rad+r.rad)continue;
+  const h=Math.hypot(ox,oz)||1,bx=dx*.6+ox/h*.4,bz=dz*.6+oz/h*.4;physKick(r,bx*pow/r.gm,up/r.gm,bz*pow/r.gm,12);if(r.kind==='prop'){burst(t.x,t.y,t.z,9,8);n++}}return n}
 const chKey=(x,z)=>{const i=Math.floor((x+HALF)/CS),j=Math.floor((z+HALF)/CS);return i<0||j<0||i>=NCH||j>=NCH?-1:i*1024+j};
 function newSink(key){const i=Math.floor(key/1024),j=key%1024;return{key,i,j,x0:-HALF+i*CS,z0:-HALF+j*CS,x1:-HALF+(i+1)*CS,z1:-HALF+(j+1)*CS,WI:{},GBS:{},cols:[],park:[],meshes:[]}}
 function sinkAt(x,z){if(BUCKETS){const k=chKey(x,z);if(k<0)return null;let s=BUCKETS.get(k);if(!s)BUCKETS.set(k,s=newSink(k));return s}
@@ -1436,7 +1518,7 @@ function streamWorld(px,pz,budget,syncR=0){const R=(camera.far||820)+150,ci=Math
 // ---------- breakable trees / poles and pushable parked cars ----------
 const ZM16=new Float32Array(16);
 function hideBrk(g){for(const [im,i] of g.parts){if(!im.instanceMatrix||!im.instanceMatrix.array)continue;im.instanceMatrix.array.set(ZM16,i*16);im.instanceMatrix.needsUpdate=true}
-  const c=g.col;if(c){const A=cells.get(CKEY(Math.floor((c.cx+HALF)/BS),Math.floor((c.cz+HALF)/BS)));if(A){const k=A.indexOf(c);if(k>=0)A.splice(k,1)}}}
+  const c=g.col;if(c){physDropCol(c);const A=cells.get(CKEY(Math.floor((c.cx+HALF)/BS),Math.floor((c.cz+HALF)/BS)));if(A){const k=A.indexOf(c);if(k>=0)A.splice(k,1)}}}
 function nearChunks(x,z,fn){const ci=Math.floor((x+HALF)/CS),cj=Math.floor((z+HALF)/CS);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const C=CHK.get((ci+a)*1024+cj+b);if(C&&C.full)fn(C)}}
 // knock over every tree / pole / lamp the blow reaches; returns how many fell
 function breakNear(x,y,z,rad,dx,dz,pow){let n=0;nearChunks(x,z,C=>{if(!C.brk)return;for(const g of C.brk){if(g.broken)continue;const d=Math.hypot(g.x-x,g.z-z);
@@ -1453,10 +1535,11 @@ function breakIt(g,dx,dz,pow){g.broken=true;BROKEN.add(g.key);const grp=new THRE
     const one=new THREE.InstancedMesh(im.geometry,im.material,1);one.setMatrixAt(0,m);if(im.instanceColor){const c=im.instanceColor.array;one.setColorAt(0,new THREE.Color(c[i*3],c[i*3+1],c[i*3+2]))}
     one.castShadow=true;one.frustumCulled=false;grp.add(one)}}catch(e){}
   hideBrk(g);scene.add(grp);let ax=dz,az=-dx,l=Math.hypot(ax,az);if(l<.1){const a=Math.random()*PI*2;ax=Math.cos(a);az=Math.sin(a);l=1}
-  if(g.kind==='small'){const k=Math.min(10,2+pow*.3);DEBRIS.push({grp,small:1,y0:g.y,v:new V3(dx*k,1.5+Math.min(4,pow*.12),dz*k),ax:new V3(ax/l,0,az/l),th:0,w:4+Math.random()*5,h:g.h,t:0});try{burst(g.x,g.y+.5,g.z,5,5,.6);sfx.crack()}catch(e){}return}
-  DEBRIS.push({grp,ax:new V3(ax/l,0,az/l),th:0,w:Math.min(2.5,.4+pow*.04),h:g.h,t:0});
+  if(g.kind==='small'){const k=Math.min(10,2+pow*.3);DEBRIS.push(physDeb({grp,small:1,y0:g.y,v:new V3(dx*k,1.5+Math.min(4,pow*.12),dz*k),ax:new V3(ax/l,0,az/l),th:0,w:4+Math.random()*5,h:g.h,t:0},g,dx,dz,pow));try{burst(g.x,g.y+.5,g.z,5,5,.6);sfx.crack()}catch(e){}return}
+  DEBRIS.push(physDeb({grp,ax:new V3(ax/l,0,az/l),th:0,w:Math.min(2.5,.4+pow*.04),h:g.h,t:0},g,dx,dz,pow));
   try{burst(g.x,g.y+1.2,g.z,10,7);puff(g.x,g.y+.3,g.z,6,4);sfx.crack()}catch(e){}}
 function updDebris(dt){for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];d.t+=dt;
+  if(d.phys){if(d.rb&&d.t>7)physDel(d.rb);if(!d.rb)d.grp.position.y-=(d.small?.4:.9)*dt;if(d.t>9){scene.remove(d.grp);for(const o of d.grp.children)if(o.dispose)o.dispose();DEBRIS.splice(k,1)}continue}
   if(d.small){const q=d.grp.position;if(d.t<7){d.v.y-=25*dt;q.addScaledVector(d.v,dt);if(q.y<d.y0){q.y=d.y0;d.v.y=Math.abs(d.v.y)>2?-d.v.y*.3:0;d.v.x*=.55;d.v.z*=.55;d.w*=.6}
       const sp=Math.hypot(d.v.x,d.v.z);d.v.x*=Math.pow(.4,dt);d.v.z*=Math.pow(.4,dt);if(sp>.6||q.y>d.y0+.01)d.th+=d.w*dt;else{const tg=Math.round((d.th-PI/2)/PI)*PI+PI/2;d.th+=(tg-d.th)*Math.min(1,dt*8)}
       d.grp.quaternion.setFromAxisAngle(d.ax,d.th)}else q.y-=dt*.4;
@@ -1465,7 +1548,8 @@ function updDebris(dt){for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];d.t
   d.grp.quaternion.setFromAxisAngle(d.ax,d.th);if(d.t>7)d.grp.position.y-=dt*.9;
   if(d.t>9){scene.remove(d.grp);for(const o of d.grp.children)if(o.dispose)o.dispose();DEBRIS.splice(k,1)}}}
 // parked cars: shove them, they slide, spin, stop and keep blocking where they end up
-function pushCar(c,vx,vz,w){if(!c.col||c.dead)return;const col=c.col;if(!col.rb){col.rb=1;col.hx=1.05;col.hz=2.45;col.c=Math.cos(c.ry);col.s=Math.sin(c.ry);col.cx=c.x;col.cz=c.z}if(!isFinite(vx)||!isFinite(vz)||!isFinite(w))return;c.vx=(c.vx||0)+vx;c.vz=(c.vz||0)+vz;c.w=(c.w||0)+w;MOVCARS.add(c)}
+function pushCar(c,vx,vz,w){if(!c.col||c.dead)return;if(PHYS.ok){if(!isFinite(vx)||!isFinite(vz)||!isFinite(w))return;const r=c.rb||physCar(c);if(r){const sp=Math.hypot(vx,vz);physKick(r,vx,sp>8?Math.min(5,sp*.1):0,vz,0);
+    const a=r.rb.angvel(),k=sp>14?Math.min(5,(sp-14)*.25)/sp:0;r.rb.setAngvel({x:a.x+vz*k,y:a.y+w,z:a.z-vx*k},true)}return}const col=c.col;if(!col.rb){col.rb=1;col.hx=1.05;col.hz=2.45;col.c=Math.cos(c.ry);col.s=Math.sin(c.ry);col.cx=c.x;col.cz=c.z}if(!isFinite(vx)||!isFinite(vz)||!isFinite(w))return;c.vx=(c.vx||0)+vx;c.vz=(c.vz||0)+vz;c.w=(c.w||0)+w;MOVCARS.add(c)}
 function pushCarsNear(x,y,z,rad,dx,dz,pow){let n=0;nearChunks(x,z,C=>{for(const c of C.cars){const ox=c.x-x,oz=c.z-z,d=Math.hypot(ox,oz);if(d>rad+2.3||y>c.y+3.5)continue;
   const h=d||1,bx=dx*.6+ox/h*.4,bz=dz*.6+oz/h*.4,k=pow*.5;pushCar(c,bx*k,bz*k,(Math.random()-.5)*pow*.12);n++}});return n}
 // a body (robot or car) moving into a parked car shoves it along
@@ -2268,7 +2352,7 @@ function nearestOpponent(F){const L=opponentsOf(F);if(!L.length)return F===FIGHT
 const opp=F=>nearestOpponent(F);
 const fwd=F=>new V3(Math.sin(F.P.face),0,Math.cos(F.P.face));
 let shake=0,hitstop=0,slowmo=1;
-function strike(cx,cy,cz,rad,dx,dz,pow,up){let n=0;for(const p of props){const ox=p.pos.x-cx,oy=p.pos.y-cy,oz=p.pos.z-cz,d=Math.hypot(ox,oy,oz);if(d>rad+p.r)continue;
+function strike(cx,cy,cz,rad,dx,dz,pow,up){let n=0;if(PHYS.ok)n+=physStrike(cx,cy,cz,rad,dx,dz,pow,up);for(const p of props){if(p.rb)continue;const ox=p.pos.x-cx,oy=p.pos.y-cy,oz=p.pos.z-cz,d=Math.hypot(ox,oy,oz);if(d>rad+p.r)continue;
     const h=Math.hypot(ox,oz)||1,bx=dx*.6+ox/h*.4,bz=dz*.6+oz/h*.4;p.vel.x+=bx*pow/p.mass;p.vel.z+=bz*pow/p.mass;p.vel.y+=up/p.mass;
     p.w.set((Math.random()-.5)*14,(Math.random()-.5)*10,(Math.random()-.5)*14);burst(p.pos.x,p.pos.y,p.pos.z,9,8);n++}
   if(rad>.3){n+=breakNear(cx,cy,cz,rad,dx,dz,pow);n+=pushCarsNear(cx,cy,cz,rad,dx,dz,pow)}
@@ -2306,7 +2390,7 @@ function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
   for(const p of list){if(p.lost)continue;p.g.updateMatrixWorld(true);const H0=new THREE.Group();p.g.matrixWorld.decompose(H0.position,H0.quaternion,H0.scale);
     p.g.traverse(o=>{if(!o.isMesh||!o.visible)return;const c=new THREE.Mesh(o.geometry,o.material);c.castShadow=true;_dkM.copy(p.g.matrixWorld).invert().multiply(o.matrixWorld);_dkM.decompose(c.position,c.quaternion,c.scale);H0.add(c)});
     scene.add(H0);p.g.visible=false;p.lost=true;const v=new V3(dir.x*(6+Math.random()*5)+(Math.random()-.5)*4,6+Math.random()*5,dir.z*(6+Math.random()*5)+(Math.random()-.5)*4);
-    LOOSE.push({g:H0,v,w:new V3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),t:0,r:.35*T.H.HSC})}
+    LOOSE.push(physLoose({g:H0,v,w:new V3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),t:0,r:.35*T.H.HSC}))}
   T.H.DM.lost++;const q=e.p.g.getWorldPosition(new V3());burst(q.x,q.y,q.z,22,12,1.2);puff(q.x,q.y,q.z,6,4,.8);try{clank(150,0,.2);clank(95,.04,.18)}catch(_){}}
 function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const DM=dmgInit(T),s=T.H.HSC;T.H.root.updateMatrixWorld(true);const hit=new V3(hx,hy,hz);
   const C=[];for(const e of DM.P){if(e.p.lost)continue;const w=e.c.clone().applyMatrix4(e.p.g.matrixWorld),d=w.distanceTo(hit);if(d<2.6*s)C.push([d,e])}C.sort((a,b)=>a[0]-b[0]);
@@ -2316,6 +2400,7 @@ function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const D
 function resetDamage(F){const DM=F.H.DM;if(!DM)return;for(const e of DM.P){e.dmg=0;e.dents=0;for(const m of e.ms)if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}
   for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0}
 function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.position;L.t+=dt;
+  if(L.phys){if(L.rb&&L.t>9)physDel(L.rb);if(!L.rb){q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}continue}
   if(L.t<9){L.v.y-=26*dt;q.addScaledVector(L.v,dt);const gy=groundAt(q.x,q.z,q.y+1)+L.r;if(q.y<gy){q.y=gy;if(L.v.y<-3){L.v.y*=-.32;try{clank(220+Math.random()*120,0,.06)}catch(_){}}else L.v.y=0;L.v.x*=.6;L.v.z*=.6;L.w.multiplyScalar(.55)}
     L.v.x*=Math.pow(.6,dt);L.v.z*=Math.pow(.6,dt);const a=L.w.length();if(a>.01){_dkV.copy(L.w).multiplyScalar(1/a);L.g.quaternion.premultiply(new Q4().setFromAxisAngle(_dkV,a*dt))}}
   else{q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}}}
@@ -2613,8 +2698,9 @@ function update(dt){
         a.vel.x-=nx*j/ma;a.vel.z-=nz*j/ma;b.vel.x+=nx*j/mb;b.vel.z+=nz*j/mb;
         for(const[X,sg]of[[A,-1],[B,1]])if(X.P.mode==='car'){const f=fwd(X);X.P.carSpd=X.P.vel.x*f.x+X.P.vel.z*f.z}}}
   }
-  // props
-  for(const p of props){p.vel.y-=30*dt;p.pos.addScaledVector(p.vel,dt);
+  physStep(dt);
+  // props (rigid bodies once Rapier is up; the simple motion below is the fallback)
+  for(const p of props){if(PHYS.ok){if(!p.rb)physProp(p);if(p.rb)continue}p.vel.y-=30*dt;p.pos.addScaledVector(p.vel,dt);
     const dq=_q.set(p.w.x*dt*.5,p.w.y*dt*.5,p.w.z*dt*.5,1);p.q.premultiply(dq).normalize();
     const e=new THREE.Matrix4().makeRotationFromQuaternion(p.q).elements,hy=Math.abs(e[1])*p.ex[0]+Math.abs(e[5])*p.ex[1]+Math.abs(e[9])*p.ex[2];
     if(p.pos.y<hy){p.pos.y=hy;if(p.vel.y<-4){p.vel.y*=-.3;puff(p.pos.x,.1,p.pos.z,2,2,.6)}else p.vel.y=0;p.vel.x*=Math.pow(.05,dt);p.vel.z*=Math.pow(.05,dt);p.w.multiplyScalar(Math.pow(.02,dt));
@@ -2624,7 +2710,7 @@ function update(dt){
     for(const F of FIGHTERS){const P=F.P,dx=p.pos.x-P.pos.x,dz=p.pos.z-P.pos.z,d=Math.hypot(dx,dz),m=p.r+(P.mode==='car'?1.3:1.1)*F.H.HSC;
       if(d<m&&d>1e-4&&p.pos.y<P.pos.y+3){p.pos.x=P.pos.x+dx/d*m;p.pos.z=P.pos.z+dz/d*m;p.vel.x+=dx/d*120*dt;p.vel.z+=dz/d*120*dt}}
     p.m.position.copy(p.pos);p.m.quaternion.copy(p.q)}
-  for(let i=0;i<props.length;i++)for(let j=i+1;j<props.length;j++){const a=props[i],b=props[j],dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,dy=b.pos.y-a.pos.y,m=a.r+b.r;
+  if(!PHYS.ok)for(let i=0;i<props.length;i++)for(let j=i+1;j<props.length;j++){const a=props[i],b=props[j],dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,dy=b.pos.y-a.pos.y,m=a.r+b.r;
     if(Math.abs(dy)<m&&dx*dx+dz*dz<m*m){const d=Math.hypot(dx,dz)||.01,o=(m-d)/2;a.pos.x-=dx/d*o;a.pos.z-=dz/d*o;b.pos.x+=dx/d*o;b.pos.z+=dz/d*o;
       const rv=(b.vel.x-a.vel.x)*dx/d+(b.vel.z-a.vel.z)*dz/d;if(rv<0){a.vel.x+=dx/d*rv*.6;a.vel.z+=dz/d*rv*.6;b.vel.x-=dx/d*rv*.6;b.vel.z-=dz/d*rv*.6}}}
   updShots(dt);updBlobs(dt);updLoose(dt);updShards(dt);updPool(sparks,dt);updPool(dust,dt);updFires(dt);
@@ -2638,7 +2724,7 @@ const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
   can:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,ramCd:0});P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.crust.visible=false;F.prevK=1}
-function clearFx(){for(const L of LOOSE)scene.remove(L.g);LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
+function clearFx(){for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   G.state='intro';G.t=0;G.timer=99;banner('ROUND '+G.round);camYaw=camYawV=0;camPitch=camPitchV=.28;sfx.bell()}
