@@ -58,8 +58,13 @@ function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.explod
     const cache=new Map();H.CHAR=H.CHAR||[];H.root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.userData.charOrig)return;let d=cache.get(o.material);
       if(!d){d=o.material.clone();const k=.07+Math.random()*.1;if(d.color){d.color.multiplyScalar(k).lerp(SOOT,.7)}if('roughness'in d)d.roughness=Math.min(1,(d.roughness||.5)+.45);if('metalness'in d)d.metalness=(d.metalness||0)*.5;
         if('clearcoat'in d)d.clearcoat=0;redetail(d);if(d.emissive){d.emissive.setRGB(1,.22,.03);d.emissiveIntensity=.05+Math.random()*.08;d.userData.ember=d.emissiveIntensity}cache.set(o.material,d);(H.CHARM=H.CHARM||[]).push(d)}
-      o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}}
+      o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}corpse(T)}
 const SOOT=new THREE.Color(0x0e0a08);
+// the wreck becomes one rigid body: it is thrown by the blast, tumbles and settles (removed with the round's debris)
+function corpse(T,kick){try{const H=T.H;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);const g=H.root.clone(true);scene.add(g);g.updateMatrixWorld(true);H.root.visible=false;T.split=true;
+  const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}
+  const nd={grp:g,small:true,phys:true,t:-6,h:1,kind:'frag'};DEBRIS.push(nd);const k=kick||new V3((Math.random()-.5),0,(Math.random()-.5)).normalize();
+  physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.6,1)],v:{x:k.x*4,y:6,z:k.z*4},w:{x:k.z*3+(Math.random()-.5)*2,y:(Math.random()-.5)*2,z:-k.x*3+(Math.random()-.5)*2},ccd:true,gm:8,rad:2,temp:true,fr:.9,rs:.1,ld:.1,ad:.5,grp:PG_H,sync:grpSync(g)}).retT=12}catch(e){}}
 function canSeverDead(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.H.bn&&T.H.bn.el}
 function deathTick(F,dt){const P=F.P;if(P.hp>0)return;if(!P.exploded&&P.deathT>0){P.deathT-=dt;if(P.deathT<=0)explodeRobot(F)}
   if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(F.H.CHARM)for(const m of F.H.CHARM)if(m.userData.ember)m.emissiveIntensity=m.userData.ember*Math.pow(k,3)*(.8+.2*Math.sin(time*9+m.id));if(Math.random()<.6*k){fireFx(P.pos.x+(Math.random()-.5)*2*s,P.pos.y+(.5+Math.random()*1.5)*s,P.pos.z+(Math.random()-.5)*2*s,(1+Math.random())*s*k,1.5)}

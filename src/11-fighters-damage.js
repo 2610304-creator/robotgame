@@ -111,7 +111,7 @@ function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
     p.g.traverse(o=>{if(!o.isMesh||!o.visible)return;const c=new THREE.Mesh(o.geometry,o.material);c.castShadow=true;_dkM.copy(p.g.matrixWorld).invert().multiply(o.matrixWorld);_dkM.decompose(c.position,c.quaternion,c.scale);H0.add(c)});
     scene.add(H0);p.g.visible=false;p.lost=true;const v=new V3(dir.x*(6+Math.random()*5)+(Math.random()-.5)*4,6+Math.random()*5,dir.z*(6+Math.random()*5)+(Math.random()-.5)*4);
     {const w=new V3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),isWheel=T.H.wheels&&T.H.wheels.some(q=>q.w&&q.w.g===p.g);
-     if(isWheel)LOOSE.push(physLoose({g:H0,v,w,t:0,r:.35*T.H.HSC}));else dropPart(H0,v,w)}}
+     dropPart(H0,v,w)}}
   T.H.DM.lost++;const q=e.p.g.getWorldPosition(new V3());burst(q.x,q.y,q.z,22,12,1.2);puff(q.x,q.y,q.z,6,4,.8);try{clank(150,0,.2);clank(95,.04,.18)}catch(_){}}
 function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const DM=dmgInit(T),s=T.H.HSC;T.H.root.updateMatrixWorld(true);const hit=new V3(hx,hy,hz);
   const C=[];for(const e of DM.P){if(e.p.lost)continue;const w=e.c.clone().applyMatrix4(e.p.g.matrixWorld),d=w.distanceTo(hit);if(d<2.6*s)C.push([d,e])}C.sort((a,b)=>a[0]-b[0]);
