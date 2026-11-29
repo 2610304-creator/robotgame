@@ -205,7 +205,7 @@ function breakIt(g,dx,dz,pow){g.broken=true;BROKEN.add(g.key);const grp=new THRE
     const one=new THREE.InstancedMesh(im.geometry,im.material,1);one.setMatrixAt(0,m);if(im.instanceColor){const c=im.instanceColor.array;one.setColorAt(0,new THREE.Color(c[i*3],c[i*3+1],c[i*3+2]))}
     one.castShadow=true;one.frustumCulled=false;grp.add(one)}}catch(e){}
   hideBrk(g);scene.add(grp);let ax=dz,az=-dx,l=Math.hypot(ax,az);if(l<.1){const a=Math.random()*PI*2;ax=Math.cos(a);az=Math.sin(a);l=1}
-  if(g.kind==='small'){const k=PHYS.ok?Math.min(5,1.2+pow*.12):Math.min(10,2+pow*.3);DEBRIS.push(physDeb({grp,small:1,y0:g.y,v:new V3(dx*k,PHYS.ok?.8+Math.min(2,pow*.05):1.5+Math.min(4,pow*.12),dz*k),ax:new V3(ax/l,0,az/l),th:0,w:4+Math.random()*5,h:g.h,t:0},g,dx,dz,pow));try{burst(g.x,g.y+.5,g.z,5,5,.6);sfx.crack()}catch(e){}return}
+  if(g.kind==='small'){const k=Math.min(10,2.2+pow*.3);DEBRIS.push(physDeb({grp,small:1,y0:g.y,v:new V3(dx*k,1.5+Math.min(4,pow*.12),dz*k),ax:new V3(ax/l,0,az/l),th:0,w:4+Math.random()*5,h:g.h,t:0},g,dx,dz,pow));try{burst(g.x,g.y+.5,g.z,5,5,.6);sfx.crack()}catch(e){}return}
   DEBRIS.push(physDeb({grp,ax:new V3(ax/l,0,az/l),th:0,w:Math.min(2.5,.4+pow*.04),h:g.h,t:0},g,dx,dz,pow));
   try{burst(g.x,g.y+1.2,g.z,10,7);puff(g.x,g.y+.3,g.z,6,4);sfx.crack()}catch(e){}}
 function updDebris(dt){for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];d.t+=dt;

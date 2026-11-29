@@ -19,7 +19,7 @@ function physAdd(obj,kind,o){const R=PHYS.R,W=PHYS.W;
   const bd=R.RigidBodyDesc.dynamic().setTranslation(o.p.x,o.p.y,o.p.z).setRotation({x:o.q.x,y:o.q.y,z:o.q.z,w:o.q.w}).setLinearDamping(o.ld??.12).setAngularDamping(o.ad??.5).setCcdEnabled(!!o.ccd);
   if(o.v)bd.setLinvel(o.v.x,o.v.y,o.v.z);if(o.w)bd.setAngvel({x:o.w.x,y:o.w.y,z:o.w.z});
   const rb=W.createRigidBody(bd);for(const s of o.shapes)W.createCollider(s.setCollisionGroups(o.grp||PG_D).setFriction(o.fr??.7).setRestitution(o.rs??.15),rb);
-  const rec={rb,obj,kind,gm:o.gm||1,rad:o.rad||.8,temp:!!o.temp,sync:o.sync,dead:false,vmax:kind==='car'?9:kind==='deb'?16:12};PHYS.recs.push(rec);PHYS.acc=1;// new body: make sure ground/walls exist before the next step
+  const rec={rb,obj,kind,gm:o.gm||1,rad:o.rad||.8,temp:!!o.temp,sync:o.sync,dead:false,vmax:kind==='car'?9:16};PHYS.recs.push(rec);PHYS.acc=1;// new body: make sure ground/walls exist before the next step
   obj.rb=rec;return rec}
 // a piece whose rigid body was removed early falls to the ground before it sinks away
 function dropRest(o,q,dt){const gy=groundAt(q.x,q.z,q.y+1);if(q.y>gy+.25){o.fy=(o.fy||0)-26*dt;q.y=Math.max(gy+.2,q.y+o.fy*dt);return true}o.fy=0;return false}
@@ -74,14 +74,14 @@ function physCar(c){if(!PHYS.ok||c.rb||c.dead||!c.col)return null;const col=c.co
       still=Math.hypot(v.x,v.y,v.z)+Math.hypot(w.x,w.y,w.z)<.15?still+1:0;if(c.dead||rb.isSleeping()||still>240)physDel(r)}});
   rec.onDel=()=>{col.dyn=false;c.vx=c.vz=0};return rec}
 function physProp(p){const R=PHYS.R,cyl=p.ex[0]===p.ex[2]&&p.ex[1]!==p.ex[0];
-  physAdd(p,'prop',{p:p.pos,q:p.q,v:p.vel,w:p.w,shapes:[(cyl?R.ColliderDesc.cylinder(p.ex[1],p.ex[0]):R.ColliderDesc.cuboid(p.ex[0],p.ex[1],p.ex[2])).setDensity(p.mass)],gm:p.mass,rad:p.r,ccd:true,fr:.6,rs:.25,
+  physAdd(p,'prop',{p:p.pos,q:p.q,v:p.vel,w:p.w,shapes:[(cyl?R.ColliderDesc.cylinder(p.ex[1],p.ex[0]):R.ColliderDesc.cuboid(p.ex[0],p.ex[1],p.ex[2])).setDensity(p.mass*.35)],gm:p.mass*.6,rad:p.r,ccd:true,fr:.45,rs:.3,ld:.05,ad:.3,
     sync(r){const t=r.rb.translation(),q=r.rb.rotation();p.pos.set(t.x,t.y,t.z);p.q.set(q.x,q.y,q.z,q.w);p.m.position.copy(p.pos);p.m.quaternion.copy(p.q)}})}
 function grpSync(grp){return r=>{const t=r.rb.translation(),q=r.rb.rotation();grp.position.set(t.x,t.y,t.z);grp.quaternion.set(q.x,q.y,q.z,q.w)}}
 // broken street furniture (small) and felled trees / poles (big)
 function physDeb(d,g,dx,dz,pow){if(!PHYS.ok)return d;try{const grp=d.grp,small=!!d.small,B=localBox(grp);grp.position.y+=.05;
   d.kind=g.kind;const sy=grpSync(grp),wt=.7+Math.min(1.1,pow*.02);
   const rec=physAdd(d,'deb',{p:grp.position,q:grp.quaternion,shapes:[boxShape(B,small?1:.55,1)],v:small?d.v:{x:dx*wt*B.max.y*.35,y:0,z:dz*wt*B.max.y*.35},w:small?d.ax.clone().multiplyScalar(d.w):d.ax.clone().multiplyScalar(wt),
-    ccd:true,gm:small?1:8,rad:small?.8:1.6,temp:true,ld:small?.15:.05,ad:small?.5:.7,fr:.9,rs:small?.2:.08,sync:small?sy:r=>{sy(r);const v=r.rb.linvel(),o=r.pv||v,dv=Math.hypot(v.x-o.x,v.y-o.y,v.z-o.z);if(((r.pc=(r.pc||0)+1)%8)===1)r.pv={x:v.x,y:v.y,z:v.z};if(!d.shat&&d.t>.3&&dv>3.2&&Math.hypot(o.x,o.y,o.z)>3.5)shatterDeb(d,r)}});rec.retT=7;
+    ccd:true,gm:small?.6:8,rad:small?.8:1.6,temp:true,ld:small?.08:.05,ad:small?.35:.7,fr:small?.5:.9,rs:small?.2:.08,sync:small?sy:r=>{sy(r);const v=r.rb.linvel(),o=r.pv||v,dv=Math.hypot(v.x-o.x,v.y-o.y,v.z-o.z);if(((r.pc=(r.pc||0)+1)%8)===1)r.pv={x:v.x,y:v.y,z:v.z};if(!d.shat&&d.t>.3&&dv>3.2&&Math.hypot(o.x,o.y,o.z)>3.5)shatterDeb(d,r)}});rec.retT=7;
   d.phys=true}catch(e){d.phys=false}return d}
 // a felled tree or pole lands: dust and a thud (it stays in one piece)
 let _mWood=null,_mMet=null,_gSpl=null;
