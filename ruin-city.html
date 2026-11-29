@@ -265,14 +265,14 @@ function physAdd(obj,kind,o){const R=PHYS.R,W=PHYS.W;
   const bd=R.RigidBodyDesc.dynamic().setTranslation(o.p.x,o.p.y,o.p.z).setRotation({x:o.q.x,y:o.q.y,z:o.q.z,w:o.q.w}).setLinearDamping(o.ld??.12).setAngularDamping(o.ad??.5).setCcdEnabled(!!o.ccd);
   if(o.v)bd.setLinvel(o.v.x,o.v.y,o.v.z);if(o.w)bd.setAngvel({x:o.w.x,y:o.w.y,z:o.w.z});
   const rb=W.createRigidBody(bd);for(const s of o.shapes)W.createCollider(s.setCollisionGroups(o.grp||PG_D).setFriction(o.fr??.7).setRestitution(o.rs??.15),rb);
-  const rec={rb,obj,kind,gm:o.gm||1,rad:o.rad||.8,temp:!!o.temp,sync:o.sync,dead:false,vmax:kind==='car'?9:16};PHYS.recs.push(rec);PHYS.acc=1;// new body: make sure ground/walls exist before the next step
+  const rec={rb,obj,kind,gm:o.gm||1,rad:o.rad||.8,temp:!!o.temp,sync:o.sync,dead:false,vmax:kind==='car'?9:kind==='prop'||(kind==='deb'&&o.gm<1)?11:16,vymax:kind==='prop'||(kind==='deb'&&o.gm<1)?6:kind==='car'?5:99};PHYS.recs.push(rec);PHYS.acc=1;// new body: make sure ground/walls exist before the next step
   obj.rb=rec;return rec}
 // a piece whose rigid body was removed early falls to the ground before it sinks away
 function dropRest(o,q,dt){const gy=groundAt(q.x,q.z,q.y+1);if(q.y>gy+.25){o.fy=(o.fy||0)-26*dt;q.y=Math.max(gy+.2,q.y+o.fy*dt);return true}o.fy=0;return false}
 function physDel(rec){if(!rec||rec.dead)return;rec.dead=true;try{PHYS.W.removeRigidBody(rec.rb)}catch(e){}if(rec.obj.rb===rec)rec.obj.rb=null;const i=PHYS.recs.indexOf(rec);if(i>=0)PHYS.recs.splice(i,1);if(rec.onDel)rec.onDel()}
 function physDropCol(c){const e=c&&PHYS.stat.get(c);if(e){try{PHYS.W.removeCollider(e.col,false)}catch(_){}PHYS.stat.delete(c)}}
 // add Δv (and optional spin) to a body
-function physKick(rec,vx,vy,vz,spin){const v=rec.rb.linvel();let nx=v.x+vx,ny=v.y+vy,nz=v.z+vz;const m=Math.hypot(nx,ny,nz);if(m>rec.vmax){const k=rec.vmax/m;nx*=k;ny*=k;nz*=k}rec.rb.setLinvel({x:nx,y:ny,z:nz},true);
+function physKick(rec,vx,vy,vz,spin){const v=rec.rb.linvel();let nx=v.x+vx,ny=Math.min(v.y+vy,rec.vymax),nz=v.z+vz;const m=Math.hypot(nx,ny,nz);if(m>rec.vmax){const k=rec.vmax/m;nx*=k;ny*=k;nz*=k}rec.rb.setLinvel({x:nx,y:ny,z:nz},true);
   if(spin)rec.rb.setAngvel({x:(Math.random()-.5)*spin*1.4,y:(Math.random()-.5)*spin,z:(Math.random()-.5)*spin*1.4},true)}
 // ground under the bodies: 16 m triangle-mesh tiles sampled from groundAt, built on demand
 function physTile(ti,tj,lv,yRef){const T=16,N=16,x0=ti*T,z0=tj*T,v=new Float32Array((N+1)*(N+1)*3),ix=new Uint32Array(N*N*6);let k=0;
@@ -307,7 +307,7 @@ function physFighters(){const R=PHYS.R,W=PHYS.W;for(const F of FIGHTERS){const P
 function physStep(dt){if(!PHYS.ok||!(dt>0))return;PHYS.fa=(PHYS.fa||0)+dt;if(PHYS.fa<1/60)return;const n=Math.min(3,Math.floor(PHYS.fa*60));PHYS.fa=Math.max(0,PHYS.fa-n/60);if(PHYS.fa>1/60)PHYS.fa=0;for(let i=0;i<n;i++)physStep1(1/60)}
 function physStep1(dt){PHYS.t+=dt;physFighters();if((PHYS.acc+=dt)>.1){PHYS.acc=0;physWorld()}
   PHYS.W.timestep=dt;PHYS.W.step();
-  for(const r of PHYS.recs.slice())if(!r.dead){if(r.kind!=='car'&&r.rb.isSleeping())continue;const v=r.rb.linvel(),m=Math.hypot(v.x,v.y,v.z);if(m>r.vmax){const k=r.vmax/m;r.rb.setLinvel({x:v.x*k,y:v.y*k,z:v.z*k},false)}
+  for(const r of PHYS.recs.slice())if(!r.dead){if(r.kind!=='car'&&r.rb.isSleeping())continue;const v=r.rb.linvel(),m=Math.hypot(v.x,v.y,v.z);if(m>r.vmax||v.y>r.vymax){const k=Math.min(1,r.vmax/m);r.rb.setLinvel({x:v.x*k,y:Math.min(v.y*k,r.vymax),z:v.z*k},false)}
     const a=r.rb.angvel(),am=Math.hypot(a.x,a.y,a.z);if(am>10){const k=10/am;r.rb.setAngvel({x:a.x*k,y:a.y*k,z:a.z*k},false)}r.sync(r)}}
 // parked car becomes a full rigid body: slides, spins, rolls over, stacks
 function physCar(c){if(!PHYS.ok||c.rb||c.dead||!c.col)return null;const col=c.col,R=PHYS.R;physDropCol(col);col.dyn=true;
@@ -1582,7 +1582,7 @@ function breakIt(g,dx,dz,pow){g.broken=true;BROKEN.add(g.key);const grp=new THRE
     const one=new THREE.InstancedMesh(im.geometry,im.material,1);one.setMatrixAt(0,m);if(im.instanceColor){const c=im.instanceColor.array;one.setColorAt(0,new THREE.Color(c[i*3],c[i*3+1],c[i*3+2]))}
     one.castShadow=true;one.frustumCulled=false;grp.add(one)}}catch(e){}
   hideBrk(g);scene.add(grp);let ax=dz,az=-dx,l=Math.hypot(ax,az);if(l<.1){const a=Math.random()*PI*2;ax=Math.cos(a);az=Math.sin(a);l=1}
-  if(g.kind==='small'){const k=Math.min(10,2.2+pow*.3);DEBRIS.push(physDeb({grp,small:1,y0:g.y,v:new V3(dx*k,1.5+Math.min(4,pow*.12),dz*k),ax:new V3(ax/l,0,az/l),th:0,w:4+Math.random()*5,h:g.h,t:0},g,dx,dz,pow));try{burst(g.x,g.y+.5,g.z,5,5,.6);sfx.crack()}catch(e){}return}
+  if(g.kind==='small'){const k=Math.min(8,2+pow*.22);DEBRIS.push(physDeb({grp,small:1,y0:g.y,v:new V3(dx*k,1.5+Math.min(4,pow*.12),dz*k),ax:new V3(ax/l,0,az/l),th:0,w:4+Math.random()*5,h:g.h,t:0},g,dx,dz,pow));try{burst(g.x,g.y+.5,g.z,5,5,.6);sfx.crack()}catch(e){}return}
   DEBRIS.push(physDeb({grp,ax:new V3(ax/l,0,az/l),th:0,w:Math.min(2.5,.4+pow*.04),h:g.h,t:0},g,dx,dz,pow));
   try{burst(g.x,g.y+1.2,g.z,10,7);puff(g.x,g.y+.3,g.z,6,4);sfx.crack()}catch(e){}}
 function updDebris(dt){for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];d.t+=dt;
