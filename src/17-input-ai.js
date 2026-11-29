@@ -49,8 +49,9 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
     else if(F.kit==='speed'){if((a.ranged||a.mode==='kite')&&!P.can&&d>8&&P.state==='move')i.b=1;else if(P.can&&d<6&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
     if(Math.random()<.06)i.j=1}
-  if(!a.wait&&d<reach&&Math.random()<dt*(F.S.fight==='melee'?3.2:1.8))i.a=1;
-  if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:4))i.a=1;
+  if(a.wasAtk&&P.state!=='atkH')a.cd=.55+Math.random()*.6;a.wasAtk=P.state==='atkH';a.cd=Math.max(0,(a.cd||0)-dt);
+  if(!a.wait&&a.cd<=0&&d<reach&&Math.random()<dt*(F.S.fight==='melee'?2:1.2))i.a=1;
+  if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:2.6))i.a=1;
   if(P.state==='atkS'&&Math.random()<dt*7)i.a=1;
   if(F.kit==='speed'&&F.type!=='speed'&&F.S.fight!=='melee'&&P.can&&d>5&&d<50)i.ah=((time+rank*.9)%2.6)<1.1}
 

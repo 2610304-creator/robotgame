@@ -2968,6 +2968,18 @@ function toggleTf(F){const P=F.P;if(P.mode==='robot'&&(P.legLost||P.armLost))ret
 // ---------- shots (red arm cannons) and concrete (mixer back cannon) ----------
 const shotG=new THREE.CylinderGeometry(.08,.08,1.3,6),shotBig=new THREE.CylinderGeometry(.15,.15,1.9,8),
   shotM=new THREE.MeshBasicMaterial({color:0x9fe8ff}),shotMB=new THREE.MeshBasicMaterial({color:0xffc24a}),shots=[];
+// real rounds: a dark metal slug with a brass base, a hot tracer streak behind it, and spent casings that bounce on the ground
+const slugG=(()=>{const g=new THREE.CylinderGeometry(.055,.065,.32,8);g.translate(0,.06,0);return g})(),slugTipG=(()=>{const g=new THREE.ConeGeometry(.055,.14,8);g.translate(0,.29,0);return g})(),
+  slugBigG=(()=>{const g=new THREE.CylinderGeometry(.09,.1,.5,10);g.translate(0,.1,0);return g})(),slugBigTipG=(()=>{const g=new THREE.ConeGeometry(.09,.22,10);g.translate(0,.46,0);return g})(),
+  mSlug=std(0x4a4d52,.85,.35),mSlugTip=std(0xb5892f,.9,.3),
+  tracerG=(()=>{const g=new THREE.CylinderGeometry(.018,.006,1,6,1,true);g.translate(0,-.5,0);return g})(),
+  mTracer=new THREE.MeshBasicMaterial({color:0xffe2a0,transparent:true,opacity:.85,depthWrite:false,blending:THREE.AdditiveBlending}),
+  caseG=new THREE.CylinderGeometry(.045,.045,.2,8),mCase=std(0xc9a14a,.95,.28),casings=[];
+function ejectCase(F,s,m,dir,big){if(casings.length>40){const o=casings.shift();scene.remove(o.m)}const c=new THREE.Mesh(caseG,mCase);c.castShadow=false;if(big)c.scale.setScalar(1.6);c.position.copy(m);
+  const side=new V3(dir.z*s,0,-dir.x*s);scene.add(c);casings.push({m:c,v:new V3(side.x*(3+Math.random()*2)-dir.x*1.5,3+Math.random()*2.5,side.z*(3+Math.random()*2)-dir.z*1.5),w:new V3(Math.random()*20,Math.random()*20,Math.random()*20),t:2.5,gy:groundAt(m.x,m.z,m.y)})}
+function updCasings(dt){for(let i=casings.length-1;i>=0;i--){const c=casings[i],m=c.m;c.t-=dt;c.v.y-=26*dt;m.position.addScaledVector(c.v,dt);m.rotation.x+=c.w.x*dt;m.rotation.z+=c.w.z*dt;
+    if(m.position.y<c.gy+.05){m.position.y=c.gy+.05;c.v.y=Math.abs(c.v.y)>1.2?-c.v.y*.35:0;c.v.x*=.55;c.v.z*=.55;c.w.multiplyScalar(.5);if(Math.abs(c.v.y)>1)try{tone(2600+Math.random()*900,.03,'triangle',.012,2000)}catch(e){}}
+    if(c.t<=0){scene.remove(m);casings.splice(i,1)}}}
 function aimPitch(F){return F.isPlayer&&started?clamp(-(camPitchV-.28)*1.35,-.8,1.0):0}
 function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz),f=fwd(F);
   if(F.isPlayer&&(G.free||O.P.hp<=0||d>60||(dx*f.x+dz*f.z)/(d||1)<.5)){const a=aimPitch(F);return new V3(f.x*Math.cos(a),Math.sin(a),f.z*Math.cos(a)).normalize()}
@@ -2977,14 +2989,16 @@ function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.po
 function faceOpp(F,k=.5){const O=opp(F),P=F.P;if((G.free||O.P.hp<=0||O.P.pos.distanceTo(P.pos)>50)&&F.isPlayer){if(F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);return}P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),k)}
 function fire(F,s,big){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cut)s=-s;if(LB['arm'+s]&&LB['arm'+s].cut)return}const H=F.H;H.root.updateMatrixWorld(true);const m=H.bn.el[s].localToWorld(new V3(0,-1.3,0)),dir=gunAim(F,m);
   if(big){dir.x+=(Math.random()-.5)*.07;dir.y+=(Math.random()-.5)*.03;dir.z+=(Math.random()-.5)*.07;dir.normalize()}
-  const spd=big?75:65,wall=rayDist(m,dir,90),gr=dir.y<0?m.y/-dir.y:1e9,dist=Math.min(wall,gr,90);
-  const g=new THREE.Group();g.add(new THREE.Mesh(big?shotBig:shotG,big?shotMB:shotM));
-  if(glowTex){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:big?0xffa020:0x6fd6ff,transparent:true,opacity:.9,depthWrite:false,blending:THREE.AdditiveBlending}));sp.scale.setScalar(big?2.2:1.3);g.add(sp)}
+  const spd=big?150:135,wall=rayDist(m,dir,110),gr=dir.y<0?m.y/-dir.y:1e9,dist=Math.min(wall,gr,110);
+  const g=new THREE.Group();g.add(new THREE.Mesh(big?slugBigG:slugG,mSlug));g.add(new THREE.Mesh(big?slugBigTipG:slugTipG,mSlugTip));
+  const tr=new THREE.Mesh(tracerG,mTracer);tr.scale.set(big?1.8:1.2,.01,big?1.8:1.2);g.add(tr);
   g.position.copy(m);g.quaternion.setFromUnitVectors(new V3(0,1,0),dir);scene.add(g);
-  shots.push({g,v:dir.multiplyScalar(spd),life:dist/spd,big,F});
+  // muzzle: bright flash, a short cone of sparks, a wisp of smoke, and a casing kicked out to the side
+  try{fireFx(m.x+dir.x*.4,m.y+dir.y*.4,m.z+dir.z*.4,big?1.6:1.0,0);sparks2(m.x,m.y,m.z,dir.x,dir.y,dir.z,big?14:7,14,.35);exSprite(m.x,m.y,m.z,dir.x*2,1.2,dir.z*2,big?1.4:.9,.9+Math.random()*.4,true);ejectCase(F,s,m,dir,big)}catch(e){}
+  shots.push({g,tr,v:dir.clone().multiplyScalar(spd),life:dist/spd,age:0,big,F});
   if(H.FLASH[s])H.FLASH[s].material.opacity=1;F.P.rec[s]=1;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
 function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,.3,z,5,6,1.2);if(Math.random()<.3){ringT=.5;ring.position.set(x,.08,z)}}}
-function updShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;let hit=false;
+function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;s.age+=dt;if(s.tr)s.tr.scale.y=Math.min(s.big?9:7,s.age*120);let hit=false;
     const h=Math.hypot(s.v.x,s.v.z)||1,dx=s.v.x/h,dz=s.v.z/h;let target=null,blocked=false;
     for(let k=0;k<3&&!target;k++){q.addScaledVector(s.v,dt/3);for(const T of opponentsOf(s.F)){
       if(shieldHit(T,q.x,q.y,q.z)){target=T;blocked=true;break}
@@ -2992,7 +3006,7 @@ function updShots(dt){for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.
     }}
     if(target){damage(s.F,target,blocked?(s.big?7:14):(s.big?7:14),new V3(dx,0,dz),blocked?'block':'chip',q.x,q.y,q.z);hit=true}
     if(!hit){for(const p of props){if(p.pos.distanceToSquared(q)<(p.r+(s.big?.9:.5))**2){hit=true;break}}if(!hit&&(breakNear(q.x,q.y,q.z,s.big?.6:.35,dx,dz,s.big?24:12)||pushCarsNear(q.x,q.y,q.z,-1.3,dx,dz,s.big?24:12)))hit=true}
-    if(hit||s.life<=0){boom(q.x,Math.max(q.y,.3),q.z,s.big,dx,dz);scene.remove(s.g);shots.splice(i,1)}}}
+    if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){sparks2(q.x,y,q.z,-dx*.6,.6,-dz*.6,s.big?22:10,8,.9);puff(q.x,y,q.z,s.big?4:2,3,.7);try{exSprite(q.x,y,q.z,0,1,0,s.big?1.6:1,1.1,true)}catch(e){}}scene.remove(s.g);shots.splice(i,1)}}}
 const blobG=new THREE.DodecahedronGeometry(.85,1),blobs=[],puddles=[],rings=[],ringG=new THREE.RingGeometry(.7,1,40),mRing=new THREE.MeshBasicMaterial({color:0xd9d2c4,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false});
 const puddleG=new THREE.CylinderGeometry(1,1,.08,20),mWet=std(0x6f6b66,.1,.35);
 function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatrixWorld(true);const m=new V3(0,0,1.05).applyMatrix4(p.g.matrixWorld);
@@ -3084,8 +3098,9 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
     else if(F.kit==='speed'){if((a.ranged||a.mode==='kite')&&!P.can&&d>8&&P.state==='move')i.b=1;else if(P.can&&d<6&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
     if(Math.random()<.06)i.j=1}
-  if(!a.wait&&d<reach&&Math.random()<dt*(F.S.fight==='melee'?3.2:1.8))i.a=1;
-  if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:4))i.a=1;
+  if(a.wasAtk&&P.state!=='atkH')a.cd=.55+Math.random()*.6;a.wasAtk=P.state==='atkH';a.cd=Math.max(0,(a.cd||0)-dt);
+  if(!a.wait&&a.cd<=0&&d<reach&&Math.random()<dt*(F.S.fight==='melee'?2:1.2))i.a=1;
+  if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:2.6))i.a=1;
   if(P.state==='atkS'&&Math.random()<dt*7)i.a=1;
   if(F.kit==='speed'&&F.type!=='speed'&&F.S.fight!=='melee'&&P.can&&d>5&&d<50)i.ah=((time+rank*.9)%2.6)<1.1}
 
