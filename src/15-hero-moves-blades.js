@@ -90,6 +90,12 @@ function startSword(F){const P=F.P;if(P.K<.9||P.mode!=='robot')return;const O=op
   if(!P.blade){P.blade=true;bladeSfx(1)}P.bladeT=3.2;
   P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;P.pin=null;steerFace(F);try{sfx.swing()}catch(e){}}
 const _bt=new V3();
+// does this swing reach T? slashes sample a horizontal arc in front, chops a vertical arc, thrusts a straight line
+function swordReach(F,M,T,f){const P=F.P,s=F.H.HSC,ts=T.H.HSC,dx=T.P.pos.x-P.pos.x,dz=T.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);if(dd>(M.reach+2.5)*s+1.5*ts)return false;
+  const r=.95*s,y0=Math.min(P.pos.y,(P.gy??P.pos.y)+1.5*s),fx=f.x,fz=f.z,rx=fz,rz=-fx,R=(M.reach+.5)*s;
+  if(M.pin||M.limb){for(let k=0;k<=8;k++){const d=s*.8+(R+.8*s-s*.8)*k/8;for(const o of[-.45,0,.45])if(hitTest(T,P.pos.x+fx*d+rx*o*s,y0+M.hy*s,P.pos.z+fz*d+rz*o*s,r*1.15))return true}return false}
+  if(P.mv==='slashDown'||P.mv==='cleave'){for(let k=0;k<=8;k++){const a=k/8*PI*.5,d=s+Math.sin(a)*(R-s),y=y0+(.5+4.3*Math.cos(a))*s;if(hitTest(T,P.pos.x+fx*d,y,P.pos.z+fz*d,r*1.1))return true}return false}
+  for(let k=0;k<=10;k++){const a=-1.05+2.1*k/10;for(const dist of[R*.55,R]){const x=P.pos.x+(fx*Math.cos(a)+rx*Math.sin(a))*dist,z=P.pos.z+(fz*Math.cos(a)+rz*Math.sin(a))*dist;if(hitTest(T,x,y0+M.hy*s,z,r))return true}}return false}
 function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=F.inp;P.st+=dt;const u=P.st;P.bladeT=3.2;
   if(M.air){if(!P.hitDone){faceOpp(F,.3);if(u<.22){P.vel.multiplyScalar(Math.pow(.05,dt));P.vy=Math.max(P.vy,2)}else{P.vy=Math.min(P.vy,-48*Math.sqrt(s));P.vel.x=f.x*7*s;P.vel.z=f.z*7*s}
       if(u>.22&&P.pos.y<=(P.gy||0)+.08){P.hitDone=true;P.slamT=u;airSlamHit(F)}else if(u>3){P.state='move'}}
@@ -100,18 +106,19 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
   else P.vel.multiplyScalar(Math.pow(.02,dt));
   // blade-tip sparks through the cut
   if(u>M.a-.08&&u<M.a+.12){const g=F.H.BL&&F.H.BL[M.s];if(g&&g.visible){g.updateMatrixWorld(true);g.localToWorld(_bt.set(0,-2.1,0));burst(_bt.x,_bt.y,_bt.z,1,3,.5);if(M.spin){F.H.BL[-M.s].localToWorld(_bt.set(0,-2.1,0));burst(_bt.x,_bt.y,_bt.z,1,3,.5)}}}
-  if(u>=M.a&&u<M.a+.1&&!P.hitDone){P.hitDone=true;const rch=M.reach*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch;let any=false;
-    for(const T of opponentsOf(F)){const tp=T.P,ts=T.H.HSC;let hitIt,dir=f;
-      if(M.aoe){const dx=tp.pos.x-P.pos.x,dz=tp.pos.z-P.pos.z,dist=Math.hypot(dx,dz);hitIt=tp.hp>0&&dist<M.r*s+1.1*ts&&Math.abs(tp.pos.y-P.pos.y)<4*s;if(hitIt&&dist>.01)dir=new V3(dx/dist,0,dz/dist)}
-      else hitIt=hitTest(T,cx,cy,cz,M.r*s*.85);
-      if(!hitIt)continue;
+  // active window: the blade sweeps a whole arc (or thrust line) over several frames; each enemy is hit once per swing
+  if(u<M.a-.05){P.hitSet=null;P.swFx=false}
+  if(u>=M.a-.04&&u<M.a+.12&&!P.hitDone){if(!P.hitSet)P.hitSet=new Set();if(u>=M.a+.1)P.hitDone=true;const rch=M.reach*s,cx=P.pos.x+f.x*rch,cy=P.pos.y+M.hy*s,cz=P.pos.z+f.z*rch;let any=false;
+    for(const T of opponentsOf(F)){const tp=T.P,ts=T.H.HSC;if(P.hitSet.has(T)||tp.hp<=0)continue;let hitIt,dir=f;
+      if(M.aoe){const dx=tp.pos.x-P.pos.x,dz=tp.pos.z-P.pos.z,dist=Math.hypot(dx,dz);hitIt=dist<M.r*s+1.1*ts&&Math.abs(tp.pos.y-P.pos.y)<4*s;if(hitIt&&dist>.01)dir=new V3(dx/dist,0,dz/dist)}
+      else hitIt=swordReach(F,M,T,f);
+      if(!hitIt)continue;P.hitSet.add(T);
       if(M.limb&&canSever(T)){const LB=limbState(T),armOk=!LB.arm1.cut||!LB['arm-1'].cut,arm=armOk&&Math.random()<.5;limbHit(F,T,new V3(tp.pos.x,tp.pos.y+(arm?2.8:.9)*ts,tp.pos.z),f,999,{force:1,arm,low:!arm,blade:1})}
       let dmg=M.dmg;if(M.exec&&tp.hp<=T.S.hp*.5)dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
       const bl=M.blk&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:tp.pos.x,y:cy,z:tp.pos.z});
       if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6)))bisect(T,dir,!M.exec||Math.random()<.35);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
-    strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);burst(cx,cy,cz,any?24:10,12,.9);bladeSfx(2);
-    if(any){hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}
-    if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
+    if(!P.swFx&&u>=M.a){P.swFx=true;strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);burst(cx,cy,cz,10,12,.9);bladeSfx(2);if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
+    if(any){burst(cx,cy,cz,18,12,.9);hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}}
   // impaled: the enemy hangs on the blade, gets lifted, then is kicked off
   if(P.pin){const T=P.pin,tp=T.P;if(u<.74&&tp.hp>0){const lift=ss(M.a,.66,u)*2.2*s,bx=P.pos.x+f.x*(M.reach-.2)*s,bz=P.pos.z+f.z*(M.reach-.2)*s;
       tp.state='hurt';tp.st=0;tp.hurtT=.4;tp.react='body';tp.vel.set(0,0,0);tp.vy=0;tp.wasAir=true;tp.pos.x+=(bx-tp.pos.x)*Math.min(1,dt*16);tp.pos.z+=(bz-tp.pos.z)*Math.min(1,dt*16);tp.pos.y=(P.gy||P.pos.y)+lift;tp.face=Math.atan2(-f.x,-f.z);
