@@ -41,9 +41,17 @@ const NOTGT={type:'none',isPlayer:false,P:{pos:new V3(1e6,0,1e6),vel:new V3(),hp
 const _frus=new THREE.Frustum(),_frM=new THREE.Matrix4(),_frS=new THREE.Sphere(),_frV=new V3();let _frT=-1;
 function inView(T){if(_frT!==time){_frT=time;camera.updateMatrixWorld();_frM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_frus.setFromProjectionMatrix(_frM)}
   const s=T.H.HSC;_frS.center.set(T.P.pos.x,T.P.pos.y+2.2*s,T.P.pos.z);_frS.radius=1.6*s;return _frus.intersectsSphere(_frS)&&camera.position.distanceTo(_frS.center)<90}
-function playerTarget(F){const L=opponentsOf(F).filter(T=>T.P.hp>0&&T.H.root.visible);if(F.tgt&&L.includes(F.tgt)&&inView(F.tgt)&&F.tgt.P.pos.distanceTo(F.P.pos)<60)return F.tgt;
+function playerTarget(F){const L=opponentsOf(F).filter(T=>T.P.hp>0&&T.H.root.visible),now=performance.now()/1000;
+  const ok=T=>T&&L.includes(T)&&inView(T)&&T.P.pos.distanceTo(F.P.pos)<60;
+  /* keep the lock between re-evaluations; re-pick when it dies/leaves view, every 1.2 s, or when the player starts a new attack */
+  if(ok(F.tgt)&&!F.tgtForce&&now-(F.tgtT||0)<1.2)return F.tgt;F.tgtForce=false;F.tgtT=now;
   let best=null,bs=1e9;camera.getWorldDirection(_frV);for(const T of L){if(!inView(T))continue;const dx=T.P.pos.x-F.P.pos.x,dz=T.P.pos.z-F.P.pos.z,d=Math.hypot(dx,dz);if(d>60)continue;
-    const off=1-(dx*_frV.x+dz*_frV.z)/(d*Math.hypot(_frV.x,_frV.z)||1),sc=d+off*25;if(sc<bs){bs=sc;best=T}}
+    const off=1-(dx*_frV.x+dz*_frV.z)/(d*Math.hypot(_frV.x,_frV.z)||1);let sc=d+off*25;
+    const Q=T.P,hitMe=now-(Q.atkPlT||-9)<2.2,winding=/^atk|^dash/.test(Q.state||'')&&d<9;
+    if(hitMe)sc-=22;else if(winding)sc-=12;                     /* enemies attacking me come first */
+    const hb=Q.hitByPl||0,age=now-(Q.hitByPlT||-9);if(age<3)sc+=Math.min(4,hb)*2.5*(1-age/3); /* spread hits: recently-beaten enemy loses priority */
+    if(T===F.tgt)sc-=3;                                          /* small hysteresis vs jitter */
+    if(sc<bs){bs=sc;best=T}}
   F.tgt=best;return best||NOTGT}
 const opp=F=>F.isPlayer&&started&&!G.free?playerTarget(F):nearestOpponent(F);
 const fwd=F=>new V3(Math.sin(F.P.face),0,Math.cos(F.P.face));
@@ -128,7 +136,7 @@ function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.
 function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0||P.inv>0||G.state!=='fight'||((P.state==='down'||P.state==='getup')&&react!=='stomp'&&!(P.armLost>1&&P.legLost>1)))return false;
   if(kind==='block'){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
   // the player is the wrecking ball: enemy hits hurt less and rarely floor or stun you
-  const toPl=T.isPlayer&&!A.isPlayer;if(toPl){dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.2?'down':'heavy'}
+  const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.2?'down':'heavy'}
   dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
   // super charges from damage dealt (not from the super itself)
   if(A.P&&A!==T&&A.S&&!A.S.noUlt&&A.P.state!=='ult'&&!(A.P.swT>0)&&kind!=='chip')A.P.uc=Math.min(1,(A.P.uc||0)+dmg/(A.isPlayer?430:150));if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;

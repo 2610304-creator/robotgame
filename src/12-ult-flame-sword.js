@@ -92,7 +92,7 @@ const SWORD_TIME=10,UA_T={wind:.2,hit:.3,end:.6};
 function ultSword(F,dt){const P=F.P,t=P.st;
   if(t<SW_T.grip+.25){P.vel.x*=Math.pow(.002,dt);P.vel.z*=Math.pow(.002,dt)}
   if(t>SW_T.grip+.25){P.state='move';P.swT=SWORD_TIME;P.uvN=0}}
-function startUltAtk(F){const P=F.P;P.uv=(P.uvN=(P.uvN|0)+1)%2?'side':'down';P.state='ultAtk';P.st=0;P.hitDone=false;steerFace(F);try{sfx.swing()}catch(e){}}
+function startUltAtk(F){F.tgtForce=true;const P=F.P;P.uv=(P.uvN=(P.uvN|0)+1)%2?'side':'down';P.state='ultAtk';P.st=0;P.hitDone=false;steerFace(F);try{sfx.swing()}catch(e){}}
 function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
   if(t<UA_T.wind)faceOpp(F,.35);
   if(t<UA_T.hit){P.vel.x=f.x*7*s;P.vel.z=f.z*7*s}else{P.vel.x*=Math.pow(.01,dt);P.vel.z*=Math.pow(.01,dt)}
