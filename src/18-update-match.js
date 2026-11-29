@@ -13,6 +13,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   else if(P.state==='stun'){P.st+=dt;P.conc-=dt;P.vel.set(0,0,0);if(P.conc<=0){P.state='move';P.inv=.5;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1.5*s,P.pos.z,14,9,1.2);puff(P.pos.x,1,P.pos.z,8,5);sfx.crack()}}
   else if(P.state==='atkH')updHero(F,dt);
   else if(P.state==='atkS')updSword(F,dt);
+  else if(P.state==='atkA'&&P.armLost>1){P.state='move';P.step=0}
   else if(P.state==='atkA'){const A=F.ATK[P.step];P.st+=dt;const u=P.st;
     if(u>A.a&&!P.hitDone){P.hitDone=true;const f=fwd(F),bld=F.H.BLD&&F.H.BLD.c>.8,cx=P.pos.x+f.x*(bld?2.9:2.1)*s,cy=P.pos.y+2.6*s,cz=P.pos.z+f.z*(bld?2.9:2.1)*s;
       const n=strike(cx,cy,cz,A.r*s*(bld?1.35:1),f.x,f.z,A.pow,P.step===2?9:4);if(bld){burst(cx,cy,cz,10,9,.7);bladeSfx(2)}
@@ -61,15 +62,15 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
           if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
           else if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
           else if(P.can){if((inp.a||inp.ah)&&F.H.CAN.c>.95&&P.fcd<=0){faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
-          else if(inp.a)startA(F)}
+          else if(inp.a&&!(P.armLost>1))startA(F)}
         else{
         if(inp.b&&P.K>.9){P.blade=!P.blade;bladeSfx(P.blade?1:0)}
         if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
-        else if(inp.a)startA(F)}}
+        else if(inp.a&&!(P.armLost>1))startA(F)}}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
         else if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
-        else if(inp.a)startA(F)}}}
+        else if(inp.a&&!(P.armLost>1))startA(F)}}}
   P.fcd-=dt;P.fireT-=dt;P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt);for(const q of[1,-1])P.rec[q]=Math.max(0,P.rec[q]-dt*7)}
 function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;
   if(P.conc>0){P.conc-=dt;live=false;P.carSpd=0;if(P.conc<=0){P.conc=0;P.inv=.5;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1,P.pos.z,14,9,1.2);puff(P.pos.x,.6,P.pos.z,8,5);sfx.crack()}}

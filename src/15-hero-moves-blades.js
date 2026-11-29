@@ -108,7 +108,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       if(M.limb&&canSever(T)){const LB=limbState(T),armOk=!LB.arm1.cut||!LB['arm-1'].cut,arm=armOk&&Math.random()<.5;limbHit(F,T,new V3(tp.pos.x,tp.pos.y+(arm?2.8:.9)*ts,tp.pos.z),f,999,{force:1,arm,low:!arm,blade:1})}
       let dmg=M.dmg;if(M.exec&&tp.hp<=T.S.hp*.5)dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
       const bl=M.blk&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:tp.pos.x,y:cy,z:tp.pos.z});
-      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,M.react)){any=true;if(M.exec&&tp.hp<=0)bisect(T,f);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
+      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6)))bisect(T,dir,!M.exec||Math.random()<.35);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
     strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);burst(cx,cy,cz,any?24:10,12,.9);bladeSfx(2);
     if(any){hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}
     if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
@@ -129,8 +129,9 @@ function airSlamHit(F){const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f
   
   hitstop=Math.max(hitstop,any?.09:.05);shake=Math.max(shake,.75);try{sfx.slam();bladeSfx(2);bnoise(.4,.35,300,1)}catch(e){}}
 // cut an enemy in half down the line of the attack: two clipped copies of the robot fall apart as rigid bodies
-function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);
-  const n=new V3(f.z,0,-f.x),d0=n.dot(pos),orig=[];H.root.traverse(o=>{if(o.isMesh)orig.push(o)});
+function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);
+  // vertical: down the line of the cut; horizontal: across the waist
+  const wy=horiz&&H.bn&&H.bn.waist?H.bn.waist.getWorldPosition(new V3()).y:pos.y+2*s,n=horiz?new V3(0,1,0):new V3(f.z,0,-f.x),d0=horiz?wy:n.dot(pos),orig=[];H.root.traverse(o=>{if(o.isMesh)orig.push(o)});
   // 1 / -1: whole mesh on that side, 2: crosses the cut -> clipped into both halves, 0: hidden
   const side=orig.map(o=>{let v=o;while(v&&v!==H.root){if(!v.visible)return 0;v=v.parent}const g=o.geometry;if(!g.boundingSphere&&g.computeBoundingSphere)g.computeBoundingSphere();
     const bs=g.boundingSphere,c=bs?bs.center.clone().applyMatrix4(o.matrixWorld):o.getWorldPosition(new V3()),r=bs?bs.radius*o.matrixWorld.getMaxScaleOnAxis():0,dd=n.dot(c)-d0;
@@ -143,9 +144,10 @@ function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)re
     const local=plane.clone().applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());halves.push([g,sg,used?{plane,local}:null])}
   H.root.visible=false;T.split=true;
   for(const[g,sg,cut]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag',cut};DEBRIS.push(nd);
-    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:{x:n.x*sg*3.6+f.x*1.5,y:2.6,z:n.z*sg*3.6+f.z*1.5},w:{x:-f.x*sg*5,y:(Math.random()-.5)*.6,z:-f.z*sg*5},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:cut?(r=>{grpSync(g)(r);g.updateMatrixWorld(true);cut.plane.copy(cut.local).applyMatrix4(g.matrixWorld)}):grpSync(g)}).retT=7}
+    physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:horiz?{x:f.x*(sg>0?6:1),y:sg>0?4.5:0,z:f.z*(sg>0?6:1)}:{x:n.x*sg*3.6+f.x*1.5,y:2.6,z:n.z*sg*3.6+f.z*1.5},w:horiz?{x:f.z*(sg>0?6:-2.5),y:(Math.random()-.5)*2,z:-f.x*(sg>0?6:-2.5)}:{x:-f.x*sg*5,y:(Math.random()-.5)*.6,z:-f.z*sg*5},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:cut?(r=>{grpSync(g)(r);g.updateMatrixWorld(true);cut.plane.copy(cut.local).applyMatrix4(g.matrixWorld)}):grpSync(g)}).retT=7}
   // the cut line: a sheet of sparks and molten drips down the middle
-  for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,10,9,1);fireFx(pos.x+n.x*.2,yy,pos.z+n.z*.2,1.3,1)}puff(pos.x,pos.y+1,pos.z,16,7,1.6);
+  if(horiz){for(let k=0;k<8;k++){const a=k/8*6.283;burst(pos.x+Math.cos(a)*1.2*s,wy,pos.z+Math.sin(a)*1.2*s,6,9,1);fireFx(pos.x+Math.cos(a)*s,wy,pos.z+Math.sin(a)*s,1.2,1)}sparks2(pos.x,wy,pos.z,f.x,.3,f.z,60,12,1.2)}
+  else for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,10,9,1);fireFx(pos.x+n.x*.2,yy,pos.z+n.z*.2,1.3,1)}puff(pos.x,pos.y+1,pos.z,16,7,1.6);
   hitstop=Math.max(hitstop,.06);shake=Math.max(shake,.7);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
 function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.16;let hy=HIP-.25;
   if(M.air){if(!P.hitDone){// both arms high, the sword arm cocked back over the head, knees tucked
