@@ -2720,7 +2720,7 @@ function bisect(T,f){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)re
     physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.85,1)],v:{x:n.x*sg*2.6+f.x*1.5,y:2.2,z:n.z*sg*2.6+f.z*1.5},w:{x:-f.x*sg*2.3,y:(Math.random()-.5)*.6,z:-f.z*sg*2.3},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:grpSync(g)}).retT=7}
   // the cut line: a sheet of sparks and molten drips down the middle
   for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,10,9,1);fireFx(pos.x+n.x*.2,yy,pos.z+n.z*.2,1.3,1)}puff(pos.x,pos.y+1,pos.z,16,7,1.6);
-  hitstop=Math.max(hitstop,.14);shake=Math.max(shake,.8);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
+  hitstop=Math.max(hitstop,.06);shake=Math.max(shake,.7);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
 function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.16;let hy=HIP-.25;
   // base: low wide fighting stance, sword arm forward, other blade up on guard
   setT('chest',.25,s*.2);setT('neck',-.25);setT('waist',.08);
@@ -3053,14 +3053,14 @@ function update(dt){
 const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCount:3};
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
-function resetFighter(F,x,z,face){if(F.split){F.H.root.visible=true;F.split=false}resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
+function resetFighter(F,x,z,face){if(F.split){F.H.root.visible=x<50000;F.split=false}resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
   can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,ramCd:0});P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
-function clearFx(){FWAVES.length=0;for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
+function clearFx(){FWAVES.length=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   G.state='intro';G.t=0;G.timer=99;banner('ROUND '+G.round);camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;sfx.bell()}
 function startMatch(){G.wins=[0,0];G.round=1;$('result').classList.add('hide');pips();startRound()}
-function koEvent(T){if(G.state!=='fight')return;G.state='ko';G.t=0;slowmo=.3;banner('K.O.','ko');sfx.ko();G.winner=FIGHTERS.indexOf(opp(T))}
+function koEvent(T){if(G.state!=='fight')return;G.state='ko';G.t=0;slowmo=.45;banner('K.O.','ko');sfx.ko();G.winner=FIGHTERS.indexOf(opp(T))}
 function pips(){for(let i=0;i<2;i++)$('pips'+i).innerHTML=[0,1].map(k=>`<b class="${G.wins[i]>k?'on':''}"></b>`).join('')}
 function finishSquadBattle(won){if(G.state!=='fight')return;G.state='end';slowmo=1;banner(won?'부대 격파!':'전투 실패','ko');
   $('resT').textContent=won?'부대 격파!':'전투 실패';$('resS').textContent=won?`적 로봇 ${G.squadCount}대를 모두 격파했어.`:`적 로봇 ${FIGHTERS.slice(1).filter(F=>F.P.hp<=0).length}대 격파 · 다시 도전할 수 있어.`;$('result').classList.remove('hide')}
@@ -3068,7 +3068,7 @@ function updGame(dt){G.t+=dt/Math.max(slowmo,.01);
   if(G.state==='intro'){if(G.t>1.3&&$('banner').textContent!=='FIGHT!'){banner('FIGHT!','go');sfx.go()}if(G.t>2.1){G.state='fight';banner('')}}
   else if(G.state==='fight'&&G.squadBattle){const left=FIGHTERS.slice(1).filter(F=>F.P.hp>0).length;if(FIGHTERS[0].P.hp<=0)finishSquadBattle(false);else if(left===0)finishSquadBattle(true)}
   else if(G.state==='fight'&&!G.free){G.timer-=dt;if(G.timer<=0){G.timer=0;const [A,B]=FIGHTERS;const ra=A.P.hp/A.S.hp,rb=B.P.hp/B.S.hp;G.winner=Math.abs(ra-rb)<.001?-1:ra>rb?0:1;G.state='ko';G.t=.9;slowmo=1;banner('TIME UP','ko')}}
-  else if(G.state==='ko'){if(G.t>1.1)slowmo=1;
+  else if(G.state==='ko'){if(G.t>.5)slowmo=1;
     if(G.t>1.2&&!G.scored){G.scored=true;if(G.winner>=0){G.wins[G.winner]++;const W=FIGHTERS[G.winner];if(W.P.mode==='robot'&&W.P.hp>0){W.P.state='win';W.P.st=0}}pips();
       banner(G.winner<0?'DRAW':G.winner===0?'승리!':'패배…',G.winner===0?'go':'ko')}
     if(G.t>3.6){G.scored=false;if(G.wins[0]>=2||G.wins[1]>=2){G.state='end';banner('');const w=G.wins[0]>=2;
@@ -3461,7 +3461,7 @@ function startSquadBattle(){const A=FIGHTERS[0],enemies=FIGHTERS.slice(1);setAre
   G.free=false;G.squadBattle=true;G.squadCount=enemies.length;G.timer=0;G.state='intro';G.t=0;G.winner=-1;G.scored=false;slowmo=1;
   document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');$('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=`적 부대 ${enemies.length}/${enemies.length}`;
   camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;banner('적 부대 접근!');}
-function restoreMenuRoster(){G.squadBattle=false;G.free=false;setArena(false);FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;ALL.mixer.isPlayer=false;
+function restoreMenuRoster(){clearFx();G.squadBattle=false;G.free=false;setArena(false);FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;ALL.mixer.isPlayer=false;
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F!==ALL.speed&&F!==ALL.mixer){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}
   ALL.speed.H.root.visible=true;ALL.mixer.H.root.visible=true;resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('squadBattle','free','car');}
 let gmode='fight';
