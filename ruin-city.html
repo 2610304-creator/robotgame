@@ -302,9 +302,10 @@ function physFighters(){const R=PHYS.R,W=PHYS.W;for(const F of FIGHTERS){const P
   const on=F.H.root.visible&&P.hp>0&&isFinite(P.pos.x),tx=P.pos.x,ty=on?P.pos.y:-500,tz=P.pos.z,c=e.rb.translation();
   _pE.set(0,P.face,0);_pQ.setFromEuler(_pE);const q={x:_pQ.x,y:_pQ.y,z:_pQ.z,w:_pQ.w};
   if(Math.abs(c.x-tx)+Math.abs(c.y-ty)+Math.abs(c.z-tz)>12){e.rb.setTranslation({x:tx,y:ty,z:tz},true);e.rb.setRotation(q,true)}else{e.rb.setNextKinematicTranslation({x:tx,y:ty,z:tz});e.rb.setNextKinematicRotation(q)}}}
-function physStep(dt){if(!PHYS.ok||!(dt>0))return;PHYS.t+=dt;physFighters();if((PHYS.acc+=dt)>.1){PHYS.acc=0;physWorld()}
+function physStep(dt){if(!PHYS.ok||!(dt>0))return;PHYS.fa=(PHYS.fa||0)+dt;if(PHYS.fa<1/60)return;const n=Math.min(3,Math.floor(PHYS.fa*60));PHYS.fa=Math.max(0,PHYS.fa-n/60);if(PHYS.fa>1/60)PHYS.fa=0;for(let i=0;i<n;i++)physStep1(1/60)}
+function physStep1(dt){PHYS.t+=dt;physFighters();if((PHYS.acc+=dt)>.1){PHYS.acc=0;physWorld()}
   PHYS.W.timestep=dt;PHYS.W.step();
-  for(const r of PHYS.recs.slice())if(!r.dead){const v=r.rb.linvel(),m=Math.hypot(v.x,v.y,v.z);if(m>r.vmax){const k=r.vmax/m;r.rb.setLinvel({x:v.x*k,y:v.y*k,z:v.z*k},false)}
+  for(const r of PHYS.recs.slice())if(!r.dead){if(r.kind!=='car'&&r.rb.isSleeping())continue;const v=r.rb.linvel(),m=Math.hypot(v.x,v.y,v.z);if(m>r.vmax){const k=r.vmax/m;r.rb.setLinvel({x:v.x*k,y:v.y*k,z:v.z*k},false)}
     const a=r.rb.angvel(),am=Math.hypot(a.x,a.y,a.z);if(am>10){const k=10/am;r.rb.setAngvel({x:a.x*k,y:a.y*k,z:a.z*k},false)}r.sync(r)}}
 // parked car becomes a full rigid body: slides, spins, rolls over, stacks
 function physCar(c){if(!PHYS.ok||c.rb||c.dead||!c.col)return null;const col=c.col,R=PHYS.R;physDropCol(col);col.dyn=true;
@@ -2430,7 +2431,7 @@ function smoothNormals(G){const A=G.attributes.position.array,n=A.length/3;if(!G
 const _dh=(x,y,z,s)=>{const h=Math.sin(Math.round(x*997)*12.9898+Math.round(y*997)*78.233+Math.round(z*997)*37.719+s*13.7)*43758.5453;return h-Math.floor(h)-.5};
 function dentMesh(m,hit,dir,depth,seed){const g=m.geometry,P=g.attributes&&g.attributes.position;if(!P||!P.array)return;
   m.updateMatrixWorld(true);const sc=m.matrixWorld.getMaxScaleOnAxis?m.matrixWorld.getMaxScaleOnAxis():1,isc=1/(sc||1);
-  if(!m.userData.orig){m.userData.orig=g;m.geometry=tessellate(g,.26*isc,3000);
+  if(!m.userData.orig){m.userData.orig=g;m.geometry=tessellate(g,.32*isc,1600);
     const mat=m.material;if(mat&&!Array.isArray(mat)&&mat.clone){m.userData.origMat=mat;const c=mat.clone();c.vertexColors=true;c.flatShading=false;m.material=c}}
   const G2=m.geometry,A=G2.attributes.position.array,Cc=G2.attributes.color?G2.attributes.color.array:null;_dkM.copy(m.matrixWorld).invert();
   const hl=_dkP.copy(hit).applyMatrix4(_dkM),dl=_dkV.copy(dir).transformDirection(_dkM);
@@ -3589,6 +3590,13 @@ const bn_=(F,k,s)=>F.H.bn[k][s];
   pr[10].skip=true;pr[10].g.visible=false;
   resetFighter(F,keep[0],keep[1],keep[2])}}
 resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);
+
+// ---------- performance: small robot parts cast no shadow, and far robots hide their small details (two levels) ----------
+{const _bs=new V3(),_v1t=new V3(),_q1t=new Q4();for(const k in ALL){const H=ALL[k].H;H.root.updateMatrixWorld(true);H.DET1=[];H.DET2=[];
+  H.root.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;o.matrixWorld.decompose(_v1t,_q1t,_bs);
+    const r=g.boundingSphere.radius*Math.max(_bs.x,_bs.y,_bs.z)/(H.root.scale.x||1);if(r<.45)o.castShadow=false;if(r<.35)H.DET1.push(o);else if(r<.6)H.DET2.push(o)});H.lod=0}}
+function robotLod(F){const H=F.H;if(!H.DET1||!H.root.visible)return;const d=camera.position.distanceTo(F.P.pos)/H.HSC,l=d>60?2:d>26?1:0;if(l===H.lod)return;H.lod=l;
+  for(const o of H.DET1)o.visible=l<1;for(const o of H.DET2)o.visible=l<2}
 // ---------- layout / fullscreen ----------
 let portrait=false;
 function layout(){portrait=innerHeight>innerWidth;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.toggle('hide',!portrait)}
@@ -3900,7 +3908,8 @@ body.mapon #bigMap{display:block}
 function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=performance.now()/1000;let dt=Math.min(.05,now-last);last=now;if(portrait)return;
   time+=dt;if(hitstop>0){hitstop-=dt;dt*=.12}
   {// physics in small equal substeps (<=1/120 s): same feel at any frame rate, no tunnelling at boost speed
-    const sim=dt*slowmo,n=Math.max(1,Math.ceil(sim/SUBDT-1e-6)),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible){if(F.SW)swordFx(F,0);continue}pose(F,dt*slowmo);applyHero(F,dt*slowmo);swordFx(F,dt*slowmo)}updFireFx(dt*slowmo);updSparks(dt*slowmo);updExplo(dt*slowmo);updCam(dt);MAPO.tick(dt);renderer.render(scene,camera)}
+    const sim=dt*slowmo,n=Math.min(4,Math.max(1,Math.ceil(sim/SUBDT-1e-6))),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible){if(F.SW)swordFx(F,0);continue}pose(F,dt*slowmo);applyHero(F,dt*slowmo);swordFx(F,dt*slowmo)}updFireFx(dt*slowmo);updSparks(dt*slowmo);updExplo(dt*slowmo);updCam(dt);MAPO.tick(dt);for(const F of FIGHTERS)robotLod(F);// shadows are redrawn every other frame (half the shadow-pass draw calls)
+  renderer.shadowMap.autoUpdate=false;if((loop.fr=(loop.fr|0)+1)%2===0||hitstop>0)renderer.shadowMap.needsUpdate=true;renderer.render(scene,camera)}
 loop();
 }
 </script>

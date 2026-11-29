@@ -58,9 +58,10 @@ function physFighters(){const R=PHYS.R,W=PHYS.W;for(const F of FIGHTERS){const P
   const on=F.H.root.visible&&P.hp>0&&isFinite(P.pos.x),tx=P.pos.x,ty=on?P.pos.y:-500,tz=P.pos.z,c=e.rb.translation();
   _pE.set(0,P.face,0);_pQ.setFromEuler(_pE);const q={x:_pQ.x,y:_pQ.y,z:_pQ.z,w:_pQ.w};
   if(Math.abs(c.x-tx)+Math.abs(c.y-ty)+Math.abs(c.z-tz)>12){e.rb.setTranslation({x:tx,y:ty,z:tz},true);e.rb.setRotation(q,true)}else{e.rb.setNextKinematicTranslation({x:tx,y:ty,z:tz});e.rb.setNextKinematicRotation(q)}}}
-function physStep(dt){if(!PHYS.ok||!(dt>0))return;PHYS.t+=dt;physFighters();if((PHYS.acc+=dt)>.1){PHYS.acc=0;physWorld()}
+function physStep(dt){if(!PHYS.ok||!(dt>0))return;PHYS.fa=(PHYS.fa||0)+dt;if(PHYS.fa<1/60)return;const n=Math.min(3,Math.floor(PHYS.fa*60));PHYS.fa=Math.max(0,PHYS.fa-n/60);if(PHYS.fa>1/60)PHYS.fa=0;for(let i=0;i<n;i++)physStep1(1/60)}
+function physStep1(dt){PHYS.t+=dt;physFighters();if((PHYS.acc+=dt)>.1){PHYS.acc=0;physWorld()}
   PHYS.W.timestep=dt;PHYS.W.step();
-  for(const r of PHYS.recs.slice())if(!r.dead){const v=r.rb.linvel(),m=Math.hypot(v.x,v.y,v.z);if(m>r.vmax){const k=r.vmax/m;r.rb.setLinvel({x:v.x*k,y:v.y*k,z:v.z*k},false)}
+  for(const r of PHYS.recs.slice())if(!r.dead){if(r.kind!=='car'&&r.rb.isSleeping())continue;const v=r.rb.linvel(),m=Math.hypot(v.x,v.y,v.z);if(m>r.vmax){const k=r.vmax/m;r.rb.setLinvel({x:v.x*k,y:v.y*k,z:v.z*k},false)}
     const a=r.rb.angvel(),am=Math.hypot(a.x,a.y,a.z);if(am>10){const k=10/am;r.rb.setAngvel({x:a.x*k,y:a.y*k,z:a.z*k},false)}r.sync(r)}}
 // parked car becomes a full rigid body: slides, spins, rolls over, stacks
 function physCar(c){if(!PHYS.ok||c.rb||c.dead||!c.col)return null;const col=c.col,R=PHYS.R;physDropCol(col);col.dyn=true;

@@ -94,7 +94,7 @@ function smoothNormals(G){const A=G.attributes.position.array,n=A.length/3;if(!G
 const _dh=(x,y,z,s)=>{const h=Math.sin(Math.round(x*997)*12.9898+Math.round(y*997)*78.233+Math.round(z*997)*37.719+s*13.7)*43758.5453;return h-Math.floor(h)-.5};
 function dentMesh(m,hit,dir,depth,seed){const g=m.geometry,P=g.attributes&&g.attributes.position;if(!P||!P.array)return;
   m.updateMatrixWorld(true);const sc=m.matrixWorld.getMaxScaleOnAxis?m.matrixWorld.getMaxScaleOnAxis():1,isc=1/(sc||1);
-  if(!m.userData.orig){m.userData.orig=g;m.geometry=tessellate(g,.26*isc,3000);
+  if(!m.userData.orig){m.userData.orig=g;m.geometry=tessellate(g,.32*isc,1600);
     const mat=m.material;if(mat&&!Array.isArray(mat)&&mat.clone){m.userData.origMat=mat;const c=mat.clone();c.vertexColors=true;c.flatShading=false;m.material=c}}
   const G2=m.geometry,A=G2.attributes.position.array,Cc=G2.attributes.color?G2.attributes.color.array:null;_dkM.copy(m.matrixWorld).invert();
   const hl=_dkP.copy(hit).applyMatrix4(_dkM),dl=_dkV.copy(dir).transformDirection(_dkM);
