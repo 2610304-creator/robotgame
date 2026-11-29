@@ -43,25 +43,18 @@ function updExplo(dt){for(const f of EXF){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){
 function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);exLight.position.set(0,-500,0);scene.add(exLight)}sparkInit();
   const c=camera.position,f=new V3();camera.getWorldDirection(f);const x=c.x+f.x*6,y=c.y+f.y*6,z=c.z+f.z*6;
   exSprite(x,y,z,0,0,0,.01,.2,false);exSprite(x,y,z,0,0,0,.01,.2,true);fireFx(x,y,z,.01,0);sparks2(x,y,z,0,1,0,2,1,.1)}catch(e){}}
-function deathBoom(x,y,z,sc){try{bnoise(1.1,.55,240,1);bnoise(.5,.35,900,1,.02);tone(55,.9,'sawtooth',.16,28);tone(90,.5,'square',.07,40,.05)}catch(e){}
-  // fireball: a tight bright core plus licks of flame thrown out
-  for(let k=0;k<10;k++)exSprite(x+(Math.random()-.5)*sc,y+(Math.random()-.5)*sc,z+(Math.random()-.5)*sc,(Math.random()-.5)*3,1+Math.random()*2,(Math.random()-.5)*3,(2.4+Math.random()*1.8)*sc,.34+Math.random()*.18,false);
-  for(let k=0;k<18;k++){const a=Math.random()*6.283,e=Math.random()*1.1-.1,sp=(4+Math.random()*7)*sc;exSprite(x,y,z,Math.cos(a)*Math.cos(e)*sp,Math.abs(Math.sin(e))*sp*.7+2,Math.sin(a)*Math.cos(e)*sp,(1.6+Math.random()*1.8)*sc,.4+Math.random()*.35,false)}
-  // smoke rises after the flash, thin enough to see through
-  for(let k=0;k<14;k++){const a=Math.random()*6.283,r=Math.random()*1.4*sc;exSprite(x+Math.cos(a)*r,y+Math.random()*1.2*sc,z+Math.sin(a)*r,Math.cos(a)*1.8,2+Math.random()*2.5,Math.sin(a)*1.8,(2+Math.random()*2.2)*sc,1.6+Math.random()*1.4,true)}
-  sparks2(x,y,z,0,.6,0,110,18*Math.sqrt(sc),1.3);
-  if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);scene.add(exLight)}exLight.position.set(x,y+1,z);exLight.intensity=4;exLight.distance=26*sc;exLight.userData.k=9;
-  const PL=FIGHTERS[0];if(PL)shake=Math.max(shake,Math.max(.15,.8-PL.P.pos.distanceTo(_exV.set(x,y,z))/60));
-  strike(x,y,z,5*sc,0,0,26,14);try{pushCarsNear(x,y,z,5*sc,0,0,34);breakNear(x,y,z,3.5*sc,0,0,34)}catch(e){}}
+function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
+  // small blast from the chest: a few flame licks, a little see-through smoke, sparks
+  for(let k=0;k<4;k++)exSprite(x+(Math.random()-.5)*.4*sc,y+(Math.random()-.5)*.4*sc,z+(Math.random()-.5)*.4*sc,(Math.random()-.5)*2,1+Math.random(),(Math.random()-.5)*2,(1+Math.random()*.6)*sc,.3+Math.random()*.12,false);
+  for(let k=0;k<6;k++){const a=Math.random()*6.283,sp=(2.5+Math.random()*3)*sc;exSprite(x,y,z,Math.cos(a)*sp,1+Math.random()*2,Math.sin(a)*sp,(.6+Math.random()*.6)*sc,.3+Math.random()*.2,false)}
+  for(let k=0;k<4;k++)exSprite(x+(Math.random()-.5)*sc,y+.3*sc,z+(Math.random()-.5)*sc,(Math.random()-.5)*1.2,1.5+Math.random()*1.5,(Math.random()-.5)*1.2,(1+Math.random())*sc,1.2+Math.random()*.8,true);
+  sparks2(x,y,z,0,.5,0,40,10*Math.sqrt(sc),1.2);
+  const PL=FIGHTERS[0];if(PL)shake=Math.max(shake,Math.max(.1,.45-PL.P.pos.distanceTo(_exV.set(x,y,z))/60))}
 // a destroyed robot blows apart: fireball, scorched hull, panels and limbs thrown off, burns for a while
-function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=5;const c=P.pos.clone();c.y+=2.2*s;deathBoom(c.x,c.y,c.z,s);
-  setTimeout(()=>{try{deathBoom(c.x+(Math.random()-.5)*1.5*s,c.y+1.2*s,c.z+(Math.random()-.5)*1.5*s,s*.55)}catch(e){}},170);hitstop=Math.max(hitstop,.04);
-  // the heavy work is spread over the next frames (one step per frame) so the blast never freezes the game
-  if(!T.split){const rnd=()=>new V3(Math.random()-.5,.4,Math.random()-.5).normalize(),steps=[];
-    steps.push(()=>{const DM=dmgInit(T);let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=6)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}chips(T,c.x,c.y,c.z,rnd(),10)});
-    if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<.6)steps.push(()=>sever(T,kk,ss,rnd(),false));
-    steps.push(()=>scorchRobot(T));steps.push(()=>corpse(T));
-    const run=()=>{const f=steps.shift();if(!f||!P.exploded)return;try{f()}catch(e){}if(steps.length)requestAnimationFrame(run)};requestAnimationFrame(run)}}
+function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=3;
+  // blow from the heart: chest height, a little in front of the torso
+  const c=new V3();try{H.bn.chest.getWorldPosition(c)}catch(e){c.copy(P.pos);c.y+=2.4*s}deathBoom(c.x,c.y,c.z,s*.8);
+  if(!T.split)requestAnimationFrame(()=>{if(P.exploded)try{scorchRobot(T)}catch(e){}})}
 function scorchRobot(T){const H=T.H;{
     // scorch: swap every material for a darkened copy (restored on reset)
     const cache=new Map();H.CHAR=H.CHAR||[];H.root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.userData.charOrig)return;let d=cache.get(o.material);
@@ -76,8 +69,8 @@ function corpse(T,kick){try{const H=T.H;if(!PHYS.ok||T.split)return;H.root.updat
   physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.6,1)],v:{x:k.x*4,y:6,z:k.z*4},w:{x:k.z*3+(Math.random()-.5)*2,y:(Math.random()-.5)*2,z:-k.x*3+(Math.random()-.5)*2},ccd:true,gm:8,rad:2,temp:true,fr:.9,rs:.1,ld:.1,ad:.5,grp:PG_H,sync:grpSync(g)}).retT=12}catch(e){}}
 function canSeverDead(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.H.bn&&T.H.bn.el}
 function deathTick(F,dt){const P=F.P;if(P.hp>0)return;if(!P.exploded&&P.deathT>0){P.deathT-=dt;if(P.deathT<=0)explodeRobot(F)}
-  if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(F.H.CHARM)for(const m of F.H.CHARM)if(m.userData.ember)m.emissiveIntensity=m.userData.ember*Math.pow(k,3)*(.8+.2*Math.sin(time*9+m.id));if(Math.random()<.6*k){fireFx(P.pos.x+(Math.random()-.5)*2*s,P.pos.y+(.5+Math.random()*1.5)*s,P.pos.z+(Math.random()-.5)*2*s,(1+Math.random())*s*k,1.5)}
-    if(Math.random()<.12){exSprite(P.pos.x,P.pos.y+1.5*s,P.pos.z,(Math.random()-.5)*1.5,2+Math.random()*2,(Math.random()-.5)*1.5,(1.2+Math.random()*1.4)*s,2,true)}if(Math.random()<.05)sparks2(P.pos.x,P.pos.y+2*s,P.pos.z,0,1,0,6,5,1)}}
+  if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(F.H.CHARM)for(const m of F.H.CHARM)if(m.userData.ember)m.emissiveIntensity=m.userData.ember*Math.pow(k,3)*(.8+.2*Math.sin(time*9+m.id));if(Math.random()<.25*k){fireFx(P.pos.x+(Math.random()-.5)*2*s,P.pos.y+(.5+Math.random()*1.5)*s,P.pos.z+(Math.random()-.5)*2*s,(1+Math.random())*s*k,1.5)}
+    if(Math.random()<.04){exSprite(P.pos.x,P.pos.y+1.5*s,P.pos.z,(Math.random()-.5)*1.5,2+Math.random()*2,(Math.random()-.5)*1.5,(1.2+Math.random()*1.4)*s,2,true)}if(Math.random()<.05)sparks2(P.pos.x,P.pos.y+2*s,P.pos.z,0,1,0,6,5,1)}}
 function charReset(F){const H=F.H;if(H.CHAR){for(const o of H.CHAR){if(o.userData.charOrig){o.material=o.userData.charOrig;o.userData.charOrig=null}}H.CHAR=[]}H.CHARM=[];
   H.root.traverse(o=>{if(o.isMesh&&o.material&&!Array.isArray(o.material)&&o.material.vertexColors&&!(o.geometry.attributes&&o.geometry.attributes.color)){if(o.userData.origMat){o.material=o.userData.origMat;o.userData.origMat=null}else{o.material=o.material.clone();o.material.vertexColors=false}}})}
 // blade sounds: 1 = out, 0 = in, 2 = slash
