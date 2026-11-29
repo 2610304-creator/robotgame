@@ -46,9 +46,13 @@ function stumpTick(F,dt){const H=F.H;if(!H.STUMPS||!H.STUMPS.length||!H.root.vis
 function limbReset(F){if(F.H.STUMPS){for(const st of F.H.STUMPS){if(st.g.parent)st.g.parent.remove(st.g)}F.H.STUMPS=[]}const H=F.H;if(H.SEV)for(const o of H.SEV){if(o.g){o.g.visible=true;o.lost=false}else o.visible=true}H.SEV=[];H.LB=null;F.P.legLost=0;F.P.armLost=0;F.P.legSide=0}
 // metal chips torn out of the hull on heavy hits
 let _gChip=null;
-function chips(T,x,y,z,dir,n){if(!PHYS.ok)return;if(!_gChip)_gChip=new THREE.BoxGeometry(1,1,1);const DM=dmgInit(T),mat=DM.P[0]&&DM.P[0].ms[0]?DM.P[0].ms[0].material:mGun;
-  for(let i=0;i<n;i++){const m=new THREE.Mesh(_gChip,i%3?mat:mGun),sz=.12+Math.random()*.22;m.scale.set(sz*(1+Math.random()*2),sz*.35,sz*(1+Math.random()));m.castShadow=true;
-    m.position.set(x+(Math.random()-.5)*.6,y+(Math.random()-.5)*.6,z+(Math.random()-.5)*.6);m.quaternion.set(Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()+.2).normalize();scene.add(m);
-    const nd={grp:m,small:true,phys:true,t:2,h:.3,kind:'frag'};DEBRIS.push(nd);
-    physAdd(nd,'deb',{p:m.position,q:m.quaternion,shapes:[PHYS.R.ColliderDesc.cuboid(m.scale.x/2,m.scale.y/2,m.scale.z/2)],v:{x:dir.x*(4+Math.random()*7)+(Math.random()-.5)*5,y:3+Math.random()*6,z:dir.z*(4+Math.random()*7)+(Math.random()-.5)*5},
-      w:{x:(Math.random()-.5)*16,y:(Math.random()-.5)*16,z:(Math.random()-.5)*16},gm:.2,rad:.3,temp:true,fr:.6,rs:.35,sync:grpSync(m)}).retT=7}}
+// small hull chips: cheap ballistic pieces (no physics bodies) that land, bounce once and shrink away
+const CHIPS=[];
+function chips(T,x,y,z,dir,n){if(!_gChip)_gChip=new THREE.BoxGeometry(1,1,1);const DM=dmgInit(T),mat=DM.P[0]&&DM.P[0].ms[0]?DM.P[0].ms[0].material:mGun;
+  for(let i=0;i<n;i++){if(CHIPS.length>60){const o=CHIPS.shift();scene.remove(o.m)}const m=new THREE.Mesh(_gChip,i%3?mat:mGun),sz=.12+Math.random()*.22;m.scale.set(sz*(1+Math.random()*2),sz*.35,sz*(1+Math.random()));m.castShadow=false;
+    m.position.set(x+(Math.random()-.5)*.6,y+(Math.random()-.5)*.6,z+(Math.random()-.5)*.6);m.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);scene.add(m);
+    CHIPS.push({m,v:new V3(dir.x*(4+Math.random()*7)+(Math.random()-.5)*5,3+Math.random()*6,dir.z*(4+Math.random()*7)+(Math.random()-.5)*5),w:new V3((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*16),gy:groundAt(x,z,y+1),land:-1,sc:m.scale.clone()})}}
+function updChips(dt){for(let i=CHIPS.length-1;i>=0;i--){const c=CHIPS[i],m=c.m;
+  if(c.land<0){c.v.y-=28*dt;m.position.addScaledVector(c.v,dt);m.rotation.x+=c.w.x*dt;m.rotation.y+=c.w.y*dt;m.rotation.z+=c.w.z*dt;
+    if(m.position.y<c.gy+.04){m.position.y=c.gy+.04;if(c.v.y<-4&&!c.b){c.b=1;c.v.y*=-.3;c.v.x*=.5;c.v.z*=.5;c.w.multiplyScalar(.4)}else c.land=0}}
+  else{c.land+=dt;const k=Math.max(0,1-c.land/.6);m.scale.copy(c.sc).multiplyScalar(k);if(c.land>=.6){scene.remove(m);CHIPS.splice(i,1)}}}}
