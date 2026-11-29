@@ -236,7 +236,7 @@ const cells=new Map(),CKEY=(i,j)=>i*1024+j;
 let SINK=null,BUCKETS=null,PLAN=true,BRKG=null,CAPC=null;const BROKEN=new Set(),DEBRIS=[],MOVCARS=new Set();
 // ---------- rigid-body physics (Rapier) for props, debris, torn panels and shoved cars ----------
 // Loaded from a CDN in the background; until it is ready (or if it fails) the simple hand-made motion is used.
-const PHYS={ok:false,R:null,W:null,recs:[],tiles:new Map(),stat:new Map(),fig:new Map(),acc:0,t:0},PHYS_MAX=220;
+const PHYS={ok:false,R:null,W:null,recs:[],tiles:new Map(),stat:new Map(),fig:new Map(),acc:0,t:0},PHYS_MAX=260;
 const PG_S=(1<<16)|2,PG_D=(2<<16)|7,PG_F=(4<<16)|2;// static: hits dynamic · dynamic: hits all · fighters: push dynamic only
 (function(){const urls=['https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.14.0/rapier.es.js','https://unpkg.com/@dimforge/rapier3d-compat@0.14.0/rapier.es.js'];
   const go=i=>{if(i>=urls.length){console.warn('Rapier unavailable: simple physics');return}
@@ -251,12 +251,14 @@ function localBox(grp){grp.updateMatrixWorld(true);_pI.compose(grp.position,grp.
 function boxShape(B,kx=1,ky=1){const R=PHYS.R,c=B.getCenter(_pV),s=B.getSize(new V3()),m=kx<1?.2:.06;
   return R.ColliderDesc.cuboid(Math.max(m,s.x/2*kx),Math.max(.06,s.y/2*ky),Math.max(m,s.z/2*kx)).setTranslation(c.x,c.y,c.z)}
 function physAdd(obj,kind,o){const R=PHYS.R,W=PHYS.W;
-  if(PHYS.recs.length>=PHYS_MAX){const old=PHYS.recs.find(r=>r.temp);if(old){physDel(old);if(old.obj.t!==undefined)old.obj.t=Math.max(old.obj.t,old.retT||0)}}
+  if(PHYS.recs.length>=PHYS_MAX){const old=PHYS.recs.find(r=>r.temp&&r.rb.isSleeping())||PHYS.recs.find(r=>r.temp&&Math.hypot(r.rb.linvel().x,r.rb.linvel().y,r.rb.linvel().z)<.5)||PHYS.recs.find(r=>r.temp);if(old){physDel(old);if(old.obj.t!==undefined)old.obj.t=Math.max(old.obj.t,old.retT||0)}}
   const bd=R.RigidBodyDesc.dynamic().setTranslation(o.p.x,o.p.y,o.p.z).setRotation({x:o.q.x,y:o.q.y,z:o.q.z,w:o.q.w}).setLinearDamping(o.ld??.12).setAngularDamping(o.ad??.5).setCcdEnabled(!!o.ccd);
   if(o.v)bd.setLinvel(o.v.x,o.v.y,o.v.z);if(o.w)bd.setAngvel({x:o.w.x,y:o.w.y,z:o.w.z});
   const rb=W.createRigidBody(bd);for(const s of o.shapes)W.createCollider(s.setCollisionGroups(PG_D).setFriction(o.fr??.7).setRestitution(o.rs??.15),rb);
   const rec={rb,obj,kind,gm:o.gm||1,rad:o.rad||.8,temp:!!o.temp,sync:o.sync,dead:false,vmax:kind==='car'?9:kind==='deb'?16:12};PHYS.recs.push(rec);PHYS.acc=1;// new body: make sure ground/walls exist before the next step
   obj.rb=rec;return rec}
+// a piece whose rigid body was removed early falls to the ground before it sinks away
+function dropRest(o,q,dt){const gy=groundAt(q.x,q.z,q.y+1);if(q.y>gy+.25){o.fy=(o.fy||0)-26*dt;q.y=Math.max(gy+.2,q.y+o.fy*dt);return true}o.fy=0;return false}
 function physDel(rec){if(!rec||rec.dead)return;rec.dead=true;try{PHYS.W.removeRigidBody(rec.rb)}catch(e){}if(rec.obj.rb===rec)rec.obj.rb=null;const i=PHYS.recs.indexOf(rec);if(i>=0)PHYS.recs.splice(i,1);if(rec.onDel)rec.onDel()}
 function physDropCol(c){const e=c&&PHYS.stat.get(c);if(e){try{PHYS.W.removeCollider(e.col,false)}catch(_){}PHYS.stat.delete(c)}}
 // add Δv (and optional spin) to a body
@@ -1546,7 +1548,7 @@ function breakIt(g,dx,dz,pow){g.broken=true;BROKEN.add(g.key);const grp=new THRE
   DEBRIS.push(physDeb({grp,ax:new V3(ax/l,0,az/l),th:0,w:Math.min(2.5,.4+pow*.04),h:g.h,t:0},g,dx,dz,pow));
   try{burst(g.x,g.y+1.2,g.z,10,7);puff(g.x,g.y+.3,g.z,6,4);sfx.crack()}catch(e){}}
 function updDebris(dt){for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];d.t+=dt;
-  if(d.phys){if(d.rb&&d.t>7)physDel(d.rb);if(!d.rb)d.grp.position.y-=(d.small?.4:.9)*dt;if(d.t>9){scene.remove(d.grp);for(const o of d.grp.children)if(o.dispose)o.dispose();DEBRIS.splice(k,1)}continue}
+  if(d.phys){if(d.rb&&d.t>7)physDel(d.rb);if(!d.rb&&!dropRest(d,d.grp.position,dt)&&d.t>7)d.grp.position.y-=(d.small?.4:.9)*dt;if(d.t>9){scene.remove(d.grp);for(const o of d.grp.children)if(o.dispose)o.dispose();DEBRIS.splice(k,1)}continue}
   if(d.small){const q=d.grp.position;if(d.t<7){d.v.y-=25*dt;q.addScaledVector(d.v,dt);if(q.y<d.y0){q.y=d.y0;d.v.y=Math.abs(d.v.y)>2?-d.v.y*.3:0;d.v.x*=.55;d.v.z*=.55;d.w*=.6}
       const sp=Math.hypot(d.v.x,d.v.z);d.v.x*=Math.pow(.4,dt);d.v.z*=Math.pow(.4,dt);if(sp>.6||q.y>d.y0+.01)d.th+=d.w*dt;else{const tg=Math.round((d.th-PI/2)/PI)*PI+PI/2;d.th+=(tg-d.th)*Math.min(1,dt*8)}
       d.grp.quaternion.setFromAxisAngle(d.ax,d.th)}else q.y-=dt*.4;
@@ -2409,11 +2411,11 @@ function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const D
   const C=[];for(const e of DM.P){if(e.p.lost)continue;const w=e.c.clone().applyMatrix4(e.p.g.matrixWorld),d=w.distanceTo(hit);if(d<2.6*s)C.push([d,e])}C.sort((a,b)=>a[0]-b[0]);
   C.slice(0,3).forEach(([d,e],k)=>{const amt=dmg*(k?.5:1);e.dmg+=amt;
     if(e.dents<16){e.dents++;const dep=Math.min(.45,.06+amt*.006)*s;for(const m of e.ms)dentMesh(m,hit,dir,dep,Math.random())}
-    if(e.det&&DM.lost<14&&e.dmg>100&&(e.dmg>220||Math.random()<(e.dmg-100)/150+(amt>=55?.3:0)))tearOff(T,e,dir)})}
+    if(e.det&&DM.lost<12&&e.dmg>135&&(e.dmg>270||Math.random()<(e.dmg-135)/190+(amt>=60?.2:0)))tearOff(T,e,dir)})}
 function resetDamage(F){limbReset(F);const DM=F.H.DM;if(!DM)return;for(const e of DM.P){e.dmg=0;e.dents=0;for(const m of e.ms)if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}
   for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0}
 function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.position;L.t+=dt;
-  if(L.phys){if(L.rb&&L.t>9)physDel(L.rb);if(!L.rb){q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}continue}
+  if(L.phys){if(L.rb&&L.t>9)physDel(L.rb);if(!L.rb){if(!dropRest(L,q,dt)&&L.t>9)q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}continue}
   if(L.t<9){L.v.y-=26*dt;q.addScaledVector(L.v,dt);const gy=groundAt(q.x,q.z,q.y+1)+L.r;if(q.y<gy){q.y=gy;if(L.v.y<-3){L.v.y*=-.32;try{clank(220+Math.random()*120,0,.06)}catch(_){}}else L.v.y=0;L.v.x*=.6;L.v.z*=.6;L.w.multiplyScalar(.55)}
     L.v.x*=Math.pow(.6,dt);L.v.z*=Math.pow(.6,dt);const a=L.w.length();if(a>.01){_dkV.copy(L.w).multiplyScalar(1/a);L.g.quaternion.premultiply(new Q4().setFromAxisAngle(_dkV,a*dt))}}
   else{q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}}}
@@ -2421,7 +2423,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   if(kind==='block'){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
   // the player is the wrecking ball: enemy hits hurt less and rarely floor or stun you
   const toPl=T.isPlayer&&!A.isPlayer;if(toPl){dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.2?'down':'heavy'}
-  dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?6:3)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
+  dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);return true}
   const armor=(P.state==='ult'||(toPl&&(P.state==='atkH'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
   if(P.conc>0&&P.mode==='robot'&&kind!=='conc'&&kind!=='chip')breakCrust(T);
@@ -2567,7 +2569,7 @@ function nearestLimb(T,hit,o){const LB=limbState(T),sc=T.H.HSC;let best=null,bd=
     const d=_lv.distanceTo(hit)-(o.low&&k==='leg'?2*sc:0)-(o.arm&&L.d>0?1:0);if(d<bd){bd=d;best=[k,s]}}
   return best&&(bd<3.4*sc||o.force)?best:null}
 function limbHit(A,T,hit,dir,amt,o){if(!canSever(T))return;const lm=nearestLimb(T,hit,o);if(!lm)return;const[k,s]=lm,L=limbState(T)[k+s];L.d+=amt*(o.low&&k==='leg'?1.4:1);
-  const th=k==='arm'?150:190;if(o.force||L.d>th||(o.blade&&L.d>75))sever(T,k,s,dir,o.blade)}
+  const th=k==='arm'?230:280;if(o.force||L.d>th||(o.blade&&L.d>120))sever(T,k,s,dir,o.blade)}
 function sever(T,k,s,dir,clean){const L=limbState(T)[k+s];if(L.cut)return;L.cut=1;const B=limbBone(T,k,s),H=T.H;H.root.updateMatrixWorld(true);
   const G0=new THREE.Group();B.matrixWorld.decompose(G0.position,G0.quaternion,G0.scale);_lI.copy(B.matrixWorld).invert();
   const add=o=>o.traverse(m=>{if(!m.isMesh||!m.visible)return;let v=m;while(v&&v!==o){if(!v.visible)return;v=v.parent}const c=new THREE.Mesh(m.geometry,m.material);c.castShadow=true;_lMx.copy(_lI).multiply(m.matrixWorld);_lMx.decompose(c.position,c.quaternion,c.scale);G0.add(c)});
@@ -2608,7 +2610,7 @@ const HMV={
   air:   {d:.6, a:.1, b:.6, s:1, reach:1.6,hy:1.0,r:2.3,pow:28,dmg:76,kind:'down',react:'push',lunge:0,air:1}};
 const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','round'],['jab','cross','lowkick','smash']],far:[['cross','hook','round'],['front','hook','smash']]};
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
-function canRip(O){if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>45)||(!LB['arm-1'].cut&&LB['arm-1'].d>45)||(O.P.hp<O.S.hp*.45&&!(LB.arm1.cut&&LB['arm-1'].cut))}
+function canRip(O){if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
 function startHero(F){const P=F.P;if(P.K<.9)return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
   let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(sp>F.S.walk*1.15&&d>3)ch=['front','hook','round'];else if(O&&O.P.state==='guard')ch=['lowkick','smash'];
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
