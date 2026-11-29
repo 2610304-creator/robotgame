@@ -2621,7 +2621,7 @@ function swordFx(F,dt){const P=F.P,summ=P.state==='ult'&&F.kit==='speed'&&!F.S.n
     if(Math.random()<.6)fireFx(g.position.x,g.position.y,g.position.z,1.4*s,1)}
   else{if(!W.held){W.held=true;hand.add(g);g.rotation.order='XYZ';g.position.set(0,-.26,0);g.rotation.set(0,0,0);g.scale.setScalar(SW_SCALE);W.E=-1.5;hand.getWorldPosition(_swV);
       burst(_swV.x,_swV.y,_swV.z,26,12,1.4);puff(P.pos.x,P.pos.y+.3,P.pos.z,14,7,1.4);shake=Math.max(shake,.35);try{sfx.ult();clank(900,0,.1);clank(1350,.06,.08)}catch(e){}}}
-  if(W.held){const AN=F.H.AN,bn=F.H.bn,arm=AN.get(bn.sh[-1]).x+AN.get(bn.el[-1]).x,at=P.state==='ultAtk',ua=P.st,E=summ?-1.45:at?(P.uv==='side'?-1.45:ua<UA_T.hit?-3.7:.55):-.75,r=at&&ua>UA_T.wind-.05&&ua<UA_T.hit+.1?32:14;
+  if(W.held){const AN=F.H.AN,bn=F.H.bn,arm=AN.get(bn.sh[-1]).x+AN.get(bn.el[-1]).x,at=P.state==='ultAtk',ua=P.st,E=summ?-1.45:at?(P.uv==='side'?arm+(ua<UA_T.wind?2.3:ua<UA_T.hit+.1?1.0:1.8):ua<UA_T.hit?-3.7:.55):-.75,r=at&&ua>UA_T.wind-.05&&ua<UA_T.hit+.1?32:14;
     W.E+=(E-W.E)*Math.min(1,r*dt);g.rotation.x=W.E-arm}// blade angle = arm angle + wrist; -1.57 points straight up
   // flames: ignite after the grip, roar during the swing
   const ig=summ?(t<SW_T.grip?0:ss(SW_T.grip,SW_T.grip+.3,t)):Math.min(1,(P.swT||0)/.4);mSwBlade.emissiveIntensity=.35*ig;mSwEdge.emissiveIntensity=.25+2.2*ig;
@@ -2647,9 +2647,10 @@ function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
   if(t>=UA_T.end)P.state='move'}
 // pose overrides for the ultimate (right hand = -1 holds the sword)
 function ultAtkPose(F,setT){const P=F.P,t=P.st,R=-1,Lh=1,w=t<UA_T.wind,k=!w&&t<UA_T.hit+.18;
-  if(P.uv==='side'){if(w){setT('chest',.1,-.85);setT('waist',0,-.35);setT('sh'+R,-1.5,0,R*-.75);setT('el'+R,-.9);setT('sh'+Lh,-.6,0,Lh*.4);setT('el'+Lh,-1.4)}
-      else if(k){setT('chest',.15,1.0);setT('waist',.05,.4);setT('hips',0,.3);setT('sh'+R,-1.45,0,R*1.25);setT('el'+R,-.05);setT('sh'+Lh,-.3,0,Lh*.7);setT('el'+Lh,-.8);setT('th'+R,-.5);setT('kn'+R,.5);setT('th'+Lh,.35)}
-      else{setT('sh'+R,-1.1,0,R*.8);setT('el'+R,-.3);setT('chest',.1,.4)}}
+  if(P.uv==='side'){const TW=1.57;/* upper arm twisted 90° left: the bent forearm and blade lie flat across the body, then the elbow and torso unwind left -> right */
+    if(w){setT('chest',.1,.6);setT('waist',.05,.25);setT('hips',0,.15);setT('sh'+R,-1.45,TW,0);setT('el'+R,-1.55);setT('sh'+Lh,-.7,0,Lh*.35);setT('el'+Lh,-1.5);setT('th'+Lh,-.3);setT('kn'+Lh,.5);setT('th'+R,.25)}
+      else if(k){setT('chest',.15,-.55);setT('waist',.05,-.25);setT('hips',0,-.12);setT('sh'+R,-1.5,TW,0);setT('el'+R,-.1);setT('sh'+Lh,-.2,0,Lh*.75);setT('el'+Lh,-.7);setT('th'+R,-.55);setT('kn'+R,.55);setT('th'+Lh,.35)}
+      else{setT('chest',.1,-.4);setT('waist',0,-.15);setT('sh'+R,-1.35,TW,0);setT('el'+R,-.05)}}
   else{if(w){for(const q of[1,-1]){setT('sh'+q,-3.1,0,q*.08);setT('el'+q,-.6)}setT('chest',-.4);setT('waist',-.15);setT('th'+R,.3);setT('th'+Lh,-.5);setT('kn'+Lh,.5)}
       else if(k){for(const q of[1,-1]){setT('sh'+q,-.75,0,q*.05);setT('el'+q,-.1)}setT('chest',.75);setT('waist',.3);setT('neck',-.35);setT('th'+R,-.9);setT('kn'+R,1.0);setT('th'+Lh,.4);setT('kn'+Lh,.45)}
       else{setT('sh'+R,-1.1,0,R*.15);setT('el'+R,-.3);setT('chest',.25)}}
