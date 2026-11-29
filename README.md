@@ -1,0 +1,32 @@
+# 폐허 도시 파이트
+
+플레이하는 파일은 `ruin-city.html` 하나예요. 이 파일은 `src/` 폴더의 조각들을 이어 붙여 만든 결과물이에요.
+
+## 고치는 방법
+1. `src/` 안에서 고칠 기능의 파일을 열어 고쳐요. 파일 이름의 번호 순서대로 이어 붙여져요.
+2. `python3 build.py` 를 실행하면 `ruin-city.html` 이 다시 만들어져요.
+3. `python3 build.py --check` 는 `ruin-city.html` 이 `src/` 와 같은지 확인해요. 다르면 1을 반환해요.
+
+## 파일 지도
+| 파일 | 내용 |
+|---|---|
+| 00-page-head.html | 화면(HTML/CSS)과 버튼 |
+| 01-renderer-scene | 렌더러, 장면, 하늘 |
+| 02-physics-rapier | Rapier 물리엔진 연결 (부품, 잔해, 차, 바닥 타일) |
+| 03~07-world-* | 도시 생성: 지형, 도로, 블록, 지구, 고가도로, 청크 |
+| 08-robot-model | 로봇 모델(뼈대, 외장, 자동차 모드) |
+| 09-arena-props | 소품, 1대1 경기장 |
+| 10-fx-audio-collision | 입자, 소리, 충돌 |
+| 11-fighters-damage | 로봇 능력치, 피해, 찌그러짐, 필살기 게이지 |
+| 12-ult-flame-sword | 추고 필살기(불꽃검) |
+| 13-sparks-explosions | 스파크, 폭발, 그을림 |
+| 14-dismemberment | 팔다리 절단, 잘린 단면 |
+| 15-hero-moves-blades | 추고 격투 기술, 검술, 점프 내려찍기, 반 가르기 |
+| 16-shots-cannons | 캐논 탄, 콘크리트 |
+| 17-input-ai | 입력, CPU |
+| 18-update-match | 매 프레임 갱신, 라운드, 부대전 |
+| 19-pose-transform | 서기·걷기·기어가기 등 자세와 변신 |
+| 20-camera-roster | 카메라, 로봇 선택 |
+| 21-layout-map | 화면 배치, 지도 |
+| 22-main-loop | 메인 루프 |
+| 99-page-tail.html | 마무리 태그 |

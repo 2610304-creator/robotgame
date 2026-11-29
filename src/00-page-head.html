@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ko"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#1a1714">
+<title>폐허 도시 파이트</title>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 묵직한 오픈월드 로봇 액션 프로토타입
+   IDEA: 먼지 낀 석양 아래 끝없이 이어지는 폐허 도시
+   PICTURE: 화면 전체가 3D 도시, UI는 가장자리에 작게
+   COLOUR and TYPE: 먼지빛 주황 하늘, 붉은 로봇 / Black Han Sans + Noto Sans KR
+   LAYOUT: 가로 화면, 왼쪽 조이스틱, 오른쪽 버튼 4개 */
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1714;color:#fff;font-family:'Noto Sans KR',system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#game{position:fixed;inset:0}
+#game canvas{display:block}
+.ui{position:fixed;pointer-events:none;z-index:5}
+#mode{left:calc(env(safe-area-inset-left,0px) + 14px);top:62px;font:900 13px 'Noto Sans KR',sans-serif;background:#000a;border:1.5px solid #fff6;border-radius:20px;padding:6px 13px;display:flex;gap:10px;align-items:center}
+#mode b{color:#ff6b6b}
+body.car #mode b{color:#7cc4ff}
+#spd{opacity:.85;display:none}
+body.car #spd{display:inline}
+#fs{right:calc(env(safe-area-inset-right,0px) + 14px);top:12px;pointer-events:auto;font:700 16px sans-serif;color:#fff;background:#000a;border:1.5px solid #fff6;border-radius:20px;width:40px;height:34px}
+body.isfs #fs,body.nofs #fs{display:none}
+#hud{left:0;right:0;top:0;display:flex;align-items:flex-start;justify-content:center;gap:10px;padding:8px calc(env(safe-area-inset-right,0px) + 64px) 0 calc(env(safe-area-inset-left,0px) + 14px);opacity:0;transition:opacity .3s}
+body.playing #hud{opacity:1}
+.hp{flex:1;max-width:420px}.hp .nm{font:900 12px 'Noto Sans KR',sans-serif;text-shadow:0 1px 2px #000;margin-bottom:3px;display:flex;justify-content:space-between}
+.hp .bar{position:relative;height:16px;background:#000b;border:2px solid #fffc;border-radius:4px;overflow:hidden;transform:skewX(-14deg)}
+.hp .bar i{position:absolute;top:0;bottom:0;left:0}.hp .lag{background:#fff}.hp .cur{background:linear-gradient(#ffe066,#f5a400)}
+.hp.r .bar{transform:skewX(14deg)}.hp.r .bar i{left:auto;right:0}.hp.r .nm{flex-direction:row-reverse}
+.pips{display:flex;gap:4px}.pips b{width:10px;height:10px;border-radius:50%;border:2px solid #fff;background:#0006}.pips b.on{background:#ffcf3f}
+#timer{font:400 34px/1 'Black Han Sans',sans-serif;min-width:52px;text-align:center;text-shadow:0 2px 0 #000;margin-top:2px}
+#combo{left:calc(env(safe-area-inset-left,0px) + 16px);top:96px;font:400 28px 'Black Han Sans',sans-serif;color:#ffcf3f;text-shadow:0 3px 0 #000}
+#banner{left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);font:400 clamp(44px,9vw,96px)/1 'Black Han Sans',sans-serif;color:#fff;text-shadow:0 5px 0 #000a,0 0 24px #000;opacity:0;transition:all .25s;white-space:nowrap;letter-spacing:2px}
+#banner.show{opacity:1;transform:translate(-50%,-50%) scale(1)}#banner.go{color:#ffcf3f}#banner.ko{color:#ff4b4b}
+.go.alt{background:#ffffff22;color:#fff;box-shadow:none;border:2px solid #fff6;margin-left:6px;min-width:150px}
+#start .pick button{min-width:130px}
+.modes{display:flex;gap:8px;margin:0 0 14px}.modes button{font:800 13px sans-serif;padding:8px 12px;border-radius:10px;border:2px solid #ffffff55;background:#0006;color:#fff}.modes button.sel{border-color:#7fe0ff;color:#7fe0ff;background:#7fe0ff22}
+#exitBtn{left:50%;top:10px;transform:translateX(-50%);pointer-events:auto;display:none;font:800 13px sans-serif;color:#fff;background:#000a;border:1.5px solid #fff6;border-radius:16px;padding:6px 14px}
+#mode{display:none!important}
+#hint{display:none!important}
+#start{background:radial-gradient(ellipse at 70% 30%,#3a2a4a 0%,#17121f 55%,#0b0910 100%);transition:background .25s}
+#start.prev{background:linear-gradient(90deg,#0d0b12f5 0%,#0d0b12ee 40%,#0d0b1200 58%)}
+.mm{justify-self:start;margin-left:calc(env(safe-area-inset-left,0px) + 6vw);width:min(440px,86vw);max-height:calc(100vh - 16px);overflow-y:auto;padding:6px 4px 10px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
+.mm.side{width:min(400px,44vw)}
+.mm.hide{display:none}
+.battleCount{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:12px 0 16px}
+.battleCount button{min-height:54px;border:2px solid #ffffff55;border-radius:12px;background:#ffffff12;color:#fff;font:900 17px 'Noto Sans KR',sans-serif}
+.battleCount button.sel{border-color:#ffcf3f;background:#ffcf3f24;color:#ffcf3f;box-shadow:0 0 0 1px #ffcf3f55}
+.battleInfo{margin:6px 0 16px;padding:12px 14px;border:1px solid #ffffff30;border-radius:10px;background:#0005;font-size:14px;font-weight:800;color:#ffe19a}
+.battleStart{width:100%;margin-top:4px}
+body.squadBattle #hp1 .nm{justify-content:flex-end}
+body.squadBattle #hp1 .pips{display:none}
+#oppBtn,.vs,#mRobot .opick{display:none!important}
+.curb{font-size:14px;opacity:.85;margin:-6px 0 14px}.curb b{color:#ffcf3f;margin-left:6px}
+.playrow{display:flex;gap:8px;flex-wrap:wrap}.playrow .go{min-width:150px;margin:0}
+.mrow{display:flex;gap:8px;margin-top:10px}
+.mb{font:800 15px 'Noto Sans KR',sans-serif;color:#fff;background:#ffffff14;border:2px solid #ffffff40;border-radius:12px;padding:10px 16px;min-height:52px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;flex:1}
+.mb small{font-weight:500;font-size:11px;opacity:.7;margin-top:2px}.mb:active{background:#ffffff30}
+.mb.wide{width:100%;align-items:center;margin-top:12px;flex:none}.mb.tfp{margin:0 0 4px;min-height:42px;background:#7fe0ff22;border-color:#7fe0ff88;color:#bff0ff}
+.mhead{display:flex;align-items:center;gap:10px;margin-bottom:10px}.mhead h2{font:400 26px 'Black Han Sans',sans-serif;margin:0;color:#ffcf6b}
+.back{font:800 14px sans-serif;color:#fff;background:#0006;border:1.5px solid #fff5;border-radius:16px;padding:6px 12px}
+#mRobot .pick{margin-bottom:6px;display:flex;gap:6px;flex-wrap:wrap}#mRobot .pick button{flex:1;margin:0;padding:8px 4px;font-size:13px;min-width:0}#mRobot .p5 button{flex:1 1 17%;font-size:12px}#mRobot .opick{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}#mRobot .opick button{flex:1 1 22%;min-width:0;margin:0;padding:8px 2px;font-size:12px}#mRobot .opick button:disabled{opacity:.3}body.playing:not(.free) #exitBtn{display:block;top:auto;bottom:10px}#exitBtn.arm{background:#c0392bd9;border-color:#fff}.pgl{font:800 11px sans-serif;opacity:.6;margin:2px 0 3px}
+.vs{margin-left:12px;opacity:.7}.oppb{font:800 13px 'Noto Sans KR',sans-serif;color:#ffcf3f;background:#ffffff14;border:1.5px solid #ffcf3f88;border-radius:14px;padding:3px 10px;margin-left:6px}
+.st{margin:8px 0 2px;font:900 12px 'Noto Sans KR',sans-serif;color:#7fe0ff;letter-spacing:1px}
+.sr{display:grid;grid-template-columns:78px 1fr 70px;align-items:center;gap:8px;font-size:12px;margin:3px 0}
+.sr i{display:block;height:8px;border-radius:4px;background:#ffffff1c;overflow:hidden}.sr i b{display:block;height:100%;background:linear-gradient(90deg,#f5a400,#ffe066);border-radius:4px;transition:width .3s}
+.sr em{font-style:normal;text-align:right;font-weight:800}
+.sk{font-size:12px;line-height:1.5;margin:3px 0;opacity:.92}.sk b{color:#ffcf3f;margin-right:6px}
+.sg{margin:14px 0 4px;font:900 12px 'Noto Sans KR',sans-serif;color:#7fe0ff;letter-spacing:1px}
+.sl,.tg{display:flex;align-items:center;gap:10px;margin:6px 0;font-size:14px;min-height:34px}
+.sl span{width:84px;flex:none}.sl input{flex:1;accent-color:#ffcf3f;height:28px}.sl em{font-style:normal;width:44px;text-align:right;font-weight:800}
+.tg span{flex:1}.tg small{display:block;font-size:11px;opacity:.65;line-height:1.4}
+.tg button[data-t]{width:54px;height:30px;border-radius:15px;border:0;background:#ffffff30;position:relative;flex:none}
+.tg button[data-t]::after{content:'';position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .2s}
+.tg button[data-t].on{background:#ffcf3f}.tg button[data-t].on::after{left:27px}
+body:not(.playing) #pad,body:not(.playing) #joy,body:not(.playing) #joyHint{display:none!important}
+.seg{display:flex;gap:4px}.seg button{font:800 12px sans-serif;color:#fff;background:#ffffff18;border:1.5px solid #fff4;border-radius:8px;padding:6px 10px}.seg button.sel{background:#ffcf3f;color:#2a1600;border-color:#ffcf3f}
+
+body.free #exitBtn{display:block}body.free #hud,body.free #combo{display:none}
+#hint{left:50%;top:68px;transform:translateX(-50%);font-size:12px;font-weight:700;background:#0008;border-radius:14px;padding:5px 12px;opacity:.9;transition:opacity .6s;white-space:nowrap}
+#joy{position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;border:2px solid #ffffff60;background:#ffffff14;display:none;z-index:6;pointer-events:none}
+#knob{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:#ffffffcc}
+#joyHint{left:calc(env(safe-area-inset-left,0px) + 44px);bottom:30px;width:110px;height:110px;border-radius:50%;border:2px dashed #ffffff45;display:grid;place-items:center;font-size:12px;font-weight:700;color:#ffffffaa;transition:opacity .2s}
+body.joying #joyHint{opacity:0}
+#pad{position:fixed;right:env(safe-area-inset-right,0px);bottom:env(safe-area-inset-bottom,0px);width:270px;height:230px;z-index:6;transform-origin:right bottom}
+#pad .b{position:absolute;border-radius:50%;display:grid;place-items:center;font:900 14px 'Noto Sans KR',sans-serif;color:#fff;background:#000a;border:2px solid #ffffffb0;touch-action:none;text-shadow:0 1px 2px #000}
+#pad .b.on{transform:scale(.9);filter:brightness(1.35)}
+#bA{width:86px;height:86px;right:22px;bottom:26px;background:#b8172dd9!important;font-size:16px!important}
+#bB{width:64px;height:64px;right:32px;bottom:128px;background:#7a1020cc!important}
+#bB.on2{box-shadow:0 0 0 3px #7fe0ff,0 0 16px #7fe0ff}
+#bS{width:62px;height:62px;right:198px;bottom:66px;background:linear-gradient(160deg,#ffbf3a,#e2431a)!important;font-size:13px!important}
+#bS.cd{background:conic-gradient(#ffb020 var(--uc,0%),#2b2624 0)!important}
+#bS.ready{animation:ultReady 1s ease-in-out infinite}@keyframes ultReady{50%{box-shadow:0 0 18px 6px #ffb020;transform:scale(1.07)}}@media (prefers-reduced-motion:reduce){#bS.ready{animation:none;box-shadow:0 0 14px 4px #ffb020}}
+#bJ{width:64px;height:64px;right:122px;bottom:20px}
+#bT{width:64px;height:64px;right:118px;bottom:110px;background:#1c62c4d9!important}
+body.car #bB,body.car #bJ,body.car #bS{display:none}
+body.car #bA{background:#d9781ad9!important}
+@media (max-height:380px){#pad{transform:scale(.82)}#joyHint{width:90px;height:90px;bottom:20px}}
+@media (hover:hover) and (pointer:fine){#pad,#joyHint{display:none}}
+.ov{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:linear-gradient(90deg,#120f0ce6 0%,#120f0c99 45%,#120f0c10 75%)}
+.ov.hide{display:none}
+.card{justify-self:start;margin-left:calc(env(safe-area-inset-left,0px) + 6vw);max-width:440px}
+h1{font:400 clamp(34px,6.5vw,64px)/1.05 'Black Han Sans',sans-serif;margin:0;color:#ffcf6b;text-shadow:0 4px 0 #0008}
+.sub{margin:8px 0 18px;font-size:14px;opacity:.9;line-height:1.55}
+.go{font:900 19px 'Noto Sans KR',sans-serif;min-width:220px;min-height:54px;border:0;border-radius:12px;background:#ffcf3f;color:#2a1600;box-shadow:0 4px 0 #a87a10}
+.pick{display:flex;gap:8px;margin:0 0 14px}.pick button{font:800 14px 'Noto Sans KR',sans-serif;padding:10px 14px;border-radius:10px;border:2px solid #ffffff55;background:#0006;color:#fff}.pick button.sel{border-color:#ffcf3f;background:#ffcf3f22;color:#ffcf3f}
+.keys{font-size:12px;opacity:.75;margin-top:14px;line-height:1.6}
+@media (hover:none){.keys{display:none}}
+#rot{background:#120f0c;z-index:50}
+#rot .card{justify-self:center;margin:0;text-align:center}
+
+/* buttons show icons; the text stays for screen readers */
+#pad .b{font-size:0!important;color:transparent!important;text-shadow:none!important}
+#pad .b::before{content:"";position:absolute;inset:22%;background:center/contain no-repeat;filter:drop-shadow(0 1px 2px #000a);pointer-events:none}
+#bA::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2011V7.5a1.5%201.5%200%200%201%203%200V10m0-2.5a1.5%201.5%200%200%201%203%200V10m0-1.5a1.5%201.5%200%200%201%203%200V11m0-.5a1.5%201.5%200%200%201%203%200V14a6%206%200%200%201-6%206h-1.5A5.5%205.5%200%200%201%206%2014.5V13a2%202%200%200%201%202-2h2.5a1.5%201.5%200%200%201%200%203H9%22/%3E%3C/svg%3E")!important}body.car #bA::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M13%202%204%2014h7l-1%208%209-12h-7z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.25%22/%3E%3C/svg%3E")!important}
+#bB::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14.5%2017.5%203%206V3h3l11.5%2011.5%22/%3E%3Cpath%20d%3D%22m13%2019%206-6%22/%3E%3Cpath%20d%3D%22m16%2016%204%204%22/%3E%3Cpath%20d%3D%22m19%2021%202-2%22/%3E%3C/svg%3E")!important}#bS::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202.5l2.6%206.2%206.7.5-5.1%204.4%201.6%206.5L12%2016.6%206.2%2020.1l1.6-6.5L2.7%209.2l6.7-.5z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.25%22/%3E%3C/svg%3E")!important}
+#bJ::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2019V5%22/%3E%3Cpath%20d%3D%22m5%2012%207-7%207%207%22/%3E%3Cpath%20d%3D%22M5%2021h14%22/%3E%3C/svg%3E")!important}#bT::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209a8%208%200%200%201%2014.3-3.5L20%208%22/%3E%3Cpath%20d%3D%22M20%203v5h-5%22/%3E%3Cpath%20d%3D%22M20%2015a8%208%200%200%201-14.3%203.5L4%2016%22/%3E%3Cpath%20d%3D%22M4%2021v-5h5%22/%3E%3C/svg%3E")!important}
+</style></head>
+<body>
+<div id="game"></div>
+<div id="hud" class="ui"><div class="hp" id="hp0"><div class="nm"><span id="nm0"></span><span class="pips" id="pips0"></span></div><div class="bar"><i class="lag" id="lag0"></i><i class="cur" id="cur0"></i></div></div><div id="timer">99</div><div class="hp r" id="hp1"><div class="nm"><span id="nm1"></span><span class="pips" id="pips1"></span></div><div class="bar"><i class="lag" id="lag1"></i><i class="cur" id="cur1"></i></div></div></div>
+<div id="combo" class="ui"></div><button id="exitBtn" class="ui">나가기</button><div id="banner" class="ui"></div>
+<div id="mode" class="ui"><b id="modeT">로봇</b><span id="spd">0 km/h</span></div>
+<button id="fs" class="ui">⛶</button>
+<div id="hint" class="ui">오른쪽 화면을 드래그하면 카메라가 돌아가요</div>
+<div id="joyHint" class="ui">이동</div>
+<div id="joy"><div id="knob"></div></div>
+<div id="pad">
+  <div class="b" id="bT" data-k="t" role="button" aria-label="변신">변신</div>
+  <div class="b" id="bJ" data-k="j" role="button" aria-label="점프">점프</div>
+  <div class="b" id="bB" data-k="b" role="button" aria-label="공격2">공격2</div>
+  <div class="b" id="bS" data-k="s" role="button" aria-label="필살기">필살기</div>
+  <div class="b" id="bA" data-k="a" role="button" aria-label="공격1">공격1</div>
+</div>
+<div id="start" class="ov">
+<div class="mm" id="mMain">
+  <h1>폐허 도시 파이트</h1>
+  <p class="sub">변신 로봇 다수전 · 폐허 도시 오픈월드</p>
+  <div class="curb">내 로봇 <b id="curBot">추고</b><span class="vs">상대 CPU</span><button id="oppBtn" class="oppb">랜덤</button></div>
+  <div class="playrow"><button class="go" data-play="fight">격투</button><button class="go alt" data-play="free">오픈월드</button></div>
+  <div class="mrow"><button class="mb" id="toRobot"><b>로봇</b><small>선택 · 스탯</small></button><button class="mb" id="toSet"><b>설정</b><small>소리 · 카메라 · 화면</small></button></div>
+  <div class="keys">WASD 이동 · J 공격1 · K 공격2 · L 필살기 · Space 점프 · E 변신 · 마우스 드래그 카메라</div>
+</div>
+<div class="mm hide" id="mBattle">
+  <div class="mhead"><button class="back">‹ 뒤로</button><h2>전투 설정</h2></div>
+  <p class="sub">선택한 로봇 한 대로 적 부대를 상대하세요.</p>
+  <div class="sg">적 로봇 수</div>
+  <div class="battleCount" id="battleCount">
+    <button data-enemies="2">2대</button>
+    <button data-enemies="3" class="sel">3대</button>
+    <button data-enemies="4">4대</button>
+    <button data-enemies="5">5대</button>
+    <button data-enemies="6">6대</button>
+  </div>
+  <div class="battleInfo" id="battleInfo">추고 1대 vs 적 로봇 3대</div>
+  <button class="go battleStart" id="battleStart">전투 시작</button>
+</div>
+<div class="mm side hide" id="mRobot">
+  <div class="mhead"><button class="back">‹ 뒤로</button><h2>로봇</h2></div>
+  <div class="pgl">주역기</div><div class="pick"><button data-h="speed">추고</button><button data-h="mixer">슬래브샷</button></div><div class="pgl">양산기</div><div class="pick p5"><button data-h="g1">리무진</button><button data-h="g2">미니</button><button data-h="g3">미드</button><button data-h="g4">컴팩트</button><button data-h="g5">그랜드</button></div>
+  <button class="mb wide tfp" id="tfPrev">변신 보기</button>
+  <div class="pgl">적 부대는 선택한 수에 맞춰 무작위로 편성됩니다.</div><div class="opick" id="oppPick"><button data-o="random">랜덤</button><button data-o="speed">추고</button><button data-o="mixer">슬래브샷</button><button data-o="g1">리무진</button><button data-o="g2">미니</button><button data-o="g3">미드</button><button data-o="g4">컴팩트</button><button data-o="g5">그랜드</button></div>
+  <div id="rStats"></div>
+</div>
+<div class="mm hide" id="mSet">
+  <div class="mhead"><button class="back">‹ 뒤로</button><h2>설정</h2></div>
+  <div class="sg">소리</div>
+  <label class="sl"><span>전체 음량</span><input type="range" min="0" max="100" step="5" data-k="vol"><em></em></label>
+  <label class="sl"><span>효과음</span><input type="range" min="0" max="100" step="5" data-k="sfx"><em></em></label>
+  <label class="sl"><span>엔진 소리</span><input type="range" min="0" max="100" step="5" data-k="eng"><em></em></label>
+  <div class="sg">카메라</div>
+  <div class="tg"><span>자동 카메라<small>달릴 때는 진행 방향, 격투 중에는 상대 쪽으로 천천히 돌아가요. 화면을 드래그하면 잠깐 멈춰요</small></span><button data-t="auto"></button></div>
+  <label class="sl"><span>드래그 감도</span><input type="range" min="40" max="200" step="10" data-k="sens"><em></em></label>
+  <label class="sl"><span>카메라 거리</span><input type="range" min="70" max="150" step="5" data-k="dist"><em></em></label>
+  <div class="tg"><span>화면 흔들림</span><button data-t="shake"></button></div>
+  <div class="sg">화면</div>
+  <div class="tg"><span>그림자</span><button data-t="shadow"></button></div>
+  <div class="tg"><span>화질</span><div class="seg"><button data-q="0">낮음</button><button data-q="1">보통</button><button data-q="2">높음</button></div></div>
+  <button class="mb wide" id="resetSet">기본값으로</button>
+</div>
+</div>
+<div id="result" class="ov hide"><div class="card"><h1 id="resT"></h1><p class="sub" id="resS"></p><button class="go" id="again">다시 하기</button><button class="go alt" id="menuBtn">로봇 바꾸기</button></div></div>
+<div id="rot" class="ov hide"><div class="card"><h1 style="font-size:30px">폰을 가로로 돌려 주세요</h1><p class="sub">가로 화면 전용이에요</p></div></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const PI=Math.PI,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t;
+const angD=(a,b)=>((b-a+PI)%(2*PI)+2*PI)%(2*PI)-PI;
+const lerpAng=(a,b,t)=>a+angD(a,b)*Math.min(1,t);
+const appr=(v,t,s)=>v<t?Math.min(t,v+s):Math.max(t,v-s);
+const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+let seed=20261122;const rnd=()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const V3=THREE.Vector3,Q4=THREE.Quaternion;
+const DOWN=new V3(0,-1,0);
+function slerpV(a,b,t,out){const d=clamp(a.dot(b),-1,1),om=Math.acos(d);if(om<1e-5)return out.copy(a);const so=Math.sin(om);return out.copy(a).multiplyScalar(Math.sin((1-t)*om)/so).addScaledVector(b,Math.sin(t*om)/so)}
+
