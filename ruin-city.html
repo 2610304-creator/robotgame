@@ -248,8 +248,8 @@ function localBox(grp){grp.updateMatrixWorld(true);_pI.compose(grp.position,grp.
   grp.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingBox)g.computeBoundingBox();_pM.copy(_pI).multiply(o.matrixWorld);
     if(o.isInstancedMesh){o.getMatrixAt(0,_pM0);_pM.multiply(_pM0)}_pB.copy(g.boundingBox).applyMatrix4(_pM);B.union(_pB)});
   if(B.isEmpty())B.set(new V3(-.3,-.3,-.3),new V3(.3,.3,.3));return B}
-function boxShape(B,kx=1,ky=1){const R=PHYS.R,c=B.getCenter(_pV),s=B.getSize(new V3());
-  return R.ColliderDesc.cuboid(Math.max(.06,s.x/2*kx),Math.max(.06,s.y/2*ky),Math.max(.06,s.z/2*kx)).setTranslation(c.x,c.y,c.z)}
+function boxShape(B,kx=1,ky=1){const R=PHYS.R,c=B.getCenter(_pV),s=B.getSize(new V3()),m=kx<1?.2:.06;
+  return R.ColliderDesc.cuboid(Math.max(m,s.x/2*kx),Math.max(.06,s.y/2*ky),Math.max(m,s.z/2*kx)).setTranslation(c.x,c.y,c.z)}
 function physAdd(obj,kind,o){const R=PHYS.R,W=PHYS.W;
   if(PHYS.recs.length>=PHYS_MAX){const old=PHYS.recs.find(r=>r.temp);if(old){physDel(old);if(old.obj.t!==undefined)old.obj.t=Math.max(old.obj.t,old.retT||0)}}
   const bd=R.RigidBodyDesc.dynamic().setTranslation(o.p.x,o.p.y,o.p.z).setRotation({x:o.q.x,y:o.q.y,z:o.q.z,w:o.q.w}).setLinearDamping(o.ld??.12).setAngularDamping(o.ad??.5).setCcdEnabled(!!o.ccd);
@@ -309,9 +309,26 @@ function physProp(p){const R=PHYS.R,cyl=p.ex[0]===p.ex[2]&&p.ex[1]!==p.ex[0];
 function grpSync(grp){return r=>{const t=r.rb.translation(),q=r.rb.rotation();grp.position.set(t.x,t.y,t.z);grp.quaternion.set(q.x,q.y,q.z,q.w)}}
 // broken street furniture (small) and felled trees / poles (big)
 function physDeb(d,g,dx,dz,pow){if(!PHYS.ok)return d;try{const grp=d.grp,small=!!d.small,B=localBox(grp);grp.position.y+=.05;
-  const rec=physAdd(d,'deb',{p:grp.position,q:grp.quaternion,shapes:[boxShape(B,small?1:.55,1)],v:small?d.v:{x:dx*1.2,y:0,z:dz*1.2},w:small?d.ax.clone().multiplyScalar(d.w):null,
-    ccd:small,gm:small?1:6,rad:small?.8:1.6,temp:true,ld:.15,ad:small?.5:.25,fr:.8,sync:grpSync(grp)});rec.retT=7;
-  if(!small){const imp=rec.rb.mass()*Math.min(6,1.4+pow*.05);rec.rb.applyImpulseAtPoint({x:dx*imp,y:0,z:dz*imp},{x:g.x,y:g.y+g.h*.85,z:g.z},true)}d.phys=true}catch(e){d.phys=false}return d}
+  d.kind=g.kind;const sy=grpSync(grp),wt=.7+Math.min(1.1,pow*.02);
+  const rec=physAdd(d,'deb',{p:grp.position,q:grp.quaternion,shapes:[boxShape(B,small?1:.55,1)],v:small?d.v:{x:dx*wt*B.max.y*.35,y:0,z:dz*wt*B.max.y*.35},w:small?d.ax.clone().multiplyScalar(d.w):d.ax.clone().multiplyScalar(wt),
+    ccd:true,gm:small?1:8,rad:small?.8:1.6,temp:true,ld:small?.15:.05,ad:small?.5:.7,fr:.9,rs:small?.2:.08,sync:small?sy:r=>{sy(r);const v=r.rb.linvel(),o=r.pv||v,dv=Math.hypot(v.x-o.x,v.y-o.y,v.z-o.z);if(((r.pc=(r.pc||0)+1)%8)===1)r.pv={x:v.x,y:v.y,z:v.z};if(!d.shat&&d.t>.3&&dv>3.2&&Math.hypot(o.x,o.y,o.z)>3.5)shatterDeb(d,r)}});rec.retT=7;
+  d.phys=true}catch(e){d.phys=false}return d}
+// a felled tree or pole hits the ground: it breaks into its parts plus splinters and dust
+let _mWood=null,_mMet=null,_gSpl=null;
+function shatterDeb(d,rec){if(d.shat)return;d.shat=true;try{const par=d.grp,pb=rec.rb,pv=pb.linvel(),pw=pb.angvel(),pt=pb.translation(),q={x:pt.x,y:pt.y,z:pt.z},wood=d.kind==='tree',kids=par.children.slice(),R=PHYS.R;
+  if(!_gSpl){_gSpl=new THREE.BoxGeometry(1,1,1);_mWood=std(0x6b4a2b,.1,.9);_mMet=std(0x6d7379,.5,.5)}
+  par.updateMatrixWorld(true);
+  if(kids.length>1){for(const ch of kids){const g2=new THREE.Group();g2.position.copy(par.position);g2.quaternion.copy(par.quaternion);par.remove(ch);g2.add(ch);scene.add(g2);
+      const B=localBox(g2),c=B.getCenter(new V3()).applyQuaternion(par.quaternion),rx=c.x,ry=c.y,rz=c.z,nd={grp:g2,small:true,phys:true,t:d.t,h:1,kind:'frag'};DEBRIS.push(nd);
+      const r2=physAdd(nd,'deb',{p:g2.position,q:g2.quaternion,shapes:[boxShape(B,1,1)],v:{x:pv.x+pw.y*rz-pw.z*ry+(Math.random()-.5)*3,y:pv.y+pw.z*rx-pw.x*rz+1+Math.random()*2.5,z:pv.z+pw.x*ry-pw.y*rx+(Math.random()-.5)*3},
+        w:{x:(Math.random()-.5)*5,y:(Math.random()-.5)*5,z:(Math.random()-.5)*5},ccd:true,gm:2,rad:1,temp:true,fr:.85,rs:.1,sync:grpSync(g2)});r2.retT=7}
+    scene.remove(par);physDel(rec);d.t=99}
+  const n=wood?9:6;for(let i=0;i<n;i++){const sz=.1+Math.random()*.22,m=new THREE.Mesh(_gSpl,wood?_mWood:_mMet);m.scale.set(sz*(wood?.5:1),sz*(wood?.5:1),sz*(1+Math.random()*(wood?3.5:1.5)));m.castShadow=true;
+    m.position.set(q.x+(Math.random()-.5)*2,q.y+.5+Math.random(),q.z+(Math.random()-.5)*2);m.quaternion.set(Math.random()-.5,Math.random()-.5,Math.random()-.5,Math.random()+.2).normalize();scene.add(m);
+    const nd={grp:m,small:true,phys:true,t:d.t>9?5:d.t+2,h:.3,kind:'frag'};DEBRIS.push(nd);
+    const r3=physAdd(nd,'deb',{p:m.position,q:m.quaternion,shapes:[R.ColliderDesc.cuboid(m.scale.x/2,m.scale.y/2,m.scale.z/2)],v:{x:pv.x*.5+(Math.random()-.5)*7,y:2+Math.random()*5,z:pv.z*.5+(Math.random()-.5)*7},
+      w:{x:(Math.random()-.5)*14,y:(Math.random()-.5)*14,z:(Math.random()-.5)*14},gm:.2,rad:.3,temp:true,fr:.7,rs:.3,sync:grpSync(m)});r3.retT=7}
+  puff(q.x,q.y+.4,q.z,12,6,1.6);burst(q.x,q.y+.6,q.z,wood?10:16,9,1);shake=Math.max(shake,.25);sfx.crack();if(!wood){clank(180+Math.random()*80,0,.12);clank(120,.05,.09)}}catch(e){}}
 // armour panels torn off a robot
 function physLoose(L){if(!PHYS.ok)return L;try{const rec=physAdd(L,'loose',{p:L.g.position,q:L.g.quaternion,shapes:[boxShape(localBox(L.g))],v:L.v,w:L.w,ccd:true,gm:.7,rad:.8,temp:true,rs:.3,fr:.6,sync:grpSync(L.g)});rec.retT=9;L.phys=true}catch(e){L.phys=false}return L}
 function physStrike(cx,cy,cz,rad,dx,dz,pow,up){let n=0;for(const r of PHYS.recs){if(r.kind==='car')continue;const t=r.rb.translation(),ox=t.x-cx,oy=t.y-cy,oz=t.z-cz;if(Math.hypot(ox,oy,oz)>rad+r.rad)continue;
@@ -1535,7 +1552,7 @@ function breakIt(g,dx,dz,pow){g.broken=true;BROKEN.add(g.key);const grp=new THRE
     const one=new THREE.InstancedMesh(im.geometry,im.material,1);one.setMatrixAt(0,m);if(im.instanceColor){const c=im.instanceColor.array;one.setColorAt(0,new THREE.Color(c[i*3],c[i*3+1],c[i*3+2]))}
     one.castShadow=true;one.frustumCulled=false;grp.add(one)}}catch(e){}
   hideBrk(g);scene.add(grp);let ax=dz,az=-dx,l=Math.hypot(ax,az);if(l<.1){const a=Math.random()*PI*2;ax=Math.cos(a);az=Math.sin(a);l=1}
-  if(g.kind==='small'){const k=Math.min(10,2+pow*.3);DEBRIS.push(physDeb({grp,small:1,y0:g.y,v:new V3(dx*k,1.5+Math.min(4,pow*.12),dz*k),ax:new V3(ax/l,0,az/l),th:0,w:4+Math.random()*5,h:g.h,t:0},g,dx,dz,pow));try{burst(g.x,g.y+.5,g.z,5,5,.6);sfx.crack()}catch(e){}return}
+  if(g.kind==='small'){const k=PHYS.ok?Math.min(5,1.2+pow*.12):Math.min(10,2+pow*.3);DEBRIS.push(physDeb({grp,small:1,y0:g.y,v:new V3(dx*k,PHYS.ok?.8+Math.min(2,pow*.05):1.5+Math.min(4,pow*.12),dz*k),ax:new V3(ax/l,0,az/l),th:0,w:4+Math.random()*5,h:g.h,t:0},g,dx,dz,pow));try{burst(g.x,g.y+.5,g.z,5,5,.6);sfx.crack()}catch(e){}return}
   DEBRIS.push(physDeb({grp,ax:new V3(ax/l,0,az/l),th:0,w:Math.min(2.5,.4+pow*.04),h:g.h,t:0},g,dx,dz,pow));
   try{burst(g.x,g.y+1.2,g.z,10,7);puff(g.x,g.y+.3,g.z,6,4);sfx.crack()}catch(e){}}
 function updDebris(dt){for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];d.t+=dt;
