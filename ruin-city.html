@@ -2392,15 +2392,33 @@ function dmgInit(T){const H=T.H;if(H.DM)return H.DM;const area=new Map(),pm=[];
     const c=new V3();let n=0;for(const m of ms){const g=m.geometry;if(!g.boundingSphere&&g.computeBoundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(bs){c.add(bs.center.clone().applyMatrix4(m.matrix));n++}}if(n)c.multiplyScalar(1/n);
     P.push({p,i,ms,c,det:sedan?SEDAN_DET.has(i):(a>.6&&i!==0),pair:sedan&&SEDAN_PAIR[i]!=null?H.parts[SEDAN_PAIR[i]]:null,dmg:0,dents:0})});
   return H.DM={P,lost:0}}
+// crumpled armour: on the first hit a panel is tessellated (so a dent is a local bowl, not a whole face pulled in),
+// then every hit presses a smooth bowl, throws up a lip around it, adds sharp creases and darkens the bent metal
+function tessellate(g,maxEdge,cap){let G=g.index?g.toNonIndexed():g.clone();for(const k of Object.keys(G.attributes))if(k!=='position')G.deleteAttribute(k);
+  for(let pass=0;pass<5;pass++){const A=G.attributes.position.array,n=A.length/9;if(n*4>cap)break;let lo=0;
+    for(let o=0;o<A.length;o+=9)for(const[a,b]of[[0,3],[3,6],[6,0]]){const L=(A[o+a]-A[o+b])**2+(A[o+a+1]-A[o+b+1])**2+(A[o+a+2]-A[o+b+2])**2;if(L>lo)lo=L}
+    if(Math.sqrt(lo)<maxEdge)break;
+    const B=new Float32Array(A.length*4);let w=0;const put=(x,y,z)=>{B[w++]=x;B[w++]=y;B[w++]=z};
+    for(let o=0;o<A.length;o+=9){const ax=A[o],ay=A[o+1],az=A[o+2],bx=A[o+3],by=A[o+4],bz=A[o+5],cx=A[o+6],cy=A[o+7],cz=A[o+8],
+        px=(ax+bx)/2,py=(ay+by)/2,pz=(az+bz)/2,qx=(bx+cx)/2,qy=(by+cy)/2,qz=(bz+cz)/2,rx=(cx+ax)/2,ry=(cy+ay)/2,rz=(cz+az)/2;
+      put(ax,ay,az);put(px,py,pz);put(rx,ry,rz); put(px,py,pz);put(bx,by,bz);put(qx,qy,qz); put(rx,ry,rz);put(qx,qy,qz);put(cx,cy,cz); put(px,py,pz);put(qx,qy,qz);put(rx,ry,rz)}
+    G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(B,3))}
+  const n=G.attributes.position.count,C=new Float32Array(n*3).fill(1);G.setAttribute('color',new THREE.BufferAttribute(C,3));G.computeVertexNormals();G.computeBoundingSphere();return G}
+const _dh=(x,y,z,s)=>{const h=Math.sin(Math.round(x*997)*12.9898+Math.round(y*997)*78.233+Math.round(z*997)*37.719+s*13.7)*43758.5453;return h-Math.floor(h)-.5};
 function dentMesh(m,hit,dir,depth,seed){const g=m.geometry,P=g.attributes&&g.attributes.position;if(!P||!P.array)return;
-  if(!m.userData.orig){m.userData.orig=g;m.geometry=g.clone();m.geometry.computeBoundingSphere&&m.geometry.computeBoundingSphere()}
-  const G2=m.geometry,A=G2.attributes.position.array;m.updateMatrixWorld(true);_dkM.copy(m.matrixWorld).invert();const hl=_dkP.copy(hit).applyMatrix4(_dkM),dl=_dkV.copy(dir).transformDirection(_dkM);
+  m.updateMatrixWorld(true);const sc=m.matrixWorld.getMaxScaleOnAxis?m.matrixWorld.getMaxScaleOnAxis():1,isc=1/(sc||1);
+  if(!m.userData.orig){m.userData.orig=g;m.geometry=tessellate(g,.2*isc,6000);
+    const mat=m.material;if(mat&&!Array.isArray(mat)&&mat.clone){m.userData.origMat=mat;const c=mat.clone();c.vertexColors=true;c.flatShading=false;m.material=c}}
+  const G2=m.geometry,A=G2.attributes.position.array,Cc=G2.attributes.color?G2.attributes.color.array:null;_dkM.copy(m.matrixWorld).invert();
+  const hl=_dkP.copy(hit).applyMatrix4(_dkM),dl=_dkV.copy(dir).transformDirection(_dkM);
   let nx=0,ny=0,nz=0,bd=1e9;for(let q=0;q<A.length;q+=3){const d=(A[q]-hl.x)**2+(A[q+1]-hl.y)**2+(A[q+2]-hl.z)**2;if(d<bd){bd=d;nx=A[q];ny=A[q+1];nz=A[q+2]}}
-  const sc=m.matrixWorld.getMaxScaleOnAxis?m.matrixWorld.getMaxScaleOnAxis():1,R=.62/(sc||1)*(.8+seed*.4),dep=depth/(sc||1);
-  for(let q=0;q<A.length;q+=3){const d=Math.sqrt((A[q]-nx)**2+(A[q+1]-ny)**2+(A[q+2]-nz)**2);if(d>=R)continue;const f=(1-d/R)**2;
-    const h=Math.sin(A[q]*91.7+A[q+1]*47.3+A[q+2]*73.1+seed*13)*43758.5,nz2=(h-Math.floor(h))-.5;
-    A[q]+=dl.x*dep*f+nz2*.05*f/(sc||1);A[q+1]+=dl.y*dep*f-Math.abs(nz2)*.03*f/(sc||1);A[q+2]+=dl.z*dep*f+nz2*.05*f/(sc||1)}
-  G2.attributes.position.needsUpdate=true;if(G2.computeVertexNormals)G2.computeVertexNormals()}
+  const R=.7*isc*(.8+seed*.4),dep=depth*isc*1.2;
+  for(let q=0;q<A.length;q+=3){const x=A[q],y=A[q+1],z=A[q+2],d=Math.sqrt((x-nx)**2+(y-ny)**2+(z-nz)**2),t=d/R;if(t>=1.3)continue;
+    const bowl=t<1?(Math.cos(t*PI)+1)/2:0,lip=t>.7&&t<1.3?-.22*Math.sin((t-.7)/.6*PI):0,
+      cr=_dh(x*6,y*6,z*6,seed),cr2=_dh(x*17,y*17,z*17,seed+3),disp=dep*(bowl*(1+.55*cr+.25*cr2)+lip);
+    A[q]+=dl.x*disp+cr2*.06*bowl*isc;A[q+1]+=dl.y*disp+cr*.04*bowl*isc;A[q+2]+=dl.z*disp-cr2*.06*bowl*isc;
+    if(Cc){const k=1-.4*bowl-(cr<-.3?.15*bowl:0);for(let j=0;j<3;j++)Cc[q+j]=Math.max(.28,Cc[q+j]*k)}}
+  G2.attributes.position.needsUpdate=true;if(G2.attributes.color)G2.attributes.color.needsUpdate=true;G2.computeVertexNormals();G2.computeBoundingSphere()}
 function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
   for(const p of list){if(p.lost)continue;p.g.updateMatrixWorld(true);const H0=new THREE.Group();p.g.matrixWorld.decompose(H0.position,H0.quaternion,H0.scale);
     p.g.traverse(o=>{if(!o.isMesh||!o.visible)return;const c=new THREE.Mesh(o.geometry,o.material);c.castShadow=true;_dkM.copy(p.g.matrixWorld).invert().multiply(o.matrixWorld);_dkM.decompose(c.position,c.quaternion,c.scale);H0.add(c)});
@@ -2412,7 +2430,7 @@ function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const D
   C.slice(0,3).forEach(([d,e],k)=>{const amt=dmg*(k?.5:1);e.dmg+=amt;
     if(e.dents<16){e.dents++;const dep=Math.min(.45,.06+amt*.006)*s;for(const m of e.ms)dentMesh(m,hit,dir,dep,Math.random())}
     if(e.det&&DM.lost<12&&e.dmg>135&&(e.dmg>270||Math.random()<(e.dmg-135)/190+(amt>=60?.2:0)))tearOff(T,e,dir)})}
-function resetDamage(F){limbReset(F);const DM=F.H.DM;if(!DM)return;for(const e of DM.P){e.dmg=0;e.dents=0;for(const m of e.ms)if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}
+function resetDamage(F){limbReset(F);const DM=F.H.DM;if(!DM)return;for(const e of DM.P){e.dmg=0;e.dents=0;for(const m of e.ms){if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}if(m.userData.origMat){const c=m.material;m.material=m.userData.origMat;m.userData.origMat=null;c.dispose&&c.dispose()}}
   for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0}
 function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.position;L.t+=dt;
   if(L.phys){if(L.rb&&L.t>9)physDel(L.rb);if(!L.rb){if(!dropRest(L,q,dt)&&L.t>9)q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}continue}
