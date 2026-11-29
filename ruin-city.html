@@ -2563,27 +2563,27 @@ function bladeSfx(k){try{if(k===2){clank(520+Math.random()*120,0,.06);bnoise(.09
 const LIMBS=[['arm',1],['arm',-1],['leg',1],['leg',-1]],_lv=new V3(),_lv2=new V3(),_lI=new THREE.Matrix4(),_lMx=new THREE.Matrix4();
 function limbBone(T,k,s){const b=T.H.bn;return k==='arm'?b.el[s]:b.kn[s]}
 function limbState(T){return T.H.LB||(T.H.LB={arm1:{d:0,cut:0},'arm-1':{d:0,cut:0},leg1:{d:0,cut:0},'leg-1':{d:0,cut:0}})}
-function canSever(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.H.bn&&T.H.bn.el&&T.H.bn.kn}
+function canSever(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.P.K>.9&&T.H.bn&&T.H.bn.el&&T.H.bn.kn}
 function nearestLimb(T,hit,o){const LB=limbState(T),sc=T.H.HSC;let best=null,bd=1e9;for(const[k,s] of LIMBS){const L=LB[k+s];if(L.cut||(o.arm&&k!=='arm'))continue;
     const b=limbBone(T,k,s);b.getWorldPosition(_lv);const c=(k==='arm'?T.H.bn.hand[s]:T.H.bn.ft[s]);c.getWorldPosition(_lv2);_lv.add(_lv2).multiplyScalar(.5);
     const d=_lv.distanceTo(hit)-(o.low&&k==='leg'?2*sc:0)-(o.arm&&L.d>0?1:0);if(d<bd){bd=d;best=[k,s]}}
   return best&&(bd<3.4*sc||o.force)?best:null}
 function limbHit(A,T,hit,dir,amt,o){if(!canSever(T))return;const lm=nearestLimb(T,hit,o);if(!lm)return;const[k,s]=lm,L=limbState(T)[k+s];L.d+=amt*(o.low&&k==='leg'?1.4:1);
-  const th=k==='arm'?230:280;if(o.force||L.d>th||(o.blade&&L.d>120))sever(T,k,s,dir,o.blade)}
+  if(o.force||(o.blade&&L.d>120))sever(T,k,s,dir,o.blade)}
 function sever(T,k,s,dir,clean){const L=limbState(T)[k+s];if(L.cut)return;L.cut=1;const B=limbBone(T,k,s),H=T.H;H.root.updateMatrixWorld(true);
   const G0=new THREE.Group();B.matrixWorld.decompose(G0.position,G0.quaternion,G0.scale);_lI.copy(B.matrixWorld).invert();
   const add=o=>o.traverse(m=>{if(!m.isMesh||!m.visible)return;let v=m;while(v&&v!==o){if(!v.visible)return;v=v.parent}const c=new THREE.Mesh(m.geometry,m.material);c.castShadow=true;_lMx.copy(_lI).multiply(m.matrixWorld);_lMx.decompose(c.position,c.quaternion,c.scale);G0.add(c)});
   add(B);const bones=new Set();B.traverse(o=>bones.add(o));H.SEV=H.SEV||[];
-  let hidden=H.parts.filter(p=>p.rig&&p.rig.bone&&bones.has(p.rig.bone)&&!p.lost&&p.g.visible),more=true;
+  let hidden=H.parts.filter(p=>!p.lost&&p.g.visible&&((p.rig&&p.rig.bone&&bones.has(p.rig.bone))||(!p.rig&&p.bone&&bones.has(p.bone)))),more=true;
   while(more){more=false;for(const p of H.parts)if(p.rig&&p.rig.part&&hidden.includes(p.rig.part)&&!hidden.includes(p)&&!p.lost&&p.g.visible){hidden.push(p);more=true}}
   for(const p of hidden){add(p.g);p.g.visible=false;p.lost=true;H.SEV.push(p)}
   B.visible=false;H.SEV.push(B);scene.add(G0);
   const v=new V3(dir.x*(9+Math.random()*6)+(Math.random()-.5)*5,7+Math.random()*7,dir.z*(9+Math.random()*6)+(Math.random()-.5)*5);
   LOOSE.push(physLoose({g:G0,v,w:new V3((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14),t:-3,r:.6*H.HSC}));
-  if(k==='leg')T.P.legLost=(T.P.legLost||0)+1;else T.P.armLost=(T.P.armLost||0)+1;
+  if(k==='leg'){T.P.legLost=(T.P.legLost||0)+1;T.P.legSide=T.P.legSide||s}else T.P.armLost=(T.P.armLost||0)+1;
   _lv.copy(G0.position);burst(_lv.x,_lv.y,_lv.z,40,16,1.6);puff(_lv.x,_lv.y,_lv.z,14,6,1.4);for(let i=0;i<6;i++)fireFx(_lv.x,_lv.y,_lv.z,1.2+Math.random(),2);
   hitstop=Math.max(hitstop,.1);shake=Math.max(shake,.55);try{clank(clean?900:140,0,.22);clank(clean?1400:90,.05,.2);sfx.crash()}catch(e){}}
-function limbReset(F){const H=F.H;if(H.SEV)for(const o of H.SEV){if(o.g){o.g.visible=true;o.lost=false}else o.visible=true}H.SEV=[];H.LB=null;F.P.legLost=0;F.P.armLost=0}
+function limbReset(F){const H=F.H;if(H.SEV)for(const o of H.SEV){if(o.g){o.g.visible=true;o.lost=false}else o.visible=true}H.SEV=[];H.LB=null;F.P.legLost=0;F.P.armLost=0;F.P.legSide=0}
 // metal chips torn out of the hull on heavy hits
 let _gChip=null;
 function chips(T,x,y,z,dir,n){if(!PHYS.ok)return;if(!_gChip)_gChip=new THREE.BoxGeometry(1,1,1);const DM=dmgInit(T),mat=DM.P[0]&&DM.P[0].ms[0]?DM.P[0].ms[0].material:mGun;
@@ -2610,7 +2610,7 @@ const HMV={
   air:   {d:.6, a:.1, b:.6, s:1, reach:1.6,hy:1.0,r:2.3,pow:28,dmg:76,kind:'down',react:'push',lunge:0,air:1}};
 const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','round'],['jab','cross','lowkick','smash']],far:[['cross','hook','round'],['front','hook','smash']]};
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
-function canRip(O){if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
+function canRip(O){return false;if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
 function startHero(F){const P=F.P;if(P.K<.9)return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
   let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(sp>F.S.walk*1.15&&d>3)ch=['front','hook','round'];else if(O&&O.P.state==='guard')ch=['lowkick','smash'];
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
@@ -2669,7 +2669,7 @@ function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.
 function nearPunch(F){const O=opp(F);if(!O||O.P.hp<=0||G.state!=='fight')return false;return Math.hypot(O.P.pos.x-F.P.pos.x,O.P.pos.z-F.P.pos.z)<3.9*F.H.HSC+1}
 function startUlt(F){const P=F.P;P.state='ult';P.st=0;P.ucd=F.S.ucd;P.fcd=0;P.shots=0;P.vel.set(0,0,0);sfx.ult();shake=Math.max(shake,.25);
   if(F.kit==='speed'){P.can=false;P.blade=false;P.hitDone=false;if(F.isPlayer)$('bB').classList.remove('on2')}}
-function toggleTf(F){const P=F.P;
+function toggleTf(F){const P=F.P;if(P.mode==='robot'&&(P.legLost||P.armLost))return;
   if(P.mode==='robot'){P.mode='car';P.can=false;P.blade=false;P.carSpd=Math.max(Math.hypot(P.vel.x,P.vel.z),0);P.state='move'}
   else{P.mode='robot';const f=fwd(F);P.vel.set(f.x*P.carSpd*.5,0,f.z*P.carSpd*.5);P.state='move'}
   if(F.isPlayer){$('bB').classList.remove('on2');document.body.classList.toggle('car',P.mode==='car');$('modeT').textContent=P.mode==='car'?(F.kit==='mixer'?'레미콘':'자동차'):'로봇';$('bA').textContent=P.mode==='car'?'부스트':'공격1'}
@@ -3066,6 +3066,13 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(P.state==='down'&&P.st<.5){if(P.react==='sweep'){rate=26;for(const q of[1,-1]){setT('th'+q,-1.55,0,q*.25);setT('kn'+q,.25);setT('sh'+q,-.4,0,q*.9);setT('el'+q,-.3)}setT('chest',-.6);setT('neck',.3)}
     else if(P.react==='launch'){rate=24;for(const q of[1,-1]){setT('sh'+q,-2.7,0,q*.7);setT('el'+q,-.2);setT('th'+q,.35,0,q*.2);setT('kn'+q,.6)}setT('chest',-.7);setT('neck',-.85)}
     else if(P.react==='push'){rate=24;for(const q of[1,-1]){setT('sh'+q,-1.3,0,q*.3);setT('el'+q,-.2);setT('th'+q,-1.0);setT('kn'+q,.5)}setT('chest',.9);setT('waist',.4);setT('neck',.3)}}
+  if(P.legLost&&P.mode==='robot'&&(P.state==='move'||P.state==='hurt')&&!(P.climbW>0)){const ls=P.legSide||1,gs=-ls,sp2=Math.hypot(P.vel.x,P.vel.z);
+    if(P.legLost>1){P.crw=(P.crw||0)+dt*(2+sp2*.9);const c=Math.sin(P.crw);rate=12;setT('hips',1.3);setT('waist',.15);setT('chest',.05);setT('neck',-1.05);
+      for(const q of[1,-1]){const a2=q*c;setT('sh'+q,-2.05-.75*a2,0,q*.35);setT('el'+q,-.35-.6*Math.max(0,-a2));setT('th'+q,-.15,0,q*.1);setT('kn'+q,0)}hy=HIP*.3+.06*Math.abs(c)}
+    else{P.wob=(P.wob||0)+dt*(sp2>.5?9:5);const w=Math.sin(P.wob),h=Math.abs(Math.sin(P.wob*.5));rate=16;
+      setT('th'+ls,-.5,0,ls*.28);setT('kn'+ls,.15);setT('th'+gs,-.25+.15*w,0,gs*.05);setT('kn'+gs,.55+.35*h);setT('ft'+gs,-.2);
+      setT('hips',0,0,gs*.14+.12*w);setT('chest',.15,0,ls*.18-.14*w);setT('neck',-.1,0,-.12*w);
+      for(const q of[1,-1]){setT('sh'+q,-.3+.3*Math.sin(P.wob*1.3+q),0,q*(1.15+.3*Math.sin(P.wob*1.7+q*2)));setT('el'+q,-.3+.2*Math.sin(P.wob*2+q))}hy=HIP-.34-.12*h}}
   if(P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot')rate=ultPose(F,setT);
   if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){const ap=aimPitch(F);rate=Math.max(rate,14);for(const s of[1,-1]){setT('sh'+s,-1.12-ap*.6,0,s*.12);setT('el'+s,-.3)}}
   const k=1-Math.exp(-rate*dt),ap=(o,t)=>{const a=AN.get(o);a.x=lerp(a.x,t[0],k);a.y=lerp(a.y,t[1],k);a.z=lerp(a.z,t[2],k)};
