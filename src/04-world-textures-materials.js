@@ -8,15 +8,15 @@ const tAsph=(()=>{const [c,x]=cvs(512);x.fillStyle='#4a4c50';x.fillRect(0,0,512,
   x.strokeStyle='rgba(28,28,30,.5)';for(let k=0;k<5;k++){x.lineWidth=wRR(.8,1.6);x.beginPath();let px=wRR(0,512),py=wRR(0,512),a=wRR(0,7);x.moveTo(px,py);for(let s=0;s<9;s++){a+=wRR(-.6,.6);px+=Math.cos(a)*10;py+=Math.sin(a)*10;x.lineTo(px,py)}x.stroke()}
   return mkTex(c)})();
 const tPave=(()=>{const [c,x]=cvs(512);x.fillStyle='#6f6b66';x.fillRect(0,0,512,512);const bw=51.2,bh=25.6;
-  for(let r=0;r<20;r++)for(let q=-1;q<11;q++){const ox=(r%2)*bw/2;const red=((q+r*3)%9===0)||((r>>2)%5===2&&q%3===0);const v=red?[150,96,84]:[178,174,168];const j=wRR(-14,10);
+  for(let r=0;r<20;r++)for(let q=-1;q<11;q++){const ox=(r%2)*bw/2;const red=((q+r*3)%9===0)||((r>>2)%5===2&&q%3===0);const v=red?[118,74,64]:[132,128,122];const j=wRR(-14,10);
     x.fillStyle=`rgb(${v[0]+j|0},${v[1]+j|0},${v[2]+j|0})`;x.fillRect(q*bw+ox+1.5,r*bh+1.5,bw-3,bh-3)}
   speck(x,512,3000,['rgba(0,0,0,.08)','rgba(255,255,255,.08)'],1,2);return mkTex(c)})();
 const tGrass=(()=>{const [c,x]=cvs(512);x.fillStyle='#5b8a3a';x.fillRect(0,0,512,512);speck(x,512,24000,['#4e7d31','#679643','#72a24a','#4a7430','#5f8f3c','#83a855'],1,3);
   for(let k=0;k<14;k++){x.fillStyle='rgba(120,150,60,.18)';x.beginPath();x.ellipse(wRR(0,512),wRR(0,512),wRR(20,60),wRR(20,50),0,0,7);x.fill()}return mkTex(c)})();
-const tTile=(()=>{const [c,x]=cvs(512);x.fillStyle='#8d877e';x.fillRect(0,0,512,512);for(let r=0;r<8;r++)for(let q=0;q<8;q++){const v=200+wRR(-14,12)|0;x.fillStyle=`rgb(${v},${v-5|0},${v-12|0})`;x.fillRect(q*64+1,r*64+1,62,62)}
+const tTile=(()=>{const [c,x]=cvs(512);x.fillStyle='#8d877e';x.fillRect(0,0,512,512);for(let r=0;r<8;r++)for(let q=0;q<8;q++){const v=132+wRR(-16,12)|0;x.fillStyle=`rgb(${v},${v-5|0},${v-12|0})`;x.fillRect(q*64+1,r*64+1,62,62)}
   speck(x,512,4000,['rgba(0,0,0,.06)','rgba(255,255,255,.1)'],1,2);return mkTex(c)})();
 const tDirt=(()=>{const [c,x]=cvs(512);x.fillStyle='#b59b72';x.fillRect(0,0,512,512);speck(x,512,14000,['#a88d65','#c2a882','#9c8460','#cbb490'],1,3);return mkTex(c)})();
-const tConc=(()=>{const [c,x]=cvs(512);x.fillStyle='#b7b4ad';x.fillRect(0,0,512,512);speck(x,512,12000,['#aaa79f','#c2bfb8','#a19e97','#cac7c0'],1,2.5);
+const tConc=(()=>{const [c,x]=cvs(512);x.fillStyle='#96938c';x.fillRect(0,0,512,512);speck(x,512,12000,['#8a877f','#a3a099','#807d76','#aaa7a0'],1,2.5);
   x.fillStyle='rgba(0,0,0,.12)';for(let k=0;k<4;k++)x.fillRect(0,k*128,512,2);return mkTex(c)})();
 const tPaddy=(()=>{const [c,x]=cvs(512);x.fillStyle='#6a9a46';x.fillRect(0,0,512,512);speck(x,512,9000,['#5f8f3e','#77a650','#6c9c48','#5a8a3a'],1,2.2);
   for(let r=0;r<64;r++){x.fillStyle=r%2?'rgba(40,70,30,.18)':'rgba(170,210,120,.12)';x.fillRect(0,r*8,512,3)}
@@ -38,11 +38,36 @@ const tNum=(()=>{const [c,x]=cvs(512,256);x.clearRect(0,0,512,256);x.fillStyle='
   for(let k=0;k<16;k++)x.fillText((101+k)+'동',(k%4)*128+64,(k>>2)*64+34);return mkTex(c,true)})();
 const tPlaza=(()=>{const S=1024,[c,x]=cvs(S);x.clearRect(0,0,S,S);const C=S/2;
   const ring=(r0,r1,col)=>{x.fillStyle=col;x.beginPath();x.arc(C,C,r1,0,7);x.arc(C,C,r0,0,7,true);x.fill()};
-  ring(C*.9,C*.99,'#8b5e4a');ring(C*.82,C*.9,'#d9cfbf');ring(C*.78,C*.82,'#6f7378');
-  for(let k=0;k<48;k++){x.fillStyle=k%2?'#c8bba7':'#ddd3c4';x.beginPath();x.moveTo(C,C);x.arc(C,C,C*.78,k/48*2*PI,(k+1)/48*2*PI);x.fill()}
-  ring(C*.3,C*.34,'#8b5e4a');x.fillStyle='#e6ddd0';x.beginPath();x.arc(C,C,C*.3,0,7);x.fill();
+  ring(C*.9,C*.99,'#6e4637');ring(C*.82,C*.9,'#8e8576');ring(C*.78,C*.82,'#6f7378');
+  for(let k=0;k<48;k++){x.fillStyle=k%2?'#867c6c':'#958b7b';x.beginPath();x.moveTo(C,C);x.arc(C,C,C*.78,k/48*2*PI,(k+1)/48*2*PI);x.fill()}
+  ring(C*.3,C*.34,'#6e4637');x.fillStyle='#9a9182';x.beginPath();x.arc(C,C,C*.3,0,7);x.fill();
   x.fillStyle='#8b5e4a';for(let k=0;k<8;k++){const a=k/8*2*PI,l=k%2?C*.2:C*.28;x.beginPath();x.moveTo(C+Math.cos(a)*l,C+Math.sin(a)*l);x.lineTo(C+Math.cos(a+.25)*C*.06,C+Math.sin(a+.25)*C*.06);x.lineTo(C+Math.cos(a-.25)*C*.06,C+Math.sin(a-.25)*C*.06);x.fill()}
   return mkTex(c,true)})();
+// ---------- world weathering: grime patches, stains and darker bases in world space (shader patch) ----------
+const WG_GLSL=`
+float wgh(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float wgn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(wgh(i),wgh(i+vec2(1,0)),f.x),mix(wgh(i+vec2(0,1)),wgh(i+vec2(1,1)),f.x),f.y);}
+float wgf(vec2 p){return .5*wgn(p)+.3*wgn(p*2.7)+.2*wgn(p*7.1);}
+`;
+function worldGrime(m,amt=1){if(!m||m.userData.wg)return m;m.userData.wg=1;const prev=m.onBeforeCompile;
+  m.onBeforeCompile=(sh,r)=>{if(prev&&prev!==THREE.Material.prototype.onBeforeCompile)prev(sh,r);
+    if(!/varying vec3 vGW;/.test(sh.vertexShader)){sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vGW;varying vec3 vGN;').replace('#include <project_vertex>',`#include <project_vertex>
+      {vec4 g4=vec4(transformed,1.0);vec3 gn=objectNormal;
+      #ifdef USE_INSTANCING
+      g4=instanceMatrix*g4;gn=mat3(instanceMatrix)*gn;
+      #endif
+      vGW=(modelMatrix*g4).xyz;vGN=normalize(mat3(modelMatrix)*gn);}`)}
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vGW;varying vec3 vGN;'+WG_GLSL).replace('#include <color_fragment>',`#include <color_fragment>
+      {float up=abs(vGN.y),wall=1.-smoothstep(.4,.7,up);
+       float big=wgf(vGW.xz*.035),mid=wgf(vGW.xz*.21+vGW.y*.13),fine=wgn(vGW.xz*1.7+vGW.y*1.3);
+       float ground=(1.-wall)*(.78+.3*big)*(.9+.12*mid);                                   // patchy wear and oil stains on the ground
+       float stains=smoothstep(.62,.8,wgf(vGW.xz*.09+11.));ground*=1.-stains*.22;
+       float streak=wgn(vec2(dot(vGW.xz,vec2(.7,.7))*1.6,vGW.y*.05));                       // rain streaks down walls
+       float base=1.-.35*(1.-smoothstep(.2,4.5,vGW.y));                                      // grime gathers at the bottom of walls
+       float wallF=wall*(.86+.16*mid)*(1.-.18*smoothstep(.55,.95,streak))*base;
+       float k=ground+wallF;diffuseColor.rgb*=mix(1.,k*(.96+.08*fine),${amt.toFixed(2)});
+       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.04,1.,.93),.35*big);}`)};
+  const key=(m.customProgramCacheKey&&m.customProgramCacheKey!==THREE.Material.prototype.customProgramCacheKey)?m.customProgramCacheKey():'';m.customProgramCacheKey=()=>key+'|wg';m.needsUpdate=true;return m}
 // ---------- materials ----------
 const wStd=(o)=>new THREE.MeshStandardMaterial(Object.assign({color:0xffffff,roughness:.9,metalness:0},o));
 const offMat=(m,f,u)=>{m.polygonOffset=true;m.polygonOffsetFactor=f;m.polygonOffsetUnits=u;return m};
@@ -53,6 +78,7 @@ const mAsph=wStd({map:tAsph,roughness:.92}),mPave=wStd({map:tPave,roughness:.9})
   mWater=wStd({color:0x3f7690,roughness:.08,metalness:.35,transparent:true,opacity:.86}),mTunL=new THREE.MeshBasicMaterial({color:0xffd9a0}),
   mPlazaD=offMat(wStd({map:tPlaza,transparent:true,alphaTest:.3,roughness:.7}),-1,-2),mOver=(m)=>offMat(m.clone?m.clone():m,-1,-1);
 const mGrassO=mOver(mGrass),mTileO=mOver(mTile),mDirtO=mOver(mDirt),mAsphO=mOver(mAsph),mPaddy=wStd({map:tPaddy,roughness:.62}),mCrop=wStd({map:tCrop,roughness:1});
+for(const m of[mAsph,mPave,mTile,mDirt,mConcW,mAsphO,mTileO,mDirtO,mPlazaD,mBed])worldGrime(m,1);for(const m of[mGrass,mGrassO,mPaddy,mCrop])worldGrime(m,.6);
 function bMat(kind){const m=wStd({roughness:.8,metalness:.04});m.defines={BK:kind};
   const BODY=[
    `vec2 q=vec2(u/3.0,y/3.5);vec2 cl=floor(q);vec2 f=fract(q);float r=h21(mod(cl,61.0)+mod(floor(vWP.xz/40.0),61.0)*7.3);
@@ -83,12 +109,13 @@ function bMat(kind){const m=wStd({roughness:.8,metalness:.04});m.defines={BK:kin
        diffuseColor.rgb=mix(diffuseColor.rgb,gc,win);gWin=win;diffuseColor.rgb*=mix(1.0,.85,1.0-side);}`)
       .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.07,gWin);')
       .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(metalnessFactor,.9,gWin);')};
-  m.customProgramCacheKey=()=>'bld'+kind;return m}
+  m.customProgramCacheKey=()=>'bld'+kind;return worldGrime(m,1)}
 const BOX=new THREE.BoxGeometry(1,1,1);
 const WG={box:BOX,cyl:new THREE.CylinderGeometry(.5,.5,1,10),cyl6:new THREE.CylinderGeometry(.5,.5,1,6),cone:new THREE.ConeGeometry(.5,1,7),blob:new THREE.IcosahedronGeometry(.5,0)};
 const WM={off:bMat(0),glass:bMat(1),apt:bMat(2),shop:bMat(3),plain:wStd({roughness:.85}),metal:wStd({roughness:.42,metalness:.6}),leaf:wStd({roughness:.95,flatShading:true}),
   emis:new THREE.MeshBasicMaterial({color:0xffffff}),glassP:wStd({color:0xa8cadb,roughness:.08,metalness:.4,transparent:true,opacity:.42,depthWrite:false}),
   car:wStd({roughness:.3,metalness:.55}),cab:wStd({color:0x1a1f26,roughness:.15,metalness:.7})};
+worldGrime(WM.plain,1);worldGrime(WM.metal,.7);worldGrime(WM.leaf,.45);
 const WK={off:['box','off',1],glass:['box','glass',1],glassC:['cyl','glass',1],offC:['cyl','off',1],apt:['box','apt',1],shop:['box','shop',1],conc:['box','plain',1],metal:['box','metal',1],emis:['box','emis',0],glassP:['box','glassP',0],
   cyl:['cyl','plain',1],cylT:['cyl6','plain',1],cylM:['cyl6','metal',1],cone:['cone','leaf',1],blob:['blob','leaf',1],roof:['roof','plain',1],car:['box','car',1],cab:['box','cab',0],wheel:['cyl6','plain',0]};
 // instances: flat records [16 matrix numbers, r, g, b] per kind; thin props (posts, rails, benches, signs) go to a '~' list that is only drawn near the camera

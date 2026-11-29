@@ -1,7 +1,7 @@
 // ---------- renderer / scene ----------
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
-renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 $('game').appendChild(renderer.domElement);
 const scene=new THREE.Scene();
@@ -18,8 +18,8 @@ scene.background=new THREE.Color(HORIZON);
  for(let i=0;i<26;i++){const a=i/26*PI*2+Math.random()*.1,h=6+Math.random()*16,w=4+Math.random()*7,d=38+Math.random()*6,c=new THREE.Color().setHSL(.6,.08,.42+Math.random()*.28);const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,w),new THREE.MeshBasicMaterial({color:c}));b.position.set(Math.cos(a)*d,-3+h/2,Math.sin(a)*d);b.lookAt(0,b.position.y,0);es.add(b)}
  {const sd=new THREE.Mesh(new THREE.SphereGeometry(3.5,12,8),new THREE.MeshBasicMaterial({color:new THREE.Color(6,5.4,4.6)}));sd.position.set(-25,32,18);es.add(sd)}
  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.02).texture}
-scene.add(new THREE.HemisphereLight(0xd4e6ff,0x86796a,.72));
-const sun=new THREE.DirectionalLight(0xfff0dc,2.6);sun.castShadow=true;
+scene.add(new THREE.HemisphereLight(0xc9dcf2,0x6e6255,.62));
+const sun=new THREE.DirectionalLight(0xffe9d2,2.25);sun.castShadow=true;
 const SM=(devicePixelRatio||1)>1.5&&innerWidth<1000?1024:2048;sun.shadow.mapSize.set(SM,SM);
 Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:240});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;
 scene.add(sun,sun.target);

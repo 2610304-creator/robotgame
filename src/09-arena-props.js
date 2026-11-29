@@ -16,12 +16,12 @@ const ARENA_G=(()=>{const G0=new THREE.Group();G0.visible=false;scene.add(G0);le
   const rbx=(cx,cz,w,d,ry,h,y0=0)=>arCol({cx,cz,hx:w/2,hz:d/2,c:Math.cos(ry),s:Math.sin(ry),rb:1,h:y0+h,y0});
   const B={};const box=(x,y,z,w,h,d,ry,col,rx=0,rz=0)=>{(B[col]=B[col]||[]).push([x,y,z,w,h,d,ry,rx,rz])};
   // ground: dark asphalt to the horizon, concrete plaza tiles inside the ring
-  const tc=document.createElement('canvas');tc.width=tc.height=256;const x=tc.getContext('2d');x.fillStyle='#a19c93';x.fillRect(0,0,256,256);
-  for(let i=0;i<8;i++)for(let j=0;j<8;j++){const v=150+Math.floor(r()*22);x.fillStyle=`rgb(${v},${v-4},${v-10})`;x.fillRect(i*32+1,j*32+1,30,30)}
+  const tc=document.createElement('canvas');tc.width=tc.height=256;const x=tc.getContext('2d');x.fillStyle='#7a766f';x.fillRect(0,0,256,256);
+  for(let i=0;i<8;i++)for(let j=0;j<8;j++){const v=118+Math.floor(r()*22);x.fillStyle=`rgb(${v},${v-4},${v-10})`;x.fillRect(i*32+1,j*32+1,30,30)}
   x.strokeStyle='rgba(40,38,35,.55)';x.lineWidth=1.5;for(let k=0;k<6;k++){x.beginPath();let px=r()*256,py=r()*256;x.moveTo(px,py);for(let q=0;q<5;q++){px+=(r()-.5)*70;py+=(r()-.5)*70;x.lineTo(px,py)}x.stroke()}
   const tt=new THREE.CanvasTexture(tc);tt.wrapS=tt.wrapT=THREE.RepeatWrapping;tt.repeat&&tt.repeat.set(24,24);if(THREE.sRGBEncoding)tt.encoding=THREE.sRGBEncoding;
-  const base=new THREE.Mesh(new THREE.CircleGeometry(1600,48),std(0x4a4b4f,0,1));base.rotation.x=-PI/2;base.position.set(FC.x,-.03,FC.z);base.receiveShadow=true;G0.add(base);
-  const plaza=new THREE.Mesh(new THREE.CircleGeometry(FR+14,72),new THREE.MeshStandardMaterial({map:tt,roughness:.95,metalness:0}));plaza.rotation.x=-PI/2;plaza.position.set(FC.x,0,FC.z);plaza.receiveShadow=true;G0.add(plaza);
+  const base=new THREE.Mesh(new THREE.CircleGeometry(1600,48),worldGrime(std(0x4a4b4f,0,1),1));base.rotation.x=-PI/2;base.position.set(FC.x,-.03,FC.z);base.receiveShadow=true;G0.add(base);
+  const plaza=new THREE.Mesh(new THREE.CircleGeometry(FR+14,72),worldGrime(new THREE.MeshStandardMaterial({map:tt,roughness:.95,metalness:0}),1));plaza.rotation.x=-PI/2;plaza.position.set(FC.x,0,FC.z);plaza.receiveShadow=true;G0.add(plaza);
   for(const [r0,r1,c] of[[39,40.2,0xc9a53a],[7.2,8,0xc9a53a],[FR+12,FR+14,0x6d6a64]]){const m=new THREE.Mesh(new THREE.RingGeometry(r0,r1,72),new THREE.MeshStandardMaterial({color:c,roughness:.9,transparent:c!==0x6d6a64,opacity:.6,depthWrite:false}));m.rotation.x=-PI/2;m.position.set(FC.x,.02,FC.z);G0.add(m)}
   // cracks and scorch marks on the plaza
   for(let k=0;k<26;k++){const a=r()*PI*2,d=r()*FR*.9;box(FC.x+Math.cos(a)*d,.025,FC.z+Math.sin(a)*d,.25+r()*.4,.02,4+r()*9,r()*PI,0x2a2927)}
@@ -55,7 +55,7 @@ const ARENA_G=(()=>{const G0=new THREE.Group();G0.visible=false;scene.add(G0);le
   for(let k=0;k<44;k++){const a=k/44*PI*2+r()*.1,d=260+r()*200,h=50+r()*140,w=25+r()*35;box(FC.x+Math.cos(a)*d,h/2,FC.z+Math.sin(a)*d,w,h,w*(.6+r()*.5),r()*PI,r()<.5?0x5e646c:0x6a6e74)}
   // bake every box into one instanced mesh per colour
   const bg=new THREE.BoxGeometry(1,1,1),O=new THREE.Object3D();
-  for(const [col,L] of Object.entries(B)){const im=new THREE.InstancedMesh(bg,std(+col,0,.92),L.length);im.castShadow=im.receiveShadow=true;
+  for(const [col,L] of Object.entries(B)){const im=new THREE.InstancedMesh(bg,worldGrime(std(+col,0,.92),1),L.length);im.castShadow=im.receiveShadow=true;
     L.forEach((b,i)=>{O.position.set(b[0],b[1],b[2]);O.rotation.set(b[7],b[6],b[8],'YXZ');O.scale.set(b[3],b[4],b[5]);O.updateMatrix();im.setMatrixAt(i,O.matrix)});if(im.instanceMatrix)im.instanceMatrix.needsUpdate=true;G0.add(im)}
   return G0})();
 for(let k=0;k<18;k++){const a=k/18*PI*2+.25,d=45+(k%3)*12;addProp(k%3,FC.x+Math.cos(a)*d,FC.z+Math.sin(a)*d)}

@@ -11,6 +11,11 @@ float dfbm(vec3 p){return .65*dn3(p)+.35*dn3(p*2.31);}
 `;
 function applyDetail(m,kind){if(!m||m.userData.detailOn||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial))return;m.userData.detail=kind;m.userData.detailOn=1;
   const inner=kind==='inner',chrome=kind==='chrome';
+  // satin, not glossy: rougher, less metallic sheen, weak clearcoat, dimmer reflections
+  if(!m.userData.satin){m.userData.satin=1;if(chrome){m.roughness=Math.max(m.roughness,.3);m.envMapIntensity=.75}
+    else if(inner){m.roughness=Math.max(m.roughness,.68);m.metalness=Math.min(m.metalness,.45);m.envMapIntensity=.4}
+    else{m.roughness=Math.max(m.roughness,.56);m.metalness=Math.min(m.metalness,.3);m.envMapIntensity=.55}
+    if(m.isMeshPhysicalMaterial){m.clearcoat=Math.min(m.clearcoat||0,.12);m.clearcoatRoughness=.55}}
   m.onBeforeCompile=sh=>{
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+DETAIL_GLSL)
