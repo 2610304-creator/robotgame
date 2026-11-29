@@ -1,3 +1,4 @@
+const ROBOT_TEXTURE=false;// set true to bring back the scratches / grime shader on robots
 // ---------- surface detail for robot materials (shader patch, no textures needed) ----------
 // paint: scuffs and fine scratches that show bare metal, grime in broad patches, hammered micro-bumps, uneven gloss
 // inner frame / mechanics: machined grain, heavier grime, oily darker patches
@@ -16,6 +17,7 @@ function applyDetail(m,kind){if(!m||m.userData.detailOn||!(m.isMeshStandardMater
     else if(inner){m.roughness=Math.max(m.roughness,.68);m.metalness=Math.min(m.metalness,.45);m.envMapIntensity=.4}
     else{m.roughness=Math.max(m.roughness,.56);m.metalness=Math.min(m.metalness,.3);m.envMapIntensity=.55}
     if(m.isMeshPhysicalMaterial){m.clearcoat=Math.min(m.clearcoat||0,.12);m.clearcoatRoughness=.55}}
+  if(!ROBOT_TEXTURE){m.needsUpdate=true;return}// surface texture switched off: plain satin paint only
   m.onBeforeCompile=sh=>{
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vRP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvRP=position;');
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+DETAIL_GLSL)
