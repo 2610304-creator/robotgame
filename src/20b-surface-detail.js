@@ -3,7 +3,7 @@
 // inner frame / mechanics: machined grain, heavier grime, oily darker patches
 const DETAIL_GLSL=`
 varying vec3 vRP;
-float dh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float dh3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float dn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(dh3(i),dh3(i+vec3(1,0,0)),f.x),mix(dh3(i+vec3(0,1,0)),dh3(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(dh3(i+vec3(0,0,1)),dh3(i+vec3(1,0,1)),f.x),mix(dh3(i+vec3(0,1,1)),dh3(i+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -24,14 +24,14 @@ function applyDetail(m,kind){if(!m||m.userData.detailOn||!(m.isMeshStandardMater
         float gLow=dfbm(vRP*${inner?'1.1':'.7'});
         float gMid=dn3(vRP*${inner?'3.':'2.2'});
         float scr=0.,scuff=0.;if(dNear>.01){scr=smoothstep(.9,.985,dn3(vec3(vRP.x*7.,vRP.y*.8+vRP.z*.6,vRP.z*7.+vRP.x*1.3)))*smoothstep(.45,.7,gLow)*dNear;scuff=smoothstep(.8,.95,dn3(vRP*1.6+7.))*dNear;}
-        diffuseColor.rgb*=${inner?'.72+.28*gLow':'.9+.1*gLow'};
-        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6),${inner?'scr*.2':chrome?'scr*.1':'scr*.45+scuff*.12'});`)
+        diffuseColor.rgb*=${inner?'.8+.2*gLow':'.97+.03*gLow'};
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.6),${inner?'scr*.15':chrome?'scr*.08':'scr*.3'});`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-        roughnessFactor=clamp(roughnessFactor*(.85+.3*gMid)+${inner?'(1.-gLow)*.18':'(1.-gLow)*.08'}-scr*.2,.04,1.);`)
+        roughnessFactor=clamp(roughnessFactor*(.94+.12*gMid)+${inner?'(1.-gLow)*.1':'0.'}-scr*.15,.04,1.);`)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
         metalnessFactor=clamp(metalnessFactor+scr*${chrome?'0.':'.4'},0.,1.);`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-        if(dNear>.01){float h=dn3(vRP*${inner?'5.':'3.'})*${inner?'.35':'.18'}*dNear;
+        if(dNear>.01){float h=dn3(vRP*${inner?'5.':'3.'})*${inner?'.25':'.06'}*dNear;
          vec2 dhv=vec2(dFdx(h),dFdy(h));vec3 dSx=dFdx(-vViewPosition),dSy=dFdy(-vViewPosition),dR1=cross(dSy,normal),dR2=cross(normal,dSx);float dDet=dot(dSx,dR1);
          vec3 grad=sign(dDet)*(dhv.x*dR1+dhv.y*dR2);normal=normalize(abs(dDet)*normal-grad);}`)};
   m.customProgramCacheKey=()=>'detail-'+kind;m.extensions=m.extensions||{};m.extensions.derivatives=true;m.needsUpdate=true}
