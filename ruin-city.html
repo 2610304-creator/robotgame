@@ -2682,13 +2682,34 @@ function sever(T,k,s,dir,clean){const L=limbState(T)[k+s];if(L.cut)return;L.cut=
   let hidden=H.parts.filter(p=>!p.lost&&p.g.visible&&((p.rig&&p.rig.bone&&bones.has(p.rig.bone))||(!p.rig&&p.bone&&bones.has(p.bone)))),more=true;
   while(more){more=false;for(const p of H.parts)if(p.rig&&p.rig.part&&hidden.includes(p.rig.part)&&!hidden.includes(p)&&!p.lost&&p.g.visible){hidden.push(p);more=true}}
   for(const p of hidden){add(p.g);p.g.visible=false;p.lost=true;H.SEV.push(p)}
-  B.visible=false;H.SEV.push(B);scene.add(G0);
+  B.visible=false;H.SEV.push(B);scene.add(G0);stumpAdd(T,B,k);try{stumpDecor(G0,new V3(0,.001,0),k==='leg').rotation.x=PI}catch(e){}
   const v=new V3(dir.x*(9+Math.random()*6)+(Math.random()-.5)*5,7+Math.random()*7,dir.z*(9+Math.random()*6)+(Math.random()-.5)*5);
   LOOSE.push(physLoose({g:G0,v,w:new V3((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14),t:-3,r:.6*H.HSC}));
   if(k==='leg'){T.P.legLost=(T.P.legLost||0)+1;T.P.legSide=T.P.legSide||s}else T.P.armLost=(T.P.armLost||0)+1;
   _lv.copy(G0.position);burst(_lv.x,_lv.y,_lv.z,40,16,1.6);puff(_lv.x,_lv.y,_lv.z,14,6,1.4);for(let i=0;i<6;i++)fireFx(_lv.x,_lv.y,_lv.z,1.2+Math.random(),2);
   hitstop=Math.max(hitstop,.1);shake=Math.max(shake,.55);try{clank(clean?900:140,0,.22);clank(clean?1400:90,.05,.2);sfx.crash()}catch(e){}}
-function limbReset(F){const H=F.H;if(H.SEV)for(const o of H.SEV){if(o.g){o.g.visible=true;o.lost=false}else o.visible=true}H.SEV=[];H.LB=null;F.P.legLost=0;F.P.armLost=0;F.P.legSide=0}
+// torn stump: ragged collar, sheared piston, bundle of hanging wires; keeps spitting sparks
+const WIRE_COL=[0xd92b2b,0xf2c230,0x1d1d20,0x2d6fd6,0x3cae4a],_stV=new V3();let _wireMats=null;
+function stumpDecor(par,pos,big){if(!_wireMats)_wireMats=WIRE_COL.map(c=>std(c,.2,.6));const g=new THREE.Group();g.position.copy(pos);par.add(g);
+  const d=pos.clone().normalize(),q=new Q4().setFromUnitVectors(new V3(0,1,0),d);g.quaternion.copy(q);const sc=big?1.25:1;
+  // ragged torn collar: jagged shards around the cut
+  for(let i=0;i<9;i++){const a=i/9*6.283,m=mk(new THREE.BoxGeometry(.09*sc,(.12+Math.random()*.22)*sc,.05*sc),mGun,g,Math.cos(a)*.2*sc,-.02,Math.sin(a)*.2*sc,(Math.random()-.5)*.6,-a,(Math.random()-.5)*.8)}
+  mk(cylG(.17*sc,.05,10),mDark,g,0,-.04,0);
+  // sheared piston rod and its sleeve
+  mk(cylG(.05*sc,.32*sc,8),mChrome,g,.06*sc,.12*sc,-.04*sc,.3,0,.2);mk(cylG(.08*sc,.14*sc,8),mGun,g,.06*sc,0,-.04*sc,.3,0,.2);
+  // hanging wires: soft curves out of the stump that droop
+  g.userData.wires=[];for(let i=0;i<8;i++){const L=(.5+Math.random()*.6)*sc,ox=(Math.random()-.5)*.22*sc,oz=(Math.random()-.5)*.22*sc,bend=(Math.random()-.5)*.5;
+    const pts=[new V3(ox,0,oz),new V3(ox+bend*.3,L*.35,oz+.08),new V3(ox+bend*.7,L*.7,oz-.05),new V3(ox+bend,L,oz+(Math.random()-.5)*.2)];
+    const w=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.028*sc,5,false),_wireMats[i%_wireMats.length]);w.castShadow=true;g.add(w);
+    const tip=pts[3].clone();g.userData.wires.push({w,ph:Math.random()*6,tip})}
+  return g}
+function stumpAdd(T,B,k){const H=T.H,par=B.parent;if(!par)return;const g=stumpDecor(par,B.position,k==='leg');(H.STUMPS=H.STUMPS||[]).push({g,t:0,next:.1})}
+function stumpTick(F,dt){const H=F.H;if(!H.STUMPS||!H.STUMPS.length||!H.root.visible)return;
+  for(const st of H.STUMPS){st.t+=dt;const g=st.g;for(const w of g.userData.wires){w.ph+=dt*(2+Math.random());w.w.rotation.set(Math.sin(w.ph)*.12,0,Math.cos(w.ph*.8)*.12)}
+    st.next-=dt;if(st.next<=0){st.next=.08+Math.random()*(F.P.hp>0?.45:.9);const ww=g.userData.wires[Math.random()*g.userData.wires.length|0];g.updateMatrixWorld(true);_stV.copy(ww.tip);g.localToWorld(_stV);
+      const big=Math.random()<.18;sparks2(_stV.x,_stV.y,_stV.z,(Math.random()-.5),.2+Math.random()*.5,(Math.random()-.5),big?26:7,big?7:4,1);
+      if(big){try{fireFx(_stV.x,_stV.y,_stV.z,.6,1);bnoise(.05,.08,7000,4);tone(1800+Math.random()*900,.04,'square',.02,600)}catch(e){}}}}}
+function limbReset(F){if(F.H.STUMPS){for(const st of F.H.STUMPS){if(st.g.parent)st.g.parent.remove(st.g)}F.H.STUMPS=[]}const H=F.H;if(H.SEV)for(const o of H.SEV){if(o.g){o.g.visible=true;o.lost=false}else o.visible=true}H.SEV=[];H.LB=null;F.P.legLost=0;F.P.armLost=0;F.P.legSide=0}
 // metal chips torn out of the hull on heavy hits
 let _gChip=null;
 function chips(T,x,y,z,dir,n){if(!PHYS.ok)return;if(!_gChip)_gChip=new THREE.BoxGeometry(1,1,1);const DM=dmgInit(T),mat=DM.P[0]&&DM.P[0].ms[0]?DM.P[0].ms[0].material:mGun;
@@ -3152,7 +3173,7 @@ function update(dt){
   if(started)readPlayer(PL);else{const i=PL.inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.boost=false}
   if(!G.free){if(G.squadBattle){for(const E of FIGHTERS.slice(1))if(E.P.hp>0)aiThink(E,dt)}else if(FIGHTERS[1])aiThink(FIGHTERS[1],dt)}
   for(const F of FIGHTERS)if(!(G.free&&!F.isPlayer))stepFighter(F,dt);
-  for(const F of FIGHTERS)deathTick(F,dt);
+  for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}
   // all active robots gently push one another apart
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
     const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0)continue;
