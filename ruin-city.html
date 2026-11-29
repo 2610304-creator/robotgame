@@ -2448,6 +2448,83 @@ function autoAim(F,range=7.5){const P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.p
   if(best)P.face=Math.atan2(best.pos.x-P.pos.x,best.pos.z-P.pos.z)}
 function steerFace(F){const i=F.inp,P=F.P,O=opp(F),dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z;
   if(!G.free&&O.P.hp>0&&Math.hypot(dx,dz)<16*F.H.HSC){P.face=Math.atan2(dx,dz);return}if(F.isPlayer&&i.mag>.3)P.face=Math.atan2(i.x,i.z);else autoAim(F)}
+// ---------- ultimate: summoned flame sword ----------
+// 0-.95 s summon (light pillar, sword spins down from the sky) · .95 grip, sword ignites · 1.45 raise back · 1.6-1.9 huge downward slash + fire wave · 2.9 sword fades
+const SW_T={grip:.95,wind:1.45,swing:1.62,hit:1.78,end:2.9},FIREFX=[],FWAVES=[];
+const mSwBlade=new THREE.MeshStandardMaterial({color:0xe9edf2,metalness:.75,roughness:.22,emissive:0xff5a00,emissiveIntensity:0}),
+  mSwEdge=new THREE.MeshStandardMaterial({color:0xfff6e0,metalness:.5,roughness:.2,emissive:0xffa030,emissiveIntensity:0}),
+  mSwGold=std(0xe0a82a,.85,.28),mSwRed=new THREE.MeshStandardMaterial({color:0xd0122a,metalness:.3,roughness:.15,emissive:0x900010,emissiveIntensity:.6}),mSwGrip=std(0x2a2d33,.5,.6);
+function buildSword(){const g=new THREE.Group(),L=4.6,w=.72,sh=new THREE.Shape();
+  // broad blade along -y, width along z, short taper then a sharp point
+  sh.moveTo(-w*.42,0);sh.lineTo(-w/2,-.5);sh.lineTo(-w/2,-L+1.0);sh.lineTo(0,-L);sh.lineTo(w/2,-L+1.0);sh.lineTo(w/2,-.5);sh.lineTo(w*.42,0);sh.closePath();
+  const bg=new THREE.ExtrudeGeometry(sh,{depth:.06,bevelEnabled:true,bevelThickness:.04,bevelSize:.05,bevelSegments:1});bg.translate(0,0,-.03);bg.rotateY(PI/2);
+  const blade=mk(bg,mSwBlade,g,0,-.55,0);
+  const eg=new THREE.ExtrudeGeometry((()=>{const e=new THREE.Shape(),k=.13;e.moveTo(-k,0);e.lineTo(-k,-L+1.2);e.lineTo(0,-L+.35);e.lineTo(k,-L+1.2);e.lineTo(k,0);e.closePath();return e})(),{depth:.13,bevelEnabled:false});eg.translate(0,0,-.065);eg.rotateY(PI/2);
+  mk(eg,mSwEdge,g,0,-.62,0);// raised centre ridge that glows hottest
+  // guard: gold bar with swept wings and a red gem
+  mk(rbox(.34,.3,1.5,.06),mSwGold,g,0,-.45,0);for(const z of[1,-1]){mk(rbox(.22,.75,.24,.05),mSwGold,g,0,-.2,z*.82,z*-.5,0,0);mk(rbox(.16,.3,.16,.04),mSwGold,g,0,.15,z*1.0,z*-.9,0,0)}
+  mk(new THREE.OctahedronGeometry(.22),mSwRed,g,0,-.46,0).scale.set(1.3,1,1);
+  mk(cylG(.1,.75,10),mSwGrip,g,0,-.02,0);for(const y of[.12,-.12])mk(cylG(.115,.05,10),mSwGold,g,0,y,0);
+  mk(new THREE.OctahedronGeometry(.17),mSwGold,g,0,.45,0);
+  g.userData.blade=blade;g.userData.L=L;g.visible=false;return g}
+function swordOf(F){if(!F.SW){const g=buildSword();scene.add(g);const pil=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.2,70,24,1,true),new THREE.MeshBasicMaterial({color:0xffc35a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
+    const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,3.4,40),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));ring.rotation.x=-PI/2;
+    pil.visible=ring.visible=false;scene.add(pil);scene.add(ring);F.SW={g,pil,ring,held:false}}return F.SW}
+// flame particles (own texture: hot white core, orange body, red rim - reads on bright backgrounds too)
+const fireTex=HAS_DOM&&THREE.Sprite?(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
+  g.addColorStop(0,'rgba(255,250,215,1)');g.addColorStop(.3,'rgba(255,196,60,.95)');g.addColorStop(.62,'rgba(255,92,12,.7)');g.addColorStop(1,'rgba(190,24,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})():null;
+function fireFx(x,y,z,sz,vy=3){if(!fireTex)return;let f=FIREFX.find(o=>o.t<=0);if(!f){if(FIREFX.length>220)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:fireTex,transparent:true,depthWrite:false}));scene.add(s);f={s,t:0,v:new V3()};FIREFX.push(f)}
+  f.t=f.L=.35+Math.random()*.3;f.sz=sz;f.s.visible=true;f.s.position.set(x,y,z);f.v.set((Math.random()-.5)*1.5,vy+Math.random()*2,(Math.random()-.5)*1.5)}
+function updFireFx(dt){for(const f of FIREFX){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){f.s.visible=false;continue}const u=1-f.t/f.L;f.s.position.addScaledVector(f.v,dt);
+  f.s.scale.setScalar(f.sz*(.6+u*.9)*(1-u*.4));f.s.material.color.setRGB(1,1-.45*u,1-.75*u);f.s.material.opacity=Math.min(1,1.5*(1-u))}
+  for(let i=FWAVES.length-1;i>=0;i--){const w=FWAVES[i];w.t+=dt;const sp=34*dt;w.x+=w.dx*sp;w.z+=w.dz*sp;const gy=groundAt(w.x,w.z,w.y+2);w.y=gy;
+    for(let k=0;k<4;k++){const o=(Math.random()-.5)*w.w;fireFx(w.x-w.dz*o,gy+.3+Math.random()*1.5,w.z+w.dx*o,2.2+Math.random()*1.6,4)}
+    strike(w.x,gy+1,w.z,w.w*.5,w.dx,w.dz,22,8);
+    for(const T of opponentsOf(w.F))if(!w.hit.has(T)&&hitTest(T,w.x,gy+1.5,w.z,w.w*.5)){w.hit.add(T);damage(w.F,T,70,new V3(w.dx,0,w.dz),'down',T.P.pos.x,T.P.pos.y+1.5,T.P.pos.z)}
+    if(w.t>.6)FWAVES.splice(i,1)}}
+const _swV=new V3(),_swV2=new V3();
+// per-frame: sword placement, summon visuals, flames (called after applyHero so the hand matrix is current)
+function swordFx(F,dt){const P=F.P,on=P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot';if(!on&&!F.SW)return;const W=swordOf(F),g=W.g,t=P.st,s=F.H.HSC,hand=F.H.bn.hand[-1];
+  if(!on||t>SW_T.end){if(g.visible){g.getWorldPosition(_swV);burst(_swV.x,_swV.y,_swV.z,14,7,1);for(let k=0;k<10;k++)fireFx(_swV.x+(Math.random()-.5)*3,_swV.y+(Math.random()-.5)*3,_swV.z+(Math.random()-.5)*3,1.6)}
+    if(g.parent!==scene)scene.attach(g);g.visible=false;W.pil.visible=W.ring.visible=false;W.held=false;return}
+  g.visible=true;
+  // light pillar + ground ring during the summon
+  const pa=t<SW_T.grip?ss(0,.25,t):Math.max(0,1-(t-SW_T.grip)/.35);W.pil.visible=W.ring.visible=pa>.01;
+  if(pa>.01){W.pil.position.set(P.pos.x,P.pos.y+35,P.pos.z);W.pil.scale.set(s*(1+.15*Math.sin(t*30)),1,s*(1+.15*Math.sin(t*30)));W.pil.material.opacity=.35*pa;
+    W.ring.position.set(P.pos.x,P.pos.y+.08,P.pos.z);W.ring.rotation.z+=dt*4;W.ring.scale.setScalar(s*(1+.25*Math.sin(t*9)));W.ring.material.opacity=.8*pa}
+  if(t<SW_T.grip){// spins down from the sky into the raised hand
+    if(g.parent!==scene)scene.attach(g);hand.updateMatrixWorld(true);hand.getWorldPosition(_swV);const u=ss(0,SW_T.grip,t),h=(1-u)*26*s;
+    g.position.set(_swV.x,_swV.y+h+.6*s,_swV.z);g.rotation.set(PI,t*14*(1-u),0);g.scale.setScalar(1.45*s*Math.min(1,t*3.5));
+    if(Math.random()<.6)fireFx(g.position.x,g.position.y,g.position.z,1.4*s,1)}
+  else{if(!W.held){W.held=true;hand.add(g);g.position.set(0,-.18,0);g.rotation.set(0,0,0);g.scale.setScalar(1.45);hand.getWorldPosition(_swV);
+      burst(_swV.x,_swV.y,_swV.z,26,12,1.4);puff(P.pos.x,P.pos.y+.3,P.pos.z,14,7,1.4);shake=Math.max(shake,.35);try{sfx.ult();clank(900,0,.1);clank(1350,.06,.08)}catch(e){}}}
+  // flames: ignite after the grip, roar during the swing
+  const ig=t<SW_T.grip?0:ss(SW_T.grip,SW_T.grip+.3,t)*(1-ss(SW_T.end-.3,SW_T.end,t));mSwBlade.emissiveIntensity=.22*ig;mSwEdge.emissiveIntensity=1.6*ig;
+  if(ig>.05){const bl=g.userData.blade,n=t>SW_T.wind&&t<SW_T.hit+.25?10:6;bl.updateMatrixWorld(true);
+    for(let k=0;k<n;k++){_swV2.set((Math.random()-.5)*.1,-.6-Math.random()*(g.userData.L-.3),(Math.random()-.5)*.6);bl.localToWorld(_swV2);fireFx(_swV2.x,_swV2.y,_swV2.z,(1.4+Math.random()*1.4)*s*ig,2.5)}}}
+// gameplay side of the ultimate (inside the fixed-step update)
+function ultSword(F,dt){const P=F.P,t=P.st,s=F.H.HSC,f=fwd(F);
+  if(t<SW_T.swing)faceOpp(F,.25);
+  if(t<SW_T.wind){P.vel.x*=Math.pow(.002,dt);P.vel.z*=Math.pow(.002,dt)}
+  else if(t<SW_T.hit){P.vel.x=f.x*16*s;P.vel.z=f.z*16*s}// lunge into the slash
+  else{P.vel.x*=Math.pow(.01,dt);P.vel.z*=Math.pow(.01,dt)}
+  if(t>=SW_T.hit&&!P.hitDone){P.hitDone=true;const cx=P.pos.x+f.x*4.6*s,cy=P.pos.y+2*s,cz=P.pos.z+f.z*4.6*s;
+    strike(cx,cy,cz,3.4*s,f.x,f.z,40,14);for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,3.2*s))damage(F,T,150,f,'down',cx,cy,cz);
+    FWAVES.push({F,x:P.pos.x+f.x*3*s,y:P.pos.y,z:P.pos.z+f.z*3*s,dx:f.x,dz:f.z,w:3.4*s,t:0,hit:new Set()});
+    burst(cx,cy,cz,30,14,1.6);puff(cx,P.pos.y+.3,cz,20,9,1.8);for(let k=0;k<24;k++)fireFx(cx+(Math.random()-.5)*5*s,P.pos.y+Math.random()*3*s,cz+(Math.random()-.5)*5*s,2.6*s,4);
+    shake=Math.max(shake,.8);hitstop=Math.max(hitstop,.07);try{sfx.slam();sfx.ult()}catch(e){}}
+  if(t>SW_T.end){P.state='move';P.hitDone=false}}
+// pose overrides for the ultimate (right hand = -1 holds the sword)
+function ultPose(F,setT){const P=F.P,t=P.st,R=-1,Lh=1;
+  if(t<SW_T.wind){// summon: right arm straight up to the sky, left fist on the hip, wide stance
+    setT('sh'+R,-2.95,0,R*.12);setT('el'+R,-.05);setT('sh'+Lh,.25,0,Lh*.55);setT('el'+Lh,-1.5);setT('chest',-.12,R*.15);setT('neck',.25);
+    for(const q of[1,-1]){setT('th'+q,-.2,0,q*.22);setT('kn'+q,.35);setT('ft'+q,-.1)}return 26}
+  if(t<SW_T.swing){// wind up: sword back over the head with both hands
+    for(const q of[1,-1]){setT('sh'+q,-3.25,0,q*.05);setT('el'+q,-.5)}setT('chest',-.35);setT('waist',-.15);setT('th'+R,-.6);setT('kn'+R,.6);setT('th'+Lh,.3);setT('kn'+Lh,.3);return 22}
+  if(t<SW_T.hit+.45){// the cut: arms drive down and forward, body folds into it
+    for(const q of[1,-1]){setT('sh'+q,-.75,0,q*.05);setT('el'+q,-.15)}setT('chest',.55);setT('waist',.3);setT('neck',-.3);setT('th'+R,-1.0);setT('kn'+R,1.1);setT('ft'+R,-.3);setT('th'+Lh,.55);setT('kn'+Lh,.4);return 34}
+  // follow-through and rise
+  setT('sh'+R,-1.1,0,R*.15);setT('el'+R,-.3);setT('sh'+Lh,-.2,0,Lh*.3);setT('el'+Lh,-.6);setT('chest',.15);return 8}
 // blade sounds: 1 = out, 0 = in, 2 = slash
 function bladeSfx(k){try{if(k===2){clank(520+Math.random()*120,0,.06);bnoise(.09,.2,5200,3)}else if(k){clank(780,0,.09);clank(1180,.07,.07);bnoise(.12,.15,6000,2)}else{clank(500,0,.06);bnoise(.08,.12,3000,2)}}catch(e){}}
 function startA(F){const P=F.P;if(P.K<.9)return;P.state='atkA';P.st=0;P.step=0;P.hitDone=false;P.queued=false;steerFace(F);sfx.swing()}
@@ -2457,7 +2534,7 @@ function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.
 // enemy inside fist range (cannon mode drops back to fists for close hits)
 function nearPunch(F){const O=opp(F);if(!O||O.P.hp<=0||G.state!=='fight')return false;return Math.hypot(O.P.pos.x-F.P.pos.x,O.P.pos.z-F.P.pos.z)<3.9*F.H.HSC+1}
 function startUlt(F){const P=F.P;P.state='ult';P.st=0;P.ucd=F.S.ucd;P.fcd=0;P.shots=0;P.vel.set(0,0,0);sfx.ult();shake=Math.max(shake,.25);
-  if(F.kit==='speed'){P.can=true;P.blade=false;if(F.isPlayer)$('bB').classList.remove('on2')}}
+  if(F.kit==='speed'){P.can=false;P.blade=false;P.hitDone=false;if(F.isPlayer)$('bB').classList.remove('on2')}}
 function toggleTf(F){const P=F.P;
   if(P.mode==='robot'){P.mode='car';P.can=false;P.blade=false;P.carSpd=Math.max(Math.hypot(P.vel.x,P.vel.z),0);P.state='move'}
   else{P.mode='robot';const f=fwd(F);P.vel.set(f.x*P.carSpd*.5,0,f.z*P.carSpd*.5);P.state='move'}
@@ -2571,7 +2648,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   a.think-=dt;
   if(a.think<=0){a.think=.435+Math.random()*.52;if(Math.random()<.18)a.strafe=-a.strafe;
     a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(Math.random()<.18?'circle':'approach'):(Math.random()<.12?'circle':'approach');
-    if(P.ucd<=0&&P.state==='move'&&d<30&&d>(F.kit==='mixer'?6:3)&&Math.random()<.12){i.s=1;return}
+    if(P.ucd<=0&&P.state==='move'&&d<(F.kit==='speed'?16:30)&&d>(F.kit==='mixer'?6:3)&&Math.random()<.12){i.s=1;return}
     if(F.kit==='speed'){if(!P.blade&&d<10&&P.state==='move')i.b=1;else if(P.blade&&d>18&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
     if(Math.random()<.06)i.j=1}
@@ -2613,10 +2690,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     else P.vel.multiplyScalar(Math.pow(.002,dt));
     if(P.st>.62)P.state='move'}
   else if(P.state==='ult'){P.st+=dt;P.vel.multiplyScalar(Math.pow(.002,dt));faceOpp(F,.2);
-    if(F.kit==='speed'){P.vel.multiplyScalar(1/Math.pow(.002,dt));const mag=G.state==='fight'?inp.mag:0,k=1-Math.exp(-10*dt),ws=S.walk*.75;
-        P.vel.x=lerp(P.vel.x,mag>.1?inp.x/mag*ws*Math.min(1,mag/.8):0,k);P.vel.z=lerp(P.vel.z,mag>.1?inp.z/mag*ws*Math.min(1,mag/.8):0,k);
-        {const ex=O.P.pos.x-P.pos.x,ez=O.P.pos.z-P.pos.z;F.back=mag>.1&&(inp.x*ex+inp.z*ez)<0}
-        if(F.H.CAN.c>.95){P.fcd-=dt;if(P.fcd<=0){P.fcd=.12;P.side=-P.side;fire(F,P.side,true)}P.fireT=.3}if(P.st>3.2){P.state='move';P.fireT=.2;P.can=false}}
+    if(F.kit==='speed'){P.vel.multiplyScalar(1/Math.pow(.002,dt));ultSword(F,dt)}
     else{if(P.ca>.95&&P.shots<1&&P.st>.7){P.shots++;fireConcrete(F)}if(P.st>1.9)P.state='move'}}
   else if(P.state==='guard'){const O2=opp(F),mag=inp.mag,k=1-Math.exp(-10*dt);
     F.back=false;if(F.isPlayer){if(mag>.1){const f=fwd(F);if((inp.x*f.x+inp.z*f.z)/mag<-.35)F.back=true;else P.face=lerpAng(P.face,Math.atan2(inp.x,inp.z),5*dt)}}else P.face=lerpAng(P.face,Math.atan2(O2.P.pos.x-P.pos.x,O2.P.pos.z-P.pos.z),6*dt);
@@ -2737,7 +2811,7 @@ const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
   can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,ramCd:0});P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
-function clearFx(){for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
+function clearFx(){FWAVES.length=0;for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   G.state='intro';G.t=0;G.timer=99;banner('ROUND '+G.round);camYaw=camYawV=0;camPitch=camPitchV=.28;sfx.bell()}
@@ -2834,6 +2908,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
       if(us>.6){P.ph+=dt*(4.2+us*.5)*(F.back?-1:1);const sp=Math.sin(P.ph),cp=Math.cos(P.ph);{const st=Math.sign(sp);if(st!==F.lastStep){F.lastStep=st;sfx.step(false)}}
         for(const s of[1,-1]){setT('th'+s,-s*sp*.55-.2,0,s*.1);setT('kn'+s,.35+.8*Math.max(0,s*cp));setT('ft'+s,-.15)}hy=HIP-.15+Math.abs(cp)*.08}
       else{for(const s of[1,-1]){setT('th'+s,-.35,0,s*.12);setT('kn'+s,.6);setT('ft'+s,-.25)}hy=HIP-.2}setT('chest',.08);setT('waist',.05)}}
+  if(P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot')rate=ultPose(F,setT);
   if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){const ap=aimPitch(F);rate=Math.max(rate,14);for(const s of[1,-1]){setT('sh'+s,-1.12-ap*.6,0,s*.12);setT('el'+s,-.3)}}
   const k=1-Math.exp(-rate*dt),ap=(o,t)=>{const a=AN.get(o);a.x=lerp(a.x,t[0],k);a.y=lerp(a.y,t[1],k);a.z=lerp(a.z,t[2],k)};
   for(const b of BN)ap(bn[b],T[b]);for(const s of[1,-1]){ap(bn.sh[s],T['sh'+s]);ap(bn.el[s],T['el'+s]);ap(bn.th[s],T['th'+s]);ap(bn.kn[s],T['kn'+s]);ap(bn.ft[s],T['ft'+s])}
@@ -2863,7 +2938,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot',cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),P.face,0);root.scale.setScalar(s);
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
-  {const fist=P.state==='atkA'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
+  {const fist=P.state==='ult'||P.state==='atkA'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
   root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
   for(const p of parts){if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);
     if(p.ride){// glued to another part (a window sliding down into its door)
@@ -3142,7 +3217,7 @@ document.querySelectorAll('#mSet [data-q]').forEach(b=>b.addEventListener('click
 $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet();applyVol();applyGfx();saveSet()});
 syncSet();applyGfx();
 
-const RINFO={speed:{car:'스포츠카',a1:'주먹 연타 · 캐논일 때는 사격 (적이 주먹 거리면 자동으로 주먹)',a2:'손 ↔ 팔 캐논 전환',ult:'양팔 캐논 연사 (쏘면서 걸을 수 있음)'},
+const RINFO={speed:{car:'스포츠카',a1:'주먹 연타 · 블레이드일 때는 베기',a2:'암 블레이드 꺼내기 / 넣기',ult:'불꽃검 소환 → 내려베기 + 불꽃 파도'},
   mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ult:'등 캐논 콘크리트 발사 (맞으면 3초 굳음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
@@ -3364,7 +3439,7 @@ body.mapon #bigMap{display:block}
 function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=performance.now()/1000;let dt=Math.min(.05,now-last);last=now;if(portrait)return;
   time+=dt;if(hitstop>0){hitstop-=dt;dt*=.12}
   {// physics in small equal substeps (<=1/120 s): same feel at any frame rate, no tunnelling at boost speed
-    const sim=dt*slowmo,n=Math.max(1,Math.ceil(sim/SUBDT-1e-6)),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible)continue;pose(F,dt*slowmo);applyHero(F,dt*slowmo)}updCam(dt);MAPO.tick(dt);renderer.render(scene,camera)}
+    const sim=dt*slowmo,n=Math.max(1,Math.ceil(sim/SUBDT-1e-6)),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible){if(F.SW)swordFx(F,0);continue}pose(F,dt*slowmo);applyHero(F,dt*slowmo);swordFx(F,dt*slowmo)}updFireFx(dt*slowmo);updCam(dt);MAPO.tick(dt);renderer.render(scene,camera)}
 loop();
 }
 </script>
