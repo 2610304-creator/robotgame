@@ -106,6 +106,11 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){rate=Math.max(rate,12);// blade stance: arms hanging at the sides, elbows a little bent, blades pointing down and out past the knees
     const br=Math.sin(time*1.8)*.03,mv2=Math.hypot(P.vel.x,P.vel.z),sw2=mv2>.6?Math.sin(P.ph)*.35*Math.min(1,mv2/F.S.run):0;for(const q of[1,-1]){setT('sh'+q,-.22+br+q*sw2,0,q*.3);setT('el'+q,-.42-(mv2>.6?.25:0))}if(mv2<.6){setT('chest',.04);setT('neck',-.08)}
     if(Math.hypot(P.vel.x,P.vel.z)<.6){for(const q of[1,-1]){setT('th'+q,-.06,0,q*.17);setT('kn'+q,.14);setT('ft'+q,-.04)}hy=Math.min(hy,F.H.HIP-.05)}}
+  // waist and chest turn toward the target, so the upper body tracks it while the legs keep their own heading
+  if(P.mode==='robot'&&P.hp>0&&!G.free&&!(P.legLost>1)&&['move','atkH','atkS','atkA','guard','hurt'].includes(P.state)){const O=opp(F);if(O&&O.P.hp>0){const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);
+    if(dd<40*F.H.HSC&&dd>.5){const tw=clamp(angD(P.face,Math.atan2(dx,dz)),-1.1,1.1)*(P.state==='hurt'?.4:1);F.tw=lerp(F.tw||0,tw,1-Math.exp(-8*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))
+    const t=F.tw||0;if(Math.abs(t)>.01){const add=(b,y)=>{const v=T[b]||(T[b]=[0,0,0]);T[b]=[v[0],v[1]+y,v[2]]};add('hips',t*.12);add('waist',t*.32);add('chest',t*.3);add('neck',t*.22)}}
+  else F.tw=0;
   const k=1-Math.exp(-rate*dt),ap=(o,t)=>{const a=AN.get(o);a.x=lerp(a.x,t[0],k);a.y=lerp(a.y,t[1],k);a.z=lerp(a.z,t[2],k)};
   for(const b of BN)ap(bn[b],T[b]);for(const s of[1,-1]){ap(bn.sh[s],T['sh'+s]);ap(bn.el[s],T['el'+s]);ap(bn.th[s],T['th'+s]);ap(bn.kn[s],T['kn'+s]);ap(bn.ft[s],T['ft'+s])}
   F.hyCur=lerp(F.hyCur,hy,k)}

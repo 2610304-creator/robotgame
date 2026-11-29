@@ -36,7 +36,16 @@ function opponentsOf(F){
 }
 function nearestOpponent(F){const L=opponentsOf(F);if(!L.length)return F===FIGHTERS[0]?(FIGHTERS[1]||F):(FIGHTERS[0]||F);
   let best=L[0],bd=best.P.pos.distanceToSquared(F.P.pos);for(let i=1;i<L.length;i++){const d=L[i].P.pos.distanceToSquared(F.P.pos);if(d<bd){bd=d;best=L[i]}}return best}
-const opp=F=>nearestOpponent(F);
+// the player only locks onto enemies that are on screen; the lock sticks while that enemy stays in view
+const NOTGT={type:'none',isPlayer:false,P:{pos:new V3(1e6,0,1e6),vel:new V3(),hp:0,state:'move',mode:'robot',K:1,fireT:0},H:{HSC:1,root:{visible:false}},S:{hp:1,def:1,atk:1}};
+const _frus=new THREE.Frustum(),_frM=new THREE.Matrix4(),_frS=new THREE.Sphere(),_frV=new V3();let _frT=-1;
+function inView(T){if(_frT!==time){_frT=time;camera.updateMatrixWorld();_frM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_frus.setFromProjectionMatrix(_frM)}
+  const s=T.H.HSC;_frS.center.set(T.P.pos.x,T.P.pos.y+2.2*s,T.P.pos.z);_frS.radius=1.6*s;return _frus.intersectsSphere(_frS)&&camera.position.distanceTo(_frS.center)<90}
+function playerTarget(F){const L=opponentsOf(F).filter(T=>T.P.hp>0&&T.H.root.visible);if(F.tgt&&L.includes(F.tgt)&&inView(F.tgt)&&F.tgt.P.pos.distanceTo(F.P.pos)<60)return F.tgt;
+  let best=null,bs=1e9;camera.getWorldDirection(_frV);for(const T of L){if(!inView(T))continue;const dx=T.P.pos.x-F.P.pos.x,dz=T.P.pos.z-F.P.pos.z,d=Math.hypot(dx,dz);if(d>60)continue;
+    const off=1-(dx*_frV.x+dz*_frV.z)/(d*Math.hypot(_frV.x,_frV.z)||1),sc=d+off*25;if(sc<bs){bs=sc;best=T}}
+  F.tgt=best;return best||NOTGT}
+const opp=F=>F.isPlayer&&started&&!G.free?playerTarget(F):nearestOpponent(F);
 const fwd=F=>new V3(Math.sin(F.P.face),0,Math.cos(F.P.face));
 let shake=0,hitstop=0,slowmo=1;
 function strike(cx,cy,cz,rad,dx,dz,pow,up){let n=0;if(PHYS.ok)n+=physStrike(cx,cy,cz,rad,dx,dz,pow,up);for(const p of props){if(p.rb)continue;const ox=p.pos.x-cx,oy=p.pos.y-cy,oz=p.pos.z-cz,d=Math.hypot(ox,oy,oz);if(d>rad+p.r)continue;

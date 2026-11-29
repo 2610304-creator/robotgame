@@ -2372,7 +2372,16 @@ function opponentsOf(F){
 }
 function nearestOpponent(F){const L=opponentsOf(F);if(!L.length)return F===FIGHTERS[0]?(FIGHTERS[1]||F):(FIGHTERS[0]||F);
   let best=L[0],bd=best.P.pos.distanceToSquared(F.P.pos);for(let i=1;i<L.length;i++){const d=L[i].P.pos.distanceToSquared(F.P.pos);if(d<bd){bd=d;best=L[i]}}return best}
-const opp=F=>nearestOpponent(F);
+// the player only locks onto enemies that are on screen; the lock sticks while that enemy stays in view
+const NOTGT={type:'none',isPlayer:false,P:{pos:new V3(1e6,0,1e6),vel:new V3(),hp:0,state:'move',mode:'robot',K:1,fireT:0},H:{HSC:1,root:{visible:false}},S:{hp:1,def:1,atk:1}};
+const _frus=new THREE.Frustum(),_frM=new THREE.Matrix4(),_frS=new THREE.Sphere(),_frV=new V3();let _frT=-1;
+function inView(T){if(_frT!==time){_frT=time;camera.updateMatrixWorld();_frM.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);_frus.setFromProjectionMatrix(_frM)}
+  const s=T.H.HSC;_frS.center.set(T.P.pos.x,T.P.pos.y+2.2*s,T.P.pos.z);_frS.radius=1.6*s;return _frus.intersectsSphere(_frS)&&camera.position.distanceTo(_frS.center)<90}
+function playerTarget(F){const L=opponentsOf(F).filter(T=>T.P.hp>0&&T.H.root.visible);if(F.tgt&&L.includes(F.tgt)&&inView(F.tgt)&&F.tgt.P.pos.distanceTo(F.P.pos)<60)return F.tgt;
+  let best=null,bs=1e9;camera.getWorldDirection(_frV);for(const T of L){if(!inView(T))continue;const dx=T.P.pos.x-F.P.pos.x,dz=T.P.pos.z-F.P.pos.z,d=Math.hypot(dx,dz);if(d>60)continue;
+    const off=1-(dx*_frV.x+dz*_frV.z)/(d*Math.hypot(_frV.x,_frV.z)||1),sc=d+off*25;if(sc<bs){bs=sc;best=T}}
+  F.tgt=best;return best||NOTGT}
+const opp=F=>F.isPlayer&&started&&!G.free?playerTarget(F):nearestOpponent(F);
 const fwd=F=>new V3(Math.sin(F.P.face),0,Math.cos(F.P.face));
 let shake=0,hitstop=0,slowmo=1;
 function strike(cx,cy,cz,rad,dx,dz,pow,up){let n=0;if(PHYS.ok)n+=physStrike(cx,cy,cz,rad,dx,dz,pow,up);for(const p of props){if(p.rb)continue;const ox=p.pos.x-cx,oy=p.pos.y-cy,oz=p.pos.z-cz,d=Math.hypot(ox,oy,oz);if(d>rad+p.r)continue;
@@ -3345,6 +3354,11 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){rate=Math.max(rate,12);// blade stance: arms hanging at the sides, elbows a little bent, blades pointing down and out past the knees
     const br=Math.sin(time*1.8)*.03,mv2=Math.hypot(P.vel.x,P.vel.z),sw2=mv2>.6?Math.sin(P.ph)*.35*Math.min(1,mv2/F.S.run):0;for(const q of[1,-1]){setT('sh'+q,-.22+br+q*sw2,0,q*.3);setT('el'+q,-.42-(mv2>.6?.25:0))}if(mv2<.6){setT('chest',.04);setT('neck',-.08)}
     if(Math.hypot(P.vel.x,P.vel.z)<.6){for(const q of[1,-1]){setT('th'+q,-.06,0,q*.17);setT('kn'+q,.14);setT('ft'+q,-.04)}hy=Math.min(hy,F.H.HIP-.05)}}
+  // waist and chest turn toward the target, so the upper body tracks it while the legs keep their own heading
+  if(P.mode==='robot'&&P.hp>0&&!G.free&&!(P.legLost>1)&&['move','atkH','atkS','atkA','guard','hurt'].includes(P.state)){const O=opp(F);if(O&&O.P.hp>0){const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);
+    if(dd<40*F.H.HSC&&dd>.5){const tw=clamp(angD(P.face,Math.atan2(dx,dz)),-1.1,1.1)*(P.state==='hurt'?.4:1);F.tw=lerp(F.tw||0,tw,1-Math.exp(-8*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))
+    const t=F.tw||0;if(Math.abs(t)>.01){const add=(b,y)=>{const v=T[b]||(T[b]=[0,0,0]);T[b]=[v[0],v[1]+y,v[2]]};add('hips',t*.12);add('waist',t*.32);add('chest',t*.3);add('neck',t*.22)}}
+  else F.tw=0;
   const k=1-Math.exp(-rate*dt),ap=(o,t)=>{const a=AN.get(o);a.x=lerp(a.x,t[0],k);a.y=lerp(a.y,t[1],k);a.z=lerp(a.z,t[2],k)};
   for(const b of BN)ap(bn[b],T[b]);for(const s of[1,-1]){ap(bn.sh[s],T['sh'+s]);ap(bn.el[s],T['el'+s]);ap(bn.th[s],T['th'+s]);ap(bn.kn[s],T['kn'+s]);ap(bn.ft[s],T['ft'+s])}
   F.hyCur=lerp(F.hyCur,hy,k)}
