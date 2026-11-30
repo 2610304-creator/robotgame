@@ -68,7 +68,7 @@ vec3 ramp(float i){vec3 c=mix(vec3(.45,.03,0.),vec3(1.,.28,.02),smoothstep(.0,.3
 void main(){vec2 u=vUv;float i=0.,ex=1.;
   if(uMode<.5){/* fire wall: flames licking upward */
     float n=fbm(vec2(u.x*9.+uSeed,u.y*2.6-uT*4.2)),n2=fbm(vec2(u.x*22.+uSeed*2.,u.y*5.-uT*7.));
-    float top=.42+.5*n+.18*(n2-.5);i=clamp((top-u.y)/max(top,.05),0.,1.);i=pow(i,.8)*(.75+.5*n2);ex=smoothstep(0.,.1,u.x)*smoothstep(1.,.9,u.x);}
+    float top=.42+.5*n+.18*(n2-.5);i=clamp((top-u.y)/max(top,.05),0.,1.);i=pow(i,.8)*(.75+.5*n2);ex=smoothstep(0.,.1,u.x)*smoothstep(1.,.9,u.x)*(.45+.55*smoothstep(0.,.12,u.y));}
   else if(uMode<1.5){/* blade crescent / band: hot core line at v=0, ragged burning edge */
     float n=fbm(vec2(u.x*10.+uSeed,u.y*3.+uT*6.)),n2=fbm(vec2(u.x*26.-uT*3.,u.y*7.+uT*9.+uSeed));
     float d=u.y+(n-.5)*.55+(n2-.5)*.25;i=clamp(1.-d,0.,1.);i=i*i*(1.15+.3*n2);ex=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x);}
@@ -84,6 +84,11 @@ function fwRibbon(rows,v){const n=rows[0].length,R=rows.length,pos=new Float32Ar
   for(let r=0;r<R;r++)for(let k=0;k<n;k++){const o=r*n+k,p=rows[r][k];pos.set(p,o*3);uv[o*2]=k/(n-1);uv[o*2+1]=v[r]}
   for(let r=0;r<R-1;r++)for(let k=0;k<n-1;k++){const a=r*n+k,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d)}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);return g}
+// three flame sheets crossed at 60 degrees: looks like a burning bush of fire from every side, not a flat card
+function fwCross(PW,PH){const pos=[],uv=[],idx=[];let b=0;for(let a=0;a<3;a++){const ang=a*PI/3,c=Math.cos(ang),sn=Math.sin(ang);
+    for(let k=0;k<7;k++){const x=(k/6-.5)*PW;pos.push(x*c,-.1,x*sn, x*c,PH,x*sn);uv.push(k/6,0,k/6,1)}
+    for(let k=0;k<6;k++){const i0=b+k*2;idx.push(i0,i0+1,i0+2,i0+2,i0+1,i0+3)}b+=14}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(idx);return g}
 function fwMesh(geo,mode){const m=new THREE.Mesh(geo,fwMat(mode));m.frustumCulled=false;m.renderOrder=5;scene.add(m);return m}
 function fwBuild(w){const N=24,W=w.w,s=w.F&&w.F.H?w.F.H.HSC:1,yaw=Math.atan2(w.dx,w.dz);w.ox=w.x;w.oz=w.z;w.M=[];
   if(w.arc){const B=W*.22,T=5.5*s,th=1.3*s,lead=[],tail=[],up=[],mid=[],dn=[];
@@ -92,10 +97,11 @@ function fwBuild(w){const N=24,W=w.w,s=w.F&&w.F.H?w.F.H.HSC:1,yaw=Math.atan2(w.d
     w.M.push(fwMesh(fwRibbon([lead,tail],[0,1]),1),fwMesh(fwRibbon([up,mid,dn],[1,0,1]),1))}
   else{const B=W*.14,H=3.4*s,bot=[],top=[];for(let k=0;k<N;k++){const x=(k/(N-1)-.5)*W,z=B*(1-(2*x/W)**2);bot.push([x,-.1,z]);top.push([x,H,z])}
     w.M.push(fwMesh(fwRibbon([bot,top],[0,1]),0));
-    {const pb=[],pt=[],PW=W*.9,PH=2.6*s;for(let k=0;k<12;k++){const x=(k/11-.5)*PW;pb.push([x,-.1,0]);pt.push([x,PH,0])}w.pg=fwRibbon([pb,pt],[0,1]);w.patches=[];w.lastD=0}
+    w.pg=fwCross(1.9*s,2.7*s);w.patches=[];w.lastD=0;
+    {const m=fwMesh(fwCross(2.2*s,3.2*s),0);w.M.push(m)}/* crossed flame at the wave front so it also has depth from the side */
     const tw=W*.8,trail=fwMesh(fwRibbon([[[-tw/2,0,1],[0,0,1],[tw/2,0,1]],[[-tw/2,0,0],[0,0,0],[tw/2,0,0]]],[0,1]),2);w.trail=trail;trail.rotation.y=yaw;trail.position.set(w.x,w.y+.06,w.z);trail.scale.z=.01}
   for(const m of w.M){m.rotation.y=yaw;m.position.set(w.x,w.y,w.z)}}
-function fwFree(w){for(const m of[...(w.M||[]),w.trail])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}if(w.patches)for(const q of w.patches){scene.remove(q.m);q.m.material.dispose()}if(w.pg)w.pg.dispose();w.M=null;w.trail=null;w.patches=null;w.pg=null}
+function fwFree(w){for(const m of[...(w.M||[]),w.trail])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}if(w.patches)for(const q of w.patches){scene.remove(q.m);if(q.own)q.m.material.dispose()}if(w.pg)w.pg.dispose();w.M=null;w.trail=null;w.patches=null;w.pg=null}
 const fwDown=T=>T.P.state==='down'||T.P.state==='getup';/* flames burn enemies that are already on the ground too */
 function fwClear(){for(const w of FWAVES)fwFree(w);FWAVES.length=0}
 function fwWarm(){try{const w={F:null,x:camera.position.x,y:camera.position.y-2,z:camera.position.z,dx:0,dz:1,w:1,arc:1};fwBuild(w);const w2={...w,arc:0};fwBuild(w2);renderer.compile(scene,camera);fwFree(w);fwFree(w2)}catch(e){}}
@@ -116,10 +122,11 @@ function updFWaves(dt){for(let i=FWAVES.length-1;i>=0;i--){const w=FWAVES[i];if(
         if(w.t>=life)w.end=w.t}}
     // down-chop wave: flames burst up out of the ground wherever it passes and burn out behind it
     if(w.patches){const sc=w.F&&w.F.H?w.F.H.HSC:1,dist=Math.hypot(w.x-w.ox,w.z-w.oz);
-      if(!fin)while(dist-w.lastD>1.3*sc){w.lastD+=1.3*sc;const px=w.ox+w.dx*w.lastD,pz=w.oz+w.dz*w.lastD,m=new THREE.Mesh(w.pg,fwMat(0));m.frustumCulled=false;m.renderOrder=5;
-        m.rotation.y=Math.atan2(w.dx,w.dz)+(Math.random()-.5)*.3;m.position.set(px,groundAt(px,pz,w.y+2)+.02,pz);scene.add(m);w.patches.push({m,t:0,life:.55+Math.random()*.25,h:.7+Math.random()*.5})}
+      if(!fin)while(dist-w.lastD>1.1*sc){w.lastD+=1.1*sc;const mat=fwMat(0),life=.55+Math.random()*.25;
+        for(let c=0;c<3;c++){const off=((c-1)*.33+(Math.random()-.5)*.18)*w.w,fw=(Math.random()-.5)*.9*sc,px=w.ox+w.dx*(w.lastD+fw)-w.dz*off,pz=w.oz+w.dz*(w.lastD+fw)+w.dx*off,m=new THREE.Mesh(w.pg,mat);m.frustumCulled=false;m.renderOrder=5;
+          m.rotation.y=Math.random()*PI;m.position.set(px,groundAt(px,pz,w.y+2)+.02,pz);scene.add(m);w.patches.push({m,t:0,life,h:(.6+Math.random()*.55)*(c===1?1.15:.9),own:c===0})}}
       for(let j=w.patches.length-1;j>=0;j--){const q=w.patches[j];q.t+=dt;const a=q.t/q.life;
-        if(a>=1){scene.remove(q.m);q.m.material.dispose();w.patches.splice(j,1);continue}
+        if(a>=1){scene.remove(q.m);if(q.own)q.m.material.dispose();w.patches.splice(j,1);continue}
         q.m.scale.set(1,q.h*(a<.2?.3+.7*a/.2:1-.55*(a-.2)/.8),1);const U=q.m.material.uniforms;U.uT.value=time+q.t*1.3;U.uOp.value=(a<.1?a/.1:1)*(1-Math.pow(a,2))}}
     if(fin&&w.t-w.end>(w.trail?.6:.3)&&!(w.patches&&w.patches.length)){fwFree(w);FWAVES.splice(i,1)}}}
 const _swV=new V3(),_swV2=new V3();
