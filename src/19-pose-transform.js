@@ -57,7 +57,13 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     else{// mass-production: both palms flat on the ground in front
       for(const s of[1,-1]){setT('th'+s,-1.2,0,s*.2);setT('kn'+s,1.8);setT('ft'+s,-.6);setT('sh'+s,-1.2,0,s*.22);setT('el'+s,-.08)}
       setT('chest',1.0);setT('waist',.7);setT('neck',-.7);hy=HIP-.65}}
-  else if(air){for(const s of[1,-1]){setT('sh'+s,-.35,0,s*.65);setT('el'+s,-.9)}setT('th1',-.75);setT('kn1',1.1);setT('th-1',-.2);setT('kn-1',.5);setT('chest',.12)}
+  else if(air){/* jump: rising - one knee drives up, arms swing forward/up loosely; falling - legs reach down for the ground, arms out for balance.
+      with arm blades out the elbows stay nearly straight so the blades point down and back instead of sticking up */
+    rate=9;const up=P.vy>2,bl=F.H.BLD&&F.H.BLD.c>.3,lead=(F.jl=F.jl||1),sp2=Math.min(1,spd/Math.max(1,F.S.run));
+    if(up){for(const q of[1,-1]){const fw=q===lead?-.55:.25;setT('sh'+q,bl?-.15+fw*.4:fw,0,q*(bl?.38:.3));setT('el'+q,bl?-.25:-.75)}
+      setT('th'+lead,-1.05-.2*sp2,0,lead*.08);setT('kn'+lead,1.35);setT('ft'+lead,-.3);setT('th'+(-lead),.25+.25*sp2);setT('kn'+(-lead),.55);setT('ft'+(-lead),.25);setT('chest',.08);setT('neck',-.05)}
+    else{for(const q of[1,-1]){setT('sh'+q,bl?-.1:-.3,0,q*(bl?.5:.55));setT('el'+q,bl?-.2:-.45)}
+      setT('th'+lead,-.55,0,lead*.1);setT('kn'+lead,.6);setT('ft'+lead,-.15);setT('th'+(-lead),-.2,0,-lead*.1);setT('kn'+(-lead),.4);setT('ft'+(-lead),-.1);setT('chest',.05)}}
   else if(spd>.6){// locomotion: continuous walk -> run blend, counter-rotating torso, hip roll onto the stance leg, double bob per stride
     const a=clamp(spd/F.S.run,0,1.1),rn=ss(F.S.walk*.7,F.S.walk*1.35,spd),bk=F.back?-1:1,hv=heavy?1:0,wk=1-rn;
     P.ph+=dt*(3.6+spd*(heavy?.36:.46))*bk;const sp=Math.sin(P.ph),cp=Math.cos(P.ph);F.stp=sp;
