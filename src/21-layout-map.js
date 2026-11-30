@@ -72,7 +72,7 @@ function restoreMenuRoster(){clearFx();G.squadBattle=false;G.free=false;setArena
 let gmode='fight';
 function startFree(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,ARENA.x,ARENA.z+8,PI);resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
   document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=0;camPitch=.28}
-const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:100,dist:100,shake:true,shadow:true,q:1,v:3};
+const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:100,dist:100,shake:true,fp:false,shadow:true,q:1,v:3};
 const _saved=(()=>{try{return JSON.parse(localStorage.getItem('ruinSet')||'{}')}catch(e){return{}}})();
 const SET=Object.assign({},SET_DEF,_saved);
 // the auto camera is always on (no setting); older saved settings get the new sensitivity and distance once

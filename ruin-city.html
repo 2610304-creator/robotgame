@@ -177,6 +177,7 @@ h1{font:400 clamp(34px,6.5vw,64px)/1.05 'Black Han Sans',sans-serif;margin:0;col
   <label class="sl"><span>드래그 감도</span><input type="range" min="25" max="125" step="5" data-k="sens"><em></em></label>
   <label class="sl"><span>카메라 거리</span><input type="range" min="50" max="110" step="5" data-k="dist"><em></em></label>
   <div class="tg"><span>화면 흔들림</span><button data-t="shake"></button></div>
+  <div class="tg"><span>1인칭 시점</span><button data-t="fp"></button></div>
   <div class="sg">화면</div>
   <div class="tg"><span>그림자</span><button data-t="shadow"></button></div>
   <div class="tg"><span>화질</span><div class="seg"><button data-q="0">낮음</button><button data-q="1">보통</button><button data-q="2">높음</button></div></div>
@@ -3690,7 +3691,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
 
 // ---------- camera: behind the player, turning to keep the opponent in view ----------
 const camT=new V3(),camDir=new V3(),camL=new V3(),_cl=new V3();let camYawV=0,camPitchV=.3,camDist=10;
-let camFallP=0;
+let camFallP=0;const _fpV=new V3(),_fpD=new V3(),_fpV2=new V3();
 function updCam(dt){const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   const k=ease(P.K);camT.set(P.pos.x,P.pos.y+lerp(3.4,3.5,k)*s,P.pos.z);
   let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
@@ -3713,6 +3714,13 @@ function updCam(dt){const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   if(!SET.shake)shake=0;if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.8)}
   _cl.copy(camT);if(started&&typeof SET!=='undefined'&&SET.auto){const la=(P.mode==='car'?5.5:3)*s;_cl.x-=Math.sin(camYawV)*la;_cl.z-=Math.cos(camYawV)*la;_cl.y+=.4*s}{const ly=camL.y;camL.lerp(_cl,snap?1:1-Math.exp(-10*dt));camL.y=snap?_cl.y:lerp(ly,_cl.y,1-Math.exp(-35*dt))}
   camera.lookAt(camL);
+  // first-person view: eyes in the robot's head, looking where the camera yaw/pitch points (head hidden so it doesn't block the view)
+  {const fp=!!(SET.fp&&started&&P.hp>0&&P.mode==='robot'&&P.K>.9&&!PL.wreck&&PL.H.root.visible),hd=PL.H.bn.head;
+    if(hd&&hd.visible===fp)hd.visible=!fp;
+    if(fp){PL.H.root.updateMatrixWorld(true);hd.getWorldPosition(_fpV);const lp=cpv-.18;_fpD.set(-Math.sin(camYawV)*Math.cos(lp),-Math.sin(lp),-Math.cos(camYawV)*Math.cos(lp));
+      camera.position.copy(_fpV).addScaledVector(_fpD,.45*s);camera.position.y+=.25*s;
+      if(shake>0){camera.position.x+=(Math.random()-.5)*shake*.4;camera.position.y+=(Math.random()-.5)*shake*.4}
+      camera.lookAt(_fpV2.copy(camera.position).add(_fpD))}}
   const fov=60+(P.mode==='car'?Math.max(0,P.carSpd-15)*.32:0);if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,1-Math.exp(-4*dt));camera.updateProjectionMatrix()}
   if(eng){const on=P.mode==='car'||P.K<.98;eng.g.gain.setTargetAtTime(on?.035+P.carSpd*.0008:0,AC.currentTime,.1);eng.o.frequency.setTargetAtTime(38+P.carSpd*2.6,AC.currentTime,.08)}
   skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h'}
@@ -3957,7 +3965,7 @@ function restoreMenuRoster(){clearFx();G.squadBattle=false;G.free=false;setArena
 let gmode='fight';
 function startFree(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,ARENA.x,ARENA.z+8,PI);resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
   document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=0;camPitch=.28}
-const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:100,dist:100,shake:true,shadow:true,q:1,v:3};
+const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:100,dist:100,shake:true,fp:false,shadow:true,q:1,v:3};
 const _saved=(()=>{try{return JSON.parse(localStorage.getItem('ruinSet')||'{}')}catch(e){return{}}})();
 const SET=Object.assign({},SET_DEF,_saved);
 // the auto camera is always on (no setting); older saved settings get the new sensitivity and distance once
