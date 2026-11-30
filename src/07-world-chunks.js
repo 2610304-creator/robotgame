@@ -58,7 +58,7 @@ function chunkRoads(C){const i0=Math.max(0,findIdx(XL,C.x0-60)),i1=Math.min(XL.l
     const up=j>0&&segX[i][j-1],dn=j<ZL.length-1&&segX[i][j],lf=i>0&&segZ[j][i-1],rt=i<XL.length-1&&segZ[j][i];
     if((up?1:0)+(dn?1:0)+(lf?1:0)+(rt?1:0)<1)continue;const wx=(up||dn)?((up||dn).w):XL[i].w,wz=(lf||rt)?((lf||rt).w):ZL[j].w;gbRect('asph',px-wx/2,pz-wz/2,px+wx/2,pz+wz/2,0,1/8)}}
 function blocksIn(C){const i0=findIdx(XL,C.x0-6),i1=findIdx(XL,C.x1+6),j0=findIdx(ZL,C.z0-6),j1=findIdx(ZL,C.z1+6),S=new Set(),out=[];
-  for(let i=i0;i<=i1&&i<BG.length;i++)for(let j=j0;j<=j1&&j<BG[i].length;j++){const b=BG[i][j];if(!b||S.has(b))continue;S.add(b);if(b.x1>C.x0-6&&b.x0<C.x1+6&&b.z1>C.z0-6&&b.z0<C.z1+6)out.push(b)}return out}
+  for(let i=i0;i<=i1&&i<BG.length;i++)for(let j=j0;j<=j1&&j<BG[i].length;j++){const b=BG[i][j];if(!b||S.has(b))continue;S.add(b);if(b.x1>C.x0-6&&b.x0<C.x1+6&&b.z1>C.z0-6&&b.z0<C.z1+6)out.push(b)}if(ORGC)for(const b of orgLotsIn(C))out.push(b);return out}
 
 // ---------- chunk meshes ----------
 const MM={asph:[mAsph,0],asphO:[mAsphO,0],pave:[mPave,0],grass:[mGrass,0],grassO:[mGrassO,0],tileO:[mTileO,0],dirtO:[mDirtO,0],conc:[mConcW,1],bed:[mBed,0],water:[mWater,0],
@@ -122,7 +122,7 @@ function autoCols(srcs){const out=[];for(const s of srcs)for(const kk in s.WI){c
     else out.push({cx:x,cz:z,hx:sx/2,hz:sz/2,c,s:sn,rb:1,h,y0})}}return out}
 function* buildChunk(C,full){const S=C.sink;
   withSeed(hseed(C.i,C.j,1),()=>chunkGround(C));yield;
-  withSeed(hseed(C.i,C.j,2),()=>chunkRiver(C));chunkRoads(C);yield;
+  withSeed(hseed(C.i,C.j,2),()=>chunkRiver(C));chunkRoads(C);withSeed(hseed(C.i,C.j,3),()=>orgChunk(C));yield;
   for(const b of blocksIn(C)){withSeed(hseed(b.i,b.j,11),()=>genBlock(b));yield}
   const srcs=[S],B=PRE&&PRE.get(C.key);if(B)srcs.push(B);
   if(!C.lodDone){C.lodNew=lodBuild(srcs);C.lodDone=true;yield}

@@ -184,7 +184,7 @@ function genPlaza(b,L){gbRect('tileO',L.x0,L.z0,L.x1,L.z1,PAD+.01,1/8);
 // generic block: raised sidewalk ring with curbs, street trees, lamps, signals, bus stops, then the lot content
 function sidewalkRing(b,sw){const y=PAD;gbRect('pave',b.x0,b.z0,b.x1,b.z0+sw,y,1/4);gbRect('pave',b.x0,b.z1-sw,b.x1,b.z1,y,1/4);gbRect('pave',b.x0,b.z0+sw,b.x0+sw,b.z1-sw,y,1/4);gbRect('pave',b.x1-sw,b.z0+sw,b.x1,b.z1-sw,y,1/4);
   gbRect('pave',b.x0+sw,b.z0+sw,b.x1-sw,b.z1-sw,y,1/4);gbBox('conc',b.x0,-.05,b.z0,b.x1,y,b.z1,1/2,4|8|16|32)}
-function furnish(b,sw){const KO=b.ko||[],ok=p=>KO.every(k=>Math.hypot(p[0]-k.x,p[1]-k.z)>9);const E=[[b.x0,b.z0,b.x1,b.z0,0,-1,ZL[b.j].w,segZ[b.j][b.i]],[b.x0,b.z1,b.x1,b.z1,0,1,ZL[b.j2].w,segZ[b.j2][b.i]],[b.x0,b.z0,b.x0,b.z1,-1,0,XL[b.i].w,segX[b.i][b.j]],[b.x1,b.z0,b.x1,b.z1,1,0,XL[b.i2].w,segX[b.i2][b.j]]];
+function furnish(b,sw){if(b.org)return;/* organic lots: the curved streets carry their own lamps and trees */const KO=b.ko||[],ok=p=>KO.every(k=>Math.hypot(p[0]-k.x,p[1]-k.z)>9);const E=[[b.x0,b.z0,b.x1,b.z0,0,-1,ZL[b.j].w,segZ[b.j][b.i]],[b.x0,b.z1,b.x1,b.z1,0,1,ZL[b.j2].w,segZ[b.j2][b.i]],[b.x0,b.z0,b.x0,b.z1,-1,0,XL[b.i].w,segX[b.i][b.j]],[b.x1,b.z0,b.x1,b.z1,1,0,XL[b.i2].w,segX[b.i2][b.j]]];
   for(const [x0,z0,x1,z1,nx,nz,rw,seg] of E){if(!seg)continue;const len=Math.hypot(x1-x0,z1-z0),dx=(x1-x0)/len,dz=(z1-z0)/len;const at=(t,o)=>[x0+dx*t-nx*o,z0+dz*t-nz*o];
     const bus=rw>=24&&len>70?len*(.35+rnd()*.3):-99;
     for(let t=8;t<len-7;t+=14){if(Math.abs(t-bus)<7)continue;const p=at(t,1.3);if(!ok(p))continue;wI('conc',p[0],PAD+.01,p[1],1.3,.03,1.3,0x4a3a2c);tree(p[0],p[1],PAD,.85+rnd()*.3)}

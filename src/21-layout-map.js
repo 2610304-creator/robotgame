@@ -185,8 +185,9 @@ body.mapon #bigMap{display:block}
   ind:GI,tank:GI,whs:GI,cont:GI,quay:GI,beach:'#dcc48e',solar:GF};
  const SKIP={merged:1,forest:1,sea:1,lake:1,river:1};
  const BL=new Map(),GAR=[];for(const b of BLK){if(SKIP[b.type])continue;const z=b.zone||zoneAt(b.cx,b.cz),c=b.type==='park'?'#86b456':b.type==='beach'?'#dcc48e':(z==='farm'||RURAL[b.type])?GF:z==='suburb'?'#a3c47a':'#b3b6bf';if(!BL.has(c))BL.set(c,[]);BL.get(c).push([b.x0,b.z0,b.x1,b.z1]);if(b.type==='garage')GAR.push([b.cx,b.cz])}
+ for(const b of OG.lots){const c=b.type==='park'?'#86b456':'#a3c47a';if(!BL.has(c))BL.set(c,[]);BL.get(c).push([b.x0,b.z0,b.x1,b.z1])}
  // blocks whose buildings come from the shared layout functions: the map draws their real footprints when zoomed in
- const LAYT={comm:1,villa:1,apt:1,lane:1,village:1,ind:1,whs:1,mart:1,school:1,hotel:1,garage:1,tank:1},LB=BLK.filter(b=>LAYT[b.type]),LAY=new Map(),LANES=BLK.filter(b=>b.type==='lane').map(b=>lanePath(b,lotFor(b)));
+ const LAYT={comm:1,villa:1,apt:1,lane:1,village:1,ind:1,whs:1,mart:1,school:1,hotel:1,garage:1,tank:1},LB=BLK.concat(OG.lots).filter(b=>LAYT[b.type]),LAY=new Map(),LANES=BLK.concat(OG.lots).filter(b=>b.type==='lane').map(b=>lanePath(b,lotFor(b)));
  function layOf(b){let r=LAY.get(b);if(r)return r;const L=lotFor(b),t=b.type;let o;try{o=t==='comm'?layComm(b,L):t==='villa'?layVilla(b,L):t==='apt'?layApt(b,L):t==='lane'?layLane(b,L):t==='village'?layVillage(b,L):t==='ind'?layInd(b,L):{B:[],Y:[]};
    if(t==='whs'){const q=whsBox(L);o={B:[{x:q.x,z:q.z,w:q.w,d:q.d,ry:0,k:'fac'}],Y:[]}}
    if(t==='mart'){const q=martBox(L);o={B:[{x:q.x,z:q.z,w:q.w,d:q.d,ry:0,k:'shop'}],Y:[]}}
@@ -224,6 +225,12 @@ body.mapon #bigMap{display:block}
   // streets: thin ones disappear when zoomed far out, big ones keep at least one pixel
   ctx.fillStyle='#e4e5ea';for(const r of RD){if(!vis(r))continue;const big=r[4]>=24;if(s<(mini?.17:.3)&&!big||s<.11)continue;const w=(r[2]-r[0]),h=(r[3]-r[1]);
    if(w<h){const ww=Math.max(w*s,big?1.2:.8);ctx.fillRect(X((r[0]+r[2])/2)-ww/2,Y(r[1]),ww,h*s)}else{const hh=Math.max(h*s,big?1.2:.8);ctx.fillRect(X(r[0]),Y((r[1]+r[3])/2)-hh/2,w*s,hh)}}
+  // organic streets (curves), roundabouts and turning circles
+  if(s>=.05){ctx.strokeStyle='#e4e5ea';ctx.lineCap='round';ctx.lineJoin='round';
+   for(const r of OG.roads){if(r.bx1<x0-30||r.bx0>x1+30||r.bz1<z0-30||r.bz0>z1+30)continue;const big=r.w>=16;if(s<(mini?.17:.3)&&!big||s<.11&&!big)continue;
+    ctx.lineWidth=Math.max(r.w*s,big?1.2:.8);ctx.beginPath();const st=s<.2?3:1;for(let k=0;k<r.P.length;k+=st){const p=r.P[k];k?ctx.lineTo(X(p.x),Y(p.z)):ctx.moveTo(X(p.x),Y(p.z))}const e=r.P[r.P.length-1];ctx.lineTo(X(e.x),Y(e.z));ctx.stroke()}
+   if(s>=.11){for(const q of OG.rbs.concat(OG.culs)){if(q.x<x0-40||q.x>x1+40||q.z<z0-40||q.z>z1+40)continue;ctx.fillStyle='#e4e5ea';ctx.beginPath();ctx.arc(X(q.x),Y(q.z),Math.max(q.R*s,1.5),0,PI*2);ctx.fill();
+     if(q.Ri&&s>.2){ctx.fillStyle='#7fb14f';ctx.beginPath();ctx.arc(X(q.x),Y(q.z),q.Ri*s,0,PI*2);ctx.fill()}}}}
   for(const pass of[0,1]){ctx.fillStyle=pass?'#f3f0e4':'#8a8c94';const e=pass?0:1.2;for(const r of HW){if(!vis(r))continue;const w=r[2]-r[0],h=r[3]-r[1];
    if(w<h){const ww=Math.max(w*s,2.4)+e*2;ctx.fillRect(X((r[0]+r[2])/2)-ww/2,Y(r[1])-e,ww,h*s+e*2)}else{const hh=Math.max(h*s,2.4)+e*2;ctx.fillRect(X(r[0])-e,Y((r[1]+r[3])/2)-hh/2,w*s+e*2,hh)}}}
   // tunnels: dashed from the portal to the map edge
@@ -234,8 +241,9 @@ body.mapon #bigMap{display:block}
   // multi-storey car parks
   if(s>=.15){const r=mini?6:Math.min(11,4+s*22);ctx.font=`900 ${Math.round(r*1.3)}px sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';
    for(const [gx,gz] of GAR){if(gx<x0-30||gx>x1+30||gz<z0-30||gz>z1+30)continue;const px=X(gx),py=Y(gz);ctx.fillStyle='#1f5fbf';ctx.beginPath();ctx.arc(px,py,r,0,PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.fillText('P',px,py+.5)}}
-  if(!mini&&s<.2){ctx.textAlign='center';ctx.textBaseline='middle';const fs=s<.05?14:16;ctx.font=`900 ${fs}px 'Noto Sans KR',sans-serif`;ctx.lineWidth=3.5;ctx.strokeStyle='#ffffffd8';ctx.fillStyle='#2a2a2a';
-   for(const [t,lx,lz] of LABEL){const px=X(lx),py=Y(lz);if(px<-60||px>W+60||py<-20||py>H+20)continue;ctx.strokeText(t,px,py);ctx.fillText(t,px,py)}}
+  if(!mini&&s<.3){ctx.save();ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1.4;ctx.setLineDash([5,4]);ctx.beginPath();for(const b of DBORD){if(Math.max(b[0],b[2])<x0||Math.min(b[0],b[2])>x1||Math.max(b[1],b[3])<z0||Math.min(b[1],b[3])>z1)continue;ctx.moveTo(X(b[0]),Y(b[1]));ctx.lineTo(X(b[2]),Y(b[3]))}ctx.stroke();ctx.restore()}
+  if(!mini&&s<.3){ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3.5;ctx.strokeStyle='#ffffffd8';
+   for(const [t,lx,lz,org] of DLABEL){const px=X(lx),py=Y(lz);if(px<-80||px>W+80||py<-20||py>H+20)continue;const fs=(s<.05?13:15)+(org?1:0);ctx.font=`900 ${fs}px 'Noto Sans KR',sans-serif`;ctx.fillStyle=org?'#1d4f8a':'#2a2a2a';ctx.strokeText(t,px,py);ctx.fillText(t,px,py)}}
   // checkpoint
   if(M.cp){let px=X(M.cp.x),py=Y(M.cp.z),edge=false;
    if(mini){const dx=px-W/2,dy=py-H/2,d=Math.hypot(dx,dy),R=W/2-12;if(d>R){px=W/2+dx/d*R;py=H/2+dy/d*R;edge=true}}

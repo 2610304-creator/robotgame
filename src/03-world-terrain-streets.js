@@ -95,7 +95,7 @@ for(let j=0;j<ZL.length-1;j++)for(let i=0;i<XL.length-2;i++){const a=BG[i][j],b=
 function findIdx(L,v){let lo=0,hi=L.length-2;while(lo<hi){const m=(lo+hi+1)>>1;if(L[m].p<=v)lo=m;else hi=m-1}return lo}
 // rural lots sit on the bare ground (no raised sidewalk pad)
 const RURAL={forest:1,merged:1,sea:1,lake:1,beach:1,farm:1,village:1,green:1,solar:1};
-function padAt(x,z){const i=findIdx(XL,x),j=findIdx(ZL,z),b=BG[i]&&BG[i][j];if(!b||x<b.x0||x>b.x1||z<b.z0||z>b.z1)return false;const t=b.type;
+function padAt(x,z){if(ORGC){const o=orgPad(x,z);if(o!==undefined)return o}const i=findIdx(XL,x),j=findIdx(ZL,z),b=BG[i]&&BG[i][j];if(!b||x<b.x0||x>b.x1||z<b.z0||z>b.z1)return false;const t=b.type;
   if(RURAL[t])return false;if(t==='river')return z<RZ0+4||z>RZ1-4;if(t==='quay')return x<PQX;return true}
 
 // ---------- decks: expressways, ramps, bridges, garages (walkable surfaces above the ground) ----------
