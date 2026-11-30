@@ -81,7 +81,7 @@ function fwRibbon(rows,v){const n=rows[0].length,R=rows.length,pos=new Float32Ar
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);return g}
 function fwMesh(geo,mode){const m=new THREE.Mesh(geo,fwMat(mode));m.frustumCulled=false;m.renderOrder=5;scene.add(m);return m}
 function fwBuild(w){const N=24,W=w.w,s=w.F&&w.F.H?w.F.H.HSC:1,yaw=Math.atan2(w.dx,w.dz);w.ox=w.x;w.oz=w.z;w.M=[];
-  if(w.arc){const B=W*.24,T=4.2*s,th=1.25*s,lead=[],tail=[],up=[],mid=[],dn=[];
+  if(w.arc){const B=W*.22,T=5.5*s,th=1.3*s,lead=[],tail=[],up=[],mid=[],dn=[];
     for(let k=0;k<N;k++){const x=(k/(N-1)-.5)*W,q=1-(2*x/W)**2,z=B*q,t=T*Math.pow(Math.max(q,0),.7)+.25*s,h=th*Math.pow(Math.max(q,0),.6)+.08*s;
       lead.push([x,0,z]);tail.push([x,0,z-t]);up.push([x,h,z-.15*s]);mid.push([x,0,z-.15*s]);dn.push([x,-h,z-.15*s])}
     w.M.push(fwMesh(fwRibbon([lead,tail],[0,1]),1),fwMesh(fwRibbon([up,mid,dn],[1,0,1]),1))}
@@ -90,6 +90,7 @@ function fwBuild(w){const N=24,W=w.w,s=w.F&&w.F.H?w.F.H.HSC:1,yaw=Math.atan2(w.d
     const tw=W*.8,trail=fwMesh(fwRibbon([[[-tw/2,0,1],[0,0,1],[tw/2,0,1]],[[-tw/2,0,0],[0,0,0],[tw/2,0,0]]],[0,1]),2);w.trail=trail;trail.rotation.y=yaw;trail.position.set(w.x,w.y+.06,w.z);trail.scale.z=.01}
   for(const m of w.M){m.rotation.y=yaw;m.position.set(w.x,w.y,w.z)}}
 function fwFree(w){for(const m of[...(w.M||[]),w.trail])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}w.M=null;w.trail=null}
+const fwDown=T=>T.P.state==='down'||T.P.state==='getup';/* flames burn enemies that are already on the ground too */
 function fwClear(){for(const w of FWAVES)fwFree(w);FWAVES.length=0}
 function fwWarm(){try{const w={F:null,x:camera.position.x,y:camera.position.y-2,z:camera.position.z,dx:0,dz:1,w:1,arc:1};fwBuild(w);const w2={...w,arc:0};fwBuild(w2);renderer.compile(scene,camera);fwFree(w);fwFree(w2)}catch(e){}}
 function updFWaves(dt){for(let i=FWAVES.length-1;i>=0;i--){const w=FWAVES[i];if(!w.M)fwBuild(w);w.t+=dt;const life=w.life||.75;
@@ -101,10 +102,11 @@ function updFWaves(dt){for(let i=FWAVES.length-1;i>=0;i--){const w=FWAVES[i];if(
     if(!fin){const s=w.F&&w.F.H?w.F.H.HSC:1;
       if(Math.random()<.7){const o=(Math.random()-.5)*w.w;fireFx(w.x-w.dz*o,(w.arc?w.y:w.y+.5+Math.random()*2*s),w.z+w.dx*o,.5+Math.random()*.4,w.arc?.5:3)}
       if(w.arc){strike(w.x,w.y,w.z,w.w*.5,w.dx,w.dz,22,6);
-        for(const T of opponentsOf(w.F))if(!w.hit.has(T)){for(const o of[-.45,-.2,0,.2,.45])if(hitTest(T,w.x-w.dz*o*w.w,w.y,w.z+w.dx*o*w.w,1.2)){w.hit.add(T);damage(w.F,T,w.dmg||60,new V3(w.dx,0,w.dz),'down',T.P.pos.x,w.y,T.P.pos.z,'push');break}}
+        for(const T of opponentsOf(w.F))if(!w.hit.has(T)){const ty=T.P.pos.y+.7*T.H.HSC,low=ty<w.y&&ty>w.y-5*s;/* also reaches enemies lying down or crawling under it */
+          for(const o of[-.45,-.3,-.15,0,.15,.3,.45])if(hitTest(T,w.x-w.dz*o*w.w,w.y,w.z+w.dx*o*w.w,1.2)||(low&&hitTest(T,w.x-w.dz*o*w.w,ty,w.z+w.dx*o*w.w,1.2))){w.hit.add(T);damage(w.F,T,w.dmg||60,new V3(w.dx,0,w.dz),'down',T.P.pos.x,w.y,T.P.pos.z,fwDown(T)?'stomp':'push');break}}
         if(w.t>=life||rayDist(new V3(w.x,w.y,w.z),new V3(w.dx,0,w.dz),1)<.9){burst(w.x,w.y,w.z,14,9,1.1);w.end=w.t}}
       else{const gy=w.y;strike(w.x,gy+1,w.z,w.w*.5,w.dx,w.dz,22,8);
-        for(const T of opponentsOf(w.F))if(!w.hit.has(T)&&hitTest(T,w.x,gy+1.5,w.z,w.w*.5)){w.hit.add(T);damage(w.F,T,w.dmg||70,new V3(w.dx,0,w.dz),'down',T.P.pos.x,T.P.pos.y+1.5,T.P.pos.z)}
+        for(const T of opponentsOf(w.F))if(!w.hit.has(T)&&(hitTest(T,w.x,gy+1.5,w.z,w.w*.5)||hitTest(T,w.x,T.P.pos.y+.5*T.H.HSC,w.z,w.w*.5))){w.hit.add(T);damage(w.F,T,w.dmg||70,new V3(w.dx,0,w.dz),'down',T.P.pos.x,T.P.pos.y+1.5,T.P.pos.z,fwDown(T)?'stomp':undefined)}
         if(w.t>=life)w.end=w.t}}
     if(fin&&w.t-w.end>(w.trail?.6:.3)){fwFree(w);FWAVES.splice(i,1)}}}
 const _swV=new V3(),_swV2=new V3();
@@ -146,7 +148,7 @@ function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
   if(t>=UA_T.hit&&!P.hitDone){P.hitDone=true;const side=P.uv==='side',cx=P.pos.x+f.x*3.4*s,cy=P.pos.y+(side?2.6:1.8)*s,cz=P.pos.z+f.z*3.4*s;
     strike(cx,cy,cz,3*s,f.x,f.z,30,side?6:12);
     for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,(side?3.6:2.6)*s))damage(F,T,side?190:230,f,'down',cx,cy,cz,side?'push':'cleave');
-    if(side)FWAVES.push({F,arc:1,x:P.pos.x+f.x*2.5*s,y:cy,z:P.pos.z+f.z*2.5*s,dx:f.x,dz:f.z,w:6.5*s,t:0,life:.75,dmg:150,hit:new Set()});
+    if(side)FWAVES.push({F,arc:1,x:P.pos.x+f.x*2.5*s,y:cy,z:P.pos.z+f.z*2.5*s,dx:f.x,dz:f.z,w:9.5*s,t:0,life:.85,dmg:150,hit:new Set()});
     else{FWAVES.push({F,x:P.pos.x+f.x*3*s,y:P.pos.y,z:P.pos.z+f.z*3*s,dx:f.x,dz:f.z,w:3.4*s,t:0,life:.75,dmg:170,hit:new Set()});puff(cx,P.pos.y+.3,cz,14,8,1.6)}
     burst(cx,cy,cz,22,12,1.3);for(let k=0;k<8;k++)fireFx(cx+(Math.random()-.5)*3*s,cy+(Math.random()-.5)*2*s,cz+(Math.random()-.5)*3*s,(.8+Math.random()*.6)*s,2);
     shake=Math.max(shake,side?.55:.8);hitstop=Math.max(hitstop,.07);try{sfx.slam();bladeSfx(2)}catch(e){}}
