@@ -3023,7 +3023,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6)))bisect(T,dir,!M.exec||Math.random()<.35);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
     if(!P.swFx&&u>=M.a){P.swFx=true;strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);burst(cx,cy,cz,10,12,.9);bladeSfx(2);if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
     if(any){burst(cx,cy,cz,18,12,.9);hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}}
-  // impaled: the enemy hangs on the blade, gets lifted, then is kicked off
+  // impaled: the enemy hangs on the blade, gets lifted, then the blades are ripped out
   if(P.pin){const T=P.pin,tp=T.P;if(u<.74&&tp.hp>0){const lift=ss(M.a,.66,u)*2.2*s,bx=P.pos.x+f.x*(M.reach-.2)*s,bz=P.pos.z+f.z*(M.reach-.2)*s;
       tp.state='hurt';tp.st=0;tp.hurtT=.4;tp.react='body';tp.vel.set(0,0,0);tp.vy=0;tp.wasAir=true;tp.pos.x+=(bx-tp.pos.x)*Math.min(1,dt*16);tp.pos.z+=(bz-tp.pos.z)*Math.min(1,dt*16);tp.pos.y=(P.gy||P.pos.y)+lift;tp.face=Math.atan2(-f.x,-f.z);
       if(Math.random()<.35)burst(bx,P.pos.y+3*s+lift,bz,2,5,.6)}
@@ -3060,41 +3060,47 @@ function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.sp
   if(horiz){for(let k=0;k<8;k++){const a=k/8*6.283;burst(pos.x+Math.cos(a)*1.2*s,wy,pos.z+Math.sin(a)*1.2*s,6,9,1);fireFx(pos.x+Math.cos(a)*s,wy,pos.z+Math.sin(a)*s,1.2,1)}sparks2(pos.x,wy,pos.z,f.x,.3,f.z,60,12,1.2)}
   else for(let y=0;y<5;y++){const yy=pos.y+(.5+y)*s;burst(pos.x,yy,pos.z,10,9,1);fireFx(pos.x+n.x*.2,yy,pos.z+n.z*.2,1.3,1)}puff(pos.x,pos.y+1,pos.z,16,7,1.6);
   hitstop=Math.max(hitstop,.06);shake=Math.max(shake,.7);try{clank(1000,0,.2);clank(1500,.04,.15);sfx.crash();sfx.slam()}catch(e){}}catch(e){}}
-function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.16;let hy=HIP-.25;
-  if(M.air){if(!P.hitDone){// both arms high, the sword arm cocked back over the head, knees tucked
-      setT('sh'+s,-3.1,0,s*.1);setT('el'+s,-1.1);setT('sh'+o,-2.6,0,o*.4);setT('el'+o,-.8);setT('chest',-.45);setT('waist',-.15);setT('neck',.2);
-      for(const q of[1,-1]){setT('th'+q,-1.0,0,q*.18);setT('kn'+q,1.6);setT('ft'+q,-.3)}return HIP}
-    // landed: one knee down, sword arm driven straight down into the ground, other arm thrown back
-    setT('sh'+s,-1.15,0,s*.05);setT('el'+s,0);setT('sh'+o,.6,0,o*.55);setT('el'+o,-.4);setT('chest',.85);setT('waist',.35);setT('neck',-.45);
-    setT('th'+s,-1.4,0,s*.15);setT('kn'+s,2.1);setT('ft'+s,-.6);setT('th'+o,.4);setT('kn'+o,1.6);setT('ft'+o,-.2);return HIP-.95}
-  // base: low wide fighting stance, sword arm forward, other blade up on guard
-  setT('chest',.25,s*.2);setT('neck',-.25);setT('waist',.08);
-  for(const q of[1,-1]){setT('th'+q,q===s?-.45:.25,0,q*.22);setT('kn'+q,q===s?.75:.45);setT('ft'+q,-.15)}
-  /* arm blades run along the forearm: keep the forearms low so the blades point forward/down, never straight up */
-  setT('sh'+s,-.95,0,s*.18);setT('el'+s,-.3);setT('sh'+o,-.55,0,o*.38);setT('el'+o,-.45);
+// dual arm-blade poses (blades run along the forearms past the fists). Built from two-sword guards: the crossed
+// "X" guard, the open guard and the high/low/side guards, with fanning two-blade sweeps, twin chops and twin thrusts.
+// Anatomy: elbows only bend one way, knees only forward, lunges put the bent front knee over the foot and the back leg long,
+// twists come from hips+waist+chest together. No kicks: the legs only carry weight.
+function swordPose(F,setT){const P=F.P,M=SMV[P.mv]||SMV.slashR,u=P.st,s=M.s,o=-s,HIP=F.H.HIP,w=u<M.a,k=!w&&u<M.a+.16;let hy=HIP-.28;
+  const arm=(q,x,out,e)=>{setT('sh'+q,x,0,q*out);setT('el'+q,e)},both=(x,out,e)=>{arm(1,x,out,e);arm(-1,x,out,e)},
+    lunge=(fr,d)=>{setT('th'+fr,-.6-.45*d,0,fr*.12);setT('kn'+fr,.7+.55*d);setT('ft'+fr,-.15-.2*d);setT('th'+(-fr),.25+.4*d,0,-fr*.14);setT('kn'+(-fr),.45-.25*d);setT('ft'+(-fr),.1+.25*d)},
+    squat=(d)=>{for(const q of[1,-1]){setT('th'+q,-.35-.5*d,0,q*.24);setT('kn'+q,.6+.9*d);setT('ft'+q,-.2-.3*d)}};
+  if(M.air){if(!P.hitDone){// both blades cocked high behind the head, knees tucked
+      both(-2.9,.18,-.35);setT('chest',-.4);setT('waist',-.15);setT('neck',.2);for(const q of[1,-1]){setT('th'+q,-1.0,0,q*.18);setT('kn'+q,1.6);setT('ft'+q,-.3)}return HIP}
+    // landed: one knee down, both blades driven into the ground in front
+    both(-1.05,.12,-.05);setT('chest',.85);setT('waist',.35);setT('neck',-.4);
+    setT('th'+s,-1.35,0,s*.15);setT('kn'+s,2.0);setT('ft'+s,-.55);setT('th'+o,.4);setT('kn'+o,1.6);setT('ft'+o,-.2);return HIP-.95}
+  // base: crossed-blade guard (X in front of the chest), low wide stance, lead foot forward
+  lunge(s,.25);setT('chest',.18,s*.2);setT('waist',.06);setT('neck',-.2);both(-1.15,-.5,-1.0);
   switch(P.mv){
-    case 'slashR':case 'slashL':
-      if(w){setT('chest',.15,s*1.05);setT('waist',.05,s*.45);setT('hips',0,s*.3);setT('sh'+s,-1.1,0,s*1.3);setT('el'+s,-.15);setT('sh'+o,-.8,0,-o*.2);setT('el'+o,-.4);setT('th'+o,-.3);setT('kn'+o,.8);setT('th'+s,.3);hy=HIP-.35}
-      else if(k){setT('chest',.3,-s*1.2);setT('waist',.1,-s*.5);setT('hips',0,-s*.4);setT('sh'+s,-1.45,0,-s*.6);setT('el'+s,-.05);setT('sh'+o,-.2,0,o*.6);setT('el'+o,-.3);setT('th'+s,-.75);setT('kn'+s,.65);setT('th'+o,.45);setT('kn'+o,.35);hy=HIP-.4}
-      else{setT('chest',.3,-s*.6);setT('sh'+s,-.9,0,-s*.9);setT('el'+s,-.2)}break;
-    case 'slashDown':
-      if(u<M.a*.35){hy=HIP-.5;for(const q of[1,-1]){setT('kn'+q,1.05);setT('th'+q,-.55,0,q*.2)}setT('chest',.45);setT('sh'+s,-.35,0,s*.35);setT('el'+s,-.4)}
-      else if(w){hy=HIP-.1;setT('chest',-.3,s*.25);setT('waist',-.1);setT('neck',.15);setT('sh'+s,-2.75,0,s*.2);setT('el'+s,-.25);setT('sh'+o,-.9,0,o*.35);setT('el'+o,-.35);for(const q of[1,-1]){setT('th'+q,-.7,0,q*.1);setT('kn'+q,1.3)}}
-      else if(k){hy=HIP-.55;setT('chest',.85,-s*.15);setT('waist',.35);setT('neck',-.35);setT('sh'+s,-.6,0,s*.05);setT('el'+s,-.05);setT('sh'+o,.35,0,o*.45);setT('el'+o,-.3);setT('th'+s,-1.1);setT('kn'+s,1.3);setT('th'+o,.5);setT('kn'+o,.6)}break;
-    case 'sweep':
-      if(u<M.a*.5){hy=HIP-.45;for(const q of[1,-1]){setT('sh'+q,-1.05,0,-q*.55);setT('el'+q,-.4);setT('kn'+q,.9);setT('th'+q,-.45,0,q*.3)}setT('chest',.45)}
-      else{hy=HIP-.4;for(const q of[1,-1]){setT('sh'+q,-.15,0,q*1.5);setT('el'+q,0);setT('th'+q,-.4,0,q*.4);setT('kn'+q,.85)}setT('chest',.2);setT('waist',.05)}break;
-    case 'heart':
-      if(w){hy=HIP-.35;setT('chest',.15,s*.85);setT('waist',0,s*.35);setT('sh'+s,.45,0,s*.35);setT('el'+s,-2.0);setT('sh'+o,-1.4,0,o*.3);setT('el'+o,-.4);setT('th'+s,.35);setT('kn'+s,.45);setT('th'+o,-1.0);setT('kn'+o,.9)}
-      else if(u<M.a+.12){hy=HIP-.45;setT('chest',.5,-s*.55);setT('waist',.15,-s*.25);setT('sh'+s,-1.57,0,s*.02);setT('el'+s,0);setT('sh'+o,.3,0,o*.6);setT('el'+o,-.8);setT('th'+s,.55);setT('kn'+s,.1);setT('th'+o,-1.15);setT('kn'+o,1.0)}
-      else if(P.pin||u<.74){hy=HIP-.2;setT('chest',-.25,-s*.3);setT('neck',.15);setT('sh'+s,-2.15,0,s*.05);setT('el'+s,-.1);setT('sh'+o,-.5,0,o*.4);setT('el'+o,-.35);setT('th'+o,-.6);setT('kn'+o,.7);setT('th'+s,.4)}
-      else{setT('th'+s,-1.55);setT('kn'+s,.1);setT('ft'+s,-.5);setT('chest',-.35);setT('sh'+s,-.4,0,s*.5);setT('el'+s,-.6);setT('th'+o,.15);setT('kn'+o,.35);hy=HIP-.1}break;
-    case 'limb':
-      if(w){hy=HIP-.55;setT('chest',.45,s*.7);setT('sh'+s,.3,0,s*.6);setT('el'+s,-.5);setT('th'+s,.35);setT('th'+o,-.8);setT('kn'+o,1.1)}
-      else if(k){hy=HIP-.85;setT('chest',.8,-s*.65);setT('waist',.3);setT('sh'+s,-.75,0,-s*.5);setT('el'+s,-.05);setT('th'+o,-1.25);setT('kn'+o,1.6);setT('th'+s,.55);setT('kn'+s,.35)}break;
-    case 'cleave':
-      if(w){hy=HIP+.05;setT('chest',-.6);setT('waist',-.2);setT('neck',.2);for(const q of[1,-1]){setT('sh'+q,-2.8,0,-q*.15);setT('el'+q,-.3);setT('th'+q,-.55,0,q*.12);setT('kn'+q,1.0)}}
-      else if(k){hy=HIP-.6;setT('chest',1.0);setT('waist',.45);setT('neck',-.45);for(const q of[1,-1]){setT('sh'+q,-.55,0,q*.35);setT('el'+q,-.05)}setT('th'+s,-1.1);setT('kn'+s,1.3);setT('th'+o,.45);setT('kn'+o,.6)}break}
+    case 'slashR':case 'slashL':// fanning double sweep: both blades wind to one side, then whip across together
+      if(w){hy=HIP-.35;setT('chest',.12,s*.95);setT('waist',.05,s*.4);setT('hips',0,s*.25);arm(s,-1.25,1.2,-.12);arm(o,-1.3,-.75,-.4);lunge(o,.35)}
+      else if(k){hy=HIP-.42;setT('chest',.25,-s*1.05);setT('waist',.1,-s*.45);setT('hips',0,-s*.35);arm(s,-1.4,-.6,-.06);arm(o,-1.25,1.15,-.1);lunge(s,.75)}
+      else{setT('chest',.2,-s*.55);arm(s,-1.1,-.4,-.35);arm(o,-1.0,.8,-.3);lunge(s,.5)}break;
+    case 'slashDown':// twin overhead chop with a leap
+      if(u<M.a*.35){hy=HIP-.5;squat(.7);setT('chest',.45);both(.35,.25,-.35)}
+      else if(w){hy=HIP-.05;setT('chest',-.35);setT('waist',-.12);setT('neck',.18);both(-2.85,.15,-.25);for(const q of[1,-1]){setT('th'+q,-.7,0,q*.12);setT('kn'+q,1.25)}}
+      else if(k){hy=HIP-.55;setT('chest',.85);setT('waist',.35);setT('neck',-.35);both(-.7,.14,-.05);lunge(s,1)}
+      else{setT('chest',.45);both(-.85,.25,-.25);lunge(s,.7)}break;
+    case 'sweep':// spinning wheel: arms snap from the X guard out wide and level
+      if(u<M.a*.5){hy=HIP-.45;squat(.5);both(-1.1,-.6,-.6);setT('chest',.4)}
+      else{hy=HIP-.4;both(-.2,1.5,0);squat(.45);setT('chest',.15);setT('waist',.05)}break;
+    case 'heart':// twin thrust: both blades pulled to the hips, driven straight in, the enemy lifted, then ripped out with a step back
+      if(w){hy=HIP-.38;setT('chest',.12,s*.15);both(.35,.22,-1.9);lunge(s,.2);setT('th'+o,.1);setT('kn'+o,.85)}
+      else if(u<M.a+.12){hy=HIP-.5;setT('chest',.4);setT('waist',.12);both(-1.5,-.06,-.02);lunge(s,1)}
+      else if(P.pin||u<.74){hy=HIP-.25;setT('chest',-.22);setT('neck',.15);both(-2.1,.05,-.1);lunge(s,.55)}
+      else{hy=HIP-.3;setT('chest',.15);both(-.6,.65,-.95);lunge(s,.15);setT('th'+o,.35);setT('kn'+o,.7)}break;
+    case 'limb':// drop to one knee and scissor both blades low across the legs
+      if(w){hy=HIP-.55;setT('chest',.45,s*.6);arm(s,.3,.6,-.4);arm(o,-.6,-.5,-.6);setT('th'+o,-.85,0,o*.1);setT('kn'+o,1.1);setT('th'+s,.35);setT('kn'+s,.6)}
+      else if(k){hy=HIP-.9;setT('chest',.8,-s*.6);setT('waist',.3);arm(s,-.7,-.55,-.05);arm(o,-.4,.9,-.1);setT('th'+o,-1.25,0,o*.1);setT('kn'+o,1.6);setT('th'+s,.55);setT('kn'+s,1.4);setT('ft'+s,.3)}
+      else{hy=HIP-.6;setT('chest',.55);arm(s,-.8,-.3,-.3);arm(o,-.6,.6,-.3);setT('th'+o,-1.0);setT('kn'+o,1.2);setT('th'+s,.4);setT('kn'+s,.9)}break;
+    case 'cleave':// execution: both blades high overhead, one huge vertical X-cut through the body
+      if(w){hy=HIP+.05;setT('chest',-.55);setT('waist',-.2);setT('neck',.2);both(-2.8,-.12,-.3);for(const q of[1,-1]){setT('th'+q,-.55,0,q*.12);setT('kn'+q,1.0)}}
+      else if(k){hy=HIP-.6;setT('chest',1.0);setT('waist',.45);setT('neck',-.45);both(-.55,.35,-.05);lunge(s,1)}
+      else{setT('chest',.55);both(-.75,.45,-.25);lunge(s,.75)}break}
   return hy}
 function startA(F){const P=F.P;if(P.K<.9)return;return startHero(F)/* every robot fights with the same martial-arts moveset */;P.state='atkA';P.st=0;P.step=0;P.hitDone=false;P.queued=false;steerFace(F);sfx.swing()}
 function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.1;const O=opp(F),d=O.P.pos.distanceTo(P.pos);
