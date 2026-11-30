@@ -7,7 +7,9 @@ function nearestLimb(T,hit,o){const LB=limbState(T),sc=T.H.HSC;let best=null,bd=
     const b=limbBone(T,k,s);b.getWorldPosition(_lv);const c=(k==='arm'?T.H.bn.hand[s]:T.H.bn.ft[s]);c.getWorldPosition(_lv2);_lv.add(_lv2).multiplyScalar(.5);
     const d=_lv.distanceTo(hit)-(o.low&&k==='leg'?2*sc:0)-(o.arm&&L.d>0?1:0);if(d<bd){bd=d;best=[k,s]}}
   return best&&(bd<3.4*sc||o.force)?best:null}
-function limbHit(A,T,hit,dir,amt,o){if(!canSever(T))return;const lm=nearestLimb(T,hit,o);if(!lm)return;const[k,s]=lm,L=limbState(T)[k+s];L.d+=amt*(o.low&&k==='leg'?1.4:1);
+function limbHit(A,T,hit,dir,amt,o){if(!canSever(T))return;const lm=nearestLimb(T,hit,o);if(!lm)return;const[k,s]=lm,L=limbState(T)[k+s];L.d+=amt*(k==='leg'?.5:1);
+  /* legs are tough: they take far more blade damage to cut and a cleave only sometimes takes one */
+  if(k==='leg'){if((o.force&&Math.random()<.3)||(o.blade&&L.d>300))sever(T,k,s,dir,o.blade);return}
   if(o.force||(o.blade&&L.d>120))sever(T,k,s,dir,o.blade)}
 function sever(T,k,s,dir,clean){const L=limbState(T)[k+s];if(L.cut)return;L.cut=1;const B=limbBone(T,k,s),H=T.H;H.root.updateMatrixWorld(true);
   const G0=new THREE.Group();B.matrixWorld.decompose(G0.position,G0.quaternion,G0.scale);_lI.copy(B.matrixWorld).invert();

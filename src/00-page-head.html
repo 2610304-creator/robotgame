@@ -96,24 +96,9 @@ body.joying #joyHint{opacity:0}
 #bJ{width:64px;height:64px;right:122px;bottom:20px}
 #bT{width:64px;height:64px;right:118px;bottom:110px;background:#1c62c4d9!important}
 body.car #bB,body.car #bJ,body.car #bS{display:none}
-body.car #bA,body.car #joyHint{display:none!important}
+body.car #bA{display:none!important}
 body.car #pad{pointer-events:none}body.car #pad .b{pointer-events:auto}
-body.car #bT{right:96px;bottom:150px}
-.carpad{position:fixed;bottom:env(safe-area-inset-bottom,0px);width:250px;height:260px;z-index:6;display:none}
-#carL{left:env(safe-area-inset-left,0px);transform-origin:left bottom}#carR{right:env(safe-area-inset-right,0px);height:140px;transform-origin:right bottom}
-body.car.playing .carpad{display:block}
-.cb{position:absolute;display:grid;place-items:center;color:#fff;background:#000a;border:2px solid #ffffffb0;touch-action:none;box-sizing:border-box}
-.cb.on{filter:brightness(1.5);transform:scale(.93)}
-#cBoost.lock{box-shadow:0 0 0 3px #7fe0ff,0 0 22px 6px #3fb8ff;filter:brightness(1.35);animation:bstOn .6s ease-in-out infinite alternate}@keyframes bstOn{to{box-shadow:0 0 0 3px #bff0ff,0 0 30px 10px #3fb8ff}}
-.cb svg{width:46%;height:46%;fill:#fff;filter:drop-shadow(0 1px 2px #000)}
-.ped{border-radius:14px;background:repeating-linear-gradient(0deg,#0009 0 9px,#ffffff1c 9px 12px),#2a2a2ae6}
-#cBrake{left:120px;bottom:22px;width:78px;height:104px}
-#cGas{left:22px;bottom:22px;width:86px;height:138px;border-color:#9dffb0c0}
-#cBoost{left:66px;bottom:172px;width:76px;height:76px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#3fb8ff,#0d4f9ccc);border-color:#bfe8ff}
-#cL,#cR{bottom:24px;width:92px;height:92px;border-radius:50%}
-#cL{right:128px}#cR{right:22px}
-@media (max-height:380px){.carpad{transform:scale(.8)}}
-@media (hover:hover) and (pointer:fine){.carpad{display:none!important}}
+
 body.car #bA{background:#d9781ad9!important}
 @media (max-height:380px){#pad{transform:scale(.82)}#joyHint{width:90px;height:90px;bottom:20px}}
 @media (hover:hover) and (pointer:fine){#pad,#joyHint{display:none}}
@@ -145,15 +130,6 @@ h1{font:400 clamp(34px,6.5vw,64px)/1.05 'Black Han Sans',sans-serif;margin:0;col
 <div id="hint" class="ui">오른쪽 화면을 드래그하면 카메라가 돌아가요</div>
 <div id="joyHint" class="ui">이동</div>
 <div id="joy"><div id="knob"></div></div>
-<div id="carL" class="carpad">
-  <div class="cb" id="cBoost" data-c="boost" role="button" aria-label="부스터"><svg viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></div>
-  <div class="cb ped" id="cBrake" data-c="brake" role="button" aria-label="브레이크·후진"><svg viewBox="0 0 24 24"><path d="M12 20 3 8h18z"/></svg></div>
-  <div class="cb ped" id="cGas" data-c="gas" role="button" aria-label="가속"><svg viewBox="0 0 24 24"><path d="M12 4l9 12H3z"/></svg></div>
-</div>
-<div id="carR" class="carpad">
-  <div class="cb" id="cL" data-c="l" role="button" aria-label="왼쪽"><svg viewBox="0 0 24 24"><path d="M5 12 17 3v18z"/></svg></div>
-  <div class="cb" id="cR" data-c="r" role="button" aria-label="오른쪽"><svg viewBox="0 0 24 24"><path d="M19 12 7 3v18z"/></svg></div>
-</div>
 <div id="pad">
   <div class="b" id="bT" data-k="t" role="button" aria-label="변신">변신</div>
   <div class="b" id="bJ" data-k="j" role="button" aria-label="점프">점프</div>
