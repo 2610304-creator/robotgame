@@ -2589,13 +2589,18 @@ function swordOf(F){if(!F.SW){const g=buildSword();scene.add(g);const pil=new TH
     const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,3.4,40),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));ring.rotation.x=-PI/2;
     pil.visible=ring.visible=false;scene.add(pil);scene.add(ring);F.SW={g,pil,ring,held:false,E:-1.5}}return F.SW}
 // flame particles (own texture: hot white core, orange body, red rim - reads on bright backgrounds too)
-const fireTex=HAS_DOM&&THREE.Sprite?(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
-  g.addColorStop(0,'rgba(255,250,215,1)');g.addColorStop(.3,'rgba(255,196,60,.95)');g.addColorStop(.62,'rgba(255,92,12,.7)');g.addColorStop(1,'rgba(190,24,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})():null;
+/* flame tongue texture painted with the same colour ramp as the flying flame waves (white core, gold, orange, deep red edge) */
+const fireTex=HAS_DOM&&THREE.Sprite?(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
+  const fl=(sc,a)=>{x.save();x.translate(32,104);x.scale(sc,sc);x.beginPath();x.moveTo(0,-100);x.bezierCurveTo(14,-62,30,-30,22,-6);x.bezierCurveTo(16,14,-16,14,-22,-6);x.bezierCurveTo(-30,-30,-14,-62,0,-100);x.closePath();x.globalAlpha=a;x.fill();x.restore()};
+  x.filter='blur(7px)';x.fillStyle='rgb(115,8,0)';fl(.85,.35);x.fillStyle='rgb(255,71,5)';fl(.7,.55);x.filter='blur(5px)';x.fillStyle='rgb(255,168,31)';fl(.5,.7);x.fillStyle='rgb(255,247,204)';fl(.28,.85);
+  /* break the silhouette up so it reads as flickering fire, not a clean cartoon drop */
+  x.filter='none';x.globalCompositeOperation='destination-out';for(let k=0;k<26;k++){x.globalAlpha=.25+Math.random()*.35;x.beginPath();x.arc(Math.random()*64,Math.random()*80,3+Math.random()*7,0,7);x.fill()}x.globalCompositeOperation='source-over';x.globalAlpha=1;
+  const t=new THREE.CanvasTexture(c);return t})():null;
 function fireFx(x,y,z,sz,vy=3){if(!fireTex)return;let f=FIREFX.find(o=>o.t<=0);if(!f){if(FIREFX.length>220)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:fireTex,transparent:true,depthWrite:false}));scene.add(s);f={s,t:0,v:new V3()};FIREFX.push(f)}
-  {const T=typeof exTex==='function'&&exTex();if(T){f.s.material.map=T.fire[Math.random()*4|0];f.s.material.needsUpdate=true}}f.s.material.rotation=(Math.random()-.5)*.5;f.rot=(Math.random()-.5)*.6;
+f.s.material.rotation=(Math.random()-.5)*.5;f.rot=(Math.random()-.5)*.6;
   f.t=f.L=.35+Math.random()*.3;f.sz=sz*1.15;f.s.visible=true;f.s.position.set(x,y,z);f.v.set((Math.random()-.5)*1.5,vy+Math.random()*2,(Math.random()-.5)*1.5)}
 function updFireFx(dt){for(const f of FIREFX){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){f.s.visible=false;continue}const u=1-f.t/f.L;f.s.position.addScaledVector(f.v,dt);
-  f.s.material.rotation+=(f.rot||0)*dt;{const k=f.sz*(.6+u*.9)*(1-u*.4);f.s.scale.set(k*.62,k*(1.5-.4*u),1)}/* tongue-shaped, not round */f.s.material.color.setRGB(1,1-.5*u,.9-.8*u);f.s.material.opacity=Math.min(1,1.5*(1-u))}
+  f.s.material.rotation+=(f.rot||0)*dt;{const k=f.sz*(.6+u*.9)*(1-u*.4);f.s.scale.set(k*.7,k*(1.4-.3*u),1)}/* tongue-shaped, not round */f.s.material.color.setRGB(1,1-.35*u,1-.6*u);f.s.material.opacity=Math.min(.85,1.3*(1-u))}
   updFWaves(dt)}
 // ---- flame waves: continuous shader flames on ribbon meshes (no round particle blobs, no gaps between frames) ----
 const FW_VS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
@@ -2660,7 +2665,7 @@ function swordFx(F,dt){const P=F.P,summ=P.state==='ult'&&F.kit==='speed'&&!F.S.n
     if(g.parent!==scene)scene.attach(g);g.visible=false;W.pil.visible=W.ring.visible=false;W.held=false;return}
   g.visible=true;
   // light pillar + ground ring during the summon
-  const pa=!summ?0:t<SW_T.grip?ss(0,.25,t):Math.max(0,1-(t-SW_T.grip)/.35);W.pil.visible=false;W.ring.visible=pa>.01;/* light pillar removed */
+  const pa=!summ?0:t<SW_T.grip?ss(0,.25,t):Math.max(0,1-(t-SW_T.grip)/.35);W.pil.visible=false;W.ring.visible=false;/* light pillar and ground ring removed *//* light pillar removed */
   if(pa>.01){W.ring.position.set(P.pos.x,P.pos.y+.08,P.pos.z);W.ring.rotation.z+=dt*4;W.ring.scale.setScalar(s*(1+.25*Math.sin(t*9)));W.ring.material.opacity=.8*pa}
   if(t<SW_T.grip){// spins down from the sky into the raised hand
     if(g.parent!==scene)scene.attach(g);const u=ss(0,SW_T.grip,t),h=(1-u)*26*s,AN=F.H.AN,bn=F.H.bn,arm=AN.get(bn.sh[-1]).x+AN.get(bn.el[-1]).x+(AN.get(bn.hand[-1])||{x:0}).x;
@@ -2675,7 +2680,7 @@ function swordFx(F,dt){const P=F.P,summ=P.state==='ult'&&F.kit==='speed'&&!F.S.n
     W.E+=(E-W.E)*Math.min(1,r*dt);g.rotation.set(0,0,0);g.position.set(SW_GRIP[0],SW_GRIP[1],SW_GRIP[2]);hand.rotateX(W.E-arm);hand.updateMatrixWorld(true)}/* the grip stays inside the curled fingers; the wrist (whole fist) turns to aim the blade */// blade angle = arm angle + wrist; -1.57 points straight up
   // flames: ignite after the grip, roar during the swing
   const ig=summ?(t<SW_T.grip?0:ss(SW_T.grip,SW_T.grip+.3,t)):Math.min(1,(P.swT||0)/.4);mSwBlade.emissiveIntensity=.35*ig;mSwEdge.emissiveIntensity=.25+2.2*ig;
-  if(ig>.05){const bl=g.userData.blade,sw=P.state==='ultAtk'&&P.st>UA_T.wind-.08&&P.st<UA_T.hit+.2,n=sw?8:3;bl.updateMatrixWorld(true);
+  if(ig>.05){const bl=g.userData.blade,sw=P.state==='ultAtk'&&P.st>UA_T.wind-.08&&P.st<UA_T.hit+.2,n=sw?5:2;bl.updateMatrixWorld(true);
     for(let k=0;k<n;k++){_swV2.set((Math.random()-.5)*.1,-.3-Math.random()*(g.userData.L-.1),(Math.random()<.5?-1:1)*(.42+Math.random()*.15));bl.localToWorld(_swV2);fireFx(_swV2.x,_swV2.y,_swV2.z,(sw?.75+Math.random()*.7:.45+Math.random()*.4)*s*ig,2.5)}}}
 // gameplay: the summon, then 10 s with the sword in hand; attack 1 alternates an overhead chop (fire wave along the ground)
 // and a horizontal slash (a crescent of flame flying forward)
@@ -2694,7 +2699,7 @@ function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
     for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,(side?3.6:2.6)*s))damage(F,T,side?190:230,f,'down',cx,cy,cz,side?'push':'cleave');
     if(side)FWAVES.push({F,arc:1,x:P.pos.x+f.x*2.5*s,y:cy,z:P.pos.z+f.z*2.5*s,dx:f.x,dz:f.z,w:9.5*s,t:0,life:.85,dmg:150,hit:new Set()});
     else{FWAVES.push({F,x:P.pos.x+f.x*3*s,y:P.pos.y,z:P.pos.z+f.z*3*s,dx:f.x,dz:f.z,w:3.4*s,t:0,life:.75,dmg:170,hit:new Set()});puff(cx,P.pos.y+.3,cz,14,8,1.6)}
-    burst(cx,cy,cz,22,12,1.3);for(let k=0;k<8;k++)fireFx(cx+(Math.random()-.5)*3*s,cy+(Math.random()-.5)*2*s,cz+(Math.random()-.5)*3*s,(.8+Math.random()*.6)*s,2);
+    burst(cx,cy,cz,22,12,1.3);for(let k=0;k<4;k++)fireFx(cx+(Math.random()-.5)*3*s,cy+(Math.random()-.5)*2*s,cz+(Math.random()-.5)*3*s,(.8+Math.random()*.6)*s,2);
     shake=Math.max(shake,side?.55:.8);hitstop=Math.max(hitstop,.07);try{sfx.slam();bladeSfx(2)}catch(e){}}
   if(t>=UA_T.end)P.state='move'}
 // pose overrides for the ultimate (right hand = -1 holds the sword)
