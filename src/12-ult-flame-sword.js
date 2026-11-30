@@ -92,9 +92,10 @@ function fwBuild(w){const N=24,W=w.w,s=w.F&&w.F.H?w.F.H.HSC:1,yaw=Math.atan2(w.d
     w.M.push(fwMesh(fwRibbon([lead,tail],[0,1]),1),fwMesh(fwRibbon([up,mid,dn],[1,0,1]),1))}
   else{const B=W*.14,H=3.4*s,bot=[],top=[];for(let k=0;k<N;k++){const x=(k/(N-1)-.5)*W,z=B*(1-(2*x/W)**2);bot.push([x,-.1,z]);top.push([x,H,z])}
     w.M.push(fwMesh(fwRibbon([bot,top],[0,1]),0));
+    {const pb=[],pt=[],PW=W*.9,PH=2.6*s;for(let k=0;k<12;k++){const x=(k/11-.5)*PW;pb.push([x,-.1,0]);pt.push([x,PH,0])}w.pg=fwRibbon([pb,pt],[0,1]);w.patches=[];w.lastD=0}
     const tw=W*.8,trail=fwMesh(fwRibbon([[[-tw/2,0,1],[0,0,1],[tw/2,0,1]],[[-tw/2,0,0],[0,0,0],[tw/2,0,0]]],[0,1]),2);w.trail=trail;trail.rotation.y=yaw;trail.position.set(w.x,w.y+.06,w.z);trail.scale.z=.01}
   for(const m of w.M){m.rotation.y=yaw;m.position.set(w.x,w.y,w.z)}}
-function fwFree(w){for(const m of[...(w.M||[]),w.trail])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}w.M=null;w.trail=null}
+function fwFree(w){for(const m of[...(w.M||[]),w.trail])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}if(w.patches)for(const q of w.patches){scene.remove(q.m);q.m.material.dispose()}if(w.pg)w.pg.dispose();w.M=null;w.trail=null;w.patches=null;w.pg=null}
 const fwDown=T=>T.P.state==='down'||T.P.state==='getup';/* flames burn enemies that are already on the ground too */
 function fwClear(){for(const w of FWAVES)fwFree(w);FWAVES.length=0}
 function fwWarm(){try{const w={F:null,x:camera.position.x,y:camera.position.y-2,z:camera.position.z,dx:0,dz:1,w:1,arc:1};fwBuild(w);const w2={...w,arc:0};fwBuild(w2);renderer.compile(scene,camera);fwFree(w);fwFree(w2)}catch(e){}}
@@ -113,7 +114,14 @@ function updFWaves(dt){for(let i=FWAVES.length-1;i>=0;i--){const w=FWAVES[i];if(
       else{const gy=w.y;strike(w.x,gy+1,w.z,w.w*.5,w.dx,w.dz,22,8);
         for(const T of opponentsOf(w.F))if(!w.hit.has(T)&&(hitTest(T,w.x,gy+1.5,w.z,w.w*.5)||hitTest(T,w.x,T.P.pos.y+.5*T.H.HSC,w.z,w.w*.5))){w.hit.add(T);damage(w.F,T,w.dmg||70,new V3(w.dx,0,w.dz),'down',T.P.pos.x,T.P.pos.y+1.5,T.P.pos.z,fwDown(T)?'stomp':undefined)}
         if(w.t>=life)w.end=w.t}}
-    if(fin&&w.t-w.end>(w.trail?.6:.3)){fwFree(w);FWAVES.splice(i,1)}}}
+    // down-chop wave: flames burst up out of the ground wherever it passes and burn out behind it
+    if(w.patches){const sc=w.F&&w.F.H?w.F.H.HSC:1,dist=Math.hypot(w.x-w.ox,w.z-w.oz);
+      if(!fin)while(dist-w.lastD>1.3*sc){w.lastD+=1.3*sc;const px=w.ox+w.dx*w.lastD,pz=w.oz+w.dz*w.lastD,m=new THREE.Mesh(w.pg,fwMat(0));m.frustumCulled=false;m.renderOrder=5;
+        m.rotation.y=Math.atan2(w.dx,w.dz)+(Math.random()-.5)*.3;m.position.set(px,groundAt(px,pz,w.y+2)+.02,pz);scene.add(m);w.patches.push({m,t:0,life:.55+Math.random()*.25,h:.7+Math.random()*.5})}
+      for(let j=w.patches.length-1;j>=0;j--){const q=w.patches[j];q.t+=dt;const a=q.t/q.life;
+        if(a>=1){scene.remove(q.m);q.m.material.dispose();w.patches.splice(j,1);continue}
+        q.m.scale.set(1,q.h*(a<.2?.3+.7*a/.2:1-.55*(a-.2)/.8),1);const U=q.m.material.uniforms;U.uT.value=time+q.t*1.3;U.uOp.value=(a<.1?a/.1:1)*(1-Math.pow(a,2))}}
+    if(fin&&w.t-w.end>(w.trail?.6:.3)&&!(w.patches&&w.patches.length)){fwFree(w);FWAVES.splice(i,1)}}}
 const _swV=new V3(),_swV2=new V3();
 // per-frame: sword placement, summon visuals, flames (called after applyHero so the hand matrix is current)
 function swordFx(F,dt){const P=F.P,summ=P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt,on=P.mode==='robot'&&P.hp>0&&(summ||(P.swT||0)>0);if(!on&&!F.SW)return;const W=swordOf(F),g=W.g,t=summ?P.st:9,s=F.H.HSC,hand=F.H.bn.hand[-1];
