@@ -2910,15 +2910,16 @@ const HMV={
   smash: {d:.7, a:.32,b:.52,s:1, reach:2.1,hy:2.6,r:2.4,pow:30,dmg:96,kind:'down',react:'crush',lunge:6,arm:1},
   rip:   {d:.9, a:.58,b:.86,s:1, reach:2.2,hy:2.8,r:2.2,pow:30,dmg:80,kind:'down',react:'push',lunge:8,arm:1,grab:.14},
   stomp: {d:.56,a:.25,b:.5, s:1, reach:1.9,hy:.5, r:2.2,pow:20,dmg:62,kind:'heavy',react:'stomp',lunge:6,low:1},
+  drive: {d:.62,a:.22,b:.44,s:-1,reach:2.7,hy:3.0,r:2.3,pow:34,dmg:92,kind:'down',react:'push',lunge:14,arm:1},/* leaping power straight (superman punch) */
   front: {d:.52,a:.17,b:.36,s:1, reach:2.4,hy:2.4,r:2.0,pow:32,dmg:72,kind:'down',react:'push',lunge:13},
   air:   {d:.6, a:.1, b:.6, s:1, reach:1.6,hy:1.0,r:2.3,pow:28,dmg:76,kind:'down',react:'push',lunge:0,air:1}};
-const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','round'],['jab','cross','lowkick','smash']],far:[['cross','hook','round'],['front','hook','smash']]};
+const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','drive'],['jab','cross','lowkick','smash']],far:[['cross','hook','drive'],['front','hook','smash']]};
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
 function canRip(O){return false;if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
 function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade)return startSword(F);const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
-  let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(sp>F.S.walk*1.15&&d>3)ch=['front','hook','round'];else if(O&&O.P.state==='guard')ch=['lowkick','smash'];
+  let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick','smash'];
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
-  if(ch[ch.length-1]!=='round'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
+  if(ch[ch.length-1]!=='drive'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
   P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);heroWhoosh(P.mv);if(air){P.vy=Math.min(P.vy,-14)}}
 function heroWhoosh(mv){try{const M=HMV[mv];if(M.arm)sfx.swing();else{bnoise(.14,.16,1800,2);tone(150,.12,'sine',.05,90)}}catch(e){}}
 function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F);P.st+=dt;const u=P.st;
@@ -2954,6 +2955,11 @@ function heroPose(F,setT){const P=F.P,M=HMV[P.mv]||HMV.jab,u=P.st,s=M.s,o=-s,HIP
     case 'knee':if(w){for(const q of[1,-1]){setT('sh'+q,-1.55,0,q*.05);setT('el'+q,-.5)}setT('th'+s,.35);setT('kn'+s,.6)}else if(k){setT('th'+s,-1.8,0,s*.05);setT('kn'+s,2.3);setT('ft'+s,.35);setT('chest',.55);for(const q of[1,-1]){setT('sh'+q,-.9,0,q*.05);setT('el'+q,-1.1)}hy=HIP+.05}break;
     case 'round':if(w){setT('hips',0,s*.5);setT('chest',.05,s*.45);setT('th'+s,-.9,0,s*.6);setT('kn'+s,1.9);setT('kn'+o,.35)}
       else if(k){setT('hips',0,-s*.9);setT('chest',-.1,-s*.5,-s*.45);setT('th'+s,-1.55,0,s*1.15);setT('kn'+s,.12);setT('ft'+s,.4);setT('th'+o,.1);setT('kn'+o,.25);setT('sh'+s,-.3,0,s*.7);setT('el'+s,-.6);setT('sh'+o,-.9,0,o*.6)}break;
+    case 'drive':if(w){hy=HIP-.32;setT('chest',.3,s*.55);setT('waist',.1,s*.2);setT('sh'+s,.45,0,s*.25);setT('el'+s,-1.75);setT('sh'+o,-1.35,0,o*.2);setT('el'+o,-1.5);
+        setT('th'+o,-.55,0,o*.1);setT('kn'+o,.95);setT('th'+s,.25);setT('kn'+s,.7);setT('ft'+o,-.2)}
+      else if(k){hy=HIP+.12;setT('chest',.2,-s*.75);setT('waist',.05,-s*.3);setT('hips',0,-s*.2);setT('neck',-.15);setT('sh'+s,-1.62,0,s*.06);setT('el'+s,-.04);setT('sh'+o,-.6,0,o*.45);setT('el'+o,-1.7);
+        setT('th'+o,-.95,0,o*.08);setT('kn'+o,1.25);setT('ft'+o,-.2);setT('th'+s,.75,0,s*.05);setT('kn'+s,.55);setT('ft'+s,.3)}
+      else{setT('chest',.15,-s*.35);setT('sh'+s,-1.2,0,s*.1);setT('el'+s,-.6);setT('th'+o,-.4);setT('kn'+o,.6)}break;
     case 'lowkick':if(w){setT('hips',0,s*.35);setT('th'+s,.4,0,s*.25);setT('kn'+s,.9)}else if(k){setT('hips',0,-s*.55);setT('chest',.1,-s*.35);setT('th'+s,-.85,0,s*.45);setT('kn'+s,.15);setT('ft'+s,.2);setT('th'+o,.1)}break;
     case 'smash':if(w){for(const q of[1,-1]){setT('sh'+q,-3.05,0,q*.12);setT('el'+q,-.75)}setT('chest',-.35);setT('waist',-.15);setT('neck',.1);hy=HIP+.05}
       else if(k){for(const q of[1,-1]){setT('sh'+q,-.95,0,q*.06);setT('el'+q,-.2)}setT('chest',.75);setT('waist',.3);setT('neck',-.35);setT('th'+s,-.7);setT('kn'+s,.9);setT('th'+o,.35);setT('kn'+o,.4);hy=HIP-.4}break;
