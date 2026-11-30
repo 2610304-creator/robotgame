@@ -104,7 +104,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(P.legLost>1&&P.mode==='robot'&&P.state!=='move'&&P.state!=='hurt'){for(const q of[1,-1]){setT('th'+q,-.15,0,q*.1);setT('kn'+q,0)}hy=Math.max(HIP*.4,Math.min(hy,(P.state==="down"||P.state==="getup")?HIP*.43:HIP*.52))}
   if(P.swT>0&&P.state==='move'){setT('sh-1',-.95,0,-.18);setT('el-1',-.45);if(Math.hypot(P.vel.x,P.vel.z)<.6){setT('sh1',-.25,0,.35);setT('el1',-.6)}}// sword held ready
   if(P.state==='ultAtk')rate=ultAtkPose(F,setT);
-  if(P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot')rate=ultPose(F,setT);
+  if(P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot')rate=ultPose(F,setT,dt);
   if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){rate=Math.max(rate,12);// blade stance: arms hanging at the sides, elbows a little bent, blades pointing down and out past the knees
     const br=Math.sin(time*1.8)*.03,mv2=Math.hypot(P.vel.x,P.vel.z),sw2=mv2>.6?Math.sin(P.ph)*.35*Math.min(1,mv2/F.S.run):0;for(const q of[1,-1]){setT('sh'+q,-.22+br+q*sw2,0,q*.3);setT('el'+q,-.42-(mv2>.6?.25:0))}if(mv2<.6){setT('chest',.04);setT('neck',-.08)}
     if(Math.hypot(P.vel.x,P.vel.z)<.6){for(const q of[1,-1]){setT('th'+q,-.06,0,q*.17);setT('kn'+q,.14);setT('ft'+q,-.04)}hy=Math.min(hy,F.H.HIP-.05)}}
