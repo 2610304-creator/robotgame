@@ -80,11 +80,19 @@ function scorchRobot(T){const H=T.H;{
       o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}}
 const SOOT=new THREE.Color(0x0e0a08);
 // the wreck becomes one rigid body: it is thrown by the blast, tumbles and settles (removed with the round's debris)
-function wreck(T){try{const H=T.H,P=T.P,s=H.HSC;if(!PHYS.ok||T.split||T.wreck)return;const R=PHYS.R;H.root.updateMatrixWorld(true);
-  const k=new V3(Math.random()-.5,0,Math.random()-.5).normalize(),obj={};T.wreck=obj;
-  const rec=physAdd(obj,'wreck',{p:H.root.position,q:H.root.quaternion,shapes:[R.ColliderDesc.cuboid(1.2*s,1.9*s,.85*s).setTranslation(0,2.1*s,0)],v:{x:k.x*4,y:6,z:k.z*4},w:{x:k.z*3,y:(Math.random()-.5)*2,z:-k.x*3},ccd:true,gm:8,rad:2,fr:.9,rs:.1,ld:.1,ad:.5,grp:PG_H,
-    sync(r){const t=r.rb.translation(),q=r.rb.rotation();H.root.position.set(t.x,t.y,t.z);H.root.quaternion.set(q.x,q.y,q.z,q.w);P.pos.set(t.x,P.pos.y,t.z)}});rec.keep=1}catch(e){}}
-function wreckEnd(F){if(F.wreck){if(F.wreck.rb)physDel(F.wreck.rb);F.wreck=null}}
+// corpse: no physics body any more - it is knocked off its feet, topples over like the torn-off parts, lands, then sinks and shrinks away
+function wreck(T){try{const H=T.H,P=T.P;if(T.split||T.wreck)return;H.root.updateMatrixWorld(true);
+  const a=Math.random()*PI*2,k=new V3(Math.cos(a),0,Math.sin(a));
+  T.wreck={v:new V3(k.x*3.5,5.5,k.z*3.5),ax:new V3(k.z,0,-k.x),tilt:0,tmax:Math.max(0,1.45-Math.max(0,P.fall||0)),tv:2.2+Math.random()*1.2,spin:(Math.random()-.5)*1.5,yaw:0,q0:H.root.quaternion.clone(),land:-1,b:0,t:0,sc:H.root.scale.x,hid:false}}catch(e){}}
+const _wq=new Q4();
+function updWreck(F,dt){const W=F.wreck,H=F.H,r=H.root,P=F.P;W.t+=dt;
+  if(W.land<0){W.v.y-=26*dt;r.position.addScaledVector(W.v,dt);W.tilt=Math.min(W.tmax,W.tilt+W.tv*dt);W.yaw+=W.spin*dt;
+    const gy=groundAt(r.position.x,r.position.z,r.position.y+1);
+    if(r.position.y<=gy&&W.v.y<0){r.position.y=gy;if(W.v.y<-4&&!W.b){W.b=1;W.v.y*=-.28;W.v.x*=.45;W.v.z*=.45;W.spin*=.4;puff(r.position.x,gy+.3,r.position.z,8,5,1.2)}else{W.land=0;try{sfx.land()}catch(e){}}}
+    else if(W.t>4){W.land=0}}
+  else{W.land+=dt;W.tilt=Math.min(W.tmax,W.tilt+dt*3);const u=Math.max(0,W.land-1.1)/.8;r.position.y-=dt*1.2*u;r.scale.setScalar(W.sc*Math.max(0,1-u));if(u>=1&&!W.hid){W.hid=true;r.visible=false}}
+  _wq.setFromAxisAngle(W.ax,W.tilt);r.quaternion.setFromAxisAngle(_UP,W.yaw).multiply(W.q0).premultiply(_wq);P.pos.set(r.position.x,P.pos.y,r.position.z);r.updateMatrixWorld(true)}
+function wreckEnd(F){if(F.wreck){if(F.wreck.hid)F.H.root.visible=true;F.wreck=null}}
 function canSeverDead(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.H.bn&&T.H.bn.el}
 function deathTick(F,dt){const P=F.P;if(P.hp>0)return;if(!P.exploded&&P.deathT>0){P.deathT-=dt;if(P.deathT<=0)explodeRobot(F)}
   if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(F.H.CHARM)for(const m of F.H.CHARM)if(m.userData.ember)m.emissiveIntensity=m.userData.ember*Math.pow(k,3)*(.8+.2*Math.sin(time*9+m.id));if(Math.random()<.25*k){fireFx(P.pos.x+(Math.random()-.5)*2*s,P.pos.y+(.5+Math.random()*1.5)*s,P.pos.z+(Math.random()-.5)*2*s,(1+Math.random())*s*k,1.5)}

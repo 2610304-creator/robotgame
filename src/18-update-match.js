@@ -81,9 +81,16 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   P.fcd-=dt;P.fireT-=dt;P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt);for(const q of[1,-1])P.rec[q]=Math.max(0,P.rec[q]-dt*7)}
 function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;
   if(P.conc>0){P.conc-=dt;live=false;P.carSpd=0;if(P.conc<=0){P.conc=0;P.inv=.5;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1,P.pos.z,14,9,1.2);puff(P.pos.x,.6,P.pos.z,8,5);sfx.crack()}}
-  if(live&&inp.mag>.1){const want=Math.atan2(inp.x,inp.z);d=angD(P.face,want);const tr=2.9*clamp(Math.abs(P.carSpd)/18,.35,1);P.face+=clamp(d,-tr*dt,tr*dt);thr=inp.mag*(Math.abs(d)>2.3?.35:1)}
-  const boost=inp.boost&&thr>0,max=(boost?S.boost:S.carMax)*(inPuddle(F)||P.wet?.45:1);
-  if(thr>0)P.carSpd=appr(P.carSpd,max*thr,(boost?63:36)*dt);else P.carSpd=appr(P.carSpd,0,22*dt);
+  let boost=false;const wetK=inPuddle(F)||P.wet?.45:1;
+  if(inp.carCtl){// player: racing-game controls - gas/brake-reverse pedals and left/right steering
+    const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,tr=2.7*clamp(Math.abs(P.carSpd)/16,.3,1);
+    P.face-=st*tr*dt*rev;d=-st*.9*rev;boost=inp.boost&&g>0&&P.carSpd>-1;const max=(boost?S.boost:S.carMax)*wetK;
+    if(g>0){thr=1;P.carSpd=P.carSpd<-1?appr(P.carSpd,0,55*dt):appr(P.carSpd,max,(boost?63:36)*dt)}
+    else if(g<0){if(P.carSpd>1)P.carSpd=appr(P.carSpd,0,55*dt);else{thr=.4;P.carSpd=appr(P.carSpd,-S.carMax*.4*wetK,24*dt)}}
+    else P.carSpd=appr(P.carSpd,0,22*dt)}
+  else{if(live&&inp.mag>.1){const want=Math.atan2(inp.x,inp.z);d=angD(P.face,want);const tr=2.9*clamp(Math.abs(P.carSpd)/18,.35,1);P.face+=clamp(d,-tr*dt,tr*dt);thr=inp.mag*(Math.abs(d)>2.3?.35:1)}
+    boost=inp.boost&&thr>0;const max=(boost?S.boost:S.carMax)*wetK;
+    if(thr>0)P.carSpd=appr(P.carSpd,max*thr,(boost?63:36)*dt);else P.carSpd=appr(P.carSpd,0,22*dt)}
   P.turn=lerp(P.turn,clamp(d,-1,1)*Math.min(1,P.carSpd/20),1-Math.exp(-6*dt));
   const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=(P.wet||inPuddle(F)?2:boost?3.5:6.5)+(thr>0?0:2);lat*=Math.exp(-grip*dt);
     if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)puff(P.pos.x-f.x*1.8,P.pos.y+.2,P.pos.z-f.z*1.8,1,2,.5)}
