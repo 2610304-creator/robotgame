@@ -48,26 +48,69 @@ function swordOf(F){if(!F.SW){const g=buildSword();scene.add(g);const pil=new TH
 const fireTex=HAS_DOM&&THREE.Sprite?(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(255,250,215,1)');g.addColorStop(.3,'rgba(255,196,60,.95)');g.addColorStop(.62,'rgba(255,92,12,.7)');g.addColorStop(1,'rgba(190,24,0,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})():null;
 function fireFx(x,y,z,sz,vy=3){if(!fireTex)return;let f=FIREFX.find(o=>o.t<=0);if(!f){if(FIREFX.length>220)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:fireTex,transparent:true,depthWrite:false}));scene.add(s);f={s,t:0,v:new V3()};FIREFX.push(f)}
-  {const T=typeof exTex==='function'&&exTex();if(T){f.s.material.map=T.fire[Math.random()*4|0];f.s.material.needsUpdate=true}}f.s.material.rotation=Math.random()*6.3;f.rot=(Math.random()-.5)*2;
+  {const T=typeof exTex==='function'&&exTex();if(T){f.s.material.map=T.fire[Math.random()*4|0];f.s.material.needsUpdate=true}}f.s.material.rotation=(Math.random()-.5)*.5;f.rot=(Math.random()-.5)*.6;
   f.t=f.L=.35+Math.random()*.3;f.sz=sz*1.15;f.s.visible=true;f.s.position.set(x,y,z);f.v.set((Math.random()-.5)*1.5,vy+Math.random()*2,(Math.random()-.5)*1.5)}
 function updFireFx(dt){for(const f of FIREFX){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){f.s.visible=false;continue}const u=1-f.t/f.L;f.s.position.addScaledVector(f.v,dt);
-  f.s.material.rotation+=(f.rot||0)*dt;f.s.scale.setScalar(f.sz*(.6+u*.9)*(1-u*.4));f.s.material.color.setRGB(1,1-.5*u,.9-.8*u);f.s.material.opacity=Math.min(1,1.5*(1-u))}
-  for(let i=FWAVES.length-1;i>=0;i--){const w=FWAVES[i];w.t+=dt;
-    if(w.arc){// horizontal slash: a wide crescent of flame flying at chest height
-      const sp=44*dt;w.x+=w.dx*sp;w.z+=w.dz*sp;const L=w.t/(w.life||.75);
-      for(let k=0;k<6;k++){const o=(Math.random()-.5)*w.w,bow=(1-(2*o/w.w)**2)*w.w*.22;fireFx(w.x-w.dz*o+w.dx*bow,w.y+(Math.random()-.5)*.6,w.z+w.dx*o+w.dz*bow,1.9+Math.random()*1.3,.6)}
-      strike(w.x,w.y,w.z,w.w*.5,w.dx,w.dz,22,6);
-      for(const T of opponentsOf(w.F))if(!w.hit.has(T)){for(const o of[-.45,-.2,0,.2,.45])if(hitTest(T,w.x-w.dz*o*w.w,w.y,w.z+w.dx*o*w.w,1.2)){w.hit.add(T);damage(w.F,T,w.dmg||60,new V3(w.dx,0,w.dz),'down',T.P.pos.x,w.y,T.P.pos.z,'push');break}}
-      if(L>=1||rayDist(new V3(w.x,w.y,w.z),new V3(w.dx,0,w.dz),1)<.9){burst(w.x,w.y,w.z,14,9,1.1);FWAVES.splice(i,1)}continue}
-    const sp=34*dt;w.x+=w.dx*sp;w.z+=w.dz*sp;const gy=groundAt(w.x,w.z,w.y+2);w.y=gy;
-    for(let k=0;k<4;k++){const o=(Math.random()-.5)*w.w;fireFx(w.x-w.dz*o,gy+.3+Math.random()*1.5,w.z+w.dx*o,2.2+Math.random()*1.6,4)}
-    strike(w.x,gy+1,w.z,w.w*.5,w.dx,w.dz,22,8);
-    for(const T of opponentsOf(w.F))if(!w.hit.has(T)&&hitTest(T,w.x,gy+1.5,w.z,w.w*.5)){w.hit.add(T);damage(w.F,T,w.dmg||70,new V3(w.dx,0,w.dz),'down',T.P.pos.x,T.P.pos.y+1.5,T.P.pos.z)}
-    if(w.t>(w.life||.6))FWAVES.splice(i,1)}}
+  f.s.material.rotation+=(f.rot||0)*dt;{const k=f.sz*(.6+u*.9)*(1-u*.4);f.s.scale.set(k*.62,k*(1.5-.4*u),1)}/* tongue-shaped, not round */f.s.material.color.setRGB(1,1-.5*u,.9-.8*u);f.s.material.opacity=Math.min(1,1.5*(1-u))}
+  updFWaves(dt)}
+// ---- flame waves: continuous shader flames on ribbon meshes (no round particle blobs, no gaps between frames) ----
+const FW_VS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
+const FW_FS=`uniform float uT,uOp,uMode,uSeed;varying vec2 vUv;
+float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
+float fbm(vec2 p){float a=.55,s=0.;for(int k=0;k<4;k++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
+vec3 ramp(float i){vec3 c=mix(vec3(.45,.03,0.),vec3(1.,.28,.02),smoothstep(.0,.35,i));c=mix(c,vec3(1.,.66,.12),smoothstep(.35,.7,i));return mix(c,vec3(1.,.97,.8),smoothstep(.78,1.,i));}
+void main(){vec2 u=vUv;float i=0.,ex=1.;
+  if(uMode<.5){/* fire wall: flames licking upward */
+    float n=fbm(vec2(u.x*9.+uSeed,u.y*2.6-uT*4.2)),n2=fbm(vec2(u.x*22.+uSeed*2.,u.y*5.-uT*7.));
+    float top=.42+.5*n+.18*(n2-.5);i=clamp((top-u.y)/max(top,.05),0.,1.);i=pow(i,.8)*(.75+.5*n2);ex=smoothstep(0.,.1,u.x)*smoothstep(1.,.9,u.x);}
+  else if(uMode<1.5){/* blade crescent / band: hot core line at v=0, ragged burning edge */
+    float n=fbm(vec2(u.x*10.+uSeed,u.y*3.+uT*6.)),n2=fbm(vec2(u.x*26.-uT*3.,u.y*7.+uT*9.+uSeed));
+    float d=u.y+(n-.5)*.55+(n2-.5)*.25;i=clamp(1.-d,0.,1.);i=i*i*(1.15+.3*n2);ex=smoothstep(0.,.08,u.x)*smoothstep(1.,.92,u.x);}
+  else{/* burning trail on the ground */
+    float n=fbm(vec2(u.x*5.+uSeed,u.y*14.+uT*2.5)),n2=fbm(vec2(u.x*14.,u.y*30.-uT*4.));
+    i=smoothstep(.35,.95,n*.8+n2*.45)*(1.-u.y*.85);ex=smoothstep(0.,.25,u.x)*smoothstep(1.,.75,u.x);}
+  i*=ex;float a=clamp(i*1.6,0.,1.)*uOp;if(a<.004)discard;gl_FragColor=vec4(ramp(min(1.,i*1.1)),a);}`;
+let FW_MAT=null;
+function fwMat(mode){if(!FW_MAT)FW_MAT=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uOp:{value:0},uMode:{value:0},uSeed:{value:0}},vertexShader:FW_VS,fragmentShader:FW_FS,transparent:true,depthWrite:false,blending:THREE.NormalBlending,side:THREE.DoubleSide});
+  const m=FW_MAT.clone();m.uniforms.uMode.value=mode;m.uniforms.uSeed.value=Math.random()*50;return m}
+// ribbon geometry from rows of points: rows[r][k]=[x,y,z], uv.x along k, uv.y = row value v[r]
+function fwRibbon(rows,v){const n=rows[0].length,R=rows.length,pos=new Float32Array(R*n*3),uv=new Float32Array(R*n*2),idx=[];
+  for(let r=0;r<R;r++)for(let k=0;k<n;k++){const o=r*n+k,p=rows[r][k];pos.set(p,o*3);uv[o*2]=k/(n-1);uv[o*2+1]=v[r]}
+  for(let r=0;r<R-1;r++)for(let k=0;k<n-1;k++){const a=r*n+k,b=a+1,c=a+n,d=c+1;idx.push(a,c,b,b,c,d)}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(idx);return g}
+function fwMesh(geo,mode){const m=new THREE.Mesh(geo,fwMat(mode));m.frustumCulled=false;m.renderOrder=5;scene.add(m);return m}
+function fwBuild(w){const N=24,W=w.w,s=w.F&&w.F.H?w.F.H.HSC:1,yaw=Math.atan2(w.dx,w.dz);w.ox=w.x;w.oz=w.z;w.M=[];
+  if(w.arc){const B=W*.24,T=4.2*s,th=1.25*s,lead=[],tail=[],up=[],mid=[],dn=[];
+    for(let k=0;k<N;k++){const x=(k/(N-1)-.5)*W,q=1-(2*x/W)**2,z=B*q,t=T*Math.pow(Math.max(q,0),.7)+.25*s,h=th*Math.pow(Math.max(q,0),.6)+.08*s;
+      lead.push([x,0,z]);tail.push([x,0,z-t]);up.push([x,h,z-.15*s]);mid.push([x,0,z-.15*s]);dn.push([x,-h,z-.15*s])}
+    w.M.push(fwMesh(fwRibbon([lead,tail],[0,1]),1),fwMesh(fwRibbon([up,mid,dn],[1,0,1]),1))}
+  else{const B=W*.14,H=3.4*s,bot=[],top=[];for(let k=0;k<N;k++){const x=(k/(N-1)-.5)*W,z=B*(1-(2*x/W)**2);bot.push([x,-.1,z]);top.push([x,H,z])}
+    w.M.push(fwMesh(fwRibbon([bot,top],[0,1]),0));
+    const tw=W*.8,trail=fwMesh(fwRibbon([[[-tw/2,0,1],[0,0,1],[tw/2,0,1]],[[-tw/2,0,0],[0,0,0],[tw/2,0,0]]],[0,1]),2);w.trail=trail;trail.rotation.y=yaw;trail.position.set(w.x,w.y+.06,w.z);trail.scale.z=.01}
+  for(const m of w.M){m.rotation.y=yaw;m.position.set(w.x,w.y,w.z)}}
+function fwFree(w){for(const m of[...(w.M||[]),w.trail])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}w.M=null;w.trail=null}
+function fwClear(){for(const w of FWAVES)fwFree(w);FWAVES.length=0}
+function fwWarm(){try{const w={F:null,x:camera.position.x,y:camera.position.y-2,z:camera.position.z,dx:0,dz:1,w:1,arc:1};fwBuild(w);const w2={...w,arc:0};fwBuild(w2);renderer.compile(scene,camera);fwFree(w);fwFree(w2)}catch(e){}}
+function updFWaves(dt){for(let i=FWAVES.length-1;i>=0;i--){const w=FWAVES[i];if(!w.M)fwBuild(w);w.t+=dt;const life=w.life||.75;
+    const fin=w.end!=null,fo=fin?Math.max(0,1-(w.t-w.end)/.3):1,fi=Math.min(1,w.t/.05);
+    if(!fin){const sp=(w.arc?44:34)*dt;w.x+=w.dx*sp;w.z+=w.dz*sp;if(!w.arc)w.y=groundAt(w.x,w.z,w.y+2)}
+    for(const m of w.M){m.position.set(w.x,w.y,w.z);const U=m.material.uniforms;U.uT.value=time+w.t;U.uOp.value=fi*fo*(w.arc?1:Math.min(1,1.3-.5*w.t/life))}
+    if(w.arc){const g=1+.25*Math.min(1,w.t/life);for(const m of w.M)m.scale.set(g,1,1)}
+    if(w.trail){const d=Math.hypot(w.x-w.ox,w.z-w.oz);w.trail.scale.z=Math.max(.01,d);const U=w.trail.material.uniforms;U.uT.value=time+w.t;U.uOp.value=fi*(fin?Math.max(0,1-(w.t-w.end)/.6):1)}
+    if(!fin){const s=w.F&&w.F.H?w.F.H.HSC:1;
+      if(Math.random()<.7){const o=(Math.random()-.5)*w.w;fireFx(w.x-w.dz*o,(w.arc?w.y:w.y+.5+Math.random()*2*s),w.z+w.dx*o,.5+Math.random()*.4,w.arc?.5:3)}
+      if(w.arc){strike(w.x,w.y,w.z,w.w*.5,w.dx,w.dz,22,6);
+        for(const T of opponentsOf(w.F))if(!w.hit.has(T)){for(const o of[-.45,-.2,0,.2,.45])if(hitTest(T,w.x-w.dz*o*w.w,w.y,w.z+w.dx*o*w.w,1.2)){w.hit.add(T);damage(w.F,T,w.dmg||60,new V3(w.dx,0,w.dz),'down',T.P.pos.x,w.y,T.P.pos.z,'push');break}}
+        if(w.t>=life||rayDist(new V3(w.x,w.y,w.z),new V3(w.dx,0,w.dz),1)<.9){burst(w.x,w.y,w.z,14,9,1.1);w.end=w.t}}
+      else{const gy=w.y;strike(w.x,gy+1,w.z,w.w*.5,w.dx,w.dz,22,8);
+        for(const T of opponentsOf(w.F))if(!w.hit.has(T)&&hitTest(T,w.x,gy+1.5,w.z,w.w*.5)){w.hit.add(T);damage(w.F,T,w.dmg||70,new V3(w.dx,0,w.dz),'down',T.P.pos.x,T.P.pos.y+1.5,T.P.pos.z)}
+        if(w.t>=life)w.end=w.t}}
+    if(fin&&w.t-w.end>(w.trail?.6:.3)){fwFree(w);FWAVES.splice(i,1)}}}
 const _swV=new V3(),_swV2=new V3();
 // per-frame: sword placement, summon visuals, flames (called after applyHero so the hand matrix is current)
 function swordFx(F,dt){const P=F.P,summ=P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt,on=P.mode==='robot'&&P.hp>0&&(summ||(P.swT||0)>0);if(!on&&!F.SW)return;const W=swordOf(F),g=W.g,t=summ?P.st:9,s=F.H.HSC,hand=F.H.bn.hand[-1];
-  if(!on){if(g.visible){g.getWorldPosition(_swV);burst(_swV.x,_swV.y,_swV.z,14,7,1);for(let k=0;k<10;k++)fireFx(_swV.x+(Math.random()-.5)*3,_swV.y+(Math.random()-.5)*3,_swV.z+(Math.random()-.5)*3,1.6)}
+  if(!on){if(g.visible){g.getWorldPosition(_swV);burst(_swV.x,_swV.y,_swV.z,14,7,1);for(let k=0;k<10;k++)fireFx(_swV.x+(Math.random()-.5)*3,_swV.y+(Math.random()-.5)*3,_swV.z+(Math.random()-.5)*3,1.0)}
     if(g.parent!==scene)scene.attach(g);g.visible=false;W.pil.visible=W.ring.visible=false;W.held=false;return}
   g.visible=true;
   // light pillar + ground ring during the summon
@@ -87,7 +130,7 @@ function swordFx(F,dt){const P=F.P,summ=P.state==='ult'&&F.kit==='speed'&&!F.S.n
   // flames: ignite after the grip, roar during the swing
   const ig=summ?(t<SW_T.grip?0:ss(SW_T.grip,SW_T.grip+.3,t)):Math.min(1,(P.swT||0)/.4);mSwBlade.emissiveIntensity=.35*ig;mSwEdge.emissiveIntensity=.25+2.2*ig;
   if(ig>.05){const bl=g.userData.blade,sw=P.state==='ultAtk'&&P.st>UA_T.wind-.08&&P.st<UA_T.hit+.2,n=sw?8:3;bl.updateMatrixWorld(true);
-    for(let k=0;k<n;k++){_swV2.set((Math.random()-.5)*.1,-.3-Math.random()*(g.userData.L-.1),(Math.random()<.5?-1:1)*(.42+Math.random()*.15));bl.localToWorld(_swV2);fireFx(_swV2.x,_swV2.y,_swV2.z,(sw?1.1+Math.random()*1.1:.6+Math.random()*.6)*s*ig,2.5)}}}
+    for(let k=0;k<n;k++){_swV2.set((Math.random()-.5)*.1,-.3-Math.random()*(g.userData.L-.1),(Math.random()<.5?-1:1)*(.42+Math.random()*.15));bl.localToWorld(_swV2);fireFx(_swV2.x,_swV2.y,_swV2.z,(sw?.75+Math.random()*.7:.45+Math.random()*.4)*s*ig,2.5)}}}
 // gameplay: the summon, then 10 s with the sword in hand; attack 1 alternates an overhead chop (fire wave along the ground)
 // and a horizontal slash (a crescent of flame flying forward)
 const SWORD_TIME=10,UA_T={wind:.2,hit:.3,end:.6};
@@ -105,7 +148,7 @@ function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
     for(const T of opponentsOf(F))if(hitTest(T,cx,cy,cz,(side?3.6:2.6)*s))damage(F,T,side?190:230,f,'down',cx,cy,cz,side?'push':'cleave');
     if(side)FWAVES.push({F,arc:1,x:P.pos.x+f.x*2.5*s,y:cy,z:P.pos.z+f.z*2.5*s,dx:f.x,dz:f.z,w:6.5*s,t:0,life:.75,dmg:150,hit:new Set()});
     else{FWAVES.push({F,x:P.pos.x+f.x*3*s,y:P.pos.y,z:P.pos.z+f.z*3*s,dx:f.x,dz:f.z,w:3.4*s,t:0,life:.75,dmg:170,hit:new Set()});puff(cx,P.pos.y+.3,cz,14,8,1.6)}
-    burst(cx,cy,cz,22,12,1.3);for(let k=0;k<12;k++)fireFx(cx+(Math.random()-.5)*3*s,cy+(Math.random()-.5)*2*s,cz+(Math.random()-.5)*3*s,2*s,2);
+    burst(cx,cy,cz,22,12,1.3);for(let k=0;k<8;k++)fireFx(cx+(Math.random()-.5)*3*s,cy+(Math.random()-.5)*2*s,cz+(Math.random()-.5)*3*s,(.8+Math.random()*.6)*s,2);
     shake=Math.max(shake,side?.55:.8);hitstop=Math.max(hitstop,.07);try{sfx.slam();bladeSfx(2)}catch(e){}}
   if(t>=UA_T.end)P.state='move'}
 // pose overrides for the ultimate (right hand = -1 holds the sword)
