@@ -210,5 +210,9 @@ function hud(dt=.016){const PL=FIGHTERS[0];
   }else{for(let i=0;i<2;i++){const P=FIGHTERS[i].P;const mh=FIGHTERS[i].S.hp;$('cur'+i).style.width=(P.hp/mh*100)+'%';$('lag'+i).style.width=(P.lag/mh*100)+'%'}$('timer').textContent=Math.ceil(G.timer)}
   const c=PL.P.comboT>0&&PL.P.combo>1?PL.P.combo+' HIT':'';if($('combo').textContent!==c)$('combo').textContent=c;
   PL.P.ucShow=(PL.P.ucShow??0)+((PL.P.uc||0)-(PL.P.ucShow??0))*Math.min(1,dt*6);if((PL.P.uc||0)<(PL.P.ucShow||0)-.2)PL.P.ucShow=PL.P.uc||0;
-  const pc=(PL.P.uc||0)>=1?100:Math.min(99,Math.floor((PL.P.ucShow||0)*100)),bS=$('bS');bS.style.display=PL.S.noUlt?'none':'';if(bS.dataset.u!=pc){bS.dataset.u=pc;const full=pc>=100;bS.textContent='필살기';bS.classList.toggle('cd',!full);bS.classList.toggle('ready',full);bS.style.setProperty('--uc',pc+'%')}}
+  const pc=(PL.P.uc||0)>=1?100:Math.min(99,Math.floor((PL.P.ucShow||0)*100)),bS=$('bS');bS.style.display=PL.S.noUlt?'none':'';
+  {const sw=PL.P.swT>0,t=sw?Math.ceil(PL.P.swT):0;if(sw!==bS.classList.contains('sw'))bS.classList.toggle('sw',sw);
+    if(sw){const q=Math.min(100,Math.round(PL.P.swT/SWORD_TIME*100));if(bS.dataset.t!=t)bS.dataset.t=t;bS.classList.toggle('low',t<=3);if(bS.dataset.q!=q){bS.dataset.q=q;bS.style.setProperty('--uc',q+'%')}return}
+    else if(bS.dataset.q){delete bS.dataset.q;delete bS.dataset.u}}
+  if(bS.dataset.u!=pc){bS.dataset.u=pc;const full=pc>=100;bS.textContent='필살기';bS.classList.toggle('cd',!full);bS.classList.toggle('ready',full);bS.style.setProperty('--uc',pc+'%')}}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.88,d3:1,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};

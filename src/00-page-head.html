@@ -92,6 +92,11 @@ body.joying #joyHint{opacity:0}
 #bB.on2{box-shadow:0 0 0 3px #7fe0ff,0 0 16px #7fe0ff}
 #bS{width:62px;height:62px;right:198px;bottom:66px;background:linear-gradient(160deg,#ffbf3a,#e2431a)!important;font-size:13px!important}
 #bS.cd{background:conic-gradient(#ffb020 var(--uc,0%),#2b2624 0)!important}
+/* flame-sword timer: the ring drains and the remaining seconds are printed on the button */
+#bS.sw{background:conic-gradient(#ff7a1a var(--uc,0%),#2b2624 0)!important;box-shadow:0 0 14px 3px #ff7a1a99}
+#bS.sw::before{opacity:.18}
+#bS.sw::after{content:attr(data-t);position:absolute;inset:0;display:grid;place-items:center;font:900 26px 'Noto Sans KR',sans-serif;color:#fff;text-shadow:0 2px 4px #000,0 0 8px #ff7a1a;pointer-events:none}
+#bS.sw.low::after{color:#ffd9a0;animation:swLow .5s steps(2) infinite}@keyframes swLow{50%{opacity:.35}}
 #bS.ready{animation:ultReady 1s ease-in-out infinite}@keyframes ultReady{50%{box-shadow:0 0 18px 6px #ffb020;transform:scale(1.07)}}@media (prefers-reduced-motion:reduce){#bS.ready{animation:none;box-shadow:0 0 14px 4px #ffb020}}
 #bJ{width:64px;height:64px;right:122px;bottom:20px}
 #bT{width:64px;height:64px;right:118px;bottom:110px;background:#1c62c4d9!important}
