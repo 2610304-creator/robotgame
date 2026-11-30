@@ -97,12 +97,14 @@ body.joying #joyHint{opacity:0}
 #bT{width:64px;height:64px;right:118px;bottom:110px;background:#1c62c4d9!important}
 body.car #bB,body.car #bJ,body.car #bS{display:none}
 body.car #bA,body.car #joyHint{display:none!important}
+body.car #pad{pointer-events:none}body.car #pad .b{pointer-events:auto}
 body.car #bT{right:96px;bottom:150px}
 .carpad{position:fixed;bottom:env(safe-area-inset-bottom,0px);width:250px;height:260px;z-index:6;display:none}
 #carL{left:env(safe-area-inset-left,0px);transform-origin:left bottom}#carR{right:env(safe-area-inset-right,0px);height:140px;transform-origin:right bottom}
 body.car.playing .carpad{display:block}
 .cb{position:absolute;display:grid;place-items:center;color:#fff;background:#000a;border:2px solid #ffffffb0;touch-action:none;box-sizing:border-box}
 .cb.on{filter:brightness(1.5);transform:scale(.93)}
+#cBoost.lock{box-shadow:0 0 0 3px #7fe0ff,0 0 22px 6px #3fb8ff;filter:brightness(1.35);animation:bstOn .6s ease-in-out infinite alternate}@keyframes bstOn{to{box-shadow:0 0 0 3px #bff0ff,0 0 30px 10px #3fb8ff}}
 .cb svg{width:46%;height:46%;fill:#fff;filter:drop-shadow(0 1px 2px #000)}
 .ped{border-radius:14px;background:repeating-linear-gradient(0deg,#0009 0 9px,#ffffff1c 9px 12px),#2a2a2ae6}
 #cBrake{left:22px;bottom:22px;width:78px;height:104px}
@@ -3177,9 +3179,11 @@ document.querySelectorAll('#pad .b').forEach(b=>{const k=b.dataset.k;
 // car mode touch controls: pedals on the left (gas / brake-reverse, booster above), steering arrows on the right
 const CAR={gas:0,brake:0,l:0,r:0,boost:0};
 document.querySelectorAll('.cb').forEach(b=>{const k=b.dataset.c;
-  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();CAR[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
-  const off=()=>{CAR[k]=0;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
-function readPlayer(F){const i=F.inp;let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
+  b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();
+    if(k==='boost'){CAR.boost=CAR.boost?0:1;b.classList.toggle('lock',!!CAR.boost);return}/* booster is a toggle: tap on, tap off */
+    CAR[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
+  const off=()=>{if(k==='boost')return;CAR[k]=0;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)});
+function readPlayer(F){const i=F.inp;if(F.P.mode!=='car'&&CAR.boost){CAR.boost=0;$('cBoost').classList.remove('lock')}let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const fx=-Math.sin(camYawV),fz=-Math.cos(camYawV),rx=-fz,rz=fx;i.x=rx*jx-fx*jy;i.z=rz*jx-fz*jy;i.mag=Math.min(1,m);
   i.a=PR.a;i.b=PR.b;i.j=PR.j;i.t=PR.t;i.s=PR.s;i.ah=HOLD.a||!!KB.a;i.bh=HOLD.b||!!KB.b;i.boost=HOLD.a||!!KB.a||!!KB.boost||!!CAR.boost;
   i.carCtl=true;i.gas=(KB.u||CAR.gas?1:0)-(KB.d||CAR.brake?1:0)+(joy.id!==null?-joy.y:0);i.gas=clamp(i.gas,-1,1);i.steer=clamp((KB.r||CAR.r?1:0)-(KB.l||CAR.l?1:0)+(joy.id!==null?joy.x:0),-1,1)}
@@ -3661,7 +3665,7 @@ function updCam(dt){const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   camera.lookAt(camL);
   const fov=60+(P.mode==='car'?Math.max(0,P.carSpd-15)*.32:0);if(Math.abs(camera.fov-fov)>.05){camera.fov=lerp(camera.fov,fov,1-Math.exp(-4*dt));camera.updateProjectionMatrix()}
   if(eng){const on=P.mode==='car'||P.K<.98;eng.g.gain.setTargetAtTime(on?.035+P.carSpd*.0008:0,AC.currentTime,.1);eng.o.frequency.setTargetAtTime(38+P.carSpd*2.6,AC.currentTime,.08)}
-  skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=Math.round(P.carSpd*4.2)+' km/h'}
+  skyDome.position.copy(camera.position);worldTick(camera.position,dt);updParked(camera.position,dt);$('spd').textContent=(P.carSpd<-.5?'R ':'')+Math.round(Math.abs(P.carSpd)*4.2)+' km/h'}
 // ---------- both robots exist from the start; the start screen decides who plays whom ----------
 const ALL={};for(const t of['speed','mixer','g1','g2','g3','g4','g5'])ALL[t]=makeFighter(t);
 FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;
