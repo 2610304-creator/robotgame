@@ -334,7 +334,7 @@ if(!MIX)for(const s of[1,-1]){const g=BL[s]=grp(bn.el[s],s*.04,-.5,0);g.visible=
   mk(new THREE.BoxGeometry(.045,L*.72,.07),mBladeD,g,0,-L*.42,.07);mk(new THREE.BoxGeometry(.05,L*.86,.02),mBladeE,g,0,-L*.45,-.16);
   mk(rbox(.15,.3,.3,.035),mFrame,g,0,.02,0);mk(rbox(.18,.05,.34,.02),mBladeS,g,0,-.15,0);mk(cylG(.045,.2,10),mDark,g,0,.14,0,0,0,PI/2)}
 const ALLB=[bn.hips,bn.waist,bn.chest,bn.neck,bn.head];for(const s of[1,-1])ALLB.push(bn.sh[s],bn.el[s],bn.th[s],bn.kn[s],bn.ft[s]);
-const AN=new Map();ALLB.forEach(o=>AN.set(o,{x:0,y:0,z:0}));
+const AN=new Map();ALLB.forEach(o=>AN.set(o,{x:0,y:0,z:0}));for(const s of[1,-1])AN.set(bn.hand[s],{x:0,y:0,z:0});/* wrists are articulated too */
 const POSB=[...ALLB,bn.hand[1],bn.hand[-1]];POSB.forEach(o=>o.userData.rp=o.position.clone());
 // transform keys (car -> robot), checked offline so hands stay planted and feet stay above ground:
 // 0 folded inside the closed car, 1 doors rise up out of the body with the arms behind them,

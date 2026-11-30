@@ -80,7 +80,7 @@ function swordFx(F,dt){const P=F.P,summ=P.state==='ult'&&F.kit==='speed'&&!F.S.n
     if(Math.random()<.6)fireFx(g.position.x,g.position.y,g.position.z,1.4*s,1)}
   else{if(!W.held){W.held=true;hand.add(g);g.rotation.order='XYZ';g.position.set(0,-.26,0);g.rotation.set(0,0,0);g.scale.setScalar(SW_SCALE);W.E=-1.5;hand.getWorldPosition(_swV);
       burst(_swV.x,_swV.y,_swV.z,26,12,1.4);puff(P.pos.x,P.pos.y+.3,P.pos.z,14,7,1.4);shake=Math.max(shake,.35);try{sfx.ult();clank(900,0,.1);clank(1350,.06,.08)}catch(e){}}}
-  if(W.held){const AN=F.H.AN,bn=F.H.bn,arm=AN.get(bn.sh[-1]).x+AN.get(bn.el[-1]).x,at=P.state==='ultAtk',ua=P.st,E=summ?-1.45:at?(P.uv==='side'?arm+(ua<UA_T.wind?2.3:ua<UA_T.hit+.1?1.0:1.8):ua<UA_T.hit?-3.7:.55):-.75,r=at&&ua>UA_T.wind-.05&&ua<UA_T.hit+.1?32:14;
+  if(W.held){const AN=F.H.AN,bn=F.H.bn,arm=AN.get(bn.sh[-1]).x+AN.get(bn.el[-1]).x+(AN.get(bn.hand[-1])||{x:0}).x,at=P.state==='ultAtk',ua=P.st,E=summ?-1.45:at?(P.uv==='side'?arm+(ua<UA_T.wind?2.3:ua<UA_T.hit+.1?1.0:1.8):ua<UA_T.hit?-3.7:.55):-.75,r=at&&ua>UA_T.wind-.05&&ua<UA_T.hit+.1?32:14;
     W.E+=(E-W.E)*Math.min(1,r*dt);g.rotation.x=W.E-arm}// blade angle = arm angle + wrist; -1.57 points straight up
   // flames: ignite after the grip, roar during the swing
   const ig=summ?(t<SW_T.grip?0:ss(SW_T.grip,SW_T.grip+.3,t)):Math.min(1,(P.swT||0)/.4);mSwBlade.emissiveIntensity=.35*ig;mSwEdge.emissiveIntensity=.25+2.2*ig;
