@@ -1,6 +1,6 @@
 // ---------- ultimate: summoned flame sword ----------
 // 0-.95 s summon (light pillar, sword spins down from the sky into the hand) · .95 grip, sword ignites · 1.45 wind-up · 1.62-1.9 lunging downward slash + fire wave · 2.9 sword fades
-const SW_SCALE=.7,SW_T={grip:.95,wind:1.45,swing:1.62,hit:1.78,end:2.9},FIREFX=[],FWAVES=[];
+const SW_GRIP=[.12,-.3,0],SW_SCALE=.7,SW_T={grip:.95,wind:1.45,swing:1.62,hit:1.78,end:2.9},FIREFX=[],FWAVES=[];
 const PHYS_MAT=THREE.MeshPhysicalMaterial||THREE.MeshStandardMaterial;
 const mSwBlade=new PHYS_MAT({color:0x9a1022,metalness:.55,roughness:.28,clearcoat:1,clearcoatRoughness:.12,emissive:0xff3a00,emissiveIntensity:0}),// crimson core
   mSwEdge=new THREE.MeshStandardMaterial({color:0xffb347,metalness:.3,roughness:.3,emissive:0xff7a10,emissiveIntensity:.25}),// glowing inlay
@@ -71,17 +71,16 @@ function swordFx(F,dt){const P=F.P,summ=P.state==='ult'&&F.kit==='speed'&&!F.S.n
     if(g.parent!==scene)scene.attach(g);g.visible=false;W.pil.visible=W.ring.visible=false;W.held=false;return}
   g.visible=true;
   // light pillar + ground ring during the summon
-  const pa=!summ?0:t<SW_T.grip?ss(0,.25,t):Math.max(0,1-(t-SW_T.grip)/.35);W.pil.visible=W.ring.visible=pa>.01;
-  if(pa>.01){W.pil.position.set(P.pos.x,P.pos.y+35,P.pos.z);W.pil.scale.set(s*(1+.15*Math.sin(t*30)),1,s*(1+.15*Math.sin(t*30)));W.pil.material.opacity=.35*pa;
-    W.ring.position.set(P.pos.x,P.pos.y+.08,P.pos.z);W.ring.rotation.z+=dt*4;W.ring.scale.setScalar(s*(1+.25*Math.sin(t*9)));W.ring.material.opacity=.8*pa}
+  const pa=!summ?0:t<SW_T.grip?ss(0,.25,t):Math.max(0,1-(t-SW_T.grip)/.35);W.pil.visible=false;W.ring.visible=pa>.01;/* light pillar removed */
+  if(pa>.01){W.ring.position.set(P.pos.x,P.pos.y+.08,P.pos.z);W.ring.rotation.z+=dt*4;W.ring.scale.setScalar(s*(1+.25*Math.sin(t*9)));W.ring.material.opacity=.8*pa}
   if(t<SW_T.grip){// spins down from the sky into the raised hand
     if(g.parent!==scene)scene.attach(g);hand.updateMatrixWorld(true);hand.getWorldPosition(_swV);const u=ss(0,SW_T.grip,t),h=(1-u)*26*s;
     g.position.set(_swV.x,_swV.y+h+.6*s,_swV.z);g.rotation.order='YXZ';g.rotation.set(PI/2,t*14*(1-u),0);g.scale.setScalar(SW_SCALE*s*Math.min(1,t*3.5));
     if(Math.random()<.6)fireFx(g.position.x,g.position.y,g.position.z,1.4*s,1)}
-  else{if(!W.held){W.held=true;hand.add(g);g.rotation.order='XYZ';g.position.set(0,-.26,0);g.rotation.set(0,0,0);g.scale.setScalar(SW_SCALE);W.E=-1.5;hand.getWorldPosition(_swV);
+  else{if(!W.held){W.held=true;hand.add(g);g.rotation.order='XYZ';g.position.set(SW_GRIP[0],SW_GRIP[1],SW_GRIP[2]);g.rotation.set(0,0,0);g.scale.setScalar(SW_SCALE);W.E=-1.5;hand.getWorldPosition(_swV);
       burst(_swV.x,_swV.y,_swV.z,26,12,1.4);puff(P.pos.x,P.pos.y+.3,P.pos.z,14,7,1.4);shake=Math.max(shake,.35);try{sfx.ult();clank(900,0,.1);clank(1350,.06,.08)}catch(e){}}}
   if(W.held){const AN=F.H.AN,bn=F.H.bn,arm=AN.get(bn.sh[-1]).x+AN.get(bn.el[-1]).x+(AN.get(bn.hand[-1])||{x:0}).x,at=P.state==='ultAtk',ua=P.st,E=summ?-1.45:at?(P.uv==='side'?arm+(ua<UA_T.wind?2.3:ua<UA_T.hit+.1?1.0:1.8):ua<UA_T.hit?-3.7:.55):-.75,r=at&&ua>UA_T.wind-.05&&ua<UA_T.hit+.1?32:14;
-    W.E+=(E-W.E)*Math.min(1,r*dt);g.rotation.x=W.E-arm}// blade angle = arm angle + wrist; -1.57 points straight up
+    W.E+=(E-W.E)*Math.min(1,r*dt);g.rotation.set(0,0,0);g.position.set(SW_GRIP[0],SW_GRIP[1],SW_GRIP[2]);hand.rotateX(W.E-arm);hand.updateMatrixWorld(true)}/* the grip stays inside the curled fingers; the wrist (whole fist) turns to aim the blade */// blade angle = arm angle + wrist; -1.57 points straight up
   // flames: ignite after the grip, roar during the swing
   const ig=summ?(t<SW_T.grip?0:ss(SW_T.grip,SW_T.grip+.3,t)):Math.min(1,(P.swT||0)/.4);mSwBlade.emissiveIntensity=.35*ig;mSwEdge.emissiveIntensity=.25+2.2*ig;
   if(ig>.05){const bl=g.userData.blade,sw=P.state==='ultAtk'&&P.st>UA_T.wind-.08&&P.st<UA_T.hit+.2,n=sw?8:3;bl.updateMatrixWorld(true);
