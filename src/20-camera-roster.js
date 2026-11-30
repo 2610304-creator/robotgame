@@ -3,7 +3,7 @@ const camT=new V3(),camDir=new V3(),camL=new V3(),_cl=new V3();let camYawV=0,cam
 let camFallP=0;
 function updCam(dt){const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   const k=ease(P.K);camT.set(P.pos.x,P.pos.y+lerp(3.4,3.5,k)*s,P.pos.z);
-  let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist/100;
+  let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
   const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);
   if(!started&&PREV){const Q=PREV.P,ss=PREV.H.HSC;want=(Q.K>.5?8.5:9.5)*ss;
     const off=2.6*ss;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+lerp(1,2.3,Q.K)*ss,Q.pos.z+Math.sin(camYawV)*off)}

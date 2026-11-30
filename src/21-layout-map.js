@@ -72,11 +72,15 @@ function restoreMenuRoster(){clearFx();G.squadBattle=false;G.free=false;setArena
 let gmode='fight';
 function startFree(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,ARENA.x,ARENA.z+8,PI);resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
   document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=0;camPitch=.28}
-const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:160,dist:140,shake:true,shadow:true,q:1,v:2};
+const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:100,dist:100,shake:true,shadow:true,q:1,v:3};
 const _saved=(()=>{try{return JSON.parse(localStorage.getItem('ruinSet')||'{}')}catch(e){return{}}})();
 const SET=Object.assign({},SET_DEF,_saved);
 // the auto camera is always on (no setting); older saved settings get the new sensitivity and distance once
-SET.auto=true;if((_saved.v||0)<2){SET.sens=SET_DEF.sens;SET.dist=SET_DEF.dist;SET.v=2;try{localStorage.setItem('ruinSet',JSON.stringify(SET))}catch(e){}}
+SET.auto=true;
+/* v3: the old 160% drag sensitivity / 140% camera distance are now the 100% baseline */
+if((_saved.v||0)<2){SET.sens=SET_DEF.sens;SET.dist=SET_DEF.dist}
+else if((_saved.v||0)<3){SET.sens=clamp(Math.round(SET.sens/1.6/5)*5,25,125);SET.dist=clamp(Math.round(SET.dist/1.4/5)*5,50,110)}
+if((_saved.v||0)<3){SET.v=3;try{localStorage.setItem('ruinSet',JSON.stringify(SET))}catch(e){}}
 function saveSet(){try{localStorage.setItem('ruinSet',JSON.stringify(SET))}catch(e){}}
 function applyVol(){if(!MG)return;MG.gain.value=SET.vol/100;SFXG.gain.value=SET.sfx/100;ENGG.gain.value=SET.eng/100}
 function applyGfx(){sun.castShadow=!!SET.shadow;renderer.setPixelRatio(Math.min(devicePixelRatio||1,[.9,1.35,1.75][SET.q]||1.35));const q=SET.q??1;camera.far=[560,820,1100][q]||820;camera.updateProjectionMatrix&&camera.updateProjectionMatrix();if(scene.fog)scene.fog.density=[.0039,.0026,.0019][q]||.0026;layout()}
@@ -113,7 +117,7 @@ syncBattleCount();
 $('battleStart').addEventListener('click',()=>{initAudio();goFull();PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');startSquadBattle()});
 {let pd=null;const st=$('start');
 st.addEventListener('pointerdown',e=>{if(!PREV||e.target.closest('.mm'))return;pd={id:e.pointerId,x:e.clientX,y:e.clientY};try{st.setPointerCapture(e.pointerId)}catch(_){}});
-st.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;camYaw-=(e.clientX-pd.x)*.0065*SET.sens/100;camPitch=clamp(camPitch+(e.clientY-pd.y)*.0045*SET.sens/100,-.05,1.05);pd.x=e.clientX;pd.y=e.clientY;dragT=1.6});
+st.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;camYaw-=(e.clientX-pd.x)*.0065*SET.sens*.016;camPitch=clamp(camPitch+(e.clientY-pd.y)*.0045*SET.sens*.016,-.05,1.05);pd.x=e.clientX;pd.y=e.clientY;dragT=1.6});
 const pu=e=>{if(pd&&e.pointerId===pd.id)pd=null};st.addEventListener('pointerup',pu);st.addEventListener('pointercancel',pu)}
 document.querySelectorAll('#start .back').forEach(b=>b.addEventListener('click',()=>showM('mMain')));
 try{const s=localStorage.getItem('ruinBot');if(ALL[s])pick=s;const o=localStorage.getItem('ruinOpp');if(o&&(o==='random'||ALL[o]))OPP=o}catch(e){}
