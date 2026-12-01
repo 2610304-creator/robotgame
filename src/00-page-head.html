@@ -101,6 +101,10 @@ body.joying #joyHint{opacity:0}
 #bJ{width:64px;height:64px;right:122px;bottom:20px}
 #bT{width:64px;height:64px;right:118px;bottom:110px;background:#1c62c4d9!important}
 body.car #bB,body.car #bJ,body.car #bS{display:none}
+#enBar{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);top:152px;z-index:7;display:none;align-items:center;gap:5px;padding:3px 7px 3px 5px;border-radius:9px;background:#0009;pointer-events:none}
+body.showroom #enBar{top:10px}#enBar.show{display:flex}#enBar i{font-style:normal;font-size:12px;color:#7ff6ff}
+#enBar div{width:92px;height:7px;border-radius:4px;background:#ffffff22;overflow:hidden}#enBar b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fb8ff,#7ff6ff);border-radius:4px;transition:width .15s}
+#enBar span{font:800 10px sans-serif;color:#dff;min-width:18px;text-align:right}#enBar.low b{background:linear-gradient(90deg,#ff5a3a,#ffb648)}#enBar.flash{animation:enF .15s 4 alternate}@keyframes enF{to{background:#ff3a3acc}}
 #buyE{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%) scale(.9);z-index:8;display:none;align-items:center;gap:10px;
   padding:12px 22px;border:2px solid #7ff6ff;border-radius:16px;background:linear-gradient(180deg,#0b2a3acc,#071722e6);color:#fff;font:900 18px 'Noto Sans KR',sans-serif;box-shadow:0 0 18px #4fd8ff88;touch-action:none;transition:transform .15s}
 #buyE small{font:800 11px sans-serif;color:#7ff6ff;border:1px solid #7ff6ff88;border-radius:5px;padding:1px 5px}@media (hover:none){#buyE small{display:none}}

@@ -83,6 +83,8 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
 function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;
   if(P.conc>0){P.conc-=dt;live=false;P.carSpd=0;if(P.conc<=0){P.conc=0;P.inv=.5;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1,P.pos.z,14,9,1.2);puff(P.pos.x,.6,P.pos.z,8,5);sfx.crack()}}
   let boost=false;const wetK=inPuddle(F)||P.wet?.45:1;
+  // driving burns energy (more with the booster); an empty tank leaves the car coasting
+  if(F.isPlayer&&G.free){const sp=Math.abs(P.carSpd)/S.carMax;P.en=Math.max(0,(P.en??100)-dt*(.35+1.1*sp)*(inp.boost?2.2:1));if(P.en<=0){inp.gas=Math.min(0,inp.gas||0);inp.boost=false;if(inp.mag)inp.mag=0;enFlash()}}
   if(inp.carCtl){// player: racing-game controls - gas/brake-reverse pedals and left/right steering
     const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,tr=2.7*clamp(Math.abs(P.carSpd)/16,.3,1);
     P.face-=st*tr*dt*rev;d=-st*.9*rev;boost=inp.boost&&g>0&&P.carSpd>-1;const max=(boost?S.boost:S.carMax)*wetK;
@@ -105,7 +107,7 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt)}
 let started=false,time=0,last=performance.now()/1000;
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
-  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0))toggleTf(F);
+  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,10))toggleTf(F);
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
   const ox=P.pos.x,oz=P.pos.z,oy=P.pos.y;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
   // steep terrain (mountain, hill, cut walls) stops you like a wall
@@ -183,7 +185,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){wreckEnd(F);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
+  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
 function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
@@ -216,3 +218,14 @@ function hud(dt=.016){const PL=FIGHTERS[0];
     else if(bS.dataset.q){delete bS.dataset.q;delete bS.dataset.u}}
   if(bS.dataset.u!=pc){bS.dataset.u=pc;const full=pc>=100;bS.textContent='필살기';bS.classList.toggle('cd',!full);bS.classList.toggle('ready',full);bS.style.setProperty('--uc',pc+'%')}}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.88,d3:1,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
+
+// ---------- energy (open world): transforming, attacking and driving use it; slowly recovers on foot, a charging station fills it ----------
+let enEl=null,enFl=0;
+function enUse(F,c){if(!F.isPlayer||!G.free)return true;const P=F.P;if((P.en??100)<c){enFlash();return false}P.en=(P.en??100)-c;return true}
+function enFlash(){enFl=.6}
+function enTick(dt){const F=FIGHTERS[0];if(!F)return;const P=F.P,on=started&&G.free;
+  if(!enEl){document.body.insertAdjacentHTML('beforeend','<div id="enBar"><i>⚡</i><div><b></b></div><span></span></div>');enEl=document.getElementById('enBar')}
+  enEl.classList.toggle('show',on);if(!on)return;
+  if(P.mode==='robot'&&P.state==='move')P.en=Math.min(100,(P.en??100)+dt*1.2);
+  const v=Math.max(0,Math.min(100,P.en??100));enEl.querySelector('b').style.width=v+'%';enEl.querySelector('span').textContent=Math.floor(v);
+  enFl=Math.max(0,enFl-dt);enEl.classList.toggle('low',v<20);enEl.classList.toggle('flash',enFl>0)}

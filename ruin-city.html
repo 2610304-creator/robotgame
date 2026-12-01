@@ -101,6 +101,10 @@ body.joying #joyHint{opacity:0}
 #bJ{width:64px;height:64px;right:122px;bottom:20px}
 #bT{width:64px;height:64px;right:118px;bottom:110px;background:#1c62c4d9!important}
 body.car #bB,body.car #bJ,body.car #bS{display:none}
+#enBar{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);top:152px;z-index:7;display:none;align-items:center;gap:5px;padding:3px 7px 3px 5px;border-radius:9px;background:#0009;pointer-events:none}
+body.showroom #enBar{top:10px}#enBar.show{display:flex}#enBar i{font-style:normal;font-size:12px;color:#7ff6ff}
+#enBar div{width:92px;height:7px;border-radius:4px;background:#ffffff22;overflow:hidden}#enBar b{display:block;height:100%;width:100%;background:linear-gradient(90deg,#2fb8ff,#7ff6ff);border-radius:4px;transition:width .15s}
+#enBar span{font:800 10px sans-serif;color:#dff;min-width:18px;text-align:right}#enBar.low b{background:linear-gradient(90deg,#ff5a3a,#ffb648)}#enBar.flash{animation:enF .15s 4 alternate}@keyframes enF{to{background:#ff3a3acc}}
 #buyE{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%) scale(.9);z-index:8;display:none;align-items:center;gap:10px;
   padding:12px 22px;border:2px solid #7ff6ff;border-radius:16px;background:linear-gradient(180deg,#0b2a3acc,#071722e6);color:#fff;font:900 18px 'Noto Sans KR',sans-serif;box-shadow:0 0 18px #4fd8ff88;touch-action:none;transition:transform .15s}
 #buyE small{font:800 11px sans-serif;color:#7ff6ff;border:1px solid #7ff6ff88;border-radius:5px;padding:1px 5px}@media (hover:none){#buyE small{display:none}}
@@ -2826,7 +2830,7 @@ function shKiosk(dt){const F=FIGHTERS[0],P=F.P;
   if(shBuy&&can){shNear.ch=1.8;try{sfx.ult()}catch(e){}}shBuy=false;
   let act=null;for(const k of SHOW.kiosks)if(k.ch>0){act=k;k.ch-=dt;
     // energy flows in while the beam is on: health and the super gauge fill up
-    if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<6.5){P.hp=Math.min(F.S.hp,P.hp+F.S.hp*dt/1.6);P.lag=Math.max(P.lag,P.hp);P.uc=Math.min(1,(P.uc||0)+dt/1.6);
+    if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<6.5){P.hp=Math.min(F.S.hp,P.hp+F.S.hp*dt/1.6);P.lag=Math.max(P.lag,P.hp);P.uc=Math.min(1,(P.uc||0)+dt/1.6);P.en=Math.min(100,(P.en??100)+100*dt/1.6);
       if(Math.random()<dt*25)sparks2(P.pos.x+(Math.random()-.5)*2,P.pos.y+2+Math.random()*3,P.pos.z+(Math.random()-.5)*2,0,1,0,4,4,.6)}
     if(k.ch<=0){k.ch=0;k.cd=6;try{tone(880,.12,'sine',.08,1320);tone(1320,.18,'sine',.06,1760,.1)}catch(e){}}}
   shBeam.visible=!!act;if(act){const top=8.5,bot=Math.max(.3,P.pos.y+.2),h=top-bot;shBeam.scale.set(1+.15*Math.sin(time*30),h,1+.15*Math.sin(time*30));shBeam.position.set(act.x,bot+h/2,act.z);shBeam.material.opacity=.35+.25*Math.sin(time*20)}}
@@ -3246,7 +3250,7 @@ function ultSword(F,dt){const P=F.P,t=P.st,i=F.inp,S=F.S;
   const onG=P.pos.y<=(P.gy||0)+.05,mag=(G.state==='fight'||G.free)?i.mag:0,ts=mag>.1?(mag>.82?S.run*.75:S.walk*.8*(mag/.82)):0,k=1-Math.exp(-(onG?10:3)*dt);
   const dx=mag>.1?i.x/mag:0,dz=mag>.1?i.z/mag:0;P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k)
   if(t>SW_T.grip+.25){P.state='move';P.swT=SWORD_TIME;P.uvN=0}}
-function startUltAtk(F){F.tgtForce=true;const P=F.P;P.uv=(P.uvN=(P.uvN|0)+1)%2?'side':'down';P.state='ultAtk';P.st=0;P.hitDone=false;steerFace(F);try{sfx.swing()}catch(e){}}
+function startUltAtk(F){F.tgtForce=true;const P=F.P;if(!enUse(F,6))return;P.uv=(P.uvN=(P.uvN|0)+1)%2?'side':'down';P.state='ultAtk';P.st=0;P.hitDone=false;steerFace(F);try{sfx.swing()}catch(e){}}
 function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
   if(t<UA_T.wind)faceOpp(F,.35);
   if(t<UA_T.hit){P.vel.x=f.x*7*s;P.vel.z=f.z*7*s}else{P.vel.x*=Math.pow(.01,dt);P.vel.z*=Math.pow(.01,dt)}
@@ -3477,7 +3481,7 @@ const HMV={
 const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','drive'],['jab','cross','lowkick','smash']],far:[['cross','hook','drive'],['front','hook','smash']]};
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
 function canRip(O){return false;if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
-function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade)return startSword(F);const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
+function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade)return startSword(F);if(!enUse(F,4))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
   let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick','smash'];
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
   if(ch[ch.length-1]!=='drive'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
@@ -3544,7 +3548,7 @@ const SMV={
   airSlam:{d:.7,a:99,b:.6,s:-1,reach:2.6,hy:.6,r:5.2,pow:40,dmg:120,kind:'down',react:'push',lunge:0,aoe:1,air:1},
   cleave:{d:1.1,a:.5, b:.86,s:-1,reach:2.7,hy:2.5,r:2.5,pow:42,dmg:170,kind:'down',react:'cleave',lunge:6,exec:1,leap:9}};
 function resolveSM(mv,O){if(mv==='cleave'&&!(O&&O.P.hp<=O.S.hp*.5))return 'slashDown';return mv}
-function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
+function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')return;if(!enUse(F,5))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
   if(P.pos.y>(P.gy||0)+1.2){if(!P.blade){P.blade=true;bladeSfx(1)}P.state='atkS';P.chain=['airSlam'];P.step=0;P.mv='airSlam';P.st=0;P.hitDone=false;P.queued=false;P.pin=null;P.slamT=0;P.vy=Math.max(P.vy,6);steerFace(F);try{sfx.swing()}catch(e){}return}
   const around=opponentsOf(F).filter(T=>T.P.hp>0&&Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)<5.4*s).length;let ch;
   if(around>=2)ch=['sweep','slashDown'];
@@ -3909,6 +3913,8 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
 function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;
   if(P.conc>0){P.conc-=dt;live=false;P.carSpd=0;if(P.conc<=0){P.conc=0;P.inv=.5;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1,P.pos.z,14,9,1.2);puff(P.pos.x,.6,P.pos.z,8,5);sfx.crack()}}
   let boost=false;const wetK=inPuddle(F)||P.wet?.45:1;
+  // driving burns energy (more with the booster); an empty tank leaves the car coasting
+  if(F.isPlayer&&G.free){const sp=Math.abs(P.carSpd)/S.carMax;P.en=Math.max(0,(P.en??100)-dt*(.35+1.1*sp)*(inp.boost?2.2:1));if(P.en<=0){inp.gas=Math.min(0,inp.gas||0);inp.boost=false;if(inp.mag)inp.mag=0;enFlash()}}
   if(inp.carCtl){// player: racing-game controls - gas/brake-reverse pedals and left/right steering
     const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,tr=2.7*clamp(Math.abs(P.carSpd)/16,.3,1);
     P.face-=st*tr*dt*rev;d=-st*.9*rev;boost=inp.boost&&g>0&&P.carSpd>-1;const max=(boost?S.boost:S.carMax)*wetK;
@@ -3931,7 +3937,7 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt)}
 let started=false,time=0,last=performance.now()/1000;
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
-  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0))toggleTf(F);
+  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,10))toggleTf(F);
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
   const ox=P.pos.x,oz=P.pos.z,oy=P.pos.y;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
   // steep terrain (mountain, hill, cut walls) stops you like a wall
@@ -4009,7 +4015,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){wreckEnd(F);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
+  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1}
 function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
@@ -4042,6 +4048,17 @@ function hud(dt=.016){const PL=FIGHTERS[0];
     else if(bS.dataset.q){delete bS.dataset.q;delete bS.dataset.u}}
   if(bS.dataset.u!=pc){bS.dataset.u=pc;const full=pc>=100;bS.textContent='필살기';bS.classList.toggle('cd',!full);bS.classList.toggle('ready',full);bS.style.setProperty('--uc',pc+'%')}}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.88,d3:1,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
+
+// ---------- energy (open world): transforming, attacking and driving use it; slowly recovers on foot, a charging station fills it ----------
+let enEl=null,enFl=0;
+function enUse(F,c){if(!F.isPlayer||!G.free)return true;const P=F.P;if((P.en??100)<c){enFlash();return false}P.en=(P.en??100)-c;return true}
+function enFlash(){enFl=.6}
+function enTick(dt){const F=FIGHTERS[0];if(!F)return;const P=F.P,on=started&&G.free;
+  if(!enEl){document.body.insertAdjacentHTML('beforeend','<div id="enBar"><i>⚡</i><div><b></b></div><span></span></div>');enEl=document.getElementById('enBar')}
+  enEl.classList.toggle('show',on);if(!on)return;
+  if(P.mode==='robot'&&P.state==='move')P.en=Math.min(100,(P.en??100)+dt*1.2);
+  const v=Math.max(0,Math.min(100,P.en??100));enEl.querySelector('b').style.width=v+'%';enEl.querySelector('span').textContent=Math.floor(v);
+  enFl=Math.max(0,enFl-dt);enEl.classList.toggle('low',v<20);enEl.classList.toggle('flash',enFl>0)}
 // ---------- pose / transform ----------
 const BN=['hips','waist','chest','neck','head'];
 const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
@@ -4774,7 +4791,7 @@ body.mapon #bigMap{display:block}
 function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=performance.now()/1000;let dt=Math.min(.05,now-last);last=now;if(portrait)return;
   time+=dt;if(hitstop>0){hitstop-=dt;dt*=.12}
   {// physics in small equal substeps (<=1/120 s): same feel at any frame rate, no tunnelling at boost speed
-    const sim=dt*slowmo,n=Math.min(4,Math.max(1,Math.ceil(sim/SUBDT-1e-6))),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible){if(F.SW)swordFx(F,0);continue}if(F.wreck){updWreck(F,dt*slowmo);continue}pose(F,dt*slowmo);applyHero(F,dt*slowmo);swordFx(F,dt*slowmo)}shTick(dt);updFireFx(dt*slowmo);updSparks(dt*slowmo);updChips(dt*slowmo);updDrops(dt*slowmo);updExplo(dt*slowmo);updCam(dt);MAPO.tick(dt);for(const F of FIGHTERS)robotLod(F);renderer.render(scene,camera)}
+    const sim=dt*slowmo,n=Math.min(4,Math.max(1,Math.ceil(sim/SUBDT-1e-6))),h=sim/n;for(let i=0;i<n;i++)update(h)}for(const F of FIGHTERS){if(!F.H.root.visible){if(F.SW)swordFx(F,0);continue}if(F.wreck){updWreck(F,dt*slowmo);continue}pose(F,dt*slowmo);applyHero(F,dt*slowmo);swordFx(F,dt*slowmo)}shTick(dt);enTick(dt);updFireFx(dt*slowmo);updSparks(dt*slowmo);updChips(dt*slowmo);updDrops(dt*slowmo);updExplo(dt*slowmo);updCam(dt);MAPO.tick(dt);for(const F of FIGHTERS)robotLod(F);renderer.render(scene,camera)}
 if(SET.q!==0)for(const k in ALL)detailRobot(ALL[k].H.root);
 fxWarmup();
 loop();

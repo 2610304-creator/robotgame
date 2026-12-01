@@ -228,7 +228,7 @@ function shKiosk(dt){const F=FIGHTERS[0],P=F.P;
   if(shBuy&&can){shNear.ch=1.8;try{sfx.ult()}catch(e){}}shBuy=false;
   let act=null;for(const k of SHOW.kiosks)if(k.ch>0){act=k;k.ch-=dt;
     // energy flows in while the beam is on: health and the super gauge fill up
-    if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<6.5){P.hp=Math.min(F.S.hp,P.hp+F.S.hp*dt/1.6);P.lag=Math.max(P.lag,P.hp);P.uc=Math.min(1,(P.uc||0)+dt/1.6);
+    if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<6.5){P.hp=Math.min(F.S.hp,P.hp+F.S.hp*dt/1.6);P.lag=Math.max(P.lag,P.hp);P.uc=Math.min(1,(P.uc||0)+dt/1.6);P.en=Math.min(100,(P.en??100)+100*dt/1.6);
       if(Math.random()<dt*25)sparks2(P.pos.x+(Math.random()-.5)*2,P.pos.y+2+Math.random()*3,P.pos.z+(Math.random()-.5)*2,0,1,0,4,4,.6)}
     if(k.ch<=0){k.ch=0;k.cd=6;try{tone(880,.12,'sine',.08,1320);tone(1320,.18,'sine',.06,1760,.1)}catch(e){}}}
   shBeam.visible=!!act;if(act){const top=8.5,bot=Math.max(.3,P.pos.y+.2),h=top-bot;shBeam.scale.set(1+.15*Math.sin(time*30),h,1+.15*Math.sin(time*30));shBeam.position.set(act.x,bot+h/2,act.z);shBeam.material.opacity=.35+.25*Math.sin(time*20)}}
