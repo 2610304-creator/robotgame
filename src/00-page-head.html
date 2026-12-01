@@ -101,6 +101,10 @@ body.joying #joyHint{opacity:0}
 #bJ{width:64px;height:64px;right:122px;bottom:20px}
 #bT{width:64px;height:64px;right:118px;bottom:110px;background:#1c62c4d9!important}
 body.car #bB,body.car #bJ,body.car #bS{display:none}
+#buyE{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 150px);transform:translateX(-50%) scale(.9);z-index:8;display:none;align-items:center;gap:10px;
+  padding:12px 22px;border:2px solid #7ff6ff;border-radius:16px;background:linear-gradient(180deg,#0b2a3acc,#071722e6);color:#fff;font:900 18px 'Noto Sans KR',sans-serif;box-shadow:0 0 18px #4fd8ff88;touch-action:none;transition:transform .15s}
+#buyE small{font:800 11px sans-serif;color:#7ff6ff;border:1px solid #7ff6ff88;border-radius:5px;padding:1px 5px}@media (hover:none){#buyE small{display:none}}
+#buyE.show{display:flex;transform:translateX(-50%) scale(1)}#buyE.off{border-color:#ffb648;box-shadow:none;opacity:.85}
 #distBan{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);transform:translate(-50%,-8px);z-index:7;pointer-events:none;opacity:0;transition:opacity .45s,transform .45s;
   display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 22px 8px;border-radius:14px;background:linear-gradient(180deg,#000a,#0006);color:#fff;text-shadow:0 1px 3px #000;box-shadow:0 4px 16px #0005}
 #distBan small{font:700 11px 'Noto Sans KR',sans-serif;letter-spacing:.3em;color:#ffd36a}#distBan b{font:900 20px 'Noto Sans KR',sans-serif;letter-spacing:.04em}
