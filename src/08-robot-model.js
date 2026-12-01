@@ -1,6 +1,10 @@
 // ---------- materials / helpers for the robot ----------
 const GC={};
-function rbox(w,h,d,b=.05){const k=w+','+h+','+d+','+b;if(GC[k])return GC[k];
+// part meshes remodelled in Blender (see tools/blender_robot.py): looked up by exact size, procedural fallback otherwise
+const RBK=new Map(),bkey=(t,a)=>t+a.map(v=>(+v).toFixed(3)).join(',');
+function bxg(w,h,d){const k=bkey('b',[w,h,d]);RBK.set(k,['b',w,h,d]);return blendGeo(k)||new THREE.BoxGeometry(w,h,d)}
+function cylG(r,h,n=12){const k=bkey('c',[r,h,n]);RBK.set(k,['c',r,h,n]);return blendGeo(k)||new THREE.CylinderGeometry(r,r,h,n)}
+function rbox(w,h,d,b=.05){const bk=bkey('r',[w,h,d,b]);RBK.set(bk,['r',w,h,d,b]);const bg=blendGeo(bk);if(bg)return bg;const k=w+','+h+','+d+','+b;if(GC[k])return GC[k];
   const a=w/2-b,c=h/2-b,s=new THREE.Shape();s.moveTo(-a,-c);s.lineTo(a,-c);s.lineTo(a,c);s.lineTo(-a,c);s.lineTo(-a,-c);
   const dd=Math.max(.002,d-2*b),g=new THREE.ExtrudeGeometry(s,{depth:dd,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelOffset:0,bevelSegments:1,curveSegments:1});
   g.translate(0,0,-dd/2);g.computeVertexNormals();return GC[k]=g}
@@ -35,13 +39,13 @@ if(panelTex){[mFrame,mDark].forEach(m=>{m.map=panelTex;m.needsUpdate=true})}
 const mBladeS=std(0xaab2bc,.8,.3),mBladeD=std(0x6c747e,.7,.35),mBladeE=std(0xeef1f4,.5,.22),mGun=std(0x4a4f57,.8,.35),mGlow=new THREE.MeshBasicMaterial({color:0x7fe0ff}),mAmber=new THREE.MeshBasicMaterial({color:0xffa31a}),
   mLamp=new THREE.MeshBasicMaterial({color:0xff5050}),mPlate=std(0xe9e6da,.1,.5),mCal=std(0xc81e1e,.5,.35),mRubber=std(0x0e0e10,0,.9);
 if(panelTex){mGun.map=panelTex}
-const cylG=(r,h,n=12)=>new THREE.CylinderGeometry(r,r,h,n);
+
 const _pq=new Q4(),_up=new V3(0,1,0);
 // a static hydraulic piston between two points of the same parent
 function piston(p,a,b,r=.045){const A=new V3(...a),B=new V3(...b),d=B.clone().sub(A),L=d.length();_pq.setFromUnitVectors(_up,d.clone().normalize());
   const at=(t,geo,mat)=>{const m=new THREE.Mesh(geo,mat);m.position.copy(A).addScaledVector(d,t);m.quaternion.copy(_pq);m.castShadow=true;p.add(m)};
   at(.3,cylG(r*1.5,L*.58,10),mDark);at(.72,cylG(r*.75,L*.5,8),mChrome);at(.02,cylG(r*1.9,r*1.4,10),mGun);at(.98,cylG(r*1.6,r*1.4,10),mGun)}
-function slats(p,n,x,y,z,w,h,d,dy,mat=mGun){for(let k=0;k<n;k++)mk(new THREE.BoxGeometry(w,h,d),mat,p,x,y+k*dy,z)}
+function slats(p,n,x,y,z,w,h,d,dy,mat=mGun){for(let k=0;k<n;k++)mk(bxg(w,h,d),mat,p,x,y+k*dy,z)}
 function bolts(p,pts,axis='z',mat=mChrome){for(const q of pts){const m=mk(cylG(.022,.03,6),mat,p,q[0],q[1],q[2]);if(axis==='z')m.rotation.x=PI/2;else if(axis==='x')m.rotation.z=PI/2}}
 // merge a group's direct meshes per material: same look, far fewer draw calls
 const CAN_MERGE=!!(THREE.BufferGeometry&&THREE.BufferAttribute&&THREE.BufferGeometry.prototype.toNonIndexed);
@@ -104,57 +108,57 @@ function bumperF(g,o){// nose-local: face at z=.12, nose spans y -.33..+.41
   mk(sbox(W,yb1-o.y1,D,.045,{py:1,pz:1,px:1,nx:1}),P,g,0,(yb1+o.y1)/2,zc);
   mk(sbox(W,o.y0-yb0,D,.045,{ny:1,pz:1,px:1,nx:1}),P,g,0,(o.y0+yb0)/2,zc);
   for(const s of[1,-1])mk(sbox(w,hI,D,.045,{pz:1,...(s>0?{px:1}:{nx:1})}),P,g,s*(o.wI/2+w/2),ym,zc);
-  mk(new THREE.BoxGeometry(o.wI,hI,.02),mGrill,g,0,ym,.13);// recessed intake back
-  for(const s of[1,-1])mk(new THREE.BoxGeometry(.03,hI,D-.01),mDark,g,s*(o.wI/2-.015),ym,zc-.005);// intake side walls
-  if(o.slat)for(let k=0;k<o.slat;k++)mk(new THREE.BoxGeometry(o.wI-.06,.018,.03),o.slatM||mGun,g,0,o.y0+hI*(k+1)/(o.slat+1),.16);
-  if(o.vbar)for(let k=0;k<o.vbar;k++)mk(new THREE.BoxGeometry(.022,hI-.02,.03),o.slatM||mChrome,g,-o.wI/2+o.wI*(k+.5)/o.vbar,ym,.16);
-  if(o.mesh)for(let i=0;i<Math.floor(o.wI/.1);i++)for(let j=0;j<2;j++)mk(new THREE.BoxGeometry(.03,.03,.02),mGun,g,-o.wI/2+.07+i*.1+(j%2)*.05,ym+(j?-.035:.035),.15,0,0,PI/4);
+  mk(bxg(o.wI,hI,.02),mGrill,g,0,ym,.13);// recessed intake back
+  for(const s of[1,-1])mk(bxg(.03,hI,D-.01),mDark,g,s*(o.wI/2-.015),ym,zc-.005);// intake side walls
+  if(o.slat)for(let k=0;k<o.slat;k++)mk(bxg(o.wI-.06,.018,.03),o.slatM||mGun,g,0,o.y0+hI*(k+1)/(o.slat+1),.16);
+  if(o.vbar)for(let k=0;k<o.vbar;k++)mk(bxg(.022,hI-.02,.03),o.slatM||mChrome,g,-o.wI/2+o.wI*(k+.5)/o.vbar,ym,.16);
+  if(o.mesh)for(let i=0;i<Math.floor(o.wI/.1);i++)for(let j=0;j<2;j++)mk(bxg(.03,.03,.02),mGun,g,-o.wI/2+.07+i*.1+(j%2)*.05,ym+(j?-.035:.035),.15,0,0,PI/4);
   for(const s of[1,-1]){const fx=s*(o.wI/2+w*.48);
-    if(o.fog==='amber'){mk(new THREE.BoxGeometry(.2,.05,.012),mDark,g,fx,ym,zf+.004);mk(new THREE.BoxGeometry(.16,.03,.01),mAmber,g,fx,ym,zf+.01)}
+    if(o.fog==='amber'){mk(bxg(.2,.05,.012),mDark,g,fx,ym,zf+.004);mk(bxg(.16,.03,.01),mAmber,g,fx,ym,zf+.01)}
     else if(o.fog==='round'){mk(cylG(.055,.012,14),mDark,g,fx,ym,zf+.004,PI/2);mk(cylG(.035,.012,12),mLight,g,fx,ym,zf+.01,PI/2)}
-    else if(o.fog==='vent'){for(let k=0;k<3;k++)mk(new THREE.BoxGeometry(.025,hI*.7,.015),mDark,g,fx+(k-1)*.06*s,ym,zf+.005)}
-    else if(o.fog){mk(new THREE.BoxGeometry(.2,.075,.012),o.fog==='chrome'?mChrome:mDark,g,fx,ym,zf+.004);mk(new THREE.BoxGeometry(.13,.035,.01),mLight,g,fx,ym,zf+.01)}}
+    else if(o.fog==='vent'){for(let k=0;k<3;k++)mk(bxg(.025,hI*.7,.015),mDark,g,fx+(k-1)*.06*s,ym,zf+.005)}
+    else if(o.fog){mk(bxg(.2,.075,.012),o.fog==='chrome'?mChrome:mDark,g,fx,ym,zf+.004);mk(bxg(.13,.035,.01),mLight,g,fx,ym,zf+.01)}}
   if(o.lip)mk(sbox(o.lip==='split'?1.86:1.7,.025,.11,.012,{pz:1,px:1,nx:1}),mDark,g,0,yb0-.0125,zf-.04);
-  mk(new THREE.BoxGeometry(.4,.11,.012),mPlate,g,0,ym,zf+.012);mk(new THREE.BoxGeometry(.44,.13,.01),mDark,g,0,ym,zf+.004)}
+  mk(bxg(.4,.11,.012),mPlate,g,0,ym,zf+.012);mk(bxg(.44,.13,.01),mDark,g,0,ym,zf+.004)}
 function bumperR(g,s,o){// tail-half-local: rear face at z=-o.d/2, tail spans y -.33..+.41, outer side is +x for s>0
   const P=o.P,D=.065,zr=-o.d/2,O=s>0?{px:1}:{nx:1},yt=-.08,yd=-.245;
   mk(sbox(.98,yt-yd,D,.045,{nz:1,py:1,...O}),P,g,0,(yt+yd)/2,zr-D/2);
   mk(sbox(.98,yd+.33,D*.7,.035,{nz:1,ny:1,...O}),mDark,g,0,(yd-.33)/2,zr-D*.35);// diffuser, set back a step
-  for(const x of[.1,.22,.34])mk(new THREE.BoxGeometry(.014,yd+.33-.01,.05),mGun,g,-s*x,(yd-.33)/2,zr-D*.7-.015);
-  mk(new THREE.BoxGeometry(.15,.028,.012),mTail,g,s*.36,-.15,zr-D-.004);
-  if(o.pipe!==false){mk(sbox(.22,.065,.03,.02,{nz:1,px:1,nx:1,py:1,ny:1}),mChrome,g,s*.27,-.29,zr-D*.7-.012);mk(new THREE.BoxGeometry(.17,.035,.01),mDark,g,s*.27,-.29,zr-D*.7-.03)}}
+  for(const x of[.1,.22,.34])mk(bxg(.014,yd+.33-.01,.05),mGun,g,-s*x,(yd-.33)/2,zr-D*.7-.015);
+  mk(bxg(.15,.028,.012),mTail,g,s*.36,-.15,zr-D-.004);
+  if(o.pipe!==false){mk(sbox(.22,.065,.03,.02,{nz:1,px:1,nx:1,py:1,ny:1}),mChrome,g,s*.27,-.29,zr-D*.7-.012);mk(bxg(.17,.035,.01),mDark,g,s*.27,-.29,zr-D*.7-.03)}}
 function gruntNose(g,st,mP){
-  const L=(x,y,w,h,rz=0)=>mk(new THREE.BoxGeometry(w,h,.04),mLight,g,x,y,.125,0,0,rz);
+  const L=(x,y,w,h,rz=0)=>mk(bxg(w,h,.04),mLight,g,x,y,.125,0,0,rz);
   if(st==='lux'){// crest grille with diamond mesh, twin-line lamps
     mk(polyG([[-.36,.24],[.36,.24],[.32,-.06],[0,-.3],[-.32,-.06]],.06,.02),mGrill,g,0,.02,.12);
-    for(let i=-3;i<=3;i++)for(let j=0;j<4;j++)if(Math.abs(i)*.09<.3-j*.05)mk(new THREE.BoxGeometry(.05,.05,.02),mChrome,g,i*.09,.16-j*.1,.155,0,0,PI/4);
-    for(const s of[1,-1]){L(s*.7,.2,.5,.025,s*.04);L(s*.7,.13,.5,.025,s*.04);mk(new THREE.BoxGeometry(.5,.12,.02),mDark,g,s*.7,.165,.12)}
-    bumperF(g,{P:mP,wI:1.2,y0:-.28,y1:-.14,slat:2,slatM:mChrome,fog:'chrome'});mk(new THREE.BoxGeometry(1.7,.015,.012),mChrome,g,0,-.1,.201)}
+    for(let i=-3;i<=3;i++)for(let j=0;j<4;j++)if(Math.abs(i)*.09<.3-j*.05)mk(bxg(.05,.05,.02),mChrome,g,i*.09,.16-j*.1,.155,0,0,PI/4);
+    for(const s of[1,-1]){L(s*.7,.2,.5,.025,s*.04);L(s*.7,.13,.5,.025,s*.04);mk(bxg(.5,.12,.02),mDark,g,s*.7,.165,.12)}
+    bumperF(g,{P:mP,wI:1.2,y0:-.28,y1:-.14,slat:2,slatM:mChrome,fog:'chrome'});mk(bxg(1.7,.015,.012),mChrome,g,0,-.1,.201)}
   else if(st==='grand'){// wide grille with vertical chrome bars, slim lamps
-    mk(new THREE.BoxGeometry(1.2,.26,.04),mGrill,g,0,.05,.12);for(let k=0;k<13;k++)mk(new THREE.BoxGeometry(.025,.24,.05),mChrome,g,-.54+k*.09,.05,.13);
-    mk(new THREE.BoxGeometry(1.24,.03,.05),mChrome,g,0,.19,.13);for(const s of[1,-1]){mk(polyG([[0,.06],[.3,.08],[.32,-.02],[.04,-.05]],.04,.01),mLight,g,s>0?.64:-.96,.17,.12);}bumperF(g,{P:mP,wI:1.1,y0:-.28,y1:-.14,vbar:9,fog:'amber'})}
+    mk(bxg(1.2,.26,.04),mGrill,g,0,.05,.12);for(let k=0;k<13;k++)mk(bxg(.025,.24,.05),mChrome,g,-.54+k*.09,.05,.13);
+    mk(bxg(1.24,.03,.05),mChrome,g,0,.19,.13);for(const s of[1,-1]){mk(polyG([[0,.06],[.3,.08],[.32,-.02],[.04,-.05]],.04,.01),mLight,g,s>0?.64:-.96,.17,.12);}bumperF(g,{P:mP,wI:1.1,y0:-.28,y1:-.14,vbar:9,fog:'amber'})}
   else if(st==='mid'){// trapezoid grille with three chrome bars, swept lamps
-    mk(polyG([[-.5,.15],[.5,.15],[.44,-.04],[-.44,-.04]],.05,.02),mGrill,g,0,0,.12);for(let k=0;k<3;k++)mk(new THREE.BoxGeometry(.9-k*.04,.03,.04),mChrome,g,0,.1-k*.055,.15);
+    mk(polyG([[-.5,.15],[.5,.15],[.44,-.04],[-.44,-.04]],.05,.02),mGrill,g,0,0,.12);for(let k=0;k<3;k++)mk(bxg(.9-k*.04,.03,.04),mChrome,g,0,.1-k*.055,.15);
     for(const s of[1,-1]){mk(polyG(s>0?[[0,.08],[.42,.16],[.4,0],[.05,-.04]]:[[0,.16],[.42,.08],[.37,-.04],[.02,0]],.04,.01),mLight,g,s>0?.5:-.92,.06,.12);}
     bumperF(g,{P:mP,wI:1.0,y0:-.28,y1:-.13,slat:2,slatM:mGun,fog:'lamp',lip:1})}
   else if(st==='cpt'){// dark hex grille with dot pattern, sharp thin lamps, sporty lower lip
     mk(polyG([[-.42,.15],[.42,.15],[.52,.06],[.4,-.04],[-.4,-.04],[-.52,.06]],.05,.02),mGrill,g,0,0,.12);
-    for(let i=-4;i<=4;i++)for(let j=0;j<2;j++)mk(new THREE.BoxGeometry(.035,.035,.02),mGun,g,i*.1+(j%2)*.05,.09-j*.08,.155,0,0,PI/4);
+    for(let i=-4;i<=4;i++)for(let j=0;j<2;j++)mk(bxg(.035,.035,.02),mGun,g,i*.1+(j%2)*.05,.09-j*.08,.155,0,0,PI/4);
     for(const s of[1,-1]){L(s*.72,.2,.46,.04,-s*.12);}
     bumperF(g,{P:mP,wI:1.36,y0:-.3,y1:-.12,mesh:true,fog:'vent',lip:'split'})}
   else{// mini: slim upper slot, tall rounded lamps, big lower intake
-    mk(new THREE.BoxGeometry(.6,.05,.04),mGrill,g,0,.18,.12);for(const s of[1,-1]){mk(cylG(.1,.04,16),mLight,g,s*.7,.13,.125,PI/2);mk(cylG(.13,.03,16),mChrome,g,s*.7,.13,.115,PI/2);mk(new THREE.BoxGeometry(.1,.04,.03),mAmber,g,s*.7,-.04,.125)}
+    mk(bxg(.6,.05,.04),mGrill,g,0,.18,.12);for(const s of[1,-1]){mk(cylG(.1,.04,16),mLight,g,s*.7,.13,.125,PI/2);mk(cylG(.13,.03,16),mChrome,g,s*.7,.13,.115,PI/2);mk(bxg(.1,.04,.03),mAmber,g,s*.7,-.04,.125)}
     bumperF(g,{P:mP,wI:1.0,y0:-.28,y1:-.12,slat:3,slatM:mGun,fog:'round'})}
   glow(g,.7,.15,.2,.45,0xd8f0ff,.5);glow(g,-.7,.15,.2,.45,0xd8f0ff,.5)}
 function gruntTail(g,s,st,mP){
-  const T=(x,y,w,h)=>mk(new THREE.BoxGeometry(w,h,.04),mTail,g,x,y,-.125);
-  if(st==='lux'){T(s*.1,.17,.75,.025);T(s*.1,.1,.75,.025);mk(new THREE.BoxGeometry(.76,.14,.02),mDark,g,s*.1,.135,-.12)}
-  else if(st==='grand'){T(0,.14,.98,.05);mk(new THREE.BoxGeometry(.3,.12,.03),mTail,g,s*.33,.04,-.125)}
-  else if(st==='mid'){mk(polyG([[0,.1],[.34,.12],[.36,-.04],[.08,-.06]],.05,.01),mTail,g,s>0?.12:-.48,.08,-.12);mk(new THREE.BoxGeometry(.5,.02,.03),mChrome,g,-s*.2,.13,-.125)}
+  const T=(x,y,w,h)=>mk(bxg(w,h,.04),mTail,g,x,y,-.125);
+  if(st==='lux'){T(s*.1,.17,.75,.025);T(s*.1,.1,.75,.025);mk(bxg(.76,.14,.02),mDark,g,s*.1,.135,-.12)}
+  else if(st==='grand'){T(0,.14,.98,.05);mk(bxg(.3,.12,.03),mTail,g,s*.33,.04,-.125)}
+  else if(st==='mid'){mk(polyG([[0,.1],[.34,.12],[.36,-.04],[.08,-.06]],.05,.01),mTail,g,s>0?.12:-.48,.08,-.12);mk(bxg(.5,.02,.03),mChrome,g,-s*.2,.13,-.125)}
   else if(st==='cpt'){T(-s*.12,.16,.75,.03);mk(polyG([[0,.08],[.24,.08],[.2,-.05],[0,-.05]],.05,.01),mTail,g,s>0?.18:-.42,.1,-.12)}
-  else{mk(new THREE.BoxGeometry(.12,.4,.05),mTail,g,s*.42,.08,-.12);mk(new THREE.BoxGeometry(.5,.18,.03),mGlass,g,-s*.12,.22,-.125)}
-  bumperR(g,s,{P:mP,d:.27,pipe:st!=='mini'});if(st==='lux'||st==='grand')mk(new THREE.BoxGeometry(.9,.015,.012),mChrome,g,0,-.12,-.206);
-  mk(new THREE.BoxGeometry(.21,.12,.02),mPlate,g,-s*.38,.0,-.145)}
+  else{mk(bxg(.12,.4,.05),mTail,g,s*.42,.08,-.12);mk(bxg(.5,.18,.03),mGlass,g,-s*.12,.22,-.125)}
+  bumperR(g,s,{P:mP,d:.27,pipe:st!=='mini'});if(st==='lux'||st==='grand')mk(bxg(.9,.015,.012),mChrome,g,0,-.12,-.206);
+  mk(bxg(.21,.12,.02),mPlate,g,-s*.38,.0,-.145)}
 // ---------- hero factory: builds one transforming robot (skeleton, body, vehicle shell) ----------
 function makeHero(type){
 const VR=GRUNT[type]||null,KZ=VR?VR.kz:1,mRed=VR?VR.m:mRed0,mRedD=VR?VR.md:mRedD0,mFrame=VR?mFrameG:mFrame0,TRASH=new THREE.Group();
@@ -184,13 +188,13 @@ mk(new THREE.CylinderGeometry(.15,.19,.26,10),mDark,bn.neck,0,.08,0);
 const HD=VR?TRASH:bn.head;
 mk(rbox(.54,.46,.54,.09),mRed,HD,0,.27,-.02);
 mk(polyG([[-.2,.16],[.2,.16],[.15,-.1],[0,-.17],[-.15,-.1]],.12,.02),mSil,HD,0,.17,.25);
-mk(new THREE.BoxGeometry(.42,.07,.06),mEye,HD,0,.33,.3);mk(rbox(.52,.09,.14,.03),mRed,HD,0,.41,.22);
-mk(new THREE.BoxGeometry(.06,.24,.4),mRed,HD,0,.56,0,-.3);
+mk(bxg(.42,.07,.06),mEye,HD,0,.33,.3);mk(rbox(.52,.09,.14,.03),mRed,HD,0,.41,.22);
+mk(bxg(.06,.24,.4),mRed,HD,0,.56,0,-.3);
 for(const s of[1,-1]){
   mk(rbox(.16,.42,.7,.05),mRedD,bn.hips,s*.64,-.02,0,0,0,s*.22);
   mk(rbox(.12,.4,.62,.04),mRedD,bn.waist,s*.47,.2,0);
-  mk(new THREE.BoxGeometry(.05,.3,.22),mSil,HD,s*.29,.42,-.06,-.4,0,s*.22);mk(new THREE.CylinderGeometry(.1,.1,.06,12),mSil,HD,s*.28,.24,0,0,0,PI/2);
-  for(let k=0;k<3;k++)mk(new THREE.BoxGeometry(.28,.04,.06),mSil,bn.chest,s*.62,.12+k*.08,.38,0,0,-s*.5);
+  mk(bxg(.05,.3,.22),mSil,HD,s*.29,.42,-.06,-.4,0,s*.22);mk(new THREE.CylinderGeometry(.1,.1,.06,12),mSil,HD,s*.28,.24,0,0,0,PI/2);
+  for(let k=0;k<3;k++)mk(bxg(.28,.04,.06),mSil,bn.chest,s*.62,.12+k*.08,.38,0,0,-s*.5);
   const sh=bn.sh[s];
   mk(new THREE.SphereGeometry(.27,12,8),mDark,sh,0,0,0);mk(rbox(.36,.34,.46,.06),mFrame,sh,-s*.22,0,0);
   mk(rbox(.42,.64,.44,.07),mFrame,sh,0,-.36,0);
@@ -207,7 +211,7 @@ for(const s of[1,-1]){
 if(VR){// mass-production head: rounded helmet, visor band with a single sliding eye, breathing grille, one antenna
   const H=bn.head;
   mk(rbox(.56,.4,.56,.13),mRed,H,0,.3,-.03);mk(rbox(.6,.1,.6,.04),mFrame,H,0,.17,-.03);
-  mk(rbox(.5,.16,.08,.04),mGunG,H,0,.33,.26);mk(new THREE.BoxGeometry(.44,.09,.04),mVisor,H,0,.33,.3);
+  mk(rbox(.5,.16,.08,.04),mGunG,H,0,.33,.26);mk(bxg(.44,.09,.04),mVisor,H,0,.33,.3);
   mk(new THREE.SphereGeometry(.05,12,8),mMono,H,.07,.33,.3);glow(H,.07,.33,.34,.42,0xff4030,.8);
   mk(polyG([[-.17,.08],[.17,.08],[.12,-.1],[-.12,-.1]],.12,.02),mFrame,H,0,.13,.27);slats(H,3,0,.08,.335,.2,.018,.02,.035,mGunG);
   mk(rbox(.08,.1,.5,.03),mRed,H,0,.52,-.03);mk(rbox(.4,.26,.06,.02),mGunG,H,0,.28,-.31);
@@ -216,15 +220,15 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
   // chest: armoured plate with intake slots and a unit number
   for(const s of[1,-1]){mk(cylG(.11,.3,12),mGunG,bn.sh[s],s*.3,-.05,.18,0,0,PI/2);mk(rbox(.26,.22,.3,.04),mGunG,bn.sh[s],s*.08,.26,-.22);mk(cylG(.07,.3,10),mSil,bn.sh[s],s*.08,.3,-.33,0,0,PI/2);mk(cylG(.11,.26,12),mGunG,bn.el[s],s*.32,-.52,0,0,0,PI/2)}
   // knees and toes get caution trim, shoulders carry the number
-  for(const s of[1,-1]){mk(new THREE.BoxGeometry(.3,.03,.02),mCaution,bn.kn[s],0,.14,.43);mk(new THREE.BoxGeometry(.3,.03,.02),mCaution,bn.ft[s],0,.08,.76)}
+  for(const s of[1,-1]){mk(bxg(.3,.03,.02),mCaution,bn.kn[s],0,.14,.43);mk(bxg(.3,.03,.02),mCaution,bn.ft[s],0,.08,.76)}
 }
 {
   // head: mouth vents, cheek guards, chin, layered crest, antennae, back plate, visor glow
   const H=HD;
   slats(H,3,0,.08,.315,.18,.016,.02,.035,mDark);
   mk(rbox(.18,.06,.08,.02),mGun,H,0,.03,.27);
-  mk(new THREE.BoxGeometry(.04,.16,.26),mSil,H,0,.62,-.07,-.3);mk(rbox(.4,.28,.06,.02),mRedD,H,0,.3,-.31);
-  mk(new THREE.BoxGeometry(.44,.025,.02),mGlow,H,0,.33,.335);glow(H,0,.33,.36,.55,0x66ccff,.6);
+  mk(bxg(.04,.16,.26),mSil,H,0,.62,-.07,-.3);mk(rbox(.4,.28,.06,.02),mRedD,H,0,.3,-.31);
+  mk(bxg(.44,.025,.02),mGlow,H,0,.33,.335);glow(H,0,.33,.36,.55,0x66ccff,.6);
   for(const s of[1,-1]){mk(rbox(.08,.18,.18,.02),mRed,H,s*.24,.17,.19,0,0,s*.15);
     mk(cylG(.13,.05,14),mGun,H,s*.29,.26,0,0,0,PI/2);mk(cylG(.07,.07,10),mChrome,H,s*.31,.26,0,0,0,PI/2);
     mk(cylG(.014,.34,6),mSil,H,s*.31,.47,-.1,-.45,0,-s*.25);mk(new THREE.SphereGeometry(.025,6,4),mGlow,H,s*.355,.62,-.18)}
@@ -256,11 +260,11 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
     const E=bn.el[s];mk(cylG(.17,.32,14),mGun,E,0,0,0,0,0,PI/2);mk(cylG(.1,.36,10),mSil,E,0,0,0,0,0,PI/2);
     // forearm: wrist cuff, fins, light strip, rivets
     mk(cylG(.27,.08,14),mSil,E,0,-.7,0);
-    mk(new THREE.BoxGeometry(.03,.28,.014),mGlow,E,.22,-.42,.326);mk(new THREE.BoxGeometry(.03,.28,.014),mGlow,E,-.22,-.42,.326);bolts(E,[[-.15,-.25,.34],[.15,-.25,.34],[-.15,-.58,.34],[.15,-.58,.34]]);
+    mk(bxg(.03,.28,.014),mGlow,E,.22,-.42,.326);mk(bxg(.03,.28,.014),mGlow,E,-.22,-.42,.326);bolts(E,[[-.15,-.25,.34],[.15,-.25,.34],[-.15,-.58,.34],[.15,-.58,.34]]);
     mk(rbox(.46,.08,.56,.02),mGun,E,0,-.16,.02);
     bn.hands[s]=buildHand(bn.hand[s],s,mFrame,mSil,mDark,mGun);
     // thigh: hip barrel, outer armour, rear pistons, panel line
-    const T=bn.th[s];mk(cylG(.2,.5,14),mGun,T,0,0,0,0,0,PI/2);mk(rbox(.06,.62,.44,.02),mRed,T,s*.28,-.48,0);mk(new THREE.BoxGeometry(.3,.015,.02),mDark,T,0,-.48,.365);
+    const T=bn.th[s];mk(cylG(.2,.5,14),mGun,T,0,0,0,0,0,PI/2);mk(rbox(.06,.62,.44,.02),mRed,T,s*.28,-.48,0);mk(bxg(.3,.015,.02),mDark,T,0,-.48,.365);
     piston(T,[s*.13,-.12,-.31],[s*.13,-.86,-.31],.04);piston(T,[-s*.13,-.12,-.31],[-s*.13,-.86,-.31],.04);
     // knee: barrel and centre cap
     const Kn=bn.kn[s];mk(cylG(.13,.5,14),mGun,Kn,0,0,0,0,0,PI/2);mk(cylG(.07,.03,8),mChrome,Kn,0,.02,.42,PI/2);
@@ -268,7 +272,7 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
     mk(rbox(.44,.62,.08,.02),mGun,Kn,0,-.5,-.33);piston(Kn,[0,-.16,-.37],[0,-.84,-.37],.035);slats(Kn,5,-s*.3,-.7,0,.02,.04,.4,.09,mGun);
     // foot: ankle barrel, sole, toe split, ankle guard
     const F=bn.ft[s];mk(cylG(.16,.5,12),mGun,F,0,0,0,0,0,PI/2);mk(rbox(.64,.05,1.08,.02),mRubber,F,0,-.14,.14);
-    mk(new THREE.BoxGeometry(.64,.02,.02),mDark,F,0,.04,.42);mk(rbox(.5,.16,.3,.03),mRed,F,0,.14,.18);mk(rbox(.3,.06,.12,.02),mSil,F,0,.11,.74)}
+    mk(bxg(.64,.02,.02),mDark,F,0,.04,.42);mk(rbox(.5,.16,.3,.03),mRed,F,0,.14,.18);mk(rbox(.3,.06,.12,.02),mSil,F,0,.11,.74)}
 }
 }else{
   // ===== mixer robot body: white/blue industrial frame, hard-hat head, three-finger claws =====
@@ -283,11 +287,11 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
   // helmet head: crest fin, swept ear fins, V visor, slotted mouth plate
   mk(rbox(.5,.42,.48,.07),mxFrame,H,0,.22,0);mk(rbox(.6,.24,.56,.08),mxBlue,H,0,.46,-.02);
   mk(rbox(.08,.26,.5,.03),mxWhite,H,0,.62,-.04,-.15,0,0);mk(rbox(.52,.1,.08,.03),mxWhite,H,0,.45,.27,.25,0,0);
-  mk(new THREE.BoxGeometry(.48,.15,.03),mDark,H,0,.31,.245);
-  for(const s of[1,-1]){mk(new THREE.BoxGeometry(.21,.055,.03),mEye,H,s*.105,.31,.262,0,0,-s*.2);glow(H,s*.1,.31,.3,.36,0x66ccff,.6);
+  mk(bxg(.48,.15,.03),mDark,H,0,.31,.245);
+  for(const s of[1,-1]){mk(bxg(.21,.055,.03),mEye,H,s*.105,.31,.262,0,0,-s*.2);glow(H,s*.1,.31,.3,.36,0x66ccff,.6);
     mk(rbox(.07,.34,.28,.02),mxWhite,H,s*.32,.42,-.04,0,0,-s*.25);mk(rbox(.07,.22,.2,.02),mxBlue,H,s*.25,.14,.15);
     mk(cylG(.012,.34,6),mSil,H,s*.2,.72,-.22,-.3,0,-s*.15)}
-  mk(polyG([[-.17,.08],[.17,.08],[.1,-.1],[-.1,-.1]],.06,.015),mSil,H,0,.13,.245);for(let k=-1;k<=1;k++)mk(new THREE.BoxGeometry(.02,.1,.02),mDark,H,k*.06,.12,.28);
+  mk(polyG([[-.17,.08],[.17,.08],[.1,-.1],[-.1,-.1]],.06,.015),mSil,H,0,.13,.245);for(let k=-1;k<=1;k++)mk(bxg(.02,.1,.02),mDark,H,k*.06,.12,.28);
   mk(cylG(.06,.08,10),mAmber,H,0,.62,-.3,PI/2);glow(H,0,.62,-.36,.35,0xffa020,.5);}
   // drum mounts: hinge arms from the upper back to the top of each drum half
   for(const s of[1,-1]){const C=bn.chest;mk(rbox(.36,.4,.3,.05),mGun,C,s*.62,.95,-.55);mk(cylG(.14,.42,12),mxFrame,C,s*.62,.95,-.75,0,0,PI/2);
@@ -310,7 +314,7 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
     mk(rbox(.52,.42,.26,.08),mxBlack,Kn,0,.02,.34);mk(cylG(.17,.56,14),mGun,Kn,0,0,0,0,0,PI/2);
     mk(rbox(.7,1.14,.72,.08),mxFrame,Kn,0,-.62,0);mk(rbox(.56,.8,.08,.03),mxWhite,Kn,0,-.58,.39);mk(rbox(.72,.12,.74,.02),mxHaz,Kn,0,-1.1,0);piston(Kn,[0,-.15,-.4],[0,-1.0,-.4],.045);slats(Kn,4,-s*.36,-.85,0,.02,.04,.42,.1,mGun);mk(rbox(.3,.12,.06,.02),mxBlue,Kn,0,-.2,.43);
     mk(cylG(.18,.56,12),mGun,F,0,0,0,0,0,PI/2);mk(rbox(.84,.28,1.24,.08),mxFrame,F,0,-.03,.16);mk(rbox(.82,.2,.34,.05),mxBlue,F,0,.06,.66);
-    for(let k=0;k<6;k++)mk(new THREE.BoxGeometry(.86,.06,.1),mxBlack,F,0,-.17,-.36+k*.2)}
+    for(let k=0;k<6;k++)mk(bxg(.86,.06,.1),mxBlack,F,0,-.17,-.36+k*.2)}
 }
 // arm cannons: stowed inside the forearms, the hands tuck up and the barrels slide out
 const CAN={c:0},CN={},FLASH={},BLD={c:0},BL={};
@@ -318,20 +322,20 @@ if(!MIX)for(const s of[1,-1]){const g=CN[s]=grp(bn.el[s],0,-.38,0);
   if(!VR){// rotary gun: motor housing, receiver, side ammo drum + feed, spinning 6-barrel cluster with clamps
     mk(rbox(.32,.2,.32,.05),mRedD,g,0,.2,0);mk(cylG(.155,.24,18),mGun,g,0,.02,0);mk(cylG(.165,.05,18),mFrame,g,0,.15,0);mk(cylG(.165,.04,18),mChrome,g,0,-.1,0);
     mk(cylG(.13,.17,16),mGun,g,s*.215,.05,0,0,0,PI/2);mk(cylG(.135,.03,16),mRedD,g,s*.3,.05,0,0,0,PI/2);mk(cylG(.135,.03,16),mRedD,g,s*.13,.05,0,0,0,PI/2);
-    mk(new THREE.BoxGeometry(.1,.07,.09),mDark,g,s*.13,-.05,0);for(let k=0;k<3;k++)mk(new THREE.BoxGeometry(.05,.012,.2),mDark,g,s*.05,.09-k*.035,-.1);
-    mk(new THREE.BoxGeometry(.02,.22,.04),mGlow,g,-s*.16,.03,0);mk(new THREE.BoxGeometry(.05,.18,.05),mGun,g,0,.0,.15);
+    mk(bxg(.1,.07,.09),mDark,g,s*.13,-.05,0);for(let k=0;k<3;k++)mk(bxg(.05,.012,.2),mDark,g,s*.05,.09-k*.035,-.1);
+    mk(bxg(.02,.22,.04),mGlow,g,-s*.16,.03,0);mk(bxg(.05,.18,.05),mGun,g,0,.0,.15);
     const sp=new THREE.Group();sp.position.y=-.1;g.add(sp);g.userData.spin=sp;mk(cylG(.03,.56,8),mDark,sp,0,-.27,0);
     for(let k=0;k<6;k++){const a=k/6*2*PI;mk(cylG(.027,.52,10),mChrome,sp,Math.cos(a)*.072,-.27,Math.sin(a)*.072);mk(cylG(.03,.04,10),mDark,sp,Math.cos(a)*.072,-.53,Math.sin(a)*.072)}
     for(const y of[-.06,-.3,-.47])mk(cylG(.112,.035,18),y<-.4?mChrome:mFrame,sp,0,y,0);mk(cylG(.06,.03,12),mRedD,sp,0,-.38,0)}
   else{mk(cylG(.13,.56,16),mGun,g);mk(rbox(.3,.22,.3,.04),mRedD,g,0,.16,0);mk(cylG(.165,.1,16),mChrome,g,0,-.26,0);mk(cylG(.085,.11,12),mDark,g,0,-.27,0);
   for(let k=0;k<3;k++)mk(cylG(.142,.03,16),mFrame,g,0,-.04-k*.07,0);
-  mk(new THREE.BoxGeometry(.02,.3,.04),mGlow,g,s*.135,-.02,0);mk(new THREE.BoxGeometry(.06,.24,.05),mGun,g,0,-.02,.13)}
+  mk(bxg(.02,.3,.04),mGlow,g,s*.135,-.02,0);mk(bxg(.06,.24,.05),mGun,g,0,-.02,.13)}
   if(glowTex){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x9fe8ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));f.position.set(0,VR?-.42:-.66,0);f.scale.setScalar(VR?.9:1.1);g.add(f);FLASH[s]=f}}
 if(!MIX)for(const s of[1,-1]){const g=BL[s]=grp(bn.el[s],s*.04,-.5,0);g.visible=false;
   const L=2.0,w=.34,sh=new THREE.Shape();sh.moveTo(-w/2,0);sh.lineTo(-w/2,-L);sh.lineTo(w/2,-L+.36);sh.lineTo(w/2,0);sh.closePath();
   const bg=new THREE.ExtrudeGeometry(sh,{depth:.03,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1});bg.translate(0,0,-.015);bg.rotateY(PI/2);
   mk(bg,mBladeS,g,0,0,0);
-  mk(new THREE.BoxGeometry(.045,L*.72,.07),mBladeD,g,0,-L*.42,.07);mk(new THREE.BoxGeometry(.05,L*.86,.02),mBladeE,g,0,-L*.45,-.16);
+  mk(bxg(.045,L*.72,.07),mBladeD,g,0,-L*.42,.07);mk(bxg(.05,L*.86,.02),mBladeE,g,0,-L*.45,-.16);
   mk(rbox(.15,.3,.3,.035),mFrame,g,0,.02,0);mk(rbox(.18,.05,.34,.02),mBladeS,g,0,-.15,0);mk(cylG(.045,.2,10),mDark,g,0,.14,0,0,0,PI/2)}
 const ALLB=[bn.hips,bn.waist,bn.chest,bn.neck,bn.head];for(const s of[1,-1])ALLB.push(bn.sh[s],bn.el[s],bn.th[s],bn.kn[s],bn.ft[s]);
 const AN=new Map();ALLB.forEach(o=>AN.set(o,{x:0,y:0,z:0}));for(const s of[1,-1])AN.set(bn.hand[s],{x:0,y:0,z:0});/* wrists are articulated too */
@@ -369,7 +373,7 @@ addVis(bn.hips,.32,.85,.5);addVis(bn.waist,.32,.85,.5);addVis(bn.chest,.32,.85,.
 for(const s of[1,-1]){addVis(bn.sh[s],.06,.32,.8);addVis(bn.el[s],.06,.32,.8);addVis(bn.hand[s],.06,.32,.8);addVis(bn.th[s],.32,.74,.85);addVis(bn.kn[s],.32,.74,.85);addVis(bn.ft[s],.32,.74,.85)}
 
 // wheel
-const tireG=new THREE.CylinderGeometry(.42,.42,.3,24),rimG=new THREE.CylinderGeometry(.26,.26,.32,18),spokeG=new THREE.BoxGeometry(.33,.44,.06);
+const tireG=new THREE.CylinderGeometry(.42,.42,.3,24),rimG=new THREE.CylinderGeometry(.26,.26,.32,18),spokeG=bxg(.33,.44,.06);
 function wheel(){const g=new THREE.Group(),st=grp(g),sp=grp(st);mk(tireG,mTire,sp,0,0,0,0,0,PI/2);mk(rimG,mChrome,sp,0,0,0,0,0,PI/2);
   for(let k=0;k<5;k++){const s=mk(spokeG,mGrill,sp);s.rotation.x=k*2*PI/5}mk(new THREE.CylinderGeometry(.08,.08,.36,8),mSil,sp,0,0,0,0,0,PI/2);return{g,st,sp}}
 // side panel with a real wheel arch (shape in car z/y, extruded across x)
@@ -386,25 +390,25 @@ function part(g,cp,bone,rp,rr,rs,win,ord='XYZ',keepScale=false){if(!keepScale)rs
 if(!MIX){
 {// nose: grille, 4 round lights, bumper — one solid piece
   const g=new THREE.Group();g.userData.ns=1;mk(sbox(1.96,.74,.24,.08,{pz:1,py:1,px:1,nx:1}),mRed,g,0,.04,0);
-  if(VR)gruntNose(g,VR.style,mRed);else{mk(new THREE.BoxGeometry(1.3,.3,.04),mGrill,g,0,.04,.12);
-  for(let k=0;k<5;k++)mk(new THREE.BoxGeometry(1.24,.02,.05),mChrome,g,0,-.07+k*.055,.13);
+  if(VR)gruntNose(g,VR.style,mRed);else{mk(bxg(1.3,.3,.04),mGrill,g,0,.04,.12);
+  for(let k=0;k<5;k++)mk(bxg(1.24,.02,.05),mChrome,g,0,-.07+k*.055,.13);
   for(const x of[-.8,-.6,.6,.8])mk(new THREE.CylinderGeometry(.085,.085,.04,16),mLight,g,x,.04,.125,PI/2);
-  for(const y of[.175,-.095])mk(new THREE.BoxGeometry(1.86,.025,.04),mChrome,g,0,y,.14);for(const s of[1,-1])mk(new THREE.BoxGeometry(.025,.295,.04),mChrome,g,s*.918,.04,.14);
+  for(const y of[.175,-.095])mk(bxg(1.86,.025,.04),mChrome,g,0,y,.14);for(const s of[1,-1])mk(bxg(.025,.295,.04),mChrome,g,s*.918,.04,.14);
   mk(sbox(1.9,.1,.1,.045,{pz:1,py:1,ny:1,px:1,nx:1}),mChrome,g,0,-.21,.17);for(const s of[1,-1])mk(sbox(.045,.1,.2,.022,{py:1,ny:1,...(s>0?{px:1}:{nx:1})}),mChrome,g,s*.99,-.21,.05);
-  mk(sbox(1.84,.07,.035,.02,{pz:1,ny:1,px:1,nx:1}),mRed,g,0,-.295,.1375);mk(new THREE.BoxGeometry(1.0,.03,.01),mDark,g,0,-.295,.156)}
+  mk(sbox(1.84,.07,.035,.02,{pz:1,ny:1,px:1,nx:1}),mRed,g,0,-.295,.1375);mk(bxg(1.0,.03,.01),mDark,g,0,-.295,.156)}
   part(g,[0,.69,2.18],bn.chest,[0,.64,.54],[.1,0,0],[1,1,1],[.34,.46]).bump=new V3(0,0,.4)}
-{const g=new THREE.Group();mk(new THREE.BoxGeometry(1.68,.08,1.44),mDark,g);part(g,[0,.33,1.34],bn.chest,[0,.5,0],[0,0,0],[.5,1,.45],[.32,.85],'XYZ',true)}
+{const g=new THREE.Group();mk(bxg(1.68,.08,1.44),mDark,g);part(g,[0,.33,1.34],bn.chest,[0,.5,0],[0,0,0],[.5,1,.45],[.32,.85],'XYZ',true)}
 {const g=new THREE.Group();mk(sbox(1.82,.05,.8,.05,{py:1,px:1,nx:1}),mRed,g,0,.465,-.25);
-  mk(new THREE.BoxGeometry(1.7,.04,.67),mGlass,g,0,.22,.37,.72);
-  for(const s of[1,-1]){mk(new THREE.BoxGeometry(.07,.06,.67),mRed,g,s*.87,.22,.37,.72);}
+  mk(bxg(1.7,.04,.67),mGlass,g,0,.22,.37,.72);
+  for(const s of[1,-1]){mk(bxg(.07,.06,.67),mRed,g,s*.87,.22,.37,.72);}
   const cab=part(g,[0,1.1,0],bn.chest,[0,.55,-.48],[-PI/2+.12,0,0],[1,1,1],[.9,1]);
   // rear glass folds in under the roof once the roof is on the back
-  const rg=new THREE.Group();if(VR&&VR.style==='mini'){mk(new THREE.BoxGeometry(1.82,.05,.75),mRed,rg,0,.245,-.15);mk(new THREE.BoxGeometry(1.7,.04,.46),mGlass,rg,0,.02,-.56,-1.307);mk(new THREE.BoxGeometry(1.8,.08,.08),mRed,rg,0,.25,-.53);mk(new THREE.BoxGeometry(1.5,.04,.12),mRed,rg,0,.285,-.47);mk(new THREE.BoxGeometry(.3,.025,.03),mLamp,rg,0,.285,-.535);for(const s of[1,-1]){mk(zyG([[.24,.21],[-.46,.21],[-.56,-.17],[.24,-.17]],.04),mGlass,rg,s*.87,0,0);mk(new THREE.BoxGeometry(.07,.08,.92),mRed,rg,s*.885,-.19,-.21);mk(zyG([[-.4,.25],[-.53,.25],[-.66,-.2],[-.52,-.2]],.06),mRed,rg,s*.89,0,0);mk(new THREE.BoxGeometry(.06,.05,.7),mRed,rg,s*.89,.23,-.14)}}else mk(new THREE.BoxGeometry(1.7,.04,.65),mGlass,rg,0,0,0,-.74);mk(new THREE.BoxGeometry(1.74,.05,.05),mRed,rg,0,.22,.24,-.74);if(!(VR&&VR.style==='mini'))for(const s of[1,-1])mk(zyG([[-.6,-.02],[-.6,.44],[-1.12,-.02]],.06),mRed,rg,s*.88,-.22,.86);
+  const rg=new THREE.Group();if(VR&&VR.style==='mini'){mk(bxg(1.82,.05,.75),mRed,rg,0,.245,-.15);mk(bxg(1.7,.04,.46),mGlass,rg,0,.02,-.56,-1.307);mk(bxg(1.8,.08,.08),mRed,rg,0,.25,-.53);mk(bxg(1.5,.04,.12),mRed,rg,0,.285,-.47);mk(bxg(.3,.025,.03),mLamp,rg,0,.285,-.535);for(const s of[1,-1]){mk(zyG([[.24,.21],[-.46,.21],[-.56,-.17],[.24,-.17]],.04),mGlass,rg,s*.87,0,0);mk(bxg(.07,.08,.92),mRed,rg,s*.885,-.19,-.21);mk(zyG([[-.4,.25],[-.53,.25],[-.66,-.2],[-.52,-.2]],.06),mRed,rg,s*.89,0,0);mk(bxg(.06,.05,.7),mRed,rg,s*.89,.23,-.14)}}else mk(bxg(1.7,.04,.65),mGlass,rg,0,0,0,-.74);mk(bxg(1.74,.05,.05),mRed,rg,0,.22,.24,-.74);if(!(VR&&VR.style==='mini'))for(const s of[1,-1])mk(zyG([[-.6,-.02],[-.6,.44],[-1.12,-.02]],.06),mRed,rg,s*.88,-.22,.86);
   const rw=part(rg,[0,1.32,-.86],bn.chest,[0,0,0],[0,0,0],[1,1,1],[.9,1]);
   const cm=new THREE.Matrix4().compose(cab.pR,cab.qR,cab.sR).multiply(new THREE.Matrix4().compose(new V3(0,.4,-.3),new Q4().setFromAxisAngle(new V3(1,0,0),.74),new V3(1,1,1)));
   cm.decompose(rw.pR,rw.qR,rw.sR)}
-{const g=new THREE.Group();mk(new THREE.BoxGeometry(1.68,.1,1.72),mDark,g);part(g,[0,.33,-.24],bn.hips,[0,0,0],[0,0,0],[.5,1,.4],[.35,.75],'XYZ',true)}
-const fenderG=sideG(.62,2.06,.32,1.02,1.45,.5,.42,.14),quarterG=sideG(-2.06,-.72,.32,1.02,-1.45,.5,.42,.14),wellG=new THREE.BoxGeometry(.04,.5,1.0);
+{const g=new THREE.Group();mk(bxg(1.68,.1,1.72),mDark,g);part(g,[0,.33,-.24],bn.hips,[0,0,0],[0,0,0],[.5,1,.4],[.35,.75],'XYZ',true)}
+const fenderG=sideG(.62,2.06,.32,1.02,1.45,.5,.42,.14),quarterG=sideG(-2.06,-.72,.32,1.02,-1.45,.5,.42,.14),wellG=bxg(.04,.5,1.0);
 for(const s of[1,-1]){
   {// bonnet half: the two halves meet exactly in car mode and part on the robot's chest
    const g=new THREE.Group();mk(sbox(.98,.08,1.44,.08,{py:1,...(s>0?{px:1}:{nx:1})}),mRed,g);mk(sbox(.34,.06,1.1,.05,{py:1,pz:1,nz:1,...(s>0?{px:1}:{nx:1})}),mRed,g,-s*.32,.07,-.05);
@@ -413,20 +417,20 @@ for(const s of[1,-1]){
    const fp=part(g,[s*.91,.67,1.34],bn.chest,[s*1.28,1.08,0],[0,0,s*(PI/2+.32)],[1,1,1],[.55,.66]);fp.park=[0,.07];
    {const th=1.2;fp.parkM=new THREE.Matrix4().compose(new V3(s*(.91+.35*Math.sin(th)),1.02-.35*Math.cos(th),1.34),new Q4().setFromAxisAngle(new V3(0,0,1),s*th),new V3(1,1,1))}}
   {const w=wheel();w.g.userData.ns=1;wheels.push({w,front:true});const wf=part(w.g,[s*.86,.42,1.45],bn.chest,[s*1.2,.55,-.48],[0,0,0],[1,1,1],[.76,.88]);wf.park=[.12,.2];wf.parkM=new THREE.Matrix4().compose(new V3(s*.45,.5,.85),new Q4(),new V3(1,1,1))}
-  {const g=new THREE.Group();mk(sbox(.14,.78,1.34,.08,{py:1,...(s>0?{px:1}:{nx:1})}),mRed,g);mk(new THREE.BoxGeometry(.02,.04,1.3),mChrome,g,s*.075,.1,0);mk(new THREE.BoxGeometry(.03,.04,.16),mChrome,g,s*.08,.22,-.4);
+  {const g=new THREE.Group();mk(sbox(.14,.78,1.34,.08,{py:1,...(s>0?{px:1}:{nx:1})}),mRed,g);mk(bxg(.02,.04,1.3),mChrome,g,s*.075,.1,0);mk(bxg(.03,.04,.16),mChrome,g,s*.08,.22,-.4);
    const dp=part(g,[s*.91,.71,-.05],bn.sh[s],[s*.28,-.52,.05],[-PI/2,0,0],[1,1,1],[.18,.32]);dp.park=[0,.08];dp.parkM=new THREE.Matrix4().compose(new V3(s*.91,1.3,-.05),new Q4(),new V3(1,1,1));
    // side window: part of the door in car mode, winds down into the door panel on the robot
-   const wg=new THREE.Group();mk(zyG([[.65,.39],[.17,.81],[-.57,.81],[-.57,.39]],.04),mGlass,wg,-s*.02,0,0);mk(new THREE.BoxGeometry(.06,.05,.76),mRed,wg,0,.81,-.2);mk(new THREE.BoxGeometry(.06,.05,.66),mRed,wg,0,.6,.41,.72);mk(new THREE.BoxGeometry(.06,.42,.06),mRed,wg,0,.6,-.57);
+   const wg=new THREE.Group();mk(zyG([[.65,.39],[.17,.81],[-.57,.81],[-.57,.39]],.04),mGlass,wg,-s*.02,0,0);mk(bxg(.06,.05,.76),mRed,wg,0,.81,-.2);mk(bxg(.06,.05,.66),mRed,wg,0,.6,.41,.72);mk(bxg(.06,.42,.06),mRed,wg,0,.6,-.57);
    const wp=part(wg,[s*.91,.71,-.05],bn.sh[s],[0,0,0],[0,0,0],[1,1,1],[.18,.32]);wp.park=[0,.08];wp.parkM=new THREE.Matrix4().compose(new V3(s*.91,1.3,-.05),new Q4(),new V3(1,1,1));
    new THREE.Matrix4().compose(dp.pR,dp.qR,dp.sR).multiply(new THREE.Matrix4().compose(new V3(0,0,0),new Q4(),new V3(1,1,1))).decompose(wp.pR,wp.qR,wp.sR)}
   {const g=new THREE.Group();mk(quarterG,mRed,g,0,-.67,1.39);mk(wellG,mDark,g,-s*.1,0,-.06);{const z0=VR&&VR.style==='mini'?-1.46:-1.1;mk(sbox(.14,.08,-.72-z0,.08,{py:1,...(s>0?{px:1}:{nx:1})}),mRed,g,0,.39,(z0-.72)/2+1.39)}
    part(g,[s*.91,.67,-1.39],bn.kn[s],[s*.36,-.25,0],[-PI/2,0,0],[1,1,1],[.32,.44])}
-  {const g=new THREE.Group();if(VR&&VR.style==='mini'){mk(sbox(.98,.08,.6,.08,{py:1,...(s>0?{px:1}:{nx:1})}),mRed,g,0,0,-.18);mk(new THREE.BoxGeometry(.8,.3,.08),mRed,g,-s*.09,-.12,-.46)}else{mk(sbox(.98,.08,.96,.08,{py:1,...(s>0?{px:1}:{nx:1})}),mRed,g);mk(new THREE.BoxGeometry(.86,.03,.04),mChrome,g,0,.03,-.46)}
-   if(VR&&VR.style==='cpt')mk(new THREE.BoxGeometry(.9,.05,.14),mRed,g,0,.08,-.4);
+  {const g=new THREE.Group();if(VR&&VR.style==='mini'){mk(sbox(.98,.08,.6,.08,{py:1,...(s>0?{px:1}:{nx:1})}),mRed,g,0,0,-.18);mk(bxg(.8,.3,.08),mRed,g,-s*.09,-.12,-.46)}else{mk(sbox(.98,.08,.96,.08,{py:1,...(s>0?{px:1}:{nx:1})}),mRed,g);mk(bxg(.86,.03,.04),mChrome,g,0,.03,-.46)}
+   if(VR&&VR.style==='cpt')mk(bxg(.9,.05,.14),mRed,g,0,.08,-.4);
    part(g,[s*.49,1.06,-1.58],bn.kn[s],[-s*.05,-.48,.37],[PI/2,0,0],[1,1,1],[.46,.58]).bump=new V3(-s*.2,.3,.45)}
-  {const g=new THREE.Group();mk(new THREE.BoxGeometry(.84,.08,1.34),mDark,g);part(g,[s*.42,.33,-1.39],bn.kn[s],[0,-.5,-.04],[PI/2,0,0],[.55,1,.6],[.32,.74],'XYZ',true)}
+  {const g=new THREE.Group();mk(bxg(.84,.08,1.34),mDark,g);part(g,[s*.42,.33,-1.39],bn.kn[s],[0,-.5,-.04],[PI/2,0,0],[.55,1,.6],[.32,.74],'XYZ',true)}
   {const w=wheel();w.g.userData.ns=1;wheels.push({w,front:false});part(w.g,[s*.86,.42,-1.45],bn.kn[s],[s*.31,-.31,.25],[-PI/2,0,0],[1,1,1],[.32,.44])}
-  {const g=new THREE.Group();g.userData.ns=1;mk(sbox(.98,.74,VR?.27:.24,.08,{nz:1,py:1,...(s>0?{px:1}:{nx:1})}),mRed,g,0,.04,0);if(VR)gruntTail(g,s,VR.style,mRed);else{mk(new THREE.BoxGeometry(.42,.12,.04),mTail,g,s*.13,.1,-.12);mk(sbox(.97,.1,.1,.045,{nz:1,py:1,ny:1,...(s>0?{px:1}:{nx:1})}),mChrome,g,-s*.005,-.2,-.17);mk(sbox(.045,.1,.2,.022,{py:1,ny:1,...(s>0?{px:1}:{nx:1})}),mChrome,g,s*.5,-.2,-.05);mk(sbox(.96,.075,.03,.02,{nz:1,ny:1,...(s>0?{px:1}:{nx:1})}),mRed,g,0,-.29,-.135);mk(new THREE.BoxGeometry(.2,.055,.01),mDark,g,s*.3,-.29,-.151)}
+  {const g=new THREE.Group();g.userData.ns=1;mk(sbox(.98,.74,VR?.27:.24,.08,{nz:1,py:1,...(s>0?{px:1}:{nx:1})}),mRed,g,0,.04,0);if(VR)gruntTail(g,s,VR.style,mRed);else{mk(bxg(.42,.12,.04),mTail,g,s*.13,.1,-.12);mk(sbox(.97,.1,.1,.045,{nz:1,py:1,ny:1,...(s>0?{px:1}:{nx:1})}),mChrome,g,-s*.005,-.2,-.17);mk(sbox(.045,.1,.2,.022,{py:1,ny:1,...(s>0?{px:1}:{nx:1})}),mChrome,g,s*.5,-.2,-.05);mk(sbox(.96,.075,.03,.02,{nz:1,ny:1,...(s>0?{px:1}:{nx:1})}),mRed,g,0,-.29,-.135);mk(bxg(.2,.055,.01),mDark,g,s*.3,-.29,-.151)}
    part(g,[s*.49,.69,-2.18],bn.ft[s],[0,.1,-.52],[0,PI,0],[1,1,1],[.5,.62]).bump=new V3(0,-.4,-.4)}
 }
 }else{
@@ -434,32 +438,32 @@ for(const s of[1,-1]){
   const big=w=>{w.st.scale.setScalar(1.2);return w};
   {// cab face -> chest
     const g=new THREE.Group();mk(sbox(2.12,1.1,.12,.06,{pz:1,px:1,nx:1}),mxBlue,g);
-    for(let k=0;k<4;k++)mk(new THREE.BoxGeometry(1.1,.045,.03),mDark,g,0,.12+k*.09,.07);
-    mk(new THREE.BoxGeometry(1.16,.24,.26),mxBlue,g,0,-.5,.06);mk(new THREE.BoxGeometry(1.0,.04,.04),mChrome,g,0,.5,.08);mk(new THREE.BoxGeometry(1.2,.06,.03),mChrome,g,0,-.04,.075);mk(new THREE.BoxGeometry(.5,.14,.02),mPlate,g,0,-.5,.2);
+    for(let k=0;k<4;k++)mk(bxg(1.1,.045,.03),mDark,g,0,.12+k*.09,.07);
+    mk(bxg(1.16,.24,.26),mxBlue,g,0,-.5,.06);mk(bxg(1.0,.04,.04),mChrome,g,0,.5,.08);mk(bxg(1.2,.06,.03),mChrome,g,0,-.04,.075);mk(bxg(.5,.14,.02),mPlate,g,0,-.5,.2);
     part(g,[0,1.15,2.72],bn.chest,[0,.33,.62],[.05,0,0],[1,1,1],[.34,.48]).bump=new V3(0,0,.5)}
   for(const s of[1,-1]){// headlight units with the bumper ends: swing down into hip lights
-    const g=new THREE.Group();mk(new THREE.BoxGeometry(.5,.62,.14),mxBlack,g,0,-.08,.04);mk(new THREE.BoxGeometry(.46,.2,.03),mChrome,g,-s*.02,.06,.125);mk(new THREE.BoxGeometry(.4,.15,.04),mLight,g,-s*.02,.06,.14);glow(g,-s*.02,.06,.2,.55,0xd8f0ff,.5);
-    mk(new THREE.BoxGeometry(.14,.1,.04),mAmber,g,s*.1,-.2,.14);mk(new THREE.BoxGeometry(.5,.24,.26),mxBlue,g,0,-.3,.12);
+    const g=new THREE.Group();mk(bxg(.5,.62,.14),mxBlack,g,0,-.08,.04);mk(bxg(.46,.2,.03),mChrome,g,-s*.02,.06,.125);mk(bxg(.4,.15,.04),mLight,g,-s*.02,.06,.14);glow(g,-s*.02,.06,.2,.55,0xd8f0ff,.5);
+    mk(bxg(.14,.1,.04),mAmber,g,s*.1,-.2,.14);mk(bxg(.5,.24,.26),mxBlue,g,0,-.3,.12);
     part(g,[s*.82,.85,2.72],bn.hips,[s*.66,.02,.42],[-.2,0,-s*.35],[1,1,1],[.36,.5]).bump=new V3(s*.3,0,.5)}
   {// windshield frame -> lower back plate
-    const g=new THREE.Group();mk(new THREE.BoxGeometry(1.96,.9,.05),mGlass,g,0,0,0,-.08);
-    mk(new THREE.BoxGeometry(2.12,.1,.12),mxBlue,g,0,.48,.02);mk(new THREE.BoxGeometry(2.12,.08,.14),mxBlue,g,0,-.47,.03);for(const s of[1,-1])mk(new THREE.BoxGeometry(.08,.98,.14),mxBlue,g,s*1.02,0,.01);
-    for(const x of[-.6,0,.6])mk(new THREE.BoxGeometry(.55,.03,.03),mDark,g,x,-.36,.06,0,0,.15);
+    const g=new THREE.Group();mk(bxg(1.96,.9,.05),mGlass,g,0,0,0,-.08);
+    mk(bxg(2.12,.1,.12),mxBlue,g,0,.48,.02);mk(bxg(2.12,.08,.14),mxBlue,g,0,-.47,.03);for(const s of[1,-1])mk(bxg(.08,.98,.14),mxBlue,g,s*1.02,0,.01);
+    for(const x of[-.6,0,.6])mk(bxg(.55,.03,.03),mDark,g,x,-.36,.06,0,0,.15);
     part(g,[0,2.2,2.72],bn.chest,[0,.55,0],[0,0,0],[.2,.2,.2],[.62,.82],'XYZ',true)}
   {// roof with marker lamps -> upper back plate
-    const g=new THREE.Group();mk(sbox(2.12,.1,1.56,.08,{py:1,pz:1,px:1,nx:1}),mxBlue,g);mk(new THREE.BoxGeometry(.3,.05,.12),mAmber,g,0,.07,.5);mk(new THREE.BoxGeometry(1.6,.03,1.0),mxFrame,g,0,.06,-.1);
+    const g=new THREE.Group();mk(sbox(2.12,.1,1.56,.08,{py:1,pz:1,px:1,nx:1}),mxBlue,g);mk(bxg(.3,.05,.12),mAmber,g,0,.07,.5);mk(bxg(1.6,.03,1.0),mxFrame,g,0,.06,-.1);
     part(g,[0,2.72,2.0],bn.chest,[0,.4,-.52],[PI/2,PI,0],[1,1,1],[.72,.9],'YXZ')}
   {// upper cab back wall: tucks inside the chest
-    const g=new THREE.Group();mk(new THREE.BoxGeometry(2.1,.9,.08),mxBlue,g);mk(new THREE.BoxGeometry(.6,.3,.02),mGlass,g,0,.1,-.062);part(g,[0,2.2,1.26],bn.chest,[0,.6,0],[0,0,0],[.3,.3,1],[.7,.9],'XYZ',true)}
-  {const g=new THREE.Group();mk(new THREE.BoxGeometry(2.1,1.08,.08),mxBlue,g,0,-.04,.04);part(g,[0,1.2,1.28],bn.chest,[0,.5,0],[0,0,0],[.3,.3,1],[.7,.9],'XYZ',true)}
+    const g=new THREE.Group();mk(bxg(2.1,.9,.08),mxBlue,g);mk(bxg(.6,.3,.02),mGlass,g,0,.1,-.062);part(g,[0,2.2,1.26],bn.chest,[0,.6,0],[0,0,0],[.3,.3,1],[.7,.9],'XYZ',true)}
+  {const g=new THREE.Group();mk(bxg(2.1,1.08,.08),mxBlue,g,0,-.04,.04);part(g,[0,1.2,1.28],bn.chest,[0,.5,0],[0,0,0],[.3,.3,1],[.7,.9],'XYZ',true)}
   {// chassis rails, deck, drum pedestal -> fold into the pelvis
-    const g=new THREE.Group();for(const s of[1,-1])mk(new THREE.BoxGeometry(.14,.3,5.0),mxBlue,g,s*.55,0,0);for(let k=0;k<5;k++)mk(new THREE.BoxGeometry(1.1,.12,.12),mGun,g,0,0,-2+k*1.0);
-    mk(new THREE.BoxGeometry(1.6,.06,2.8),mGun,g,0,.19,-.98);mk(new THREE.BoxGeometry(1.46,1.46,.3),mxBlue,g,0,.9,1.45);mk(new THREE.BoxGeometry(1.0,.3,.5),mGun,g,0,1.56,1.28);
-    for(const s of[1,-1]){mk(new THREE.BoxGeometry(.06,.08,2.1),mxBlack,g,s*1.0,-.2,.75);mk(new THREE.BoxGeometry(.06,.08,2.1),mxBlack,g,s*1.0,-.42,.75);for(const z of[-.2,.75,1.7])mk(new THREE.BoxGeometry(.4,.3,.05),mGun,g,s*.8,-.3,z)}
+    const g=new THREE.Group();for(const s of[1,-1])mk(bxg(.14,.3,5.0),mxBlue,g,s*.55,0,0);for(let k=0;k<5;k++)mk(bxg(1.1,.12,.12),mGun,g,0,0,-2+k*1.0);
+    mk(bxg(1.6,.06,2.8),mGun,g,0,.19,-.98);mk(bxg(1.46,1.46,.3),mxBlue,g,0,.9,1.45);mk(bxg(1.0,.3,.5),mGun,g,0,1.56,1.28);
+    for(const s of[1,-1]){mk(bxg(.06,.08,2.1),mxBlack,g,s*1.0,-.2,.75);mk(bxg(.06,.08,2.1),mxBlack,g,s*1.0,-.42,.75);for(const z of[-.2,.75,1.7])mk(bxg(.4,.3,.05),mGun,g,s*.8,-.3,z)}
     part(g,[0,.85,-.6],bn.hips,[0,0,0],[0,0,0],[.25,.25,.12],[.3,.75],'XYZ',true)}
   // drum: two halves that meet in truck mode, one half hangs behind each shoulder on the robot (open side in, no inner plate)
   for(const s of[1,-1]){const g=new THREE.Group(),dg=grp(g);dg.rotation.x=.1;const ts=s>0?0:PI,hc=(rt,rb,h,m,z)=>mk(new THREE.CylinderGeometry(rt,rb,h,24,1,true,ts,PI),m,dg,0,0,z,PI/2);
-    for(let k=0;k<7;k++){const a=ts+.2+k*.42,z=-.68+k*.227;mk(new THREE.BoxGeometry(.04,.035,.5),mGun,dg,Math.sin(a)*.975,-Math.cos(a)*.975,z,0,0,a+PI)}
+    for(let k=0;k<7;k++){const a=ts+.2+k*.42,z=-.68+k*.227;mk(bxg(.04,.035,.5),mGun,dg,Math.sin(a)*.975,-Math.cos(a)*.975,z,0,0,a+PI)}
     hc(.97,.97,1.6,mxWhite,0);hc(.72,.97,.55,mxWhite,1.075);hc(.97,.52,1.0,mxWhite,-1.3);hc(.985,.985,.06,mGun,.3);
     mk(new THREE.CylinderGeometry(.72,.72,.14,24,1,false,ts,PI),mxBlue,dg,0,0,1.4,PI/2);mk(new THREE.CylinderGeometry(.53,.53,.14,24,1,false,ts,PI),mxBlue,dg,0,0,-1.87,PI/2);
     const p=part(g,[0,2.15,-.95],bn.chest,[s*1.2,.2,-2.3],[0,0,0],[1,1,1],[.6,.86]);p.qR.setFromUnitVectors(new V3(0,0,1),new V3(-s*.4,.78,.5).normalize());
@@ -473,40 +477,40 @@ for(const s of[1,-1]){
     part(g,[0,2.15,-.95],bn.chest,[0,.45,-.1],[0,0,0],[.04,.04,.04],[.44,.6],'XYZ',true)}
   {// discharge chute + hopper = the back cannon
     const g=new THREE.Group();mk(cylG(.2,1.2,14),mxBlue,g,0,0,.3,PI/2);mk(cylG(.26,.14,14),mGun,g,0,0,.92,PI/2);mk(cylG(.15,.16,12),mDark,g,0,0,.95,PI/2);
-    mk(new THREE.BoxGeometry(.5,.07,1.0),mGun,g,0,-.2,.35);mk(new THREE.CylinderGeometry(.45,.18,.5,16,1,true),mxBlue,g,0,.35,-.35);mk(new THREE.CylinderGeometry(.42,.16,.48,16,1,true),mDark,g,0,.35,-.35);mk(cylG(.17,.02,12),mDark,g,0,.12,-.35);mk(new THREE.CylinderGeometry(.47,.47,.05,16,1,true),mGun,g,0,.6,-.35);mk(new THREE.BoxGeometry(.3,.3,.3),mGun,g,0,0,-.3);
-    for(const s of[1,-1])mk(new THREE.BoxGeometry(.04,.3,.6),mxHaz,g,s*.21,0,.35);
+    mk(bxg(.5,.07,1.0),mGun,g,0,-.2,.35);mk(new THREE.CylinderGeometry(.45,.18,.5,16,1,true),mxBlue,g,0,.35,-.35);mk(new THREE.CylinderGeometry(.42,.16,.48,16,1,true),mDark,g,0,.35,-.35);mk(cylG(.17,.02,12),mDark,g,0,.12,-.35);mk(new THREE.CylinderGeometry(.47,.47,.05,16,1,true),mGun,g,0,.6,-.35);mk(bxg(.3,.3,.3),mGun,g,0,0,-.3);
+    for(const s of[1,-1])mk(bxg(.04,.3,.6),mxHaz,g,s*.21,0,.35);
     const p=part(g,[0,2.55,-3.05],bn.chest,[0,1.35,-.8],[-PI/2,0,0],[1,1,1],[.62,.82]);
     p.carM=new THREE.Matrix4().compose(new V3(0,2.55,-3.05),new Q4().setFromEuler(new THREE.Euler(.5,PI,0,'YXZ')),new V3(1,1,1));
     p.alt={p:new V3(.85,1.5,-.2),q:new Q4()};CHUTE.p=p}
   {// rear A-frame + ladder -> back skirt
-    const g=new THREE.Group();for(const s of[1,-1]){mk(new THREE.BoxGeometry(.12,1.9,.12),mxBlue,g,s*.55,0,0,0,0,s*.2);mk(new THREE.BoxGeometry(.05,1.6,.05),mxBlue,g,s*.2,-.1,-.16)}
-    mk(new THREE.BoxGeometry(1.3,.1,.12),mxBlue,g,0,.5,0);mk(new THREE.BoxGeometry(1.5,.1,.12),mxBlue,g,0,-.6,0);for(let k=0;k<6;k++)mk(new THREE.BoxGeometry(.4,.04,.04),mSil,g,0,-.8+k*.27,-.16);
+    const g=new THREE.Group();for(const s of[1,-1]){mk(bxg(.12,1.9,.12),mxBlue,g,s*.55,0,0,0,0,s*.2);mk(bxg(.05,1.6,.05),mxBlue,g,s*.2,-.1,-.16)}
+    mk(bxg(1.3,.1,.12),mxBlue,g,0,.5,0);mk(bxg(1.5,.1,.12),mxBlue,g,0,-.6,0);for(let k=0;k<6;k++)mk(bxg(.4,.04,.04),mSil,g,0,-.8+k*.27,-.16);
     part(g,[0,1.8,-2.95],bn.chest,[0,.3,-.1],[0,0,0],[.15,.15,.15],[.55,.78],'XYZ',true)}
   const cfG=sideG(1.25,2.78,.55,1.2,1.95,.62,.5,.12),rfaG=sideG(-2.0,-.95,.5,1.25,-1.45,.6,.5,.1),rfbG=sideG(-3.05,-2.0,.5,1.25,-2.5,.6,.5,.1);
   for(const s of[1,-1]){
     {// door with big mirror and step -> upper-arm shield
-      const g=new THREE.Group();mk(sbox(.1,1.47,1.52,.05,{pz:1,...(s>0?{px:1}:{nx:1})}),mxBlue,g,0,.01,0);mk(new THREE.BoxGeometry(.02,.55,.62),mGlass,g,s*.052,.3,.18);mk(new THREE.BoxGeometry(.02,.42,.16),mGlass,g,s*.052,.34,-.5);mk(new THREE.BoxGeometry(.02,1.3,.02),mDark,g,s*.052,0,-.3);
-      mk(new THREE.BoxGeometry(.03,.05,.2),mDark,g,s*.056,-.15,-.3);mk(new THREE.BoxGeometry(.3,.04,.04),mDark,g,s*.18,.45,.5);mk(new THREE.BoxGeometry(.08,.5,.28),mDark,g,s*.36,.28,.55);
-      mk(new THREE.BoxGeometry(.14,.1,.5),mxBlack,g,s*.02,-.72,.1);
+      const g=new THREE.Group();mk(sbox(.1,1.47,1.52,.05,{pz:1,...(s>0?{px:1}:{nx:1})}),mxBlue,g,0,.01,0);mk(bxg(.02,.55,.62),mGlass,g,s*.052,.3,.18);mk(bxg(.02,.42,.16),mGlass,g,s*.052,.34,-.5);mk(bxg(.02,1.3,.02),mDark,g,s*.052,0,-.3);
+      mk(bxg(.03,.05,.2),mDark,g,s*.056,-.15,-.3);mk(bxg(.3,.04,.04),mDark,g,s*.18,.45,.5);mk(bxg(.08,.5,.28),mDark,g,s*.36,.28,.55);
+      mk(bxg(.14,.1,.5),mxBlack,g,s*.02,-.72,.1);
       part(g,[s*1.01,1.925,2.02],bn.sh[s],[s*.4,-.75,0],[PI/2,0,0],[1,1,1],[.18,.32])}
     {// black cab fender with the front arch -> shoulder pad
-      const g=new THREE.Group();mk(cfG,mxBlack,g,0,-.88,-2.0);mk(new THREE.BoxGeometry(.04,.5,1.1),mDark,g,-s*.07,-.05,-.05);
+      const g=new THREE.Group();mk(cfG,mxBlack,g,0,-.88,-2.0);mk(bxg(.04,.5,1.1),mDark,g,-s*.07,-.05,-.05);
       part(g,[s*1.04,.874,2.0],bn.chest,[s*1.32,1.2,0],[0,0,s*(PI/2+.3)],[1,1,1],[.2,.34])}
     {const w=big(wheel());wheels.push({w,front:true});part(w.g,[s*.9,.5,1.95],bn.el[s],[0,-.4,0],[0,0,0],[.1,.1,.1],[.16,.34],'XYZ',true)}
     {// side tank: water tank on one side, fuel tank on the other -> forearm armour
       const g=new THREE.Group();
       if(s>0){mk(cylG(.32,1.0,16),mxBlue,g,0,0,0,PI/2);for(const z of[-.3,.3])mk(cylG(.335,.06,16),mxBlack,g,0,0,z,PI/2);mk(cylG(.08,.08,8),mGun,g,0,.33,0)}
-      else{mk(rbox(.5,.55,.9,.05),mxBlack,g);mk(cylG(.08,.06,10),mChrome,g,0,.3,.25);for(const z of[-.25,.25])mk(new THREE.BoxGeometry(.52,.04,.04),mSil,g,0,0,z)}
+      else{mk(rbox(.5,.55,.9,.05),mxBlack,g);mk(cylG(.08,.06,10),mChrome,g,0,.3,.25);for(const z of[-.25,.25])mk(bxg(.52,.04,.04),mSil,g,0,0,z)}
       part(g,[s*.78,1.15,.42],bn.th[s],[0,-.5,0],[PI/2,0,0],[.12,.12,.12],[.28,.44],'XYZ',true)}
     {// tandem rear mudguards: flat covers over the rear wheels (slope down at the ends) -> calf / thigh guards
-      const cover=(front)=>{const g=new THREE.Group();mk(new THREE.BoxGeometry(.52,.05,1.05),mxBlack,g);mk(new THREE.BoxGeometry(.52,.05,.26),mxBlack,g,0,-.07,front?.63:-.63,front?.62:-.62,0,0);
-        mk(new THREE.BoxGeometry(.03,.05,1.0),mSil,g,s*.27,-.03,0);if(!front)mk(new THREE.BoxGeometry(.46,.4,.03),mxBlack,g,0,-.36,-.72);else mk(new THREE.BoxGeometry(.02,.05,.1),mAmber,g,s*.27,-.12,.6);return g};
+      const cover=(front)=>{const g=new THREE.Group();mk(bxg(.52,.05,1.05),mxBlack,g);mk(bxg(.52,.05,.26),mxBlack,g,0,-.07,front?.63:-.63,front?.62:-.62,0,0);
+        mk(bxg(.03,.05,1.0),mSil,g,s*.27,-.03,0);if(!front)mk(bxg(.46,.4,.03),mxBlack,g,0,-.36,-.72);else mk(bxg(.02,.05,.1),mAmber,g,s*.27,-.12,.6);return g};
       part(cover(true),[s*.9,1.1,-1.45],bn.kn[s],[s*.45,-.62,-.7],[-PI/2,0,0],[1,1,1],[.32,.44]);
       part(cover(false),[s*.9,1.1,-2.5],bn.th[s],[s*.45,-.36,-.7],[-PI/2,0,0],[1,1,1],[.3,.42]);
       {const w=big(wheel());wheels.push({w,front:false});part(w.g,[s*.9,.5,-1.45],bn.kn[s],[s*.45,-.62,-.15],[-PI/2,0,0],[1,1,1],[.32,.44])}
       {const w=big(wheel());wheels.push({w,front:false});part(w.g,[s*.9,.5,-2.5],bn.th[s],[s*.45,-.36,-.15],[-PI/2,0,0],[1,1,1],[.3,.42])}}
     {// rear lamp bar -> heel
-      const g=new THREE.Group();mk(new THREE.BoxGeometry(.9,.3,.12),mxBlue,g);mk(new THREE.BoxGeometry(.3,.12,.03),mTail,g,s*.2,0,-.07);mk(new THREE.BoxGeometry(.12,.12,.03),mAmber,g,-s*.15,0,-.07);
+      const g=new THREE.Group();mk(bxg(.9,.3,.12),mxBlue,g);mk(bxg(.3,.12,.03),mTail,g,s*.2,0,-.07);mk(bxg(.12,.12,.03),mAmber,g,-s*.15,0,-.07);
       part(g,[s*.55,.85,-3.08],bn.ft[s],[0,.12,-.55],[0,PI,0],[1,1,1],[.5,.62]).bump=new V3(0,-.4,-.4)}
   }
 }
@@ -516,55 +520,55 @@ function setCarPose(){POSB.forEach(o=>{o.rotation.set(...KR[0].get(o));o.positio
 if(VR){
   const PN=['nose','floorF','cabin','rearWin','floorM'];for(const s of['R','L'])for(const n of['hood','fender','wheelF','door','window','quarter','trunk','floorR','wheelR','tail'])PN.push(n+s);
   const G=n=>{const g=parts[PN.indexOf(n)].g;return g.userData.inr||g};const lux=VR.style==='lux'||VR.style==='grand';
-  const Cb=G('cabin');for(const s of[1,-1]){mk(new THREE.BoxGeometry(.6,.02,.03),mDark,Cb,s*.35,.08,.57,.72,0,0);mk(new THREE.BoxGeometry(.03,.025,.8),lux?mChrome:mDark,Cb,s*.9,.47,-.25)}
+  const Cb=G('cabin');for(const s of[1,-1]){mk(bxg(.6,.02,.03),mDark,Cb,s*.35,.08,.57,.72,0,0);mk(bxg(.03,.025,.8),lux?mChrome:mDark,Cb,s*.9,.47,-.25)}
   
-  if(lux)mk(new THREE.BoxGeometry(.05,.06,.12),mDark,Cb,0,.51,-.5);
+  if(lux)mk(bxg(.05,.06,.12),mDark,Cb,0,.51,-.5);
   for(const s of[1,-1]){const sf=s>0?'R':'L';
-    const Hd=G('hood'+sf);mk(new THREE.BoxGeometry(.012,.01,1.3),mDark,Hd,s*.42,.045,0);if(VR.style==='cpt'||VR.style==='mid')mk(new THREE.BoxGeometry(.012,.012,1.2),mDark,Hd,-s*.2,.045,0);
-    const Fd=G('fender'+sf);mk(new THREE.BoxGeometry(.02,.05,.1),mAmber,Fd,s*.075,.1,.75);if(lux)mk(new THREE.BoxGeometry(.015,.03,.4),mChrome,Fd,s*.075,.16,-.4);
-    const Dr=G('door'+sf);mk(rbox(.12,.1,.18,.02),mRed,Dr,s*.12,.44,.5);mk(new THREE.BoxGeometry(.1,.07,.02),mGlass,Dr,s*.12,.44,.405);mk(new THREE.BoxGeometry(.02,.035,.16),lux?mChrome:mDark,Dr,s*.075,.22,-.38);mk(new THREE.BoxGeometry(.02,.035,.16),lux?mChrome:mDark,Dr,s*.075,.22,.22);
-    mk(new THREE.BoxGeometry(.012,.01,1.28),mDark,Dr,s*.074,-.12,0);if(lux)mk(new THREE.BoxGeometry(.02,.03,1.3),mChrome,Dr,s*.075,-.32,0);
-    mk(new THREE.BoxGeometry(.05,.03,1.2),lux?mChrome:mDark,G('window'+sf),0,.4,.04);
+    const Hd=G('hood'+sf);mk(bxg(.012,.01,1.3),mDark,Hd,s*.42,.045,0);if(VR.style==='cpt'||VR.style==='mid')mk(bxg(.012,.012,1.2),mDark,Hd,-s*.2,.045,0);
+    const Fd=G('fender'+sf);mk(bxg(.02,.05,.1),mAmber,Fd,s*.075,.1,.75);if(lux)mk(bxg(.015,.03,.4),mChrome,Fd,s*.075,.16,-.4);
+    const Dr=G('door'+sf);mk(rbox(.12,.1,.18,.02),mRed,Dr,s*.12,.44,.5);mk(bxg(.1,.07,.02),mGlass,Dr,s*.12,.44,.405);mk(bxg(.02,.035,.16),lux?mChrome:mDark,Dr,s*.075,.22,-.38);mk(bxg(.02,.035,.16),lux?mChrome:mDark,Dr,s*.075,.22,.22);
+    mk(bxg(.012,.01,1.28),mDark,Dr,s*.074,-.12,0);if(lux)mk(bxg(.02,.03,1.3),mChrome,Dr,s*.075,-.32,0);
+    mk(bxg(.05,.03,1.2),lux?mChrome:mDark,G('window'+sf),0,.4,.04);
     const Q=G('quarter'+sf);if(s<0)mk(cylG(.07,.02,14),mDark,Q,s*.075,.16,.56,0,0,PI/2);
-    const Tk=G('trunk'+sf);if(VR.style!=='mini')mk(new THREE.BoxGeometry(.012,.01,.9),mDark,Tk,-s*.3,.045,0)}
+    const Tk=G('trunk'+sf);if(VR.style!=='mini')mk(bxg(.012,.01,.9),mDark,Tk,-s*.3,.045,0)}
 }else if(!MIX){
   const PN=['nose','floorF','cabin','rearWin','floorM'];for(const s of['R','L'])for(const n of['hood','fender','wheelF','door','window','quarter','trunk','floorR','wheelR','tail'])PN.push(n+s);
   const G=n=>parts[PN.indexOf(n)].g;
   // nose: lamp bezels, lenses, amber turn signals, vertical grille bars, emblem, lower intake, overriders, plate
   const N=G('nose');
   for(const x of[-.8,-.6,.6,.8]){mk(cylG(.1,.03,18),mChrome,N,x,.04,.12,PI/2);mk(cylG(.05,.03,12),mLight,N,x,.04,.13,PI/2);glow(N,x,.04,.2,.38,0xd8f0ff,.55)}
-  for(const s of[1,-1])mk(new THREE.BoxGeometry(.16,.05,.03),mAmber,N,s*.74,-.125,.125);
-  for(let k=1;k<8;k++)mk(new THREE.BoxGeometry(.02,.28,.03),mGun,N,-.52+k*.13,.04,.13);
+  for(const s of[1,-1])mk(bxg(.16,.05,.03),mAmber,N,s*.74,-.125,.125);
+  for(let k=1;k<8;k++)mk(bxg(.02,.28,.03),mGun,N,-.52+k*.13,.04,.13);
   mk(new THREE.OctahedronGeometry(.06,0),mChrome,N,0,.05,.17);
   for(const s of[1,-1])mk(sbox(.07,.17,.07,.03,{pz:1,py:1,ny:1,px:1,nx:1}),mChrome,N,s*.36,-.21,.235);
-  mk(new THREE.BoxGeometry(.4,.1,.012),mPlate,N,0,-.21,.226);
+  mk(bxg(.4,.1,.012),mPlate,N,0,-.21,.226);
   // cabin: wipers, drip rails, antenna, third brake light
   const Cb=G('cabin');
-  mk(new THREE.BoxGeometry(.8,.01,.42),mGlass,Cb,0,.507,-.22);mk(new THREE.BoxGeometry(.86,.01,.48),mDark,Cb,0,.498,-.22);
-  for(const s of[1,-1]){mk(new THREE.BoxGeometry(.6,.02,.03),mDark,Cb,s*.35,.08,.57,.72,0,0);mk(new THREE.BoxGeometry(.03,.025,.8),mChrome,Cb,s*.9,.47,-.25)}
-  mk(new THREE.BoxGeometry(.3,.03,.03),mLamp,Cb,0,.49,-.62);
+  mk(bxg(.8,.01,.42),mGlass,Cb,0,.507,-.22);mk(bxg(.86,.01,.48),mDark,Cb,0,.498,-.22);
+  for(const s of[1,-1]){mk(bxg(.6,.02,.03),mDark,Cb,s*.35,.08,.57,.72,0,0);mk(bxg(.03,.025,.8),mChrome,Cb,s*.9,.47,-.25)}
+  mk(bxg(.3,.03,.03),mLamp,Cb,0,.49,-.62);
   for(const s of[1,-1]){const sf=s>0?'R':'L';
     // hood: louvres on the power bulge, hood pins, panel line
-    const Hd=G('hood'+sf);for(let k=0;k<4;k++)mk(new THREE.BoxGeometry(.28,.015,.04),mGun,Hd,-s*.32,.105,.1+k*.09);
-    mk(cylG(.03,.03,8),mChrome,Hd,s*.38,.05,.6);mk(new THREE.BoxGeometry(.012,.01,1.3),mDark,Hd,s*.42,.045,0);
+    const Hd=G('hood'+sf);for(let k=0;k<4;k++)mk(bxg(.28,.015,.04),mGun,Hd,-s*.32,.105,.1+k*.09);
+    mk(cylG(.03,.03,8),mChrome,Hd,s*.38,.05,.6);mk(bxg(.012,.01,1.3),mDark,Hd,s*.42,.045,0);
     // front fender: side marker, gills behind the arch, badge
-    const Fd=G('fender'+sf);mk(new THREE.BoxGeometry(.02,.06,.1),mAmber,Fd,s*.075,-.01,.66);slats(Fd,3,s*.075,.05,-.55,.02,.025,.18,.06,mGun);mk(new THREE.BoxGeometry(.015,.04,.3),mChrome,Fd,s*.075,.2,-.35);
+    const Fd=G('fender'+sf);mk(bxg(.02,.06,.1),mAmber,Fd,s*.075,-.01,.66);slats(Fd,3,s*.075,.05,-.55,.02,.025,.18,.06,mGun);mk(bxg(.015,.04,.3),mChrome,Fd,s*.075,.2,-.35);
     // door: mirror, rocker trim, keyhole, lower panel line
-    const Dr=G('door'+sf);mk(rbox(.12,.1,.18,.02),mRed,Dr,s*.12,.44,.5);mk(new THREE.BoxGeometry(.1,.07,.02),mGlass,Dr,s*.12,.44,.405);mk(cylG(.012,.1,6),mDark,Dr,s*.09,.41,.52,0,0,PI/2);
-    mk(new THREE.BoxGeometry(.02,.05,1.3),mChrome,Dr,s*.075,-.34,0);mk(cylG(.015,.02,6),mChrome,Dr,s*.075,.22,-.52,0,0,PI/2);mk(new THREE.BoxGeometry(.012,.01,1.28),mDark,Dr,s*.074,-.2,0);
+    const Dr=G('door'+sf);mk(rbox(.12,.1,.18,.02),mRed,Dr,s*.12,.44,.5);mk(bxg(.1,.07,.02),mGlass,Dr,s*.12,.44,.405);mk(cylG(.012,.1,6),mDark,Dr,s*.09,.41,.52,0,0,PI/2);
+    mk(bxg(.02,.05,1.3),mChrome,Dr,s*.075,-.34,0);mk(cylG(.015,.02,6),mChrome,Dr,s*.075,.22,-.52,0,0,PI/2);mk(bxg(.012,.01,1.28),mDark,Dr,s*.074,-.2,0);
     // side window: chrome sill
-    mk(new THREE.BoxGeometry(.05,.03,1.2),mChrome,G('window'+sf),0,.4,.04);
+    mk(bxg(.05,.03,1.2),mChrome,G('window'+sf),0,.4,.04);
     // rear quarter: fuel door, red side marker
-    const Q=G('quarter'+sf);if(s<0){mk(cylG(.075,.02,14),mGun,Q,s*.075,.16,.56,0,0,PI/2);mk(cylG(.05,.025,10),mChrome,Q,s*.078,.16,.56,0,0,PI/2)}mk(new THREE.BoxGeometry(.02,.06,.1),mLamp,Q,s*.075,0,-.6);
+    const Q=G('quarter'+sf);if(s<0){mk(cylG(.075,.02,14),mGun,Q,s*.075,.16,.56,0,0,PI/2);mk(cylG(.05,.025,10),mChrome,Q,s*.078,.16,.56,0,0,PI/2)}mk(bxg(.02,.06,.1),mLamp,Q,s*.075,0,-.6);
     // trunk: lock and panel line
-    const Tk=G('trunk'+sf);mk(new THREE.BoxGeometry(.012,.01,.9),mDark,Tk,-s*.3,.045,0);if(s>0)mk(cylG(.02,.02,8),mChrome,Tk,-s*.44,.045,-.38);
+    const Tk=G('trunk'+sf);mk(bxg(.012,.01,.9),mDark,Tk,-s*.3,.045,0);if(s>0)mk(cylG(.02,.02,8),mChrome,Tk,-s*.44,.045,-.38);
     // tail: lamp segments, reverse lamp, exhaust tip, half plate
-    const Tl=G('tail'+sf);for(let k=0;k<3;k++)mk(new THREE.BoxGeometry(.12,.08,.02),mLamp,Tl,s*(.0+k*.13),.1,-.135);
-    mk(new THREE.BoxGeometry(.1,.06,.02),mPlate,Tl,s*.36,.1,-.135);mk(cylG(.04,.14,10),mChrome,Tl,s*.3,-.29,-.1,PI/2,0,0);mk(cylG(.027,.15,10),mDark,Tl,s*.3,-.29,-.1,PI/2,0,0);
-    mk(new THREE.BoxGeometry(.21,.12,.02),mPlate,Tl,-s*.38,-.06,-.135)}
+    const Tl=G('tail'+sf);for(let k=0;k<3;k++)mk(bxg(.12,.08,.02),mLamp,Tl,s*(.0+k*.13),.1,-.135);
+    mk(bxg(.1,.06,.02),mPlate,Tl,s*.36,.1,-.135);mk(cylG(.04,.14,10),mChrome,Tl,s*.3,-.29,-.1,PI/2,0,0);mk(cylG(.027,.15,10),mDark,Tl,s*.3,-.29,-.1,PI/2,0,0);
+    mk(bxg(.21,.12,.02),mPlate,Tl,-s*.38,-.06,-.135)}
 }
 for(const w of wheels){const sp=w.w.sp,st=w.w.st;
-  for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
+  for(let k=0;k<18;k++){const a=k/18*2*PI;mk(bxg(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
 // collapse each group's meshes into one draw per material
 for(const v of VIS)mergeMeshes(v.g);
