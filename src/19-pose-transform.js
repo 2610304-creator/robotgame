@@ -142,7 +142,7 @@ function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.K<.9||F.vf==null||dt>.
   const om=26,e=Math.exp(-om*dt),d=angD(P.face,F.vf),v=F.vfV||0,cc=v+om*d,nd=(d+cc*dt)*e;F.vfV=(v-om*cc*dt)*e;F.vf=P.face+nd;return F.vf}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
-  rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
+  rig.visible=K>.01;if(H.INT){const iv=K>.85;if(H.intV!==iv){H.intV=iv;for(const g of H.INT)g.visible=iv}}if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
   for(const o of POSB){
     if(o===bn.sh[1]||o===bn.sh[-1]){const D=SDIR[o===bn.sh[1]?1:-1];
       if(i<NK-1){slerpV(D[i],D[i+1],t,_dv);o.quaternion.setFromUnitVectors(DOWN,_dv)}
