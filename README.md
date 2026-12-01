@@ -48,6 +48,3 @@
 - 08의 `bxg`/`rbox`/`cylG`가 크기 키로 `blendGeo`를 찾아 쓰고, 없으면 기존 도형
 - 재생성: `pip install bpy==5.3.0` 후 `python tools/blender_robot.py tools/rbkeys.json src/07z-robot-blender-meshes.js`
 - 설정 화질 '낮음'이면 기존 가벼운 도형 사용(새로고침 후 적용)
-- 기계 재질 부품: 리브(냉각핀) / 도색 부품: 볼록 패널·장갑판 (키에 재질 플래그: rbkeys.json 3번째 값 1=도색, 2=기계)
-- `08b-robot-internals.js`: 내부 메카닉 키트(기어·피스톤·코일 스프링·주름 호스·척추·서보·케이블, Blender 키 'k...')를 뼈대에 장착, 로봇 상태에서만 표시
-- `curveShell`: 차체 패널을 균열 없이 세분화(`refineGeo`)한 뒤 차 좌표계 곡면 변형(측면 볼록·지붕 크라운·앞뒤 둥글게·유리창부 안쪽 기울기)

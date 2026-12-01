@@ -1,14 +1,13 @@
 // ---------- materials / helpers for the robot ----------
 const GC={};
 // part meshes remodelled in Blender (see tools/blender_robot.py): looked up by exact size, procedural fallback otherwise
-const RBK=new Map(),RBM=new Map(),bkey=(t,a)=>t+a.map(v=>(+v).toFixed(3)).join(',');
-const tagG=(g,k)=>{if(g&&!g.userData.bk)g.userData.bk=k;return g};
-function bxg(w,h,d){const k=bkey('b',[w,h,d]);RBK.set(k,['b',w,h,d]);return tagG(blendGeo(k)||new THREE.BoxGeometry(w,h,d),k)}
-function cylG(r,h,n=12){const k=bkey('c',[r,h,n]);RBK.set(k,['c',r,h,n]);return tagG(blendGeo(k)||new THREE.CylinderGeometry(r,r,h,n),k)}
-function rbox(w,h,d,b=.05){const bk=bkey('r',[w,h,d,b]);RBK.set(bk,['r',w,h,d,b]);const bg=blendGeo(bk);if(bg)return bg;const _bk=bk;const k=w+','+h+','+d+','+b;if(GC[k])return GC[k];
+const RBK=new Map(),bkey=(t,a)=>t+a.map(v=>(+v).toFixed(3)).join(',');
+function bxg(w,h,d){const k=bkey('b',[w,h,d]);RBK.set(k,['b',w,h,d]);return blendGeo(k)||new THREE.BoxGeometry(w,h,d)}
+function cylG(r,h,n=12){const k=bkey('c',[r,h,n]);RBK.set(k,['c',r,h,n]);return blendGeo(k)||new THREE.CylinderGeometry(r,r,h,n)}
+function rbox(w,h,d,b=.05){const bk=bkey('r',[w,h,d,b]);RBK.set(bk,['r',w,h,d,b]);const bg=blendGeo(bk);if(bg)return bg;const k=w+','+h+','+d+','+b;if(GC[k])return GC[k];
   const a=w/2-b,c=h/2-b,s=new THREE.Shape();s.moveTo(-a,-c);s.lineTo(a,-c);s.lineTo(a,c);s.lineTo(-a,c);s.lineTo(-a,-c);
   const dd=Math.max(.002,d-2*b),g=new THREE.ExtrudeGeometry(s,{depth:dd,bevelEnabled:true,bevelThickness:b,bevelSize:b,bevelOffset:0,bevelSegments:1,curveSegments:1});
-  g.translate(0,0,-dd/2);g.computeVertexNormals();g.userData.bk=_bk;return GC[k]=g}
+  g.translate(0,0,-dd/2);g.computeVertexNormals();return GC[k]=g}
 function sbox(w,h,d,r,m){const k='sb'+w+','+h+','+d+','+r+','+JSON.stringify(m);if(GC[k])return GC[k];
   const H=[w/2,h/2,d/2],F=[[m.nx,m.px],[m.ny,m.py],[m.nz,m.pz]];r=Math.min(r,...[0,1,2].filter(a=>F[a][0]||F[a][1]).map(a=>H[a]*(F[a][0]&&F[a][1]?1:2)*.999));
   const lo=[0,1,2].map(a=>-H[a]+(F[a][0]?r:0)),hi=[0,1,2].map(a=>H[a]-(F[a][1]?r:0));
@@ -26,7 +25,7 @@ const mRed=THREE.MeshPhysicalMaterial?new THREE.MeshPhysicalMaterial({color:0xa3
   mTire=std(0x141416,.1,.85),mChrome=std(0xe9edf2,1,.14),mGlass=std(0x18202c,.9,.08),mLight=new THREE.MeshBasicMaterial({color:0xd6ecff}),
   mTail=new THREE.MeshBasicMaterial({color:0xff2b2b}),mEye=new THREE.MeshBasicMaterial({color:0x5cc8ff}),mGrill=std(0x101114,.7,.4);
 [mRed,mRedD,mGlass,mChrome,mDark,mGrill].forEach(m=>m.side=THREE.DoubleSide);
-function mk(geo,mat,p,x=0,y=0,z=0,rx=0,ry=0,rz=0){if(geo&&geo.userData&&geo.userData.bk)RBM.set(geo.userData.bk,(RBM.get(geo.userData.bk)||0)|(mat&&mat.clearcoat>0?1:2));const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
+function mk(geo,mat,p,x=0,y=0,z=0,rx=0,ry=0,rz=0){const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;p.add(m);return m}
 function grp(p,x=0,y=0,z=0){const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g}
 // ---- surface detail: panel-line / wear texture for the mechanical parts, clear-coated paint ----
 const HAS_DOM=typeof document!=='undefined'&&!!THREE.CanvasTexture;
@@ -605,7 +604,5 @@ setCarPose();
 for(const p of parts){if(p.parkOff)p.parkM=new THREE.Matrix4().makeTranslation(...p.parkOff).multiply(p.carM);if(p.host)p.hM=new THREE.Matrix4().copy(p.host.matrixWorld).invert().multiply(p.carM);const inv=new THREE.Matrix4().copy(p.bone.matrixWorld).invert();new THREE.Matrix4().multiplyMatrices(inv,p.carM).decompose(p.pC,p.qC,p.sC);
   if(p.parkM){p.pk={p:new V3(),q:new Q4(),s:new V3()};new THREE.Matrix4().multiplyMatrices(inv,p.parkM).decompose(p.pk.p,p.pk.q,p.pk.s)}}
 for(const p of parts)if(p.follow){const f=p.follow;p.L=new THREE.Matrix4().compose(f.pC,f.qC,f.sC).invert().multiply(new THREE.Matrix4().compose(p.pC,p.qC,p.sC))}
-if(BLEND_ON)curveShell(parts,wheels,MIX,root);
-const INT=addInternals(bn,{MIX,LK,LF,grunt:!!VR});
-return{INT,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
+return{WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
 

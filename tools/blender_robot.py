@@ -63,30 +63,7 @@ def bulge(bm, dims):
             co[ax] += amt if co[ax] > 0 else -amt
 
 
-def ribs(bm, dims):
-    """machined ribs on the biggest face pair of mechanical parts: thin raised strips (added after the bevel, so they
-    stay sharp and cheap: 12 triangles each)"""
-    order = sorted(range(3), key=lambda i: dims[i])
-    thin, mid, long_ = order
-    if dims[mid] < .4 or dims[long_] < .6:
-        return
-    n = max(3, min(6, int(dims[long_] / .14)))
-    step = dims[long_] / (n + 1)
-    h = clamp(dims[thin] * .06, .006, .018)
-    wid = step * .42
-    span = dims[mid] - 2 * clamp(min(dims) * .22, .01, .16) - .04
-    for sg in (-1, 1):
-        for k in range(1, n + 1):
-            g = bmesh.ops.create_cube(bm, size=1)
-            for v in g['verts']:
-                c = [0, 0, 0]
-                c[long_] = -dims[long_] / 2 + k * step + v.co[long_] * wid
-                c[mid] = v.co[mid] * span
-                c[thin] = sg * (dims[thin] / 2 + h / 2) + v.co[thin] * h
-                v.co = c
-
-
-def box_mesh(w, h, d, bev=None, mech=False):
+def box_mesh(w, h, d, bev=None):
     bm = bmesh.new()
     bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
@@ -98,17 +75,14 @@ def box_mesh(w, h, d, bev=None, mech=False):
             cuts = 2 if mx >= 1.6 else 1
             bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=cuts, use_grid_fill=True)
             bulge(bm, dims)
-        if not mech:
-            plates(bm, dims)
-        width = clamp(mn * (.22 if mech else .36), .01, .16)
+        plates(bm, dims)
+        width = clamp(mn * .36, .012, .16)
         if bev:
             width = max(width, bev)
         width = min(width, mn * .47)
-        segs = 2
+        segs = 3 if mn > .18 else 2
         edges = [e for e in bm.edges if e.calc_face_angle(0) > math.radians(50)]
         bmesh.ops.bevel(bm, geom=edges, offset=width, segments=segs, affect="EDGES", profile=.5, clamp_overlap=True)
-        if mech:
-            ribs(bm, dims)
     return bm
 
 
@@ -131,123 +105,18 @@ def cyl_mesh(r, h, n):
     return bm
 
 
-
-
-# ---------- internals kit (unit sized; the game scales / aims them on the bones) ----------
-def kit_gear():
-    bm = bmesh.new(); T = 12
-    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=T * 2, radius1=1, radius2=1, depth=.3)
-    side = [f for f in bm.faces if abs(f.normal.z) < .1]
-    side.sort(key=lambda f: math.atan2(f.calc_center_median().y, f.calc_center_median().x))
-    teeth = side[::2]
-    r = bmesh.ops.extrude_discrete_faces(bm, faces=teeth)
-    for f in r['faces']:
-        c = f.calc_center_median(); n = c.copy(); n.z = 0; n.normalize()
-        for v in f.verts:
-            v.co += n * .2
-            v.co.x -= n.x * 0; v.co.y -= n.y * 0
-        bmesh.ops.scale(bm, vec=(.72, .72, 1), space=__import__('mathutils').Matrix.Translation(-c), verts=f.verts)
-    caps = [f for f in bm.faces if abs(f.normal.z) > .9 and len(f.verts) > 8]
-    for f in caps:
-        a = bmesh.ops.inset_region(bm, faces=[f], thickness=.22, depth=-.07)
-        c = bmesh.ops.inset_region(bm, faces=[f], thickness=.38, depth=.12)
-    for v in bm.verts:
-        x, y, z = v.co; v.co = (x, z, -y)
-    return bm
-
-def kit_spring():
-    bm = bmesh.new(); turns, segc, segt, rt = 5, 10, 5, .085
-    rings = []
-    N = turns * segc
-    for i in range(N + 1):
-        t = i / N; a = t * turns * 2 * math.pi; y = -.5 + t
-        cx, cz = math.cos(a), math.sin(a)
-        tx, tz = -math.sin(a), math.cos(a)
-        ring = []
-        for j in range(segt):
-            b = j / segt * 2 * math.pi
-            # tube cross-section in the plane spanned by radial (cx,0,cz) and up (0,1,0)
-            ox = math.cos(b) * rt; oy = math.sin(b) * rt
-            ring.append(bm.verts.new((cx * (1 + ox), y + oy, cz * (1 + ox))))
-        rings.append(ring)
-    for i in range(N):
-        for j in range(segt):
-            a, b = rings[i][j], rings[i][(j + 1) % segt]
-            c, d = rings[i + 1][(j + 1) % segt], rings[i + 1][j]
-            bm.faces.new((a, b, c, d))
-    bm.faces.new(rings[0][::-1]); bm.faces.new(rings[-1])
-    # end plates
-    for y in (-.5, .5):
-        g = bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=1.15, radius2=1.15, depth=.06)
-        for v in g['verts']:
-            x, yy, z = v.co; v.co = (x, z + y, -yy)
-    return bm
-
-def kit_cyl(bm, r, y0, y1, seg=16, bev=0):
-    g = bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r, radius2=r, depth=y1 - y0)
-    for v in g['verts']:
-        x, y, z = v.co; v.co = (x, z + (y0 + y1) / 2, -y)
-    return g
-
-def kit_piston():
-    bm = bmesh.new()
-    kit_cyl(bm, 1, -.5, .02, 16); kit_cyl(bm, 1.18, -.08, .02, 16); kit_cyl(bm, 1.12, -.5, -.42, 16)
-    kit_cyl(bm, .52, .02, .5, 12); kit_cyl(bm, .8, .44, .5, 12)
-    return bm
-
-def kit_hose():
-    bm = bmesh.new(); n = 9
-    for k in range(n):
-        y0 = -.5 + k / n; kit_cyl(bm, 1, y0, y0 + .5 / n, 10); kit_cyl(bm, .8, y0 + .5 / n, y0 + 1 / n, 10)
-    return bm
-
-def kit_vert():
-    bm = bmesh.new(); kit_cyl(bm, 1, -.18, .18, 16); kit_cyl(bm, .55, -.32, .32, 12)
-    for k in range(4):
-        a = k / 4 * 2 * math.pi + math.pi / 4
-        g = bmesh.ops.create_cube(bm, size=1)
-        for v in g['verts']:
-            x, y, z = v.co; x *= .5; y *= .16; z *= .26; x += 1.15
-            ca, sa = math.cos(a), math.sin(a); v.co = (x * ca - z * sa, y, x * sa + z * ca)
-    return bm
-
-def kit_servo():
-    bm = bmesh.new(); kit_cyl(bm, 1, -.7, .7, 16)
-    for k in range(5):
-        y = -.55 + k * .26; kit_cyl(bm, 1.18, y, y + .1, 16)
-    g = bmesh.ops.create_cube(bm, size=1)
-    for v in g['verts']:
-        x, y, z = v.co; v.co = (x * 1.6, y * 1.5, z * 1.1 - 1.2)
-    kit_cyl(bm, .35, .7, 1.1, 10)
-    return bm
-
-def kit_cable():
-    bm = bmesh.new()
-    for k in range(3):
-        a = k / 3 * 2 * math.pi
-        g = kit_cyl(bm, .42, -.5, .5, 8)
-        for v in g['verts']:
-            v.co.x += math.cos(a) * .5; v.co.z += math.sin(a) * .5
-    return bm
-
-KIT = {'kgear': kit_gear, 'kspring': kit_spring, 'kpiston': kit_piston, 'khose': kit_hose, 'kvert': kit_vert, 'kservo': kit_servo, 'kcable': kit_cable}
-
 idx, chunks, off = {}, [], 0
-stats = {'b': 0, 'r': 0, 'c': 0, 'k': 0, 'skip': 0, 'tris': 0}
-for ent in list(keys) + [[k, ['k']] for k in KIT]:
-    key, p = ent[0], ent[1]
-    mech = (ent[2] if len(ent) > 2 else 2) == 2
+stats = {'b': 0, 'r': 0, 'c': 0, 'skip': 0, 'tris': 0}
+for key, p in keys:
     t = p[0]
-    if t == 'k':
-        bm = KIT[key]()
-    elif t == 'b':
+    if t == 'b':
         w, h, d = p[1:4]
         if max(w, h, d) < .12:
             stats['skip'] += 1; continue
-        bm = box_mesh(w, h, d, mech=mech)
+        bm = box_mesh(w, h, d)
     elif t == 'r':
         w, h, d, b = p[1:5]
-        bm = box_mesh(w, h, d, bev=b, mech=mech)
+        bm = box_mesh(w, h, d, bev=b)
     else:
         r, h, n = p[1:4]
         if r < .03:
