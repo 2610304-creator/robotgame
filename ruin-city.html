@@ -3250,7 +3250,7 @@ function ultSword(F,dt){const P=F.P,t=P.st,i=F.inp,S=F.S;
   const onG=P.pos.y<=(P.gy||0)+.05,mag=(G.state==='fight'||G.free)?i.mag:0,ts=mag>.1?(mag>.82?S.run*.75:S.walk*.8*(mag/.82)):0,k=1-Math.exp(-(onG?10:3)*dt);
   const dx=mag>.1?i.x/mag:0,dz=mag>.1?i.z/mag:0;P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k)
   if(t>SW_T.grip+.25){P.state='move';P.swT=SWORD_TIME;P.uvN=0}}
-function startUltAtk(F){F.tgtForce=true;const P=F.P;if(!enUse(F,6))return;P.uv=(P.uvN=(P.uvN|0)+1)%2?'side':'down';P.state='ultAtk';P.st=0;P.hitDone=false;steerFace(F);try{sfx.swing()}catch(e){}}
+function startUltAtk(F){F.tgtForce=true;const P=F.P;if(!enUse(F,2))return;P.uv=(P.uvN=(P.uvN|0)+1)%2?'side':'down';P.state='ultAtk';P.st=0;P.hitDone=false;steerFace(F);try{sfx.swing()}catch(e){}}
 function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
   if(t<UA_T.wind)faceOpp(F,.35);
   if(t<UA_T.hit){P.vel.x=f.x*7*s;P.vel.z=f.z*7*s}else{P.vel.x*=Math.pow(.01,dt);P.vel.z*=Math.pow(.01,dt)}
@@ -3481,7 +3481,7 @@ const HMV={
 const HCHAIN={close:[['jab','knee','smash'],['hook','knee','upper']],mid:[['jab','cross','hook','drive'],['jab','cross','lowkick','smash']],far:[['cross','hook','drive'],['front','hook','smash']]};
 // worth ripping an arm off? (an arm already beaten up, or the robot is nearly finished)
 function canRip(O){return false;if(!O||!canSever(O))return false;const LB=limbState(O);return (!LB.arm1.cut&&LB.arm1.d>90)||(!LB['arm-1'].cut&&LB['arm-1'].d>90)||(O.P.hp<O.S.hp*.3&&!(LB.arm1.cut&&LB['arm-1'].cut))}
-function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade)return startSword(F);if(!enUse(F,4))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
+function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade)return startSword(F);if(!enUse(F,1))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99,air=P.pos.y>(P.gy||0)+1.2,sp=Math.hypot(P.vel.x,P.vel.z);
   let ch;if(air)ch=['air'];else if(O&&(O.P.state==='down'||O.P.state==='getup')&&d<3.6)ch=['stomp','stomp'];else if(sp>F.S.walk*1.15&&d>3)ch=['front','hook','drive'];else if(O&&O.P.state==='guard')ch=['lowkick','smash'];
   else{const set=d<2.7?HCHAIN.close:d<4.4?HCHAIN.mid:HCHAIN.far;ch=set[(P.combo|0)%2===0?0:Math.random()<.5?0:1].slice()}
   if(ch[ch.length-1]!=='drive'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
@@ -3548,7 +3548,7 @@ const SMV={
   airSlam:{d:.7,a:99,b:.6,s:-1,reach:2.6,hy:.6,r:5.2,pow:40,dmg:120,kind:'down',react:'push',lunge:0,aoe:1,air:1},
   cleave:{d:1.1,a:.5, b:.86,s:-1,reach:2.7,hy:2.5,r:2.5,pow:42,dmg:170,kind:'down',react:'cleave',lunge:6,exec:1,leap:9}};
 function resolveSM(mv,O){if(mv==='cleave'&&!(O&&O.P.hp<=O.S.hp*.5))return 'slashDown';return mv}
-function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')return;if(!enUse(F,5))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
+function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')return;if(!enUse(F,1.5))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
   if(P.pos.y>(P.gy||0)+1.2){if(!P.blade){P.blade=true;bladeSfx(1)}P.state='atkS';P.chain=['airSlam'];P.step=0;P.mv='airSlam';P.st=0;P.hitDone=false;P.queued=false;P.pin=null;P.slamT=0;P.vy=Math.max(P.vy,6);steerFace(F);try{sfx.swing()}catch(e){}return}
   const around=opponentsOf(F).filter(T=>T.P.hp>0&&Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)<5.4*s).length;let ch;
   if(around>=2)ch=['sweep','slashDown'];
@@ -3914,7 +3914,7 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   if(P.conc>0){P.conc-=dt;live=false;P.carSpd=0;if(P.conc<=0){P.conc=0;P.inv=.5;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1,P.pos.z,14,9,1.2);puff(P.pos.x,.6,P.pos.z,8,5);sfx.crack()}}
   let boost=false;const wetK=inPuddle(F)||P.wet?.45:1;
   // driving burns energy (more with the booster); an empty tank leaves the car coasting
-  if(F.isPlayer&&G.free){const sp=Math.abs(P.carSpd)/S.carMax;P.en=Math.max(0,(P.en??100)-dt*(.35+1.1*sp)*(inp.boost?2.2:1));if(P.en<=0){inp.gas=Math.min(0,inp.gas||0);inp.boost=false;if(inp.mag)inp.mag=0;enFlash()}}
+  if(F.isPlayer&&G.free){const sp=Math.abs(P.carSpd)/S.carMax;P.en=Math.max(0,(P.en??100)-dt*(.06+.24*sp)*(inp.boost?1.8:1));if(P.en<=0){enFlash();if(P.K<.1&&P.state==='move'){toggleTf(F);return}}}/* empty tank: the car turns straight back into a robot */
   if(inp.carCtl){// player: racing-game controls - gas/brake-reverse pedals and left/right steering
     const g=live?inp.gas:0,st=live?inp.steer:0,rev=P.carSpd<-.5?-1:1,tr=2.7*clamp(Math.abs(P.carSpd)/16,.3,1);
     P.face-=st*tr*dt*rev;d=-st*.9*rev;boost=inp.boost&&g>0&&P.carSpd>-1;const max=(boost?S.boost:S.carMax)*wetK;
@@ -3937,7 +3937,7 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt)}
 let started=false,time=0,last=performance.now()/1000;
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
-  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,10))toggleTf(F);
+  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3))toggleTf(F);
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
   const ox=P.pos.x,oz=P.pos.z,oy=P.pos.y;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
   // steep terrain (mountain, hill, cut walls) stops you like a wall
