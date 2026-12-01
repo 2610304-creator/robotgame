@@ -2660,18 +2660,24 @@ SHP.push({name:'주거 타워',sub:'층층이 쌓인 원통 거주 모듈, 엘�
   K.box(3,y+6,3,0,(y+6)/2,-15.5,'steel');K.box(1.2,y+6,.2,0,(y+6)/2,-17.05,'glowC');K.colB(-1.5,-17,1.5,-14,y+6);K.colC(0,0,14.6,y);
   K.cyl(4,6,4,0,y+2,0,'gun',12);K.cyl(.4,.8,16,0,y+12,0,'steel',8);for(const h of[y+6,y+10,y+14])K.tor(1.4,.12,0,h,0,'glowC',PI/2,0,16);
   K.mov(new THREE.Mesh(new THREE.SphereGeometry(.7,12,8),K.M.glowR.clone()),(o,t)=>{o.position.set(0,y+20.6,0);o.material.color.setRGB(1,.3,.25).multiplyScalar(.4+.6*(Math.sin(t*3)>0?1:.2))})}});
-// 03 transform maintenance hangar
-SHP.push({name:'변신 정비소',sub:'아치형 격납고, 정비 크레이들과 천장 크레인',w:44,build(K){
-  const L=36,R=14;K.box(30,.5,L+4,0,.25,0,'dark');
-  for(let z=-L/2;z<=L/2+.01;z+=4){K.tor(R,.55,0,0,z,z===-L/2||z>=L/2-.01?'red':'gun',0,0,24,PI)}
-  {const g=new THREE.CylinderGeometry(R-.2,R-.2,L,24,1,true,PI/2,PI);K.items.push([g,K.M.panel,new THREE.Matrix4().makeRotationX(PI/2)])}
-  for(const z of[-L/2,L/2]){K.tor(R-.9,.18,0,0,z+(z<0?-.4:.4),'glowA',0,0,24,PI)}
-  for(let z=-L/2+2;z<L/2;z+=4)for(const s of[-1,1])K.box(.4,.06,2.2,s*9,.52,z,'glowC');
-  // cradles
-  for(const z of[-8,8]){for(const s of[-1,1]){K.box(.8,9,.8,s*5,4.5,z,'steel');K.box(3.2,.5,.5,s*3.5,7.5,z,'gun');K.box(.4,.4,2,s*2,7.5,z,'glowC')}K.box(10.8,.6,1,0,9.2,z,'gun');K.box(8,.25,5,0,.65,z,'brass')}
-  K.box(.6,.6,L,-4,12.6,0,'steel');K.box(.6,.6,L,4,12.6,0,'steel');
-  K.mov(shPart(k=>{k.box(9,.8,1.4,0,0,0,'red');k.box(1.4,2,1.4,0,-1.3,0,'gun');k.box(.3,5,.3,0,-4.2,0,'steel');k.box(1.6,.5,1.6,0,-6.8,0,'brass')}),(o,t)=>{o.position.set(0,12,Math.sin(t*.35)*14)});
-  K.colB(-15,-L/2-1,-12,L/2+1,13);K.colB(12,-L/2-1,15,L/2+1,13);K.colB(-14,-L/2-1,14,L/2+1,14,11);for(const z of[-8,8])for(const s of[-1,1])K.colC(s*5,z,.6,9)}});
+// 03 transform maintenance hangar: a long arched hall with ten maintenance cradles inside (walk in through either end)
+SHP.push({name:'변신 정비소',sub:'안으로 들어가면 정비 거치대 10개, 천장 크레인 2대',w:46,build(K){
+  const L=64,R=17;K.box(34,.5,L+4,0,.25,0,'dark');
+  for(let z=-L/2;z<=L/2+.01;z+=4){K.tor(R,.6,0,0,z,z===-L/2||z>=L/2-.01?'red':'gun',0,0,24,PI)}
+  {const g=new THREE.CylinderGeometry(R-.2,R-.2,L,28,1,true,PI/2,PI);K.items.push([g,K.M.panel,new THREE.Matrix4().makeRotationX(PI/2)])}
+  for(const z of[-L/2,L/2])K.tor(R-1,.2,0,0,z+(z<0?-.4:.4),'glowA',0,0,24,PI);
+  for(let z=-L/2+4;z<L/2;z+=8)K.tor(R-1.2,.08,0,0,z,'glowW',0,0,24,PI);// light strips under the arches
+  for(let z=-L/2+2;z<L/2;z+=4)for(const s of[-1,1])K.box(.4,.06,2.2,s*2.6,.52,z,'glowC');
+  // ten cradles, five a side, facing the central aisle
+  for(let z=-24;z<=24;z+=12)for(const s of[-1,1]){const x=s*9;
+    K.box(7,.3,8,x,.65,z,'brass');K.box(6.6,.06,7.6,x,.82,z,'dark');
+    for(const dz of[-3.2,3.2]){K.box(.7,10,.7,x+s*2.8,5,z+dz,'steel');K.colC(x+s*2.8,z+dz,.5,10)}
+    K.box(.8,.7,7.4,x+s*2.8,10.2,z,'gun');for(const dz of[-2,2]){K.box(3.6,.45,.45,x+s*1.2,8.2,z+dz,'gun');K.box(.4,.4,1.6,x-s*.5,8.2,z+dz,'glowC')}
+    K.box(1.2,3,2.4,x+s*3.6,1.5,z,'red');K.box(.1,1.2,1.6,x+s*3,2,z,'glowC');// tool cabinet + screen
+    K.box(.12,.12,6.6,x-s*3.4,.9,z,'glowA')}
+  for(const x of[-5,5])K.box(.7,.7,L,x,14.6,0,'steel');
+  for(let c=0;c<2;c++)K.mov(shPart(k=>{k.box(11,.9,1.6,0,0,0,'red');k.box(1.6,2,1.6,0,-1.4,0,'gun');k.box(.3,6,.3,0,-4.6,0,'steel');k.box(1.8,.5,1.8,0,-7.8,0,'brass');k.box(.6,.2,.6,0,-8.1,0,'glowC')}),(o,t)=>{o.position.set(0,14,Math.sin(t*.3+c*PI)*26)});
+  K.colB(-17.5,-L/2-1,-14.5,L/2+1,15);K.colB(14.5,-L/2-1,17.5,L/2+1,15);K.colB(-15,-L/2-1,15,L/2+1,17,15)}});
 // 04 power reactor core
 SHP.push({name:'에너지 발전 코어',sub:'자이로 링이 도는 반응로, 도관 4개',w:46,build(K){
   K.cyl(19,20,5,0,2.5,0,'gun',24);K.cyl(19.2,19.2,.4,0,5.1,0,'glowC',24);K.cyl(12,12,.4,0,5.3,0,'dark',24);K.colC(0,0,19.5,5.2);
@@ -2707,11 +2713,17 @@ SHP.push({name:'사이버 도로',sub:'금속 상판, 빛나는 차선, 가로�
     K.colB(-L/2,s*(W/2+.25)-.3,L/2,s*(W/2+.25)+.3,1.5)}
   // hex junction node at the far end
   K.cyl(11,11,.4,L/2+9,.2,0,'dark',6);K.cyl(5,5,.5,L/2+9,.45,0,'glowC',6);K.cyl(4.6,4.6,.6,L/2+9,.5,0,'gun',6)}});
-// 09 sentry tower
-SHP.push({name:'경비 초소',sub:'8각 장갑 탑, 회전 포탑과 탐조등',w:26,build(K){
+// 09 sentry tower: the turret tracks the player in yaw AND pitch
+SHP.push({name:'경비 초소',sub:'8각 장갑 탑, 플레이어를 상하좌우로 조준하는 포탑',w:26,build(K){
   K.cyl(6,7.5,18,0,9,0,'gun',8);K.cyl(6.6,6.6,.5,0,6,0,'glowR',8);for(let k=0;k<8;k++){const a=k/8*2*PI+PI/8;K.box(.5,16,3.2,Math.cos(a)*6.9,9,Math.sin(a)*6.9,k%2?'red':'panel',-a)}
   K.cyl(7.2,6.4,2,0,19,0,'steel',8);K.colC(0,0,7.5,20);
-  K.mov(shPart(q=>{q.cyl(4,4.6,3,0,1.5,0,'red',12);q.box(4,2,4,0,3.6,0,'gun');for(const s of[-1,1]){q.cyl(.35,.35,6,s*.9,3.6,3.6,'steel',10,PI/2);q.cyl(.5,.5,.4,s*.9,3.6,6.4,'glowR',10,PI/2)}q.box(1.4,1,1,2.6,4.8,0,'steel');q.cyl(.5,.7,.3,2.6,4.8,.6,'glowW',12,PI/2)}),(o,t)=>{o.position.set(0,20,0);o.rotation.y=Math.sin(t*.5)*1.4})}});
+  const yaw=shPart(q=>{q.cyl(4,4.6,3,0,1.5,0,'red',12);for(const s of[-1,1])q.box(.8,3.4,2.6,s*2.4,4.4,0,'gun')});
+  const pitch=shPart(q=>{q.box(3.8,2.2,3.6,0,0,0,'gun');for(const s of[-1,1]){q.cyl(.35,.35,6.4,s*.9,0,3.8,'steel',10,PI/2);q.cyl(.5,.5,.4,s*.9,0,6.9,'glowR',10,PI/2);q.tor(.5,.1,s*.9,0,2,'brass',0,0,12)}
+    q.box(1.2,.9,1,2.6,1.2,.4,'steel');q.cyl(.45,.6,.3,2.6,1.2,1,'glowW',12,PI/2)});
+  pitch.position.y=4.4;yaw.add(pitch);const st={y:0,p:0};
+  K.mov(yaw,(o,t)=>{o.position.set(0,20,0);const W=o.parent.position,P=FIGHTERS[0].P.pos,dx=P.x-W.x,dz=P.z-W.z,dy=P.y+3-(24.4),d=Math.hypot(dx,dz);
+    let ty,tp;if(d<160){ty=Math.atan2(dx,dz);tp=clamp(Math.atan2(dy,Math.max(d,1)),-1.1,.55)}else{ty=Math.sin(t*.5)*1.4;tp=-.2+Math.sin(t*.8)*.35}
+    st.y=lerpAng(st.y,ty,.08);st.p+=(tp-st.p)*.08;o.rotation.y=st.y;pitch.rotation.x=-st.p})}});
 // 10 dome hall
 SHP.push({name:'돔 회관',sub:'갈비뼈 구조 반구 돔, 호박색 창 띠',w:44,build(K){
   const R=18;K.cyl(R+1,R+1.5,3,0,1.5,0,'gun',32);K.cyl(R+.2,R+.2,1.2,0,3.4,0,'glowA',32);K.sph(R,0,3.6,0,'panel',.8,32,PI/2);K.colC(0,0,R+1.2,3+R*.8);
@@ -2724,20 +2736,34 @@ SHP.push({name:'조립 공장',sub:'톱니 지붕, 굴뚝, 컨베이어와 화�
   for(const [x,z] of[[-12,8],[-4,8],[4,8]]){K.cyl(1.8,2.2,16,x,22,z,'steel',14);for(const y of[18,24,29])K.tor(2,.18,x,y,z,'glowA',PI/2,0,18);K.cyl(1.9,1.9,.4,x,30.2,z,'glowR',14)}
   K.box(26,1.2,4,6,2.2,-15,'dark');for(const s of[-1,1])K.box(26,.3,.3,6,2.95,-15+s*1.8,'glowA');K.colB(-7,-17,19,-13,2.8);
   for(let k=0;k<4;k++)K.mov(shPart(q=>{q.box(2.6,2.6,2.6,0,0,0,k%2?'brass':'blue');q.box(2.7,.2,2.7,0,.6,0,'glowC')}),(o,t)=>{o.position.set(-6+(((t*2+k*6.5)%26)+26)%26,4.1,-15)})}});
-// 12 transit platform
-SHP.push({name:'수송 플랫폼',sub:'고가 자기부상 레일, 캡슐 열차, 승강장',w:66,build(K){
-  const L=60;for(let x=-L/2+4;x<L/2;x+=12){K.cyl(1,1.4,10,x,5,0,'gun',12);K.box(3,1,3,x,10.3,0,'steel');K.colC(x,0,1.4,10)}
-  K.box(L,1.2,3,0,11.4,0,'dark');K.box(L,.15,.6,0,12.1,0,'glowC');K.colB(-L/2,-1.5,L/2,1.5,12,10);
-  K.box(22,.8,8,0,8.2,-6.5,'gun');K.box(22,.12,.3,0,8.65,-2.7,'glowA');for(const x of[-9,0,9]){K.cyl(.3,.3,7,x,12,-9.5,'steel',8)}K.box(24,.4,9,0,15.6,-6,'panel');K.box(23,.1,8,0,15.35,-6,'glowW');
-  K.box(3,8,3,-12,4,-9,'steel');K.colB(-11,-10.5,11,-2.5,8.6,7.8);K.colB(-13.5,-10.5,-10.5,-7.5,8.6);
-  K.mov(shPart(q=>{q.cyl(2,2,14,0,0,0,'steel',20,0,PI/2);q.sph(2,7,0,0,'red',1,16);q.sph(2,-7,0,0,'red',1,16);q.box(13,.6,4.2,0,.4,0,'glowC');q.box(12,1,4.1,0,.4,0,'glass')}),(o,t)=>{o.position.set(Math.sin(t*.25)*22,14.4,0)})}});
-// 13 command citadel
-SHP.push({name:'지휘 본부',sub:'3단 요새, 모서리 탑, 중앙 첨탑',w:56,build(K){
-  K.plated(46,8,46,0,4,0,'gun','glowC',.7);K.plated(32,8,32,0,12,0,'panel','glowA',.7);K.plated(18,10,18,0,21,0,'gun','glowC',.7);K.colB(-23,-23,23,23,8);K.colB(-16,-16,16,16,16);K.colB(-9,-9,9,9,26);
-  for(const [x,z] of[[-23,-23],[23,-23],[-23,23],[23,23]]){K.cyl(3.5,4,22,x,11,z,'red',8);K.cyl(4.2,4.2,.6,x,22.3,z,'glowR',8);K.cyl(.3,.3,6,x,25,z,'steel',6);K.colC(x,z,4,22)}
-  K.cyl(1.5,3,18,0,35,0,'steel',8);K.oct(2.2,0,45.5,0,'glowA',1.8);for(const y of[28,32,36])K.tor(3,.2,0,y,0,'glowC',PI/2,0,16);
-  K.box(10,7,1,0,3.5,-23.5,'dark');K.box(8,.4,.2,0,7,-24.05,'glowC')}});
-
+// 12 transit platform: a long elevated maglev with a three-car capsule train
+SHP.push({name:'수송 플랫폼',sub:'고가 자기부상 레일, 3량 대형 캡슐 열차, 승강장',w:100,build(K){
+  const L=94,H=14;for(let x=-L/2+4;x<L/2;x+=15){K.cyl(1.4,2,H,x,H/2,0,'gun',12);K.box(4.4,1.2,4.4,x,H+.3,0,'steel');K.colC(x,0,2,H)}
+  K.box(L,1.6,4.4,0,H+1.6,0,'dark');for(const s of[-1,1])K.box(L,.2,.5,0,H+2.5,s*1.7,'glowC');K.colB(-L/2,-2.2,L/2,2.2,H+2.4,H)
+  ;K.box(34,1,11,0,H-3,-9.5,'gun');K.box(34,.14,.3,0,H-2.45,-4.1,'glowA');for(const x of[-14,-5,5,14])K.cyl(.35,.35,9,x,H+2,-14.2,'steel',8);
+  K.box(36,.5,12,0,H+6.6,-9,'panel');K.box(35,.1,11,0,H+6.3,-9,'glowW');K.box(4,H-3,4,-17,(H-3)/2,-12.5,'steel');K.colB(-17,-15,17,-4,H-2.5,H-3.5);K.colB(-19,-14.5,-15,-10.5,H-2.5);
+  K.mov(shPart(q=>{for(let c=0;c<3;c++){const x=(c-1)*18;q.cyl(3.2,3.2,15,x,0,0,'steel',24,0,PI/2);q.box(14.6,1.1,6.6,x,.6,0,'glowC');q.box(14,1.6,6.5,x,.6,0,'glass');q.box(15,.5,5,x,-2.8,0,'dark');
+      for(const s of[-1,1])q.box(14,.25,.2,x,-1.4,s*3.15,'red');if(c<2)q.cyl(2.2,2.2,3,x+9,0,0,'gun',16,0,PI/2)}
+    q.sph(3.2,-27.5,0,0,'red',1,20);q.sph(3.2,27.5,0,0,'red',1,20);q.box(.2,1.2,3,-30.6,.6,0,'glowW');q.box(.2,1.2,3,30.6,.6,0,'glowW')}),(o,t)=>{o.position.set(Math.sin(t*.2)*20,H+6,0)})}});
+// 13 grand city hall
+SHP.push({name:'거대 시청',sub:'계단 기단, 열주 회랑, 시계탑과 돔, 양쪽 날개동',w:100,build(K){
+  // stepped plinth with a grand stair on the front (-z)
+  K.box(92,3,62,0,1.5,0,'gun');K.colB(-46,-31,46,31,3);for(let k=0;k<5;k++)K.box(40,.6,2,0,.3+k*.6,-31-(4-k)*2,'steel');K.colB(-20,-41,20,-31,1.8);
+  // main hall
+  K.plated(72,22,40,0,14,4,'panel','glowA',.6);K.colB(-36,-16,36,24,25);
+  // front colonnade + entablature + glowing emblem
+  for(let k=0;k<12;k++){const x=-33+k*6;K.cyl(1.2,1.4,18,x,12,-20,'steel',14);K.box(3,1,3,x,21.4,-20,'brass');K.box(3,1,3,x,3.4,-20,'brass');K.colC(x,-20,1.4,21)}
+  K.box(76,3,6,0,23.4,-19,'gun');K.box(74,.4,.2,0,22.2,-22.05,'glowC');K.box(76,1,7,0,25.4,-19,'brass');
+  K.tor(5,.5,0,30,-17,'glowA',0,0,40);K.cyl(4,4,.6,0,30,-17,'dark',30,PI/2);K.oct(2,0,30,-16.6,'glowC',1.4);
+  K.box(10,14,.4,0,10,-15.9,'dark');K.box(8,12,.2,0,10,-16.15,'glowA');// great door
+  // wings
+  for(const sx of[-1,1]){const x=sx*40;K.plated(16,34,22,x,20,4,'gun','glowC',.8);K.colB(x-8,-7,x+8,15,37);for(let y=8;y<34;y+=4)K.box(.2,1.6,14,x-sx*8.15,y,4,'glowA');
+    K.cyl(2.2,2.2,6,x,40,4,'steel',8);K.oct(1.2,x,44,4,'glowR',1.6);K.box(.3,10,4,x+sx*8.4,22,-6,'red')}
+  // clock tower with dome and spire
+  K.cyl(9,10,26,0,38,6,'gun',16);K.colC(0,6,10,51);for(let k=0;k<16;k++){const a=k/16*2*PI;K.box(.8,26,1.4,Math.cos(a)*9.6,38,6+Math.sin(a)*9.6,'dark',-a)}
+  K.tor(6,.45,0,44,-3.6,'glowA',0,0,40);K.cyl(5.6,5.6,.4,0,44,-3.6,'dark',30,PI/2);for(let k=0;k<12;k++){const a=k/12*2*PI;K.box(.5,1.4,.3,Math.cos(a)*4.8,44+Math.sin(a)*4.8,-3.9,'glowW',0,0,a)}
+  K.mov(shPart(q=>{q.box(.35,4.2,.25,0,2,0,'glowC');q.box(.25,3,.25,0,1.4,0,'glowA')}),(o,t)=>{o.position.set(0,44,-4.1);o.rotation.z=-t*.4});
+  K.sph(9.5,0,51,6,'brass',.9,24,PI/2);K.cyl(.5,1,14,0,64,6,'steel',8);K.mov(new THREE.Mesh(new THREE.SphereGeometry(1.1,12,8),K.M.glowR.clone()),(o,t)=>{o.position.set(0,71.5,6);o.material.color.setRGB(1,.3,.25).multiplyScalar(Math.sin(t*2)>0?1:.25)})}});
 // ---------- build / show / hide ----------
 function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=640;c.height=200;const x=c.getContext('2d');
   x.fillStyle='rgba(10,18,28,.88)';x.fillRect(0,0,640,200);x.strokeStyle='#6ff3ff';x.lineWidth=6;x.strokeRect(5,5,630,190);
