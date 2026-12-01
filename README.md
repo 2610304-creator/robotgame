@@ -42,9 +42,3 @@
 - 자유(오픈맵) 모드는 기존 도시 대신 x=30000의 투명 유리 바닥 쇼룸에서 시작(그 영역은 지면 0·벽 제한 없음)
 - `SHP` 목록의 건물 13종이 x축으로 일렬 배치, 각 앞에 이름표 / 움직이는 부품은 `K.mov`
 - 쇼룸에 있는 동안 밤하늘·조명으로 전환, 나가면 복구(`shTick`)
-
-## 로봇 부품 Blender 리모델링 (tools/blender_robot.py → src/07z-robot-blender-meshes.js)
-- 로봇의 박스·라운드박스·원기둥 부품(363종)을 같은 치수로 Blender(bpy 5.3)에서 다시 모델링: 둥근 다단 베벨, 큰 패널 볼록 곡면, 장갑판 돌출·이음선
-- 08의 `bxg`/`rbox`/`cylG`가 크기 키로 `blendGeo`를 찾아 쓰고, 없으면 기존 도형
-- 재생성: `pip install bpy==5.3.0` 후 `python tools/blender_robot.py tools/rbkeys.json src/07z-robot-blender-meshes.js`
-- 설정 화질 '낮음'이면 기존 가벼운 도형 사용(새로고침 후 적용)
