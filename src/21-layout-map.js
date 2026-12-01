@@ -70,8 +70,8 @@ function restoreMenuRoster(){clearFx();G.squadBattle=false;G.free=false;setArena
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F!==ALL.speed&&F!==ALL.mixer){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}
   ALL.speed.H.root.visible=true;ALL.mixer.H.root.visible=true;resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('squadBattle','free','car');}
 let gmode='fight';
-function startFree(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,ARENA.x,ARENA.z+8,PI);resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
-  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=0;camPitch=.28}
+function startFree(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,SHX+12,SHZ-46,PI/2);/* open world = cyber city showroom for now */resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
+  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=-PI/2;camPitch=.28}
 const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:100,dist:100,shake:true,shadow:true,q:1,v:3};
 const _saved=(()=>{try{return JSON.parse(localStorage.getItem('ruinSet')||'{}')}catch(e){return{}}})();
 const SET=Object.assign({},SET_DEF,_saved);
@@ -137,7 +137,7 @@ const MAPO=(()=>{const M={open:false,tick(){}};
  try{if(!document.body||!document.body.insertAdjacentHTML||!document.createElement('canvas').getContext)return M}catch(e){return M}
  const st=document.createElement('style');st.textContent=`
 #mini{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);top:10px;width:132px;height:132px;z-index:7;display:none;touch-action:none}
-body.free #mini{display:block}body.mapon #mini{display:none}
+body.free #mini{display:block}body.mapon #mini{display:none}body.showroom #mini{display:none!important}
 #miniC{width:132px;height:132px;border-radius:50%;border:3px solid #fffffff0;box-shadow:0 2px 10px #0008;display:block;background:#cfdcc0}
 #miniN{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font:900 11px 'Noto Sans KR',sans-serif;color:#fff;background:#d33;border-radius:9px;padding:0 5px;line-height:16px;pointer-events:none}
 #mini .zb{position:absolute;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:#000b;color:#fff;font:900 17px/1 sans-serif;display:grid;place-items:center;padding:0;touch-action:none}
