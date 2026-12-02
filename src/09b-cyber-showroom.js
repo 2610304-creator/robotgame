@@ -182,6 +182,73 @@ SHP.push({name:'거대 시청',sub:'계단 기단, 열주 회랑, 시계탑과 �
   K.tor(6,.45,0,44,-3.6,'glowA',0,0,40);K.cyl(5.6,5.6,.4,0,44,-3.6,'dark',30,PI/2);for(let k=0;k<12;k++){const a=k/12*2*PI;K.box(.5,1.4,.3,Math.cos(a)*4.8,44+Math.sin(a)*4.8,-3.9,'glowW',0,0,a)}
   K.mov(shPart(q=>{q.box(.35,4.2,.25,0,2,0,'glowC');q.box(.25,3,.25,0,1.4,0,'glowA')}),(o,t)=>{o.position.set(0,44,-4.1);o.rotation.z=-t*.4});
   K.sph(9.5,0,51,6,'brass',.9,24,PI/2);K.cyl(.5,1,14,0,64,6,'steel',8);K.mov(new THREE.Mesh(new THREE.SphereGeometry(1.1,12,8),K.M.glowR.clone()),(o,t)=>{o.position.set(0,71.5,6);o.material.color.setRGB(1,.3,.25).multiplyScalar(Math.sin(t*2)>0?1:.25)})}});
+// 14 hologram ad tower
+SHP.push({name:'홀로그램 광고탑',sub:'회전하는 홀로그램 패널과 빛 기둥',w:30,build(K){
+  K.cyl(4,5,2,0,1,0,'gun',8);K.cyl(1.2,1.6,30,0,16,0,'steel',10);K.colC(0,0,5,2);K.colC(0,0,1.6,31);for(const y of[10,20,30])K.tor(1.8,.2,0,y,0,'glowC',PI/2,0,16);
+  K.cyl(3,2,1.5,0,31.5,0,'gun',8);K.cyl(.2,.2,6,0,35,0,'steel',6);
+  K.mov(shPart(q=>{for(let k=0;k<3;k++){const a=k/3*2*PI;q.box(7,4.4,.12,Math.cos(a)*5,0,Math.sin(a)*5,k%2?'glowA':'glowC',-a+PI/2)}q.tor(5.4,.1,0,2.4,0,'glowC',PI/2,0,32);q.tor(5.4,.1,0,-2.4,0,'glowC',PI/2,0,32)}),(o,t)=>{o.position.set(0,22+Math.sin(t)*.4,0);o.rotation.y=t*.5})}});
+// 15 landing pad with hovering shuttle
+SHP.push({name:'착륙장',sub:'고가 육각 패드, 떠 있는 셔틀과 유도등',w:46,build(K){
+  for(let k=0;k<6;k++){const a=k/6*2*PI;K.cyl(1,1.4,10,Math.cos(a)*14,5,Math.sin(a)*14,'gun',10);K.colC(Math.cos(a)*14,Math.sin(a)*14,1.4,10)}
+  K.cyl(20,19,1.2,0,10.6,0,'dark',6);K.cyl(19.4,19.4,.1,0,11.25,0,'glowA',6);K.cyl(12,12,.12,0,11.26,0,'dark',6);K.tor(8,.25,0,11.3,0,'glowC',PI/2,0,36);K.colC(0,0,20,11.2,10);
+  for(let k=0;k<12;k++){const a=k/12*2*PI;K.cyl(.4,.4,.4,Math.cos(a)*18,11.4,Math.sin(a)*18,k%2?'glowR':'glowW',8)}
+  K.box(3,10,6,22,5,0,'steel');for(let y=1;y<10;y+=1.2)K.box(3.2,.2,6.2,22,y,0,'dark');K.colB(20.5,-3,23.5,3,10);
+  K.mov(shPart(q=>{q.sph(3,0,0,0,'red',.7,20);q.cyl(2.6,2.6,9,0,0,0,'steel',20,PI/2);q.sph(2.6,0,0,4.5,'glass',1,16);for(const s of[-1,1]){q.box(7,.4,3,s*5,-.4,-1,'gun',0,0,s*.15);q.cyl(.8,.6,2,s*2.4,-1.4,-3.6,'gun',12,PI/2);q.cyl(.6,.6,.2,s*2.4,-1.4,-4.7,'glowC',12,PI/2)}}),(o,t)=>{o.position.set(0,16+Math.sin(t*1.2)*.8,0);o.rotation.y=t*.15})}});
+// 16 cooling tower
+SHP.push({name:'냉각탑',sub:'허리가 잘록한 쌍곡선 탑, 피어오르는 증기 고리',w:40,build(K){
+  for(let k=0;k<12;k++){const y=k*2.6,r=15-7*Math.sin(Math.min(1,k/9)*PI*.8);K.cyl(r*.97,r,2.6,0,y+1.3,0,k%3?'panel':'gun',28);if(k%4===2)K.tor(r+.2,.25,0,y+1.3,0,'glowA',PI/2,0,32)}
+  K.colC(0,0,15,31);for(let k=0;k<8;k++){const a=k/8*2*PI;K.box(1.4,4,1.4,Math.cos(a)*15.5,2,Math.sin(a)*15.5,'steel')}
+  for(let k=0;k<3;k++)K.mov(new THREE.Mesh(new THREE.TorusGeometry(9,1.6,8,28),new THREE.MeshBasicMaterial({color:0xdfe8f0,transparent:true,opacity:.35,depthWrite:false})),(o,t)=>{const u=((t*.25+k/3)%1);o.rotation.x=PI/2;o.position.set(0,32+u*14,0);o.scale.setScalar(.9+u*.8);o.material.opacity=.45*(1-u)})}});
+// 17 weapon shop
+SHP.push({name:'무기 상점',sub:'캐논·블레이드 진열대와 회전 간판',w:40,build(K){
+  K.plated(30,10,18,0,5,0,'gun','glowR',.8);K.colB(-15,-9,15,9,10);K.box(30.6,1.2,19,0,10.6,0,'red');
+  K.box(26,6,.2,0,4.4,-9.1,'glass');for(let k=0;k<5;k++){const x=-10+k*5;K.box(3.6,.4,1.6,x,2.2,-8.2,'steel');
+    if(k%2){K.cyl(.4,.4,3,x,3.4,-8.2,'gun',10,0,PI/2);K.cyl(.55,.55,.6,x+1.4,3.4,-8.2,'glowR',10,0,PI/2)}else{K.box(.2,3.6,.7,x,4.3,-8.2,'steel');K.box(.08,3.2,.5,x+.12,4.3,-8.2,'glowC')}}
+  K.box(4,8,.4,-13,10,-9.4,'dark');K.box(3.4,7.4,.1,-13,10,-9.65,'glowA');
+  K.mov(shPart(q=>{q.box(8,2.6,.4,0,0,0,'dark');q.box(7.4,2,.2,0,0,.25,'glowR');q.box(7.4,2,.2,0,0,-.25,'glowR');q.cyl(.2,.2,2,0,-2.3,0,'steel',8)}),(o,t)=>{o.position.set(6,14.4,0);o.rotation.y=t*.8})}});
+// 18 training arena
+SHP.push({name:'훈련장',sub:'원형 경기장, 튀어오르는 표적 로봇',w:56,build(K){
+  K.cyl(25,25,.3,0,.15,0,'dark',40);K.tor(25,.6,0,.8,0,'steel',PI/2,0,48);K.tor(18,.15,0,.33,0,'glowC',PI/2,0,48);K.tor(10,.15,0,.33,0,'glowC',PI/2,0,48);
+  for(let k=0;k<16;k++){const a=k/16*2*PI;if(k%4===1)continue;K.box(9,4,1.2,Math.cos(a)*26.5,2,Math.sin(a)*26.5,'gun',-a+PI/2);K.box(9,.3,1.3,Math.cos(a)*26.5,4.1,Math.sin(a)*26.5,'glowA',-a+PI/2);K.colB(Math.cos(a)*26.5-3,Math.sin(a)*26.5-3,Math.cos(a)*26.5+3,Math.sin(a)*26.5+3,4)}
+  for(let k=0;k<5;k++){const a=k/5*2*PI+.3,x=Math.cos(a)*14,z=Math.sin(a)*14;K.cyl(1.6,1.6,.3,x,.3,z,'glowR',16);
+    K.mov(shPart(q=>{q.box(1.6,2.4,1,0,1.2,0,'red');q.box(1.1,.9,.9,0,2.9,0,'panel');q.box(.8,.18,.1,0,3,.46,'glowR');for(const s of[-1,1])q.box(.4,1.8,.4,s*1.1,1.4,0,'gun')}),(o,t)=>{const u=Math.max(0,Math.sin(t*1.4+k*1.3));o.position.set(x,-3.4+u*3.6,z);o.rotation.y=-a})}}});
+// 19 data center
+SHP.push({name:'데이터 센터',sub:'서버 랙 줄과 깜빡이는 표시등',w:46,build(K){
+  K.box(40,.4,26,0,.2,0,'dark');K.box(40,.6,26,0,12.3,0,'panel');for(const [x,z] of[[-19.5,-12.5],[19.5,-12.5],[-19.5,12.5],[19.5,12.5]])K.box(1,12,1,x,6.2,z,'steel');
+  for(let r=0;r<4;r++){const z=-9+r*6;K.box(34,8,2.4,0,4.4,z,'gun');K.colB(-17,z-1.2,17,z+1.2,8.4);for(let x=-16;x<=16;x+=2.2)for(let y=1.4;y<8;y+=1.6)K.box(1.6,.1,.08,x,y,z-1.25,'dark')}
+  for(let r=0;r<4;r++)K.mov(shPart(q=>{for(let x=-16;x<=16;x+=2.2)for(let y=1.6;y<8;y+=1.6)q.box(.18,.18,.06,x+.6,y,0,Math.random()<.5?'glowG':'glowC')}),(o,t)=>{o.position.set(0,0,-10.27+r*6);o.visible=Math.sin(t*6+r*2)>-.6});
+  K.box(2,4,.2,0,2,-13.1,'glowW')}});
+// 20 elevated ramp
+SHP.push({name:'고가 램프',sub:'경사로가 휘어 오르는 입체 교차로 조각',w:70,build(K){
+  const N=16;for(let k=0;k<N;k++){const a=k/N*PI,x=Math.cos(a)*24-6,z=Math.sin(a)*24-10,y=.4+k*.7;K.box(9.6,.6,10,x,y,z,'dark',-a);K.box(9.6,.05,.25,x,y+.32,z,'glowC',-a);
+    for(const s of[-1,1])K.box(.3,.9,10.4,x+Math.cos(a)*s*4.8,y+.7,z+Math.sin(a)*s*4.8,'steel',-a);if(k%2===0&&y>2){K.cyl(.7,.9,y,x,y/2,z,'gun',10);K.colC(x,z,.9,y)}K.colB(x-4,z-4,x+4,z+4,y+.3,y-.3)}}});
+// 21 plasma turbine
+SHP.push({name:'플라즈마 발전기',sub:'빛나는 축과 고속 회전 날개',w:38,build(K){
+  K.cyl(6,8,6,0,3,0,'gun',12);K.cyl(1.6,2.2,26,0,19,0,'steel',12);K.colC(0,0,8,6);K.colC(0,0,2.2,32);for(const y of[8,14,20,26])K.tor(2.4,.22,0,y,0,'glowC',PI/2,0,18);
+  K.cyl(3,3,6,0,32,0,'gun',16,PI/2);K.sph(3,0,32,3,'brass',1,16);
+  K.mov(shPart(q=>{for(let k=0;k<3;k++){const a=k/3*2*PI;q.box(1.6,15,.4,Math.cos(a)*8,Math.sin(a)*8,0,'panel',0,0,a-PI/2);q.box(.4,13,.45,Math.cos(a)*8,Math.sin(a)*8,0,'glowC',0,0,a-PI/2)}q.cyl(2,2,1.4,0,0,0,'red',16,PI/2)}),(o,t)=>{o.position.set(0,32,4.4);o.rotation.z=t*2.2})}});
+// 22 energy fountain plaza
+SHP.push({name:'에너지 분수 광장',sub:'솟구치는 에너지 물줄기와 계단식 수반',w:46,build(K){
+  K.cyl(20,21,.6,0,.3,0,'panel',32);K.cyl(14,14.5,1.4,0,1,0,'gun',32);K.cyl(13.4,13.4,.1,0,1.62,0,'glowC',32);K.cyl(7,7.5,2.4,0,2.4,0,'steel',24);K.cyl(6.4,6.4,.1,0,3.62,0,'glowC',24);K.colC(0,0,14.5,1.6);K.colC(0,0,7.5,3.6);
+  K.cyl(1.2,1.8,6,0,6.4,0,'brass',12);for(let k=0;k<8;k++){const a=k/8*2*PI;K.box(1.2,1.4,1.2,Math.cos(a)*17,1.3,Math.sin(a)*17,'red');K.oct(.5,Math.cos(a)*17,2.5,Math.sin(a)*17,'glowA')}
+  for(let k=0;k<9;k++){const a=k/8*2*PI,c=k===8;K.mov(new THREE.Mesh(new THREE.CylinderGeometry(.15,c?.6:.35,1,10,1,true),new THREE.MeshBasicMaterial({color:0x7ff6ff,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})),(o,t)=>{const h=(c?10:4)+Math.sin(t*3+k)*1.2;o.scale.set(1,h,1);o.position.set(c?0:Math.cos(a)*10,(c?9.4:1.7)+h/2,c?0:Math.sin(a)*10)})}}});
+// 23 parts market
+SHP.push({name:'부품 시장',sub:'천막 노점, 쌓인 부품 상자, 매달린 조명',w:52,build(K){
+  for(let k=0;k<6;k++){const x=-18+k*7.2,z=k%2?7:-7,col=['red','blue','brass'][k%3];
+    for(const [dx,dz] of[[-2.8,-2.4],[2.8,-2.4],[-2.8,2.4],[2.8,2.4]])K.cyl(.12,.12,5,x+dx,2.5,z+dz,'steel',6);K.box(6.4,.2,5.6,x,5.1,z,col,0,0,.06);K.box(5.6,1,2.4,x,.9,z+(z>0?-1.4:1.4),'gun');K.colB(x-2.8,z-2.4,x+2.8,z+2.4,1.4);
+    for(let q=0;q<3;q++)K.box(1,1,1,x-1.5+q*1.4,1.9,z+(z>0?-1.4:1.4),q%2?'blue':'brass');K.box(.5,.5,.5,x,4.4,z,'glowA')}
+  K.box(46,.06,3,0,.03,0,'glowC')}});
+// 24 suspension bridge
+SHP.push({name:'현수교',sub:'두 주탑과 케이블, 빛나는 상판',w:84,build(K){
+  const L=76;K.box(L,1,12,0,8,0,'dark');for(const s of[-1,1]){K.box(L,.3,.4,0,8.6,s*5.8,'glowC');K.box(L,1,.4,0,9,s*6,'steel')}K.colB(-L/2,-6,L/2,6,8.5,7.5);
+  for(const x of[-22,22]){for(const s of[-1,1]){K.box(2,30,2,x,15,s*7,'gun');K.colB(x-1,s*7-1,x+1,s*7+1,30)}K.box(2.4,2,16,x,29,0,'red');K.box(2.6,.3,16.2,x,27.6,0,'glowA')}
+  for(const s of[-1,1]){for(let x=-L/2;x<=L/2;x+=1.2){const dx=Math.abs(x)<22?Math.abs(x):Math.abs(x),y=Math.abs(x)<22?28-18*(1-(x/22)**2):28-(Math.abs(x)-22)/16*18;if(y<9)continue;K.box(1.25,.12,.12,x,y,s*7,'steel');if(Math.round(x/1.2)%3===0)K.box(.06,y-9,.06,x,(y+9)/2,s*7,'steel')}}
+  for(const x of[-L/2-2,L/2+2])K.box(4,8,14,x,4,0,'panel')}});
+// 25 cargo depot
+SHP.push({name:'보급 창고',sub:'층층이 쌓인 화물 컨테이너, 움직이는 갠트리 크레인',w:56,build(K){
+  const C=['red','blue','brass','panel'];for(let i=0;i<5;i++)for(let j=0;j<2;j++)for(let h=0;h<1+((i+j)%3);h++){const x=-16+i*8,z=-5+j*10;K.box(7.4,3.2,3.4,x,1.6+h*3.3,z,C[(i*3+j+h)%4]);K.box(7.5,.15,3.5,x,3.1+h*3.3,z,'dark');K.colB(x-3.7,z-1.7,x+3.7,z+1.7,3.3*(h+1))}
+  for(const x of[-24,24])for(const z of[-12,12])K.box(1.2,14,1.2,x,7,z,'steel');for(const z of[-12,12])K.box(49.2,1.2,1.2,0,14,z,'gun');
+  K.mov(shPart(q=>{q.box(1.6,1.4,26,0,0,0,'red');q.box(3,2,3,0,-1.6,0,'gun');q.box(.2,6,.2,0,-5,0,'steel');q.box(3,.6,1.6,0,-8,0,'brass');q.box(.5,.2,.5,0,-2.7,1.6,'glowA')}),(o,t)=>{o.position.set(Math.sin(t*.3)*20,14.6,0)})}});
 // ---------- build / show / hide ----------
 function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=640;c.height=200;const x=c.getContext('2d');
   x.fillStyle='rgba(10,18,28,.88)';x.fillRect(0,0,640,200);x.strokeStyle='#6ff3ff';x.lineWidth=6;x.strokeRect(5,5,630,190);
