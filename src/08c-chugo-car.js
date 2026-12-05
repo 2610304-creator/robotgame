@@ -88,15 +88,15 @@ function chugoCar(root,parts,wheels){
   // soft contact shadow that travels with the car
   {const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.5,5.2),mCarShadow);sh.rotation.x=-PI/2;sh.position.y=.012;sh.renderOrder=1;sh.userData.keep=1;C.add(sh)}
   // --- glasshouse, glass, cabin behind it ---
-  {const WIN=[[.12,.56,.16*PI,.84*PI],[-1.55,-1.02,.22*PI,.78*PI],[-.48,.48,.0015*PI,.38*PI],[-.48,.48,.62*PI,.9985*PI],[-1.34,-.56,.0015*PI,.35*PI],[-1.34,-.56,.65*PI,.9985*PI]];
+  {const WIN=[[.12,.56,.16*PI,.84*PI],[-1.55,-1.02,.22*PI,.78*PI],[-.48,.48,.0015*PI,.1*PI],[-.48,.48,.9*PI,.9985*PI],[-1.34,-.56,.0015*PI,.09*PI],[-1.34,-.56,.91*PI,.9985*PI]];
     const zz=ccZs(-1.8,.62,.025),N=44,R=[];for(let j=0;j<=N;j++){const th=j/N*PI;R.push(zz.map(z=>ccGh(z,th)))}
     add(ccGrid(R,true,(j,i)=>{const th=(j+.5)/N*PI,z=(zz[i]+zz[i+1])/2;return WIN.some(w=>z>w[0]+.01&&z<w[1]-.01&&th>w[2]+.01&&th<w[3]-.01)}),mCar);
     {const R2=[];for(let j=0;j<=N;j++){const th=j/N*PI;R2.push(zz.map(z=>ccGh(z,th,-.022)))}
       add(ccGrid(R2,false,(j,i)=>{const th=(j+.5)/N*PI,z=(zz[i]+zz[i+1])/2;return WIN.some(w=>z>w[0]-.02&&z<w[1]+.02&&th>w[2]-.03&&th<w[3]+.03)}),mCarCab)}
     const glass=(z0,z1,t0,t1)=>{const z2=ccZs(z0,z1,.025),M=14,G=[];for(let j=0;j<=M;j++){const th=t0+(t1-t0)*j/M;G.push(z2.map(z=>ccGh(z,th,.006)))}const m=add(ccGrid(G,true),mCarGlass);m.castShadow=false;return m};
     glass(.12,.56,.16*PI,.84*PI);glass(-1.55,-1.02,.22*PI,.78*PI);
-    for(const [t0,t1] of[[.0015*PI,.38*PI],[.62*PI,.9985*PI]]){glass(-.48,.48,t0,t1);glass(-1.34,-.56,t0,t1+(t0<.5?-.03*PI:.03*PI))}
-    for(const s of[1,-1]){const pts=[];for(const z of ccZs(-1.15,.5,.05))pts.push(ccGh(z,s>0?.375*PI:.625*PI,.009));add(ccTube(pts,.007,48),mCarChrome)}
+    for(const [t0,t1] of[[.0015*PI,.1*PI],[.9*PI,.9985*PI]]){glass(-.48,.48,t0,t1);glass(-1.34,-.56,t0<.5?t0:t0+.01*PI,t0<.5?t1-.01*PI:t1)}
+    for(const s of[1,-1]){const pts=[];for(const z of ccZs(-1.15,.5,.05))pts.push(ccGh(z,s>0?.106*PI:.894*PI,.009));add(ccTube(pts,.007,48),mCarChrome)}
     // cabin: seats, dash, steering wheel, rear shelf (seen through the glass)
     // tub: carpet floor, door cards with arm rests, rear bulkhead
     add(new THREE.PlaneGeometry(1.5,1.9),mCarCab,0,.62,-.35,-PI/2);
