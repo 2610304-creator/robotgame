@@ -99,7 +99,10 @@ function chugoCar(root,parts,wheels){
   const C=new THREE.Group();root.add(C);const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>mk(geo,mat,C,x,y,z,rx,ry,rz);const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};
   // --- body loft with wheel-arch openings, end caps ---
   const ex=[];for(const ac of[1.45,-1.45])ex.push(ac-CC_AR,ac+CC_AR,ac-CC_AR-.003,ac+CC_AR+.003);
-  const zs=ccZs(CC.zR,CC.zF,.03,ex),cols=zs.map(z=>ccSec(z,ccLo(z))),rows=[];for(let j=0;j<cols[0].length;j++)rows.push(cols.map(c=>c[j]));add(ccGrid(rows,false),mCar);
+  const zs=ccZs(CC.zR,CC.zF,.03,ex),cols=zs.map(z=>ccSec(z,ccLo(z))),rows=[];for(let j=0;j<cols[0].length;j++)rows.push(cols.map(c=>c[j]));
+  const cabHole=(j,i)=>{const a=rows[j][i],b=rows[j+1][i],c=rows[j][i+1],d=rows[j+1][i+1],z=(a[2]+c[2])/2;if(z<-1.78||z>.6)return false;
+    const wb=ccX(z,ccH(z)-.06)-.07;return[a,b,c,d].every(q=>Math.abs(q[0])<wb&&q[1]>ccH(z)-.08)};
+  add(ccGrid(rows,false,cabHole),mCar);
   for(const z of[CC.zF,CC.zR]){const s=ccSec(z,CC.sill),sh=new THREE.Shape();sh.moveTo(s[0][0],s[0][1]);for(const q of s.slice(1))sh.lineTo(q[0],q[1]);const g=new THREE.ShapeGeometry(sh,4);g.translate(0,0,z);add(g,mCar)}
   // under tray, sill skirts, wheel wells, rolled arch lips
   add(sbox(1.66,.08,4.3,.03,{px:1,nx:1,pz:1,nz:1}),mCarWell,0,.27,0);
@@ -122,9 +125,10 @@ function chugoCar(root,parts,wheels){
     // cabin: seats, dash, steering wheel, rear shelf (seen through the glass)
     // tub: carpet floor, door cards with arm rests, rear bulkhead
     add(new THREE.PlaneGeometry(1.5,1.9),mCarCab,0,.62,-.35,-PI/2);
-    for(const s of[1,-1]){const zz2=ccZs(-1.2,.55,.05),R=[];for(let k=0;k<=6;k++){const y=.62+(ccH(-.3)-.03-.62)*k/6;R.push(zz2.map(z=>[s*(ccX(z,Math.min(y,ccH(z)-.03))-.035),Math.min(y,ccH(z)-.03),z]))}add(ccGrid(R,s<0),mCarCab);
+    for(const s of[1,-1]){const zz2=ccZs(-1.45,.75,.05),R=[];for(let k=0;k<=6;k++){const y=.62+(ccH(-.3)-.03-.62)*k/6;R.push(zz2.map(z=>[s*(ccX(z,Math.min(y,ccH(z)-.03))-.035),Math.min(y,ccH(z)-.03),z]))}add(ccGrid(R,s<0),mCarCab);
       add(sbox(.06,.05,.6,.02,A6),mCarSeat,s*(ccX(-.3,.82)-.07),.82,-.25);add(sbox(.012,.02,.1,.006,A6),mCarChrome,s*(ccX(-.1,.9)-.04),.9,-.02)}
     add(new THREE.PlaneGeometry(1.5,.5),mCarCab,0,.85,-1.2);
+    add(new THREE.PlaneGeometry(1.6,.36),mCarCab,0,.8,.64);add(new THREE.PlaneGeometry(1.5,.6),mCarCab,0,.63,.35,-PI/2);
     // bucket seats: curved backs with bolsters and a head rest, cushion with side bolsters
     const seatBack=(()=>{const R=[];for(let j=0;j<=10;j++){const v=j/10,y=v*.4,w=.21-.03*v;const row=[];for(let i=0;i<=12;i++){const u=i/12*2-1,x=u*w,b=Math.pow(Math.abs(u),3)*.06;row.push([x,y,-.05*Math.cos(u*PI/2)+b+.0])}R.push(row)}
       const g=ccGrid(R,false);return g})();
@@ -157,7 +161,7 @@ function chugoCar(root,parts,wheels){
       mk(new THREE.TorusGeometry(.05,.003,6,28),mAmb,sw,0,0,-.011);
       mk(new THREE.CylinderGeometry(.025,.03,.2,10),mPiano,sw,0,0,.1,PI/2)}
     // rear parcel shelf
-    add(new THREE.BoxGeometry(1.4,.02,.4),mCarCab,0,.96,-1.25)}
+    add(new THREE.BoxGeometry(1.4,.02,.8),mCarCab,0,.955,-1.4)}
   // --- bonnet: shut lines and a recessed vent between the crests ---
   for(const s of[1,-1]){const pts=[];for(const z of ccZs(.66,2.1,.06))pts.push([s*.79,ccY(z,s*.79)+.002,z]);add(ccTube(pts,.004,30,5),mCarTrim)}
   {const pts=[];for(let k=0;k<=16;k++){const x=-.79+1.58*k/16;pts.push([x,ccY(.66,x)+.003,.66])}add(ccTube(pts,.004,20,5),mCarTrim)}
@@ -200,8 +204,9 @@ function chugoCar(root,parts,wheels){
   const mAlloy=ccMat({color:0xe6e9ee,metalness:1,roughness:.06,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.6});
   const mBarrel=ccMat({color:0x1a1b1e,metalness:.6,roughness:.5,side:THREE.DoubleSide,envMapIntensity:.4});
   const mDisc=ccMat({color:0x4b4e54,metalness:1,roughness:.42,envMapIntensity:.6});
-  for(const W of wheels){const sp=W.w.sp,st=W.w.st;while(sp.children.length)sp.remove(sp.children[0]);
-    const wp=parts.find(p=>p.g===W.w.g),f=wp?Math.sign(new THREE.Vector3().setFromMatrixPosition(wp.carM).x)||1:1;
+  const WS=.95;
+  for(const W of wheels){const sp0=W.w.sp,st=W.w.st;while(sp0.children.length)sp0.remove(sp0.children[0]);const sp=new THREE.Group();sp.scale.setScalar(WS);sp0.add(sp);
+    const wp=parts.find(p=>p.g===W.w.g);if(wp)wp.carM.elements[13]-=.426*(1-WS);const f=wp?Math.sign(new THREE.Vector3().setFromMatrixPosition(wp.carM).x)||1:1;
     mk(tyre,mCarTyre,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.29,.29,.19,48,1,true),mBarrel,sp,0,0,0,0,0,PI/2);
     mk(new THREE.CircleGeometry(.29,48),mBarrel,sp,-f*.05,0,0,0,-f*PI/2,0);
     mk(new THREE.CylinderGeometry(.24,.24,.022,40),mDisc,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.11,.11,.03,24),mBarrel,sp,0,0,0,0,0,PI/2);
@@ -209,7 +214,7 @@ function chugoCar(root,parts,wheels){
     mk(new THREE.CylinderGeometry(.07,.085,.03,32),mAlloy,sp,fx+f*.012,0,0,0,0,f*PI/2);mk(new THREE.CylinderGeometry(.04,.04,.012,24),mCarBlack,sp,fx+f*.03,0,0,0,0,PI/2);
     for(let k=0;k<5;k++){const a=k*2*PI/5;mk(new THREE.CylinderGeometry(.01,.01,.024,6),mCarChrome,sp,fx+f*.028,Math.cos(a)*.056,Math.sin(a)*.056,0,0,PI/2)}
     // calipers stay put while the wheel spins
-    const cal=mk(sbox(.06,.1,.2,.03,A6),mCarCal,st,0,.19,-.1);cal.rotation.x=.45}
+    const cal=mk(sbox(.06,.1,.2,.03,A6),mCarCal,st,0,.19*WS,-.1*WS);cal.scale.setScalar(WS);cal.rotation.x=.45}
   // the transforming shell is not shown while the car model stands in for it
   const wg=new Set(wheels.map(w=>w.w.g));for(const p of parts)if(!wg.has(p.g)){const g=p.g;while(g.children.length)g.remove(g.children[0])}
   return C}
