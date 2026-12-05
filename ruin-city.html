@@ -2668,7 +2668,22 @@ const CCT=(()=>{if(!HAS_DOM)return{};const cv=(w,h,f)=>{const c=document.createE
     x.fillStyle='#303030';x.fillRect(0,h*.3,w,2);x.fillRect(0,h*.7-2,w,2);x.fillStyle='#a6a6a6';x.fillRect(0,0,w,h*.18);x.fillRect(0,h*.82,w,h*.18)});
   // honeycomb grille mesh
   const hex=cv(128,128,(x,w,h)=>{x.fillStyle='#0b0c0e';x.fillRect(0,0,w,h);x.strokeStyle='#4a4e55';x.lineWidth=3;for(let j=-1;j<7;j++)for(let i=-1;i<7;i++){const cx=i*26+(j%2?13:0),cy=j*22.5;x.beginPath();for(let k=0;k<6;k++){const a=k/6*6.283+.52;x.lineTo(cx+Math.cos(a)*13,cy+Math.sin(a)*13)}x.closePath();x.stroke()}});
-  return{flake:tex(flake,[14,14]),tread:tex(tread,[3,1]),hex:tex(hex,[6,1.4],true)}})();
+  // 2x2 twill carbon weave
+  const carbon=cv(128,128,(x,w,h)=>{const q=16;for(let j=0;j<h/q;j++)for(let i=0;i<w/q;i++){const o=((i+j)>>1)%2,gd=x.createLinearGradient(i*q,j*q,o?i*q+q:i*q,o?j*q:j*q+q);gd.addColorStop(0,'#0c0d10');gd.addColorStop(.5,o?'#2c3036':'#1c1f24');gd.addColorStop(1,'#0c0d10');x.fillStyle=gd;x.fillRect(i*q,j*q,q,q)}});
+  // full-width curved cockpit display: speed, drive mode, energy, route map, media
+  const dash=cv(1024,192,(x,w,h)=>{const g=x.createLinearGradient(0,0,w,0);g.addColorStop(0,'#05070c');g.addColorStop(.5,'#0a1220');g.addColorStop(1,'#05070c');x.fillStyle=g;x.fillRect(0,0,w,h);
+    x.strokeStyle='rgba(60,200,255,.12)';x.lineWidth=1;for(let i=0;i<w;i+=32){x.beginPath();x.moveTo(i,0);x.lineTo(i,h);x.stroke()}
+    x.fillStyle='#e8f6ff';x.font='bold 88px sans-serif';x.textAlign='center';x.fillText('128',190,120);x.font='22px sans-serif';x.fillStyle='#6fd8ff';x.fillText('km/h',190,152);
+    x.strokeStyle='#27c8ff';x.lineWidth=8;x.beginPath();x.arc(190,96,84,PI*.8,PI*1.75);x.stroke();x.strokeStyle='rgba(39,200,255,.2)';x.beginPath();x.arc(190,96,84,PI*1.75,PI*2.2);x.stroke();
+    x.fillStyle='#ff3b5c';x.font='bold 26px sans-serif';x.fillText('BOOST',190,30);
+    for(const [k,t] of['P','R','N','D'].entries()){x.fillStyle=t=='D'?'#27c8ff':'#3a4656';x.font='bold 30px sans-serif';x.fillText(t,350+k*34,100)}
+    x.fillStyle='#0d1a2a';x.fillRect(470,22,300,148);x.strokeStyle='#27c8ff';x.lineWidth=2;x.strokeRect(470,22,300,148);x.strokeStyle='#2f5f7f';x.lineWidth=3;
+    for(let k=0;k<7;k++){x.beginPath();x.moveTo(470,40+k*22);x.lineTo(770,30+k*24);x.stroke()}x.strokeStyle='#3cffb0';x.lineWidth=6;x.beginPath();x.moveTo(500,160);x.lineTo(560,110);x.lineTo(650,104);x.lineTo(720,50);x.stroke();
+    x.fillStyle='#ffffff';x.beginPath();x.moveTo(560,118);x.lineTo(550,135);x.lineTo(570,135);x.fill();
+    x.fillStyle='#3cffb0';for(let k=0;k<10;k++){x.globalAlpha=k<8?1:.25;x.fillRect(810+k*18,70,12,50)}x.globalAlpha=1;x.fillStyle='#9fb3c8';x.font='20px sans-serif';x.fillText('ENERGY 82%',890,150);x.fillText('ROBOT CORE  ONLINE',890,40)});
+  const pad=cv(256,256,(x,w,h)=>{x.fillStyle='#04060a';x.fillRect(0,0,w,h);x.strokeStyle='#27c8ff';x.lineWidth=4;
+    for(let i=0;i<3;i++)for(let j=0;j<2;j++){x.globalAlpha=.85;x.beginPath();x.arc(48+i*80,70+j*110,28,0,PI*2);x.stroke()}x.globalAlpha=1;x.fillStyle='#ff3b5c';x.beginPath();x.arc(128,70,14,0,PI*2);x.fill()});
+  return{flake:tex(flake,[14,14]),tread:tex(tread,[3,1]),hex:tex(hex,[6,1.4],true),carbon:tex(carbon,[10,10],true),dash:tex(dash,null,true),pad:tex(pad,null,true)}})();
 const ccMat=o=>{const m=new THREE.MeshPhysicalMaterial(o);m.userData.detailOn=1;m.userData.satin=1;return m};
 const mCar=ccMat({color:0x5c040c,metalness:.6,roughness:.32,clearcoat:1,clearcoatRoughness:.04,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.05,.05),side:THREE.DoubleSide,envMapIntensity:1.1});
 const mCarGlass=ccMat({color:0x0a0e13,metalness:.2,roughness:.02,transparent:true,opacity:.5,envMapIntensity:1.8,side:THREE.DoubleSide,depthWrite:false});
@@ -2680,11 +2695,17 @@ const mCarTyre=ccMat({color:0x080809,metalness:0,roughness:.85,bumpMap:CCT.tread
 const mCarDisc=ccMat({color:0x8d9198,metalness:1,roughness:.38});
 const mCarCal=ccMat({color:0xc4141c,metalness:.2,roughness:.35,clearcoat:1,clearcoatRoughness:.1});
 const mCarGrille=ccMat({color:0xffffff,map:CCT.hex||null,metalness:.6,roughness:.4});
-const mCarSeat=ccMat({color:0x3b2014,metalness:0,roughness:.55,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.5});
+const mCarSeat=ccMat({color:0x15161a,metalness:0,roughness:.55,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.5});
 const mCarCab=ccMat({color:0x141414,metalness:0,roughness:.9,side:THREE.DoubleSide,envMapIntensity:.4});
 const mCarDash=ccMat({color:0x1a1b1d,metalness:.1,roughness:.55,side:THREE.DoubleSide});
 const mCarWell=ccMat({color:0x050506,metalness:0,roughness:1,side:THREE.DoubleSide,envMapIntensity:.15});
 const mCarGauge=new THREE.MeshBasicMaterial({color:0xffb347,toneMapped:false});
+const mCarbon=ccMat({color:0xffffff,map:CCT.carbon||null,metalness:.4,roughness:.3,clearcoat:1,clearcoatRoughness:.03,side:THREE.DoubleSide});
+const mPiano=ccMat({color:0x050507,metalness:.2,roughness:.08,clearcoat:1,clearcoatRoughness:.02,side:THREE.DoubleSide,envMapIntensity:1.4});
+const mAlcan=ccMat({color:0x2b2d33,metalness:0,roughness:.95,side:THREE.DoubleSide});
+const mScreen=new THREE.MeshBasicMaterial({map:CCT.dash||null,toneMapped:false,side:THREE.DoubleSide}),mPad=new THREE.MeshBasicMaterial({map:CCT.pad||null,toneMapped:false});
+const mAmb=new THREE.MeshBasicMaterial({color:0x2fd0ff,toneMapped:false}),mAmbR=new THREE.MeshBasicMaterial({color:0xff2e55,toneMapped:false});
+const mHud=new THREE.MeshBasicMaterial({map:CCT.dash||null,transparent:true,opacity:.35,blending:THREE.AdditiveBlending,depthWrite:false,toneMapped:false,side:THREE.DoubleSide});
 const mCarLens=ccMat({color:0xffffff,metalness:0,roughness:.02,transparent:true,opacity:.35,envMapIntensity:2,depthWrite:false});
 const mCarTail=new THREE.MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),mCarDRL=new THREE.MeshBasicMaterial({color:0xeaf4ff,toneMapped:false});
 const mCarShadow=(()=>{const m=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.7,depthWrite:false});if(HAS_DOM){const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,128,256);x.filter='blur(16px)';x.fillStyle='#fff';x.fillRect(30,30,68,196);m.alphaMap=new THREE.CanvasTexture(c)}return m})();
@@ -2696,7 +2717,7 @@ function chugoCar(root,parts,wheels){
   for(const z of[CC.zF,CC.zR]){const s=ccSec(z,CC.sill),sh=new THREE.Shape();sh.moveTo(s[0][0],s[0][1]);for(const q of s.slice(1))sh.lineTo(q[0],q[1]);const g=new THREE.ShapeGeometry(sh,4);g.translate(0,0,z);add(g,mCar)}
   // under tray, sill skirts, wheel wells, rolled arch lips
   add(sbox(1.66,.08,4.3,.03,{px:1,nx:1,pz:1,nz:1}),mCarWell,0,.27,0);
-  for(const s of[1,-1]){const pts=[];for(const z of ccZs(-.95,.96,.1))pts.push([s*(ccX(z,.33)-.005),.315,z]);add(ccTube(pts,.035,24),mCarBlack)}
+  for(const s of[1,-1]){const pts=[];for(const z of ccZs(-.95,.96,.1))pts.push([s*(ccX(z,.33)-.005),.315,z]);add(ccTube(pts,.035,24),mCarbon)}
   for(const ac of[1.45,-1.45])for(const s of[1,-1]){add(new THREE.CylinderGeometry(CC_AR-.004,CC_AR-.004,.44,40,1,true,-.26,PI+.52),mCarWell,s*(ccA(ac)-.225),.42,ac,0,0,PI/2);add(new THREE.CircleGeometry(CC_AR,40,-.26,PI+.52),mCarWell,s*(ccA(ac)-.44),.42,ac,0,PI/2,0);
   }
   // soft contact shadow that travels with the car
@@ -2711,6 +2732,7 @@ function chugoCar(root,parts,wheels){
     glass(.12,.56,.16*PI,.84*PI);glass(-1.55,-1.02,.22*PI,.78*PI);
     for(const [t0,t1] of[[.0015*PI,.1*PI],[.9*PI,.9985*PI]]){glass(-.48,.48,t0,t1);glass(-1.34,-.56,t0<.5?t0:t0+.01*PI,t0<.5?t1-.01*PI:t1)}
     for(const s of[1,-1]){const pts=[];for(const z of ccZs(-1.15,.5,.05))pts.push(ccGh(z,s>0?.106*PI:.894*PI,.009));add(ccTube(pts,.007,48),mCarChrome)}
+    for(const [t0,t1] of[[0,.104*PI],[.896*PI,PI]]){const z2=ccZs(-.58,-.46,.02),G=[];for(let j=0;j<=10;j++){const th=t0+(t1-t0)*j/10;G.push(z2.map(z=>ccGh(z,th,.004)))}add(ccGrid(G,true),mPiano)}
     // cabin: seats, dash, steering wheel, rear shelf (seen through the glass)
     // tub: carpet floor, door cards with arm rests, rear bulkhead
     add(new THREE.PlaneGeometry(1.5,1.9),mCarCab,0,.62,-.35,-PI/2);
@@ -2721,22 +2743,33 @@ function chugoCar(root,parts,wheels){
     const seatBack=(()=>{const R=[];for(let j=0;j<=10;j++){const v=j/10,y=v*.4,w=.21-.03*v;const row=[];for(let i=0;i<=12;i++){const u=i/12*2-1,x=u*w,b=Math.pow(Math.abs(u),3)*.06;row.push([x,y,-.05*Math.cos(u*PI/2)+b+.0])}R.push(row)}
       const g=ccGrid(R,false);return g})();
     for(const s of[1,-1]){const sx=s*.36;
-      add(seatBack,mCarSeat,sx,.7,-.62,-.22);
+      add(seatBack,mAlcan,sx,.7,-.62,-.22);add(sbox(.012,.3,.01,.005,A6),mAmbR,sx,.88,-.632,-.22);
       add(sbox(.4,.06,.12,.04,A6),mCarSeat,sx,.71,-.65,-.22);
       for(const e of[1,-1])add(sbox(.07,.34,.12,.035,A6),mCarSeat,sx+e*.19,.88,-.68,-.22);
       add(sbox(.22,.13,.07,.035,A6),mCarSeat,sx,1.13,-.73,-.22);add(sbox(.4,.09,.46,.045,A6),mCarSeat,sx,.68,-.38);
       for(const e of[1,-1])add(sbox(.07,.06,.44,.03,A6),mCarSeat,sx+e*.18,.73,-.38)}
-    // centre console with gear lever and handbrake
-    add(sbox(.22,.16,.9,.04,A6),mCarDash,0,.7,-.12);add(new THREE.CylinderGeometry(.008,.008,.12,8),mCarChrome,0,.84,.05);add(new THREE.SphereGeometry(.025,12,8),mCarSeat,0,.9,.05);
-    // dashboard: wrapped top, instrument binnacle with two dials, centre vents and screen
-    {const zz3=ccZs(.12,.5,.04),R=[];for(let k=0;k<=8;k++){const x=-.72+1.44*k/8;R.push(zz3.map(z=>[x,.98-(z-.12)*.25+.04*Math.cos((z-.3)*6),z]))}add(ccGrid(R,true),mCarDash)}
-    add(sbox(1.44,.2,.12,.04,A6),mCarDash,0,.86,.16);
-    add(sbox(.36,.12,.1,.04,A6),mCarDash,.36,.97,.17);for(const dx of[-.08,.08]){add(new THREE.CircleGeometry(.045,24),mCarGauge,.36+dx,.97,.113,0,PI,0);add(new THREE.TorusGeometry(.047,.006,6,24),mCarChrome,.36+dx,.97,.112)}
-    add(new THREE.PlaneGeometry(.22,.1),mCarLens,0,.9,.098,0,PI,0);for(const dx of[-.18,.18])add(new THREE.CylinderGeometry(.03,.03,.02,16),mCarChrome,dx,.92,.1,PI/2);
-    // steering wheel on a column, with three spokes
-    {const sw=new THREE.Group();sw.position.set(.36,.93,.02);sw.rotation.x=-.42;C.add(sw);mk(new THREE.TorusGeometry(.15,.017,10,36),mCarSeat,sw,0,0,0);mk(new THREE.CylinderGeometry(.04,.04,.03,16),mCarDash,sw,0,0,0,PI/2);
-      for(const a of[0,PI,-PI/2])mk(new THREE.BoxGeometry(.13,.02,.012),mCarDash,sw,Math.cos(a)*.08,Math.sin(a)*.08*-1,0,0,0,a);
-      mk(new THREE.CylinderGeometry(.025,.03,.2,10),mCarDash,sw,0,0,.1,PI/2)}
+    // floating centre console: piano-black spine with a glowing touch pad and a crystal drive selector
+    add(sbox(.2,.05,.95,.025,A6),mPiano,0,.8,-.1);add(sbox(.06,.16,.7,.02,A6),mPiano,0,.7,-.2);
+    add(new THREE.PlaneGeometry(.16,.16),mPad,0,.827,.12,-PI/2);
+    add(new THREE.OctahedronGeometry(.035,0),mCarLens,0,.86,-.08);add(new THREE.TorusGeometry(.04,.004,6,24),mAmb,0,.828,-.08,PI/2);
+    for(const e of[1,-1])add(sbox(.005,.005,.9,.002,A6),mAmb,e*.101,.79,-.1);
+    // wrap-around dash: thin carbon upper, piano-black fascia, full-width curved display, ambient light strip
+    {const zz3=ccZs(.14,.66,.04),R=[];for(let k=0;k<=12;k++){const x=-.76+1.52*k/12;R.push(zz3.map(z=>[x*Math.min(1,(ccX(z,.95)-.03)/.76),Math.min(1.0,ccH(z)-.015)-.02*Math.pow(Math.abs(x)/.76,4),z]))}add(ccGrid(R,true),mCarbon)}
+    add(sbox(1.46,.12,.1,.03,A6),mPiano,0,.84,.17);
+    {const nx=40,ny=4,P=[],U=[],I=[];for(let j=0;j<=ny;j++)for(let i=0;i<=nx;i++){const u=i/nx,v=j/ny,x=(u-.5)*1.3,z=.122-.09*Math.pow(2*u-1,2);P.push(x,.89+v*.1,z+v*.02);U.push(1-u,v)}
+      for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=j*(nx+1)+i,b=a+1,c=a+nx+2,d=a+nx+1;I.push(a,b,c,a,c,d)}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();add(g,mScreen)}
+    {const pts=[];for(let k=0;k<=24;k++){const u=k/24;pts.push([(u-.5)*1.46,.79,.118-.02*Math.pow(2*u-1,2)])}add(ccTube(pts,.004,40,5),mAmb)}
+    for(const s of[1,-1]){const pts=[];for(const z of ccZs(-1.1,.45,.1))pts.push([s*(ccX(z,.9)-.045),.9,z]);add(ccTube(pts,.004,30,5),mAmb)}
+    // head-up display projected on the windscreen
+    {const h=add(new THREE.PlaneGeometry(.34,.07),mHud,.36,1.08,.26,-.9,PI,0);h.renderOrder=3}
+    // yoke steering: open top, carbon grips, glowing hub screen
+    {const sw=new THREE.Group();sw.position.set(.36,.92,.03);sw.rotation.x=-.35;C.add(sw);
+      mk(ccTube([[-.16,.05,0],[-.165,-.02,0],[-.12,-.085,0],[0,-.095,0],[.12,-.085,0],[.165,-.02,0],[.16,.05,0]],.019,40,10),mCarbon,sw,0,0,0);
+      for(const e of[1,-1])mk(new THREE.CylinderGeometry(.022,.022,.12,12),mCarSeat,sw,e*.162,.0,0);
+      mk(sbox(.2,.022,.02,.01,A6),mPiano,sw,0,-.01,0);mk(new THREE.CylinderGeometry(.05,.05,.02,28),mPiano,sw,0,0,0,PI/2);mk(new THREE.CircleGeometry(.042,28),mPad,sw,0,0,-.011,0,PI,0);
+      mk(new THREE.TorusGeometry(.05,.003,6,28),mAmb,sw,0,0,-.011);
+      mk(new THREE.CylinderGeometry(.025,.03,.2,10),mPiano,sw,0,0,.1,PI/2)}
     // rear parcel shelf
     add(new THREE.BoxGeometry(1.4,.02,.4),mCarCab,0,.96,-1.25)}
   // --- bonnet: shut lines and a recessed vent between the crests ---
@@ -2749,18 +2782,19 @@ function chugoCar(root,parts,wheels){
     add(new THREE.PlaneGeometry(.66,.11),mCarGrille,0,.665,zf+.017);
     for(const s of[1,-1]){for(const x of[.5,.65]){add(new THREE.TorusGeometry(.058,.01,8,28),mCarChrome,s*x,.665,zf+.02);add(new THREE.CircleGeometry(.055,28),mCarChrome,s*x,.665,zf+.012);
         add(new THREE.CircleGeometry(.024,20),mLight,s*x,.665,zf+.016);add(new THREE.SphereGeometry(.055,20,10,0,PI*2,0,PI/2),mCarLens,s*x,.665,zf+.012,PI/2);glow(C,s*x,.665,zf+.07,.3,0xe2f0ff,.45)}
-      add(sbox(.26,.014,.02,.006,A6),mCarDRL,s*.575,.6,zf+.02)}
+      add(sbox(.26,.014,.02,.006,A6),mCarDRL,s*.575,.6,zf+.02);for(const x of[.5,.65])add(new THREE.TorusGeometry(.05,.0045,6,32),mCarDRL,s*x,.665,zf+.03)}
     add(new THREE.CircleGeometry(.03,6),mCarChrome,0,.665,zf+.02);
     add(sbox(1.3,.1,.05,.02,{px:1,nx:1,py:1,ny:1,pz:1}),mCarBlack,0,.43,zf-.005);
     add(new THREE.PlaneGeometry(1.2,.06),mCarGrille,0,.43,zf+.022);
-    add(sbox(1.62,.025,.16,.01,A6),mCarBlack,0,.315,zf-.03);add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.53,zf+.008)}
+    add(sbox(1.62,.025,.16,.01,A6),mCarbon,0,.315,zf-.03);add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.53,zf+.008)}
   // --- tail: full-width light bar, lamp ends, diffuser with quad exhausts ---
   {const zr=CC.zR-.004;
     add(sbox(1.56,.07,.04,.02,{px:1,nx:1,py:1,ny:1,nz:1}),mCarBlack,0,.8,zr+.005);add(sbox(1.5,.025,.02,.008,A6),mCarTail,0,.8,zr-.016);
-    for(const s of[1,-1])add(sbox(.24,.08,.02,.01,A6),mCarTail,s*.64,.8,zr-.018);
+    for(const s of[1,-1]){add(sbox(.26,.085,.02,.01,A6),mPiano,s*.64,.8,zr-.012);for(let k=0;k<6;k++)add(sbox(.03,.06,.01,.004,A6),mCarTail,s*(.53+k*.044),.8,zr-.024);
+      add(sbox(.26,.085,.03,.012,A6),mCarLens,s*.64,.8,zr-.03)}
     add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.6,zr-.005);
-    add(sbox(1.4,.16,.12,.03,{px:1,nx:1,py:1,ny:1,nz:1}),mCarTrim,0,.36,zr+.03);
-    for(let k=-3;k<=3;k++)add(new THREE.BoxGeometry(.012,.14,.16),mCarBlack,k*.12,.35,zr+.01);
+    add(sbox(1.4,.16,.12,.03,{px:1,nx:1,py:1,ny:1,nz:1}),mCarbon,0,.36,zr+.03);
+    for(let k=-3;k<=3;k++)add(new THREE.BoxGeometry(.012,.14,.16),mCarbon,k*.12,.35,zr+.01);
     for(const s of[1,-1])for(const x of[.42,.54]){add(new THREE.CylinderGeometry(.042,.042,.2,20,1,true),mCarChrome,s*x,.36,zr-.02,PI/2);add(new THREE.TorusGeometry(.042,.006,6,20),mCarChrome,s*x,.36,zr-.12);add(new THREE.CircleGeometry(.04,16),mCarTrim,s*x,.36,zr+.02,0,PI,0)}}
   // --- sides: door shut lines, flush handles, mirrors, wing gills ---
   for(const s of[1,-1]){
