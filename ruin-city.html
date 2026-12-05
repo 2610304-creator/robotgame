@@ -2676,7 +2676,7 @@ const mCarChrome=ccMat({color:0xf2f4f7,metalness:1,roughness:.07,envMapIntensity
 const mCarRim=ccMat({color:0x34383e,metalness:.9,roughness:.28,clearcoat:.6,clearcoatRoughness:.1});
 const mCarBlack=ccMat({color:0x0c0d0f,metalness:.3,roughness:.45,clearcoat:.4,clearcoatRoughness:.2,side:THREE.DoubleSide});
 const mCarTrim=ccMat({color:0x15161a,metalness:0,roughness:.75,side:THREE.DoubleSide});
-const mCarTyre=ccMat({color:0x0e0e0f,metalness:0,roughness:.92,bumpMap:CCT.tread||null,bumpScale:.012,envMapIntensity:.35});
+const mCarTyre=ccMat({color:0x080809,metalness:0,roughness:.85,bumpMap:CCT.tread||null,bumpScale:.012,envMapIntensity:.35});
 const mCarDisc=ccMat({color:0x8d9198,metalness:1,roughness:.38});
 const mCarCal=ccMat({color:0xc4141c,metalness:.2,roughness:.35,clearcoat:1,clearcoatRoughness:.1});
 const mCarGrille=ccMat({color:0xffffff,map:CCT.hex||null,metalness:.6,roughness:.4});
@@ -2695,10 +2695,10 @@ function chugoCar(root,parts,wheels){
   const zs=ccZs(CC.zR,CC.zF,.03,ex),cols=zs.map(z=>ccSec(z,ccLo(z))),rows=[];for(let j=0;j<cols[0].length;j++)rows.push(cols.map(c=>c[j]));add(ccGrid(rows,false),mCar);
   for(const z of[CC.zF,CC.zR]){const s=ccSec(z,CC.sill),sh=new THREE.Shape();sh.moveTo(s[0][0],s[0][1]);for(const q of s.slice(1))sh.lineTo(q[0],q[1]);const g=new THREE.ShapeGeometry(sh,4);g.translate(0,0,z);add(g,mCar)}
   // under tray, sill skirts, wheel wells, rolled arch lips
-  add(sbox(1.66,.08,4.3,.03,{px:1,nx:1,pz:1,nz:1}),mCarTrim,0,.27,0);
+  add(sbox(1.66,.08,4.3,.03,{px:1,nx:1,pz:1,nz:1}),mCarWell,0,.27,0);
   for(const s of[1,-1]){const pts=[];for(const z of ccZs(-.95,.96,.1))pts.push([s*(ccX(z,.33)-.005),.315,z]);add(ccTube(pts,.035,24),mCarBlack)}
-  for(const ac of[1.45,-1.45])for(const s of[1,-1]){add(new THREE.CylinderGeometry(CC_AR-.01,CC_AR-.01,.36,28,1,true),mCarWell,s*(ccA(ac)-.2),.42,ac,0,0,PI/2);
-    const pts=[];for(let k=0;k<=28;k++){const a=k/28*PI,z=ac+Math.cos(a)*(CC_AR+.012),y=.42+Math.sin(a)*(CC_AR+.012);pts.push([s*(ccX(z,Math.max(y,.31))+.003),y,z])}add(ccTube(pts,.02,36),mCar)}
+  for(const ac of[1.45,-1.45])for(const s of[1,-1]){add(new THREE.CylinderGeometry(CC_AR-.004,CC_AR-.004,.44,40,1,true,-.26,PI+.52),mCarWell,s*(ccA(ac)-.225),.42,ac,0,0,PI/2);add(new THREE.CircleGeometry(CC_AR,40,-.26,PI+.52),mCarWell,s*(ccA(ac)-.44),.42,ac,0,PI/2,0);
+  }
   // soft contact shadow that travels with the car
   {const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.5,5.2),mCarShadow);sh.rotation.x=-PI/2;sh.position.y=.012;sh.renderOrder=1;sh.userData.keep=1;C.add(sh)}
   // --- glasshouse, glass, cabin behind it ---
@@ -2769,23 +2769,27 @@ function chugoCar(root,parts,wheels){
     {const z=.4,y=ccH(.4)+.03,x=ccX(z,ccH(z)-.06)-.03;add(ccTube([[s*(x-.04),y-.03,z],[s*(x+.03),y,z],[s*(x+.06),y+.01,z]],.012,6),mCarBlack);
       add(sbox(.13,.075,.07,.03,A6),mCar,s*(x+.11),y+.02,z);add(new THREE.PlaneGeometry(.11,.06),mCarChrome,s*(x+.11),y+.02,z-.037,0,PI,0)}
     for(let k=0;k<3;k++){const z=.84+k*.07;add(sbox(.012,.12,.035,.005,A6),mCarBlack,s*(ccX(z,.66)+.002),.66,z)}}
-  // --- wheels: treaded tyres, 10-spoke rims with a polished lip, discs, red calipers ---
-  const tyre=new THREE.LatheGeometry([[.296,-.098],[.31,-.104],[.34,-.112],[.375,-.114],[.403,-.103],[.419,-.08],[.425,-.04],[.426,0],[.425,.04],[.419,.08],[.403,.103],[.375,.114],[.34,.112],[.31,.104],[.296,.098]].map(q=>new THREE.Vector2(q[0],q[1])),64);
-  const spokeG=(()=>{const g=polyG([[.07,-.034],[.18,-.026],[.3,-.034],[.3,.034],[.18,.026],[.07,.034]],.035,.008);g.rotateY(PI/2);return g})();
-  const lipG=new THREE.LatheGeometry([[.28,-.008],[.296,-.008],[.302,-.002],[.302,.004],[.29,.008],[.28,.006]].map(q=>new THREE.Vector2(q[0],q[1])),64);
-  const faceG=new THREE.RingGeometry(.255,.3,64,1);
+  // --- wheels: black treaded tyres, one-piece cast 10-spoke alloy with a polished lip, dark discs, red calipers ---
+  const tyre=new THREE.LatheGeometry([[.29,-.096],[.305,-.104],[.34,-.112],[.375,-.114],[.403,-.103],[.419,-.08],[.425,-.04],[.426,0],[.425,.04],[.419,.08],[.403,.103],[.375,.114],[.34,.112],[.305,.104],[.29,.096]].map(q=>new THREE.Vector2(q[0],q[1])),64);
+  const faceG=(()=>{const sh=new THREE.Shape();sh.absarc(0,0,.292,0,PI*2,false);
+    for(let i=0;i<10;i++){const a=(i+.5)*PI/5,g=r=>PI/10-.024/r,h=new THREE.Path(),r0=.108,r1=.262,n=8;
+      for(let k=0;k<=n;k++){const t=a-g(r1)+2*g(r1)*k/n;k?h.lineTo(Math.cos(t)*r1,Math.sin(t)*r1):h.moveTo(Math.cos(t)*r1,Math.sin(t)*r1)}
+      for(let k=0;k<=n;k++){const t=a+g(r0)-2*g(r0)*k/n;h.lineTo(Math.cos(t)*r0,Math.sin(t)*r0)}h.closePath();sh.holes.push(h)}
+    const g=new THREE.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:true,bevelThickness:.008,bevelSize:.006,bevelSegments:2,curveSegments:48});g.translate(0,0,-.01);g.rotateY(PI/2);g.computeVertexNormals();return g})();
+  const lipG=new THREE.LatheGeometry([[.284,-.012],[.3,-.012],[.307,-.004],[.307,.004],[.3,.012],[.284,.012]].map(q=>new THREE.Vector2(q[0],q[1])),64);
+  const mAlloy=ccMat({color:0xc3c7cd,metalness:1,roughness:.24,clearcoat:.5,clearcoatRoughness:.08,envMapIntensity:1.2});
+  const mBarrel=ccMat({color:0x1a1b1e,metalness:.6,roughness:.5,side:THREE.DoubleSide,envMapIntensity:.4});
+  const mDisc=ccMat({color:0x4b4e54,metalness:1,roughness:.42,envMapIntensity:.6});
   for(const W of wheels){const sp=W.w.sp,st=W.w.st;while(sp.children.length)sp.remove(sp.children[0]);
-    mk(tyre,mCarTyre,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.302,.302,.2,48,1,true),mCarRim,sp,0,0,0,0,0,PI/2);
     const wp=parts.find(p=>p.g===W.w.g),f=wp?Math.sign(new THREE.Vector3().setFromMatrixPosition(wp.carM).x)||1:1;
-    mk(new THREE.CircleGeometry(.3,48),mCarWell,sp,-f*.03,0,0,0,-f*PI/2,0);
-    {const fx=f*.088;
-      mk(lipG,mCarChrome,sp,f*.096,0,0,0,0,PI/2);const ring=mk(faceG,mCarRim,sp,fx-f*.01,0,0,0,f*PI/2,0);
-      for(let k=0;k<10;k++){const m=mk(spokeG,mCarRim,sp,fx-f*.008,0,0);m.rotation.x=k*2*PI/10+(k%2?.07:-.07)}
-      mk(new THREE.CylinderGeometry(.075,.088,.04,24),mCarRim,sp,fx,0,0,0,0,f*PI/2);mk(new THREE.SphereGeometry(.04,16,8,0,PI*2,0,PI/2),mCarChrome,sp,fx+f*.02,0,0,0,0,-f*PI/2);
-      for(let k=0;k<5;k++){const a=k*2*PI/5;mk(new THREE.CylinderGeometry(.011,.011,.03,6),mCarChrome,sp,fx+f*.018,Math.cos(a)*.058,Math.sin(a)*.058,0,0,PI/2)}}
-    mk(new THREE.CylinderGeometry(.25,.25,.025,36),mCarDisc,sp,0,0,0,0,0,PI/2);
+    mk(tyre,mCarTyre,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.29,.29,.19,48,1,true),mBarrel,sp,0,0,0,0,0,PI/2);
+    mk(new THREE.CircleGeometry(.29,48),mBarrel,sp,-f*.05,0,0,0,-f*PI/2,0);
+    mk(new THREE.CylinderGeometry(.24,.24,.022,40),mDisc,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.11,.11,.03,24),mBarrel,sp,0,0,0,0,0,PI/2);
+    const fx=f*.074;mk(faceG,mAlloy,sp,fx,0,0);mk(lipG,mCarChrome,sp,f*.09,0,0,0,0,PI/2);
+    mk(new THREE.CylinderGeometry(.07,.085,.03,32),mAlloy,sp,fx+f*.012,0,0,0,0,f*PI/2);mk(new THREE.CylinderGeometry(.04,.04,.012,24),mCarBlack,sp,fx+f*.03,0,0,0,0,PI/2);
+    for(let k=0;k<5;k++){const a=k*2*PI/5;mk(new THREE.CylinderGeometry(.01,.01,.024,6),mCarChrome,sp,fx+f*.028,Math.cos(a)*.056,Math.sin(a)*.056,0,0,PI/2)}
     // calipers stay put while the wheel spins
-    const cal=mk(sbox(.07,.11,.22,.03,A6),mCarCal,st,0,.2,-.1);cal.rotation.x=.45}
+    const cal=mk(sbox(.06,.1,.2,.03,A6),mCarCal,st,0,.19,-.1);cal.rotation.x=.45}
   // the transforming shell is not shown while the car model stands in for it
   const wg=new Set(wheels.map(w=>w.w.g));for(const p of parts)if(!wg.has(p.g)){const g=p.g;while(g.children.length)g.remove(g.children[0])}
   return C}
