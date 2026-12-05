@@ -3,16 +3,40 @@
 // from the old city (x > 20000 is flat ground for every system), so each one can be walked round and inspected.
 const SHX=30000,SHZ=0;
 const SHOW={built:false,on:false,grp:null,anim:[],items:[]};
-let SM_=null;
-function shMats(){if(SM_)return SM_;const S=(c,m,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r,envMapIntensity:.55},o)),G=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false});
+let SM_=null,SHT=null;
+// procedural detail maps (one 4 m tile): panel seams, rivets, vents, scratches and grime -> albedo variation, normal, roughness
+function shTex(){if(SHT)return SHT;const N=1024,mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},H=mk(),hx=H.getContext('2d'),A=mk(),ax=A.getContext('2d'),R=mk(),rx=R.getContext('2d');
+  let sd=7;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
+  hx.fillStyle='#808080';hx.fillRect(0,0,N,N);ax.fillStyle='#d8d8d8';ax.fillRect(0,0,N,N);rx.fillStyle='#7a7a7a';rx.fillRect(0,0,N,N);
+  // panels: recursive split of the tile into plates, each slightly raised or sunk, with a dark groove round it
+  const panels=[];const split=(x,y,w,h,dep)=>{if(dep>3||w<230||h<230||rnd()<.22*dep){panels.push([x,y,w,h]);return}if(w>h){const c=Math.round(w*(.3+rnd()*.4));split(x,y,c,h,dep+1);split(x+c,y,w-c,h,dep+1)}else{const c=Math.round(h*(.3+rnd()*.4));split(x,y,w,c,dep+1);split(x,y+c,w,h-c,dep+1)}};
+  split(0,0,N,N,0);
+  for(const [x,y,w,h] of panels){const lv=118+rnd()*22,t=rnd();hx.fillStyle=`rgb(${lv},${lv},${lv})`;hx.fillRect(x+4,y+4,w-8,h-8);
+    {const v=222+rnd()*26|0;ax.fillStyle=`rgb(${v},${v},${v})`};ax.fillRect(x+4,y+4,w-8,h-8);rx.fillStyle=`rgb(${110+rnd()*60|0},${110+rnd()*60|0},${110+rnd()*60|0})`;rx.fillRect(x+4,y+4,w-8,h-8);
+    hx.strokeStyle='#202020';hx.lineWidth=4;hx.strokeRect(x+2,y+2,w-4,h-4);ax.strokeStyle='#4a4a4a';ax.lineWidth=3;ax.strokeRect(x+2,y+2,w-4,h-4);
+    // rivets along the plate edges
+    if(t<.6)for(const [px,py,len,hor] of[[x+14,y+14,w-28,1],[x+14,y+h-14,w-28,1],[x+14,y+14,h-28,0],[x+w-14,y+14,h-28,0]])for(let k=0;k<=len;k+=26){const cx=hor?px+k:px,cy=hor?py:py+k,g=hx.createRadialGradient(cx-1,cy-1,0,cx,cy,5);g.addColorStop(0,'#e8e8e8');g.addColorStop(1,'#80808000');hx.fillStyle=g;hx.beginPath();hx.arc(cx,cy,5,0,7);hx.fill();ax.fillStyle='#b0b0b0';ax.beginPath();ax.arc(cx,cy,3,0,7);ax.fill()}
+    // vent slots on some plates
+    if(t>.8&&w>160&&h>100){for(let k=0;k<6;k++){const vy=y+h*.25+k*12;hx.fillStyle='#303030';hx.fillRect(x+w*.2,vy,w*.6,6);ax.fillStyle='#202020';ax.fillRect(x+w*.2,vy,w*.6,6)}}}
+  // scratches and grime
+  for(let k=0;k<900;k++){const x=rnd()*N,y=rnd()*N,a=rnd()*PI,l=6+rnd()*40;ax.strokeStyle=`rgba(255,255,255,${.05+rnd()*.12})`;ax.lineWidth=.8;ax.beginPath();ax.moveTo(x,y);ax.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);ax.stroke();rx.strokeStyle='rgba(40,40,40,.35)';rx.beginPath();rx.moveTo(x,y);rx.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);rx.stroke()}
+  for(let k=0;k<90;k++){const x=rnd()*N,y=rnd()*N,r=30+rnd()*120,g=ax.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,`rgba(60,50,40,${.05+rnd()*.08})`);g.addColorStop(1,'rgba(60,50,40,0)');ax.fillStyle=g;ax.fillRect(x-r,y-r,2*r,2*r);
+    const g2=rx.createRadialGradient(x,y,0,x,y,r);g2.addColorStop(0,'rgba(230,230,230,.25)');g2.addColorStop(1,'rgba(230,230,230,0)');rx.fillStyle=g2;rx.fillRect(x-r,y-r,2*r,2*r)}
+  // height -> normal map
+  const hd=hx.getImageData(0,0,N,N).data,nc=mk(),nx=nc.getContext('2d'),nd=nx.createImageData(N,N),hv=(x,y)=>hd[(((y+N)%N)*N+((x+N)%N))*4]/255;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(hv(x+1,y)-hv(x-1,y))*3.2,dy=(hv(x,y+1)-hv(x,y-1))*3.2,l=Math.hypot(dx,dy,1),o=(y*N+x)*4;nd.data[o]=(-dx/l*.5+.5)*255;nd.data[o+1]=(dy/l*.5+.5)*255;nd.data[o+2]=(1/l*.5+.5)*255;nd.data[o+3]=255}
+  nx.putImageData(nd,0,0);
+  const T=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():8;if(srgb)t.encoding=THREE.sRGBEncoding;return t};
+  return SHT={map:T(A,true),normalMap:T(nc,false),roughnessMap:T(R,false)}}
+function shMats(){if(SM_)return SM_;const X=shTex(),S=(c,m,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r,envMapIntensity:1,map:X.map,normalMap:X.normalMap,normalScale:new THREE.Vector2(.9,.9),roughnessMap:X.roughnessMap},o)),G=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false});
   SM_={gun:S(0x3a3f47,.85,.42),steel:S(0x7c848e,.9,.3),dark:S(0x1d2126,.7,.55),brass:S(0x9b7743,.9,.34),red:S(0x8a1d22,.6,.38),panel:S(0x58606b,.8,.38),blue:S(0x2c4f7a,.7,.35),
     glowC:G(0x6ff3ff),glowA:G(0xffb648),glowR:G(0xff4a3a),glowW:G(0xfff2d6),glowG:G(0x7dff9a),
-    glass:S(0x8fd2ff,.2,.06,{transparent:true,opacity:.35,depthWrite:false}),floor:S(0x0c1824,.15,.04,{transparent:true,opacity:.42,depthWrite:true,envMapIntensity:.9})};return SM_}
+    glass:S(0x8fd2ff,.2,.06,{transparent:true,opacity:.35,depthWrite:false,map:null,normalMap:null,roughnessMap:null}),floor:S(0x060c14,.3,.62,{transparent:true,opacity:.78,depthWrite:true,envMapIntensity:.9,map:null,normalMap:null,roughnessMap:null})};return SM_}
 // ---- builder: static parts are merged per material, moving parts stay separate ----
 function shKit(){const M=shMats(),items=[],dyn=[],cols=[],_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_p=new V3(),_s=new V3(1,1,1);
   const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{_e.set(rx,ry,rz);_q.setFromEuler(_e);_p.set(x,y,z);_s.set(sx,sy,sz);items.push([geo,M[mat],new THREE.Matrix4().compose(_p.clone(),_q.clone(),_s.clone())])};
   const K={M,items,dyn,cols,
-    box:(w,h,d,x,y,z,m,ry=0,rx=0,rz=0)=>add(new THREE.BoxGeometry(w,h,d),m,x,y,z,rx,ry,rz),
+    box:(w,h,d,x,y,z,m,ry=0,rx=0,rz=0)=>{const mn=Math.min(w,h,d);add(mn>=.6&&!m.startsWith('glow')?sbox(w,h,d,Math.min(.22,mn*.12),{px:1,nx:1,py:1,ny:1,pz:1,nz:1}):new THREE.BoxGeometry(w,h,d),m,x,y,z,rx,ry,rz)},
     cyl:(rt,rb,h,x,y,z,m,seg=18,rx=0,rz=0,ry=0)=>add(new THREE.CylinderGeometry(rt,rb,h,seg),m,x,y,z,rx,ry,rz),
     tor:(R,r,x,y,z,m,rx=PI/2,ry=0,seg=36,arc=2*PI)=>add(new THREE.TorusGeometry(R,r,8,seg,arc),m,x,y,z,rx,ry,0),
     sph:(r,x,y,z,m,sy=1,seg=20,ph=PI)=>add(new THREE.SphereGeometry(r,seg,Math.round(seg*.6),0,2*PI,0,ph),m,x,y,z,0,0,0,1,sy,1),
@@ -32,7 +56,8 @@ function shFinish(K,ox,oz){const g=new THREE.Group();g.position.set(ox,0,oz);con
   for(const [geo,mat,m] of K.items){let G=geo.index?geo.toNonIndexed():geo;G.applyMatrix4(m);let L=by.get(mat);if(!L)by.set(mat,L=[]);L.push(G)}
   for(const [mat,L] of by){let n=0;for(const G of L)n+=G.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;
     for(const G of L){P.set(G.attributes.position.array,o*3);N.set(G.attributes.normal.array,o*3);o+=G.attributes.position.count;G.dispose()}
-    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.computeBoundingSphere();
+    const U=new Float32Array(n*2);for(let i=0;i<n;i++){const ax=Math.abs(N[i*3]),ay=Math.abs(N[i*3+1]),az=Math.abs(N[i*3+2]),wx=P[i*3]+ox,wz=P[i*3+2]+oz,wy=P[i*3+1];if(ax>=ay&&ax>=az){U[i*2]=wz/8;U[i*2+1]=wy/8}else if(ay>=az){U[i*2]=wx/8;U[i*2+1]=wz/8}else{U[i*2]=wx/8;U[i*2+1]=wy/8}}
+    const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();
     const me=new THREE.Mesh(bg,mat);me.castShadow=!mat.transparent&&mat.type!=='MeshBasicMaterial';me.receiveShadow=true;g.add(me)}
   for(const [obj,fn] of K.dyn){g.add(obj);obj.traverse(o=>{if(o.isMesh){o.castShadow=o.material.type!=='MeshBasicMaterial';o.receiveShadow=true}});SHOW.anim.push([obj,fn])}
   for(const c0 of K.cols){const c=Object.assign({},c0);if(c.r){c.cx+=ox;c.cz+=oz}else{c.x0+=ox;c.x1+=ox;c.z0+=oz;c.z1+=oz;c.cx=(c.x0+c.x1)/2;c.cz=(c.z0+c.z1)/2}
@@ -256,20 +281,28 @@ function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=64
   x.fillStyle='#ffffff';x.font="900 54px 'Noto Sans KR',sans-serif";x.fillText(name,108,80);x.fillStyle='#bfe9ff';x.font="700 27px 'Noto Sans KR',sans-serif";x.fillText(sub,30,150);
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return new THREE.Mesh(new THREE.PlaneGeometry(16,5),new THREE.MeshBasicMaterial({map:t,toneMapped:false,side:THREE.DoubleSide}))}
 function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks=[];const G=new THREE.Group();scene.add(G);SHOW.grp=G;const M=shMats();
-  let x=SHX+40;SHP.forEach((p,i)=>{const K=shKit();p.build(K);x+=p.w/2;const g=shFinish(K,x,SHZ);G.add(g);SHOW.items.push({x,name:p.name});
+    // soft contact shadow under each building, and a pool of neon spill lights that follow the camera to the nearest buildings
+  const aoT=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.filter='blur(22px)';q.fillStyle='#000';q.beginPath();q.roundRect?q.roundRect(40,40,176,176,40):q.rect(40,40,176,176);q.fill();return new THREE.CanvasTexture(c)})();
+  const aoM=new THREE.MeshBasicMaterial({color:0,map:aoT,transparent:true,opacity:.8,depthWrite:false,fog:false});
+  SHOW.lights=[];for(let k=0;k<6;k++){const l=new THREE.PointLight(0xffffff,0,80,1.6);G.add(l);SHOW.lights.push(l)}
+  let x=SHX+40;SHP.forEach((p,i)=>{const K=shKit();p.build(K);x+=p.w/2;const gc={};for(const it of K.items)if(it[1].type==='MeshBasicMaterial'&&it[1].color)gc[it[1].color.getHex()]=(gc[it[1].color.getHex()]||0)+1;
+    const g=shFinish(K,x,SHZ);G.add(g);const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
+    const ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.45+6,sz.z*1.45+6),aoM);ao.rotation.x=-PI/2;ao.position.set((bb.min.x+bb.max.x)/2,.015,(bb.min.z+bb.max.z)/2);G.add(ao);
+    const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];SHOW.items.push({x,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
     if(K.kiosks)for(const k of K.kiosks){k.x=k.lx+x;k.z=k.lz+SHZ;SHOW.kiosks.push(k)}
     const lb=shLabel(i+1,p.name,p.sub);lb.position.set(x,4.2,SHZ-p.w/2-14);lb.rotation.y=PI;G.add(lb);
     const post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3.2,8),M.steel);post.position.set(x,1.6,SHZ-p.w/2-13.9);G.add(post);
     x+=p.w/2+34});
   SHOW.end=x;
   // the transparent floor: tinted glass over nothing, with a glowing grid and a lit walkway in front of the row
-  const L=x-SHX+200,cx=(SHX+x)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,520),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,SHZ);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);
+  const L=x-SHX+200,cx=(SHX+x)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,520),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,SHZ);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
+  {const r=new THREE.Mesh(new THREE.PlaneGeometry(L,520),REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,SHZ);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
   const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHZ+260);for(let gz=-260;gz<=260;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x4fd8ff,transparent:true,opacity:.22})));
-  const wz=SHZ-46;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.15,transparent:true,opacity:.6}));wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
+  const wz=SHZ-46;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6}));wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
   for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}
   for(let ax=SHX+20;ax<x;ax+=24){const a=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,3),M.glowA);a.rotation.set(-PI/2,0,-PI/2);a.position.set(ax,.05,wz);a.scale.y=.05;G.add(a)}
-  G.visible=false}
+  bloomTag(G);G.visible=false}
 // cyber sky: night-blue gradient with stars and far tower silhouettes with lit windows
 let SKY_OLD=null,SKY_CY=null;
 function shSky(){if(SKY_CY)return SKY_CY;const W=2048,H=1024,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
@@ -280,15 +313,15 @@ function shSky(){if(SKY_CY)return SKY_CY;const W=2048,H=1024,c=document.createEl
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;SKY_CY=t;return t}
 const HEMI=scene.children.find(o=>o.isHemisphereLight);
 function shSet(on){if(SHOW.on===on)return;SHOW.on=on;if(on)shBuild();SHOW.grp.visible=on;document.body.classList.toggle('showroom',on);
-  if(on){SKY_OLD={map:skyDome.material.map,fog:scene.fog.color.getHex(),dens:scene.fog.density,bg:scene.background.getHex(),hemi:HEMI?HEMI.intensity:0,sun:sun.intensity,sunc:sun.color.getHex(),exp:renderer.toneMappingExposure};
-    skyDome.material.map=shSky();skyDome.material.needsUpdate=true;scene.fog.color.set(0x2b3a4e);scene.fog.density=.0011;scene.background.set(0x2b3a4e);if(HEMI)HEMI.intensity=.42;sun.intensity=1.7;sun.color.set(0xd9e4ff);renderer.toneMappingExposure=1}
-  else if(SKY_OLD){skyDome.material.map=SKY_OLD.map;skyDome.material.needsUpdate=true;scene.fog.color.set(SKY_OLD.fog);scene.fog.density=SKY_OLD.dens;scene.background.set(SKY_OLD.bg);if(HEMI)HEMI.intensity=SKY_OLD.hemi;sun.intensity=SKY_OLD.sun;sun.color.set(SKY_OLD.sunc);renderer.toneMappingExposure=SKY_OLD.exp}}
+  if(on){SKY_OLD={map:skyDome.material.map,fog:scene.fog.color.getHex(),dens:scene.fog.density,bg:scene.background.getHex(),hemi:HEMI?HEMI.intensity:0,sun:sun.intensity,sunc:sun.color.getHex(),exp:renderer.toneMappingExposure,env:scene.environment};
+    skyDome.material.map=shSky();skyDome.material.needsUpdate=true;scene.fog.color.set(0x2b3a4e);scene.fog.density=.0011;scene.background.set(0x2b3a4e);if(HEMI)HEMI.intensity=.42;sun.intensity=1.7;sun.color.set(0xd9e4ff);renderer.toneMappingExposure=1.05;scene.environment=shEnv();BLOOM.on=(SET.q??1)>=2;REFL.on=(SET.q??1)>=2}
+  else if(SKY_OLD){skyDome.material.map=SKY_OLD.map;skyDome.material.needsUpdate=true;scene.fog.color.set(SKY_OLD.fog);scene.fog.density=SKY_OLD.dens;scene.background.set(SKY_OLD.bg);if(HEMI)HEMI.intensity=SKY_OLD.hemi;sun.intensity=SKY_OLD.sun;sun.color.set(SKY_OLD.sunc);renderer.toneMappingExposure=SKY_OLD.exp;scene.environment=SKY_OLD.env;BLOOM.on=false;REFL.on=false}}
 // ---- kiosk charging: stand on a bay, buy, and the arm above pours energy into you ----
 let shBeam=null,shBtn=null,shNear=null,shBuy=false;
 function shKiosk(dt){const F=FIGHTERS[0],P=F.P;
   if(!shBtn){document.body.insertAdjacentHTML('beforeend','<button id="buyE" aria-label="에너지 구매"><b>⚡ 에너지 구매</b><small>F</small></button>');shBtn=document.getElementById('buyE');
     const go=e=>{e.preventDefault();e.stopPropagation();shBuy=true};shBtn.addEventListener('pointerdown',go);addEventListener('keydown',e=>{if(e.code==='KeyF'&&shNear)shBuy=true})}
-  if(!shBeam){shBeam=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.6,1,16,1,true),new THREE.MeshBasicMaterial({color:0x7ff6ff,transparent:true,opacity:.55,toneMapped:false,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));scene.add(shBeam)}
+  if(!shBeam){shBeam=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.6,1,16,1,true),new THREE.MeshBasicMaterial({color:0x7ff6ff,transparent:true,opacity:.55,toneMapped:false,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));shBeam.layers.enable(1);scene.add(shBeam)}
   shNear=null;for(const k of SHOW.kiosks){k.cd=Math.max(0,k.cd-dt);if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<5.2&&P.hp>0)shNear=k}
   const can=shNear&&shNear.cd<=0&&shNear.ch<=0;shBtn.classList.toggle('show',!!shNear);shBtn.classList.toggle('off',!can);
   if(shNear){const b=shBtn.querySelector('b');b.textContent=shNear.ch>0?'⚡ 충전 중…':shNear.cd>0?`재충전 대기 ${Math.ceil(shNear.cd)}초`:'⚡ 에너지 구매'}
@@ -299,4 +332,6 @@ function shKiosk(dt){const F=FIGHTERS[0],P=F.P;
       if(Math.random()<dt*25)sparks2(P.pos.x+(Math.random()-.5)*2,P.pos.y+2+Math.random()*3,P.pos.z+(Math.random()-.5)*2,0,1,0,4,4,.6)}
     if(k.ch<=0){k.ch=0;k.cd=6;try{tone(880,.12,'sine',.08,1320);tone(1320,.18,'sine',.06,1760,.1)}catch(e){}}}
   shBeam.visible=!!act;if(act){const top=8.5,bot=Math.max(.3,P.pos.y+.2),h=top-bot;shBeam.scale.set(1+.15*Math.sin(time*30),h,1+.15*Math.sin(time*30));shBeam.position.set(act.x,bot+h/2,act.z);shBeam.material.opacity=.35+.25*Math.sin(time*20)}}
-function shTick(dt=1/60){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>20000&&P.pos.x<60000);shSet(on);if(!on){if(shBtn)shBtn.classList.remove('show');if(shBeam)shBeam.visible=false;return}shKiosk(dt);const t=time;for(const [o,fn] of SHOW.anim)fn(o,t)}
+function shLights(){const c=camera.position,L=SHOW.items.slice().sort((a,b)=>Math.abs(a.x-c.x)-Math.abs(b.x-c.x));
+  SHOW.lights.forEach((l,k)=>{const it=L[k];if(!it){l.intensity=0;return}l.position.copy(it.lp);l.color.setHex(it.lc);l.distance=it.lr+30;l.intensity=1.6})}
+function shTick(dt=1/60){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>20000&&P.pos.x<60000);shSet(on);if(!on){if(shBtn)shBtn.classList.remove('show');if(shBeam)shBeam.visible=false;return}shKiosk(dt);shLights();const t=time;for(const [o,fn] of SHOW.anim)fn(o,t)}
