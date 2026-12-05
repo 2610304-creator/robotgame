@@ -638,6 +638,7 @@ if(!MIX){const BP=BODYP[VR?VR.style:'speed'],NM=['nose','floorF','cabin','rearWi
 for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
+if(!VR&&!MIX&&typeof CHUGO_CAR_ONLY!=='undefined'&&CHUGO_CAR_ONLY)mergeMeshes(chugoCar(root,parts,wheels));
 // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)
 {const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass)return;
   const d=g.type==='BoxGeometry'?[g.parameters.width,g.parameters.height,g.parameters.depth]:g.userData.rb;if(!d)return;const mn=Math.min(...d);if(mn<.04)return;
