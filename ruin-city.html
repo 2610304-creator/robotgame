@@ -2632,8 +2632,8 @@ function ccCrest(z,x){if(z<.5)return 0;return .035*ccG(z,1.4,.6)*ccG(Math.abs(x)
 function ccDent(z,y){const yc=.5-.08*(z-.6)/1.5;return .03*Math.exp(-(((y-yc)/.08)**2))*Math.min(1,Math.max(0,(.75-z)/.2))*Math.min(1,Math.max(0,(z+.95)/.3))}
 function ccX(z,y){const A=ccA(z)-ccDent(z,y),H=ccH(z);if(y>=CC.yc){const t=Math.min(1,(y-CC.yc)/(H-CC.yc));return A*Math.pow(Math.max(0,1-Math.pow(t,CC.n)),1/CC.n)}return A-CC.tuck*((CC.yc-y)/(CC.yc-CC.sill))**2}
 function ccY(z,x){const A=ccA(z),H=ccH(z),t=Math.min(1,Math.abs(x)/A);return CC.yc+(H-CC.yc)*Math.pow(Math.max(0,1-Math.pow(t,CC.n)),1/CC.n)+ccCrest(z,x)}
-const CC_AR=.47;
-function ccLo(z){for(const ac of[1.45,-1.45]){const d=Math.abs(z-ac);if(d<=CC_AR)return .42+Math.sqrt(CC_AR*CC_AR-d*d)}return CC.sill}
+const CC_WS=.95,CC_AC=.42-.426*(1-CC_WS),CC_AR=.426*CC_WS+.044*CC_WS;
+function ccLo(z){for(const ac of[1.45,-1.45]){const d=Math.abs(z-ac);if(d<=CC_AR)return CC_AC+Math.sqrt(CC_AR*CC_AR-d*d)}return CC.sill}
 // grid -> smooth indexed mesh, with a position-based UV so flake / grain textures keep a steady scale
 function ccGrid(rows,flip,skip){const nv=rows.length,nu=rows[0].length,P=[],U=[];for(const r of rows)for(const q of r){P.push(q[0],q[1],q[2]);U.push(q[2]*1.6,q[1]*1.6+q[0]*1.6)}const I=[];
   for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,b=a+1,c=a+nu+1,d=a+nu;if(skip&&skip(j,i))continue;if(flip)I.push(a,c,b,a,d,c);else I.push(a,b,c,a,c,d)}
@@ -2721,7 +2721,7 @@ function chugoCar(root,parts,wheels){
   // under tray, sill skirts, wheel wells, rolled arch lips
   add(sbox(1.66,.08,4.3,.03,{px:1,nx:1,pz:1,nz:1}),mCarWell,0,.27,0);
   for(const s of[1,-1]){const pts=[];for(const z of ccZs(-.95,.96,.1))pts.push([s*(ccX(z,.33)-.005),.315,z]);add(ccTube(pts,.035,24),mCarbon)}
-  for(const ac of[1.45,-1.45])for(const s of[1,-1]){add(new THREE.CylinderGeometry(CC_AR-.004,CC_AR-.004,.44,40,1,true,-.26,PI+.52),mCarWell,s*(ccA(ac)-.225),.42,ac,0,0,PI/2);add(new THREE.CircleGeometry(CC_AR,40,-.26,PI+.52),mCarWell,s*(ccA(ac)-.44),.42,ac,0,PI/2,0);
+  for(const ac of[1.45,-1.45])for(const s of[1,-1]){add(new THREE.CylinderGeometry(CC_AR-.004,CC_AR-.004,.44,40,1,true,-.26,PI+.52),mCarWell,s*(ccA(ac)-.225),CC_AC,ac,0,0,PI/2);add(new THREE.CircleGeometry(CC_AR,40,-.26,PI+.52),mCarWell,s*(ccA(ac)-.44),CC_AC,ac,0,PI/2,0);
   }
   // soft contact shadow that travels with the car
   {const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.5,5.2),mCarShadow);sh.rotation.x=-PI/2;sh.position.y=.012;sh.renderOrder=1;sh.userData.keep=1;C.add(sh)}
@@ -2735,11 +2735,11 @@ function chugoCar(root,parts,wheels){
     glass(.12,.56,.16*PI,.84*PI);glass(-1.55,-1.02,.22*PI,.78*PI);
     for(const [t0,t1] of[[.0015*PI,.1*PI],[.9*PI,.9985*PI]]){glass(-.48,.48,t0,t1);glass(-1.34,-.56,t0<.5?t0:t0+.01*PI,t0<.5?t1-.01*PI:t1)}
     for(const s of[1,-1]){const pts=[];for(const z of ccZs(-1.15,.5,.05))pts.push(ccGh(z,s>0?.106*PI:.894*PI,.009));add(ccTube(pts,.007,48),mCarChrome)}
-    for(const [t0,t1] of[[0,.104*PI],[.896*PI,PI]]){const z2=ccZs(-.58,-.46,.02),G=[];for(let j=0;j<=10;j++){const th=t0+(t1-t0)*j/10;G.push(z2.map(z=>ccGh(z,th,.004)))}add(ccGrid(G,true),mPiano)}
+    for(const [t0,t1] of[[0,.104*PI],[.896*PI,PI]]){const z2=ccZs(-.56,-.48,.02),G=[];for(let j=0;j<=10;j++){const th=t0+(t1-t0)*j/10;G.push(z2.map(z=>ccGh(z,th,.004)))}add(ccGrid(G,true),mPiano)}
     // cabin: seats, dash, steering wheel, rear shelf (seen through the glass)
     // tub: carpet floor, door cards with arm rests, rear bulkhead
     add(new THREE.PlaneGeometry(1.5,1.9),mCarCab,0,.62,-.35,-PI/2);
-    for(const s of[1,-1]){const zz2=ccZs(-1.45,.75,.05),R=[];for(let k=0;k<=6;k++){const y=.62+(ccH(-.3)-.03-.62)*k/6;R.push(zz2.map(z=>[s*(ccX(z,Math.min(y,ccH(z)-.03))-.035),Math.min(y,ccH(z)-.03),z]))}add(ccGrid(R,s<0),mCarCab);
+    for(const s of[1,-1]){const zz2=ccZs(-.98,.75,.05),R=[];for(let k=0;k<=6;k++){const y=.62+(ccH(-.3)-.03-.62)*k/6;R.push(zz2.map(z=>[s*(ccX(z,Math.min(y,ccH(z)-.03))-.035),Math.min(y,ccH(z)-.03),z]))}add(ccGrid(R,s<0),mCarCab);
       add(sbox(.06,.05,.6,.02,A6),mCarSeat,s*(ccX(-.3,.82)-.07),.82,-.25);add(sbox(.012,.02,.1,.006,A6),mCarChrome,s*(ccX(-.1,.9)-.04),.9,-.02)}
     add(new THREE.PlaneGeometry(1.5,.5),mCarCab,0,.85,-1.2);
     add(new THREE.PlaneGeometry(1.6,.36),mCarCab,0,.8,.64);add(new THREE.PlaneGeometry(1.5,.6),mCarCab,0,.63,.35,-PI/2);
@@ -2802,8 +2802,8 @@ function chugoCar(root,parts,wheels){
     for(const s of[1,-1])for(const x of[.42,.54]){add(new THREE.CylinderGeometry(.042,.042,.2,20,1,true),mCarChrome,s*x,.36,zr-.02,PI/2);add(new THREE.TorusGeometry(.042,.006,6,20),mCarChrome,s*x,.36,zr-.12);add(new THREE.CircleGeometry(.04,16),mCarTrim,s*x,.36,zr+.02,0,PI,0)}}
   // --- sides: door shut lines, flush handles, mirrors, wing gills ---
   for(const s of[1,-1]){
-    for(const z of[.46,-.7]){const pts=[];for(let k=0;k<=14;k++){const y=.34+(ccH(z)-.08-.34)*k/14;pts.push([s*(ccX(z,y)+.0015),y,z])}add(ccTube(pts,.004,14,5),mCarTrim)}
-    add(sbox(.015,.025,.14,.008,A6),mCarChrome,s*(ccX(-.5,.84)+.004),.84,-.5);
+    for(const z of[.48,-.52]){const pts=[];for(let k=0;k<=14;k++){const y=.34+(ccH(z)-.08-.34)*k/14;pts.push([s*(ccX(z,y)+.0015),y,z])}add(ccTube(pts,.004,14,5),mCarTrim)}
+    add(sbox(.015,.025,.14,.008,A6),mCarChrome,s*(ccX(-.36,.84)+.004),.84,-.36);
     {const z=.4,y=ccH(.4)+.03,x=ccX(z,ccH(z)-.06)-.03;add(ccTube([[s*(x-.04),y-.03,z],[s*(x+.03),y,z],[s*(x+.06),y+.01,z]],.012,6),mCarBlack);
       add(sbox(.13,.075,.07,.03,A6),mCar,s*(x+.11),y+.02,z);add(new THREE.PlaneGeometry(.11,.06),mCarChrome,s*(x+.11),y+.02,z-.037,0,PI,0)}
     for(let k=0;k<3;k++){const z=.84+k*.07;add(sbox(.012,.12,.035,.005,A6),mCarBlack,s*(ccX(z,.66)+.002),.66,z)}}
@@ -2818,7 +2818,7 @@ function chugoCar(root,parts,wheels){
   const mAlloy=ccMat({color:0xe6e9ee,metalness:1,roughness:.06,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.6});
   const mBarrel=ccMat({color:0x1a1b1e,metalness:.6,roughness:.5,side:THREE.DoubleSide,envMapIntensity:.4});
   const mDisc=ccMat({color:0x4b4e54,metalness:1,roughness:.42,envMapIntensity:.6});
-  const WS=.95;
+  const WS=CC_WS;
   for(const W of wheels){const sp0=W.w.sp,st=W.w.st;while(sp0.children.length)sp0.remove(sp0.children[0]);const sp=new THREE.Group();sp.scale.setScalar(WS);sp0.add(sp);
     const wp=parts.find(p=>p.g===W.w.g);if(wp)wp.carM.elements[13]-=.426*(1-WS);const f=wp?Math.sign(new THREE.Vector3().setFromMatrixPosition(wp.carM).x)||1:1;
     mk(tyre,mCarTyre,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.29,.29,.19,48,1,true),mBarrel,sp,0,0,0,0,0,PI/2);
