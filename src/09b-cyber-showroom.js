@@ -31,7 +31,7 @@ function shTex(){if(SHT)return SHT;const N=1024,mk=()=>{const c=document.createE
 function shMats(){if(SM_)return SM_;const X=shTex(),S=(c,m,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:m,roughness:r,envMapIntensity:1,map:X.map,normalMap:X.normalMap,normalScale:new THREE.Vector2(.9,.9),roughnessMap:X.roughnessMap},o)),G=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false});
   SM_={gun:S(0x3a3f47,.85,.42),steel:S(0x7c848e,.9,.3),dark:S(0x1d2126,.7,.55),brass:S(0x9b7743,.9,.34),red:S(0x8a1d22,.6,.38),panel:S(0x58606b,.8,.38),blue:S(0x2c4f7a,.7,.35),
     glowC:G(0x6ff3ff),glowA:G(0xffb648),glowR:G(0xff4a3a),glowW:G(0xfff2d6),glowG:G(0x7dff9a),
-    glass:S(0x8fd2ff,.2,.06,{transparent:true,opacity:.35,depthWrite:false,map:null,normalMap:null,roughnessMap:null}),floor:S(0x060c14,.3,.62,{transparent:true,opacity:.78,depthWrite:true,envMapIntensity:.9,map:null,normalMap:null,roughnessMap:null})};return SM_}
+    glass:S(0x8fd2ff,.2,.06,{transparent:true,opacity:.35,depthWrite:false,map:null,normalMap:null,roughnessMap:null}),floor:S(0x060c14,.3,.62,{transparent:true,opacity:.78,depthWrite:true,polygonOffset:true,polygonOffsetFactor:6,polygonOffsetUnits:8,envMapIntensity:.9,map:null,normalMap:null,roughnessMap:null})};return SM_}
 // ---- builder: static parts are merged per material, moving parts stay separate ----
 function shKit(){const M=shMats(),items=[],dyn=[],cols=[],_m=new THREE.Matrix4(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_p=new V3(),_s=new V3(1,1,1);
   const add=(geo,mat,x,y,z,rx=0,ry=0,rz=0,sx=1,sy=1,sz=1)=>{_e.set(rx,ry,rz);_q.setFromEuler(_e);_p.set(x,y,z);_s.set(sx,sy,sz);items.push([geo,M[mat],new THREE.Matrix4().compose(_p.clone(),_q.clone(),_s.clone())])};
@@ -299,7 +299,7 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   {const r=new THREE.Mesh(new THREE.PlaneGeometry(L,520),REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,SHZ);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
   const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHZ+260);for(let gz=-260;gz<=260;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x4fd8ff,transparent:true,opacity:.22})));
-  const wz=SHZ-46;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6}));wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
+  const wz=SHZ-46;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6,depthWrite:false}));wk.renderOrder=-.4;wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
   for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}
   for(let ax=SHX+20;ax<x;ax+=24){const a=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,3),M.glowA);a.rotation.set(-PI/2,0,-PI/2);a.position.set(ax,.05,wz);a.scale.y=.05;G.add(a)}
   bloomTag(G);G.visible=false}
@@ -333,5 +333,7 @@ function shKiosk(dt){const F=FIGHTERS[0],P=F.P;
     if(k.ch<=0){k.ch=0;k.cd=6;try{tone(880,.12,'sine',.08,1320);tone(1320,.18,'sine',.06,1760,.1)}catch(e){}}}
   shBeam.visible=!!act;if(act){const top=8.5,bot=Math.max(.3,P.pos.y+.2),h=top-bot;shBeam.scale.set(1+.15*Math.sin(time*30),h,1+.15*Math.sin(time*30));shBeam.position.set(act.x,bot+h/2,act.z);shBeam.material.opacity=.35+.25*Math.sin(time*20)}}
 function shLights(){const c=camera.position,L=SHOW.items.slice().sort((a,b)=>Math.abs(a.x-c.x)-Math.abs(b.x-c.x));
-  SHOW.lights.forEach((l,k)=>{const it=L[k];if(!it){l.intensity=0;return}l.position.copy(it.lp);l.color.setHex(it.lc);l.distance=it.lr+30;l.intensity=1.6})}
+  const n=SHOW.lights.length,dn=L[n]?Math.abs(L[n].x-c.x):1e9;
+  // a light fades in/out as its building enters/leaves the nearest six, so swapping never pops the lighting
+  SHOW.lights.forEach((l,k)=>{const it=L[k];if(!it){l.intensity=0;return}l.position.copy(it.lp);l.color.setHex(it.lc);l.distance=it.lr+30;l.intensity=1.6*Math.min(1,Math.max(0,(dn-Math.abs(it.x-c.x))/40))})}
 function shTick(dt=1/60){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>20000&&P.pos.x<60000);shSet(on);if(!on){if(shBtn)shBtn.classList.remove('show');if(shBeam)shBeam.visible=false;return}shKiosk(dt);shLights();const t=time;for(const [o,fn] of SHOW.anim)fn(o,t)}
