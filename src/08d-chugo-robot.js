@@ -68,7 +68,7 @@ function chrMats(){if(CHR_M)return CHR_M;
     tail:new THREE.MeshBasicMaterial({color:0xff1e2e,toneMapped:false})};
   CHR_M.lens.userData.detailOn=1;
   return CHR_M}
-function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
+function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats(),KY=o.LK||1,FY=(o.LF||1.04)/1.04;
   // nothing of the old body is shown: the transforming shell is emptied, the old meshes hidden, the hands rebuilt below
   for(const p of parts){const g=p.g;while(g.children.length)g.remove(g.children[0])}
   for(const v of VIS)v.g.visible=false;
@@ -123,8 +123,9 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
     mk(new THREE.TorusGeometry(r*.62,.012,6,36),M.grey,p,f*w*.43,0,0,0,PI/2,0);
     BX(.07,r*.24,r*.34,M.paint,p,[-f*w*.04,r*.36,-r*.24],[.5,PI/2,0]);/* brake caliper */
     CY(r*.14,r*.16,.05,M.grey,p,[f*w*.43,0,0],[0,0,PI/2]);for(let k=0;k<5;k++){const a=k/5*2*PI;CY(.014,.014,.03,M.chrome,p,[f*w*.46,Math.cos(a)*r*.1,Math.sin(a)*r*.1],[0,0,PI/2],6)}};
-  const FRM=[],FR=bone=>{const g=grp(bone);FRM.push(g);return g};
-  const AP=(bone,sc)=>{const g=new THREE.Group();part(g,[0,1,0],bone,[0,0,0],[0,0,0],[1,1,1],[.9,1]);if(!sc)return g;const i=new THREE.Group();i.scale.set(sc[0],sc[1],sc[2]);g.add(i);return i};
+  const ly=b=>(b===bn.th[1]||b===bn.th[-1])?KY:(b===bn.kn[1]||b===bn.kn[-1])?FY:1;
+  const FRM=[],FR=bone=>{const g=grp(bone);g.scale.y=ly(bone);FRM.push(g);return g};
+  const AP=(bone,sc)=>{const g=new THREE.Group();part(g,[0,1,0],bone,[0,0,0],[0,0,0],[1,1,1],[.9,1]);const k=ly(bone);if(!sc&&k===1)return g;sc=sc||[1,1,1];const i=new THREE.Group();i.scale.set(sc[0],sc[1]*k,sc[2]);g.add(i);return i};
   const X=(pts,s)=>s<0?pts.map(v=>[-v[0],v[1]]):pts;
   // sculpted armour block: a side profile (z forward, y up) extruded across x, chamfered edges
   const blk=(par,p,r,prof,w,m=M.paint,bev=.028)=>{const g=at(par,p,r);slab(prof,w,m,g,'zy',0,bev);return g};
@@ -266,8 +267,8 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
      PL([[-.3,0],[.3,0],[.34,-.24],[-.34,-.24]],.05,M.grey,g,[0,-.7,.43],[-.1,0,0]);SM(g,.5,.012,[0,-.82,.455]);
      PL([[-.24,0],[.24,0],[.22,-.6],[-.22,-.6]],.04,M.gun,g,[0,-.26,-.35]);BX(.26,.045,.02,M.tail,g,[0,-.5,-.38]);
      blk(A2,[0,-.99,.02],[0,0,0],[[.42,-.06],[.42,.06],[-.38,.06],[-.38,-.06]],.72,M.gun);
-     const Wg=AP(Kn),w=at(Wg,[s*.47,-.6,-.04]);WHEEL(w,s,.38,.24);CY(.07,.07,.2,M.gun,Wg,[s*.36,-.6,-.04],[0,0,PI/2]);
-     mk(new THREE.TorusGeometry(.47,.05,6,20,PI),M.paint,Wg,s*.45,-.6,-.04,0,PI/2,0)}
+     const Wg=AP(Kn),w=at(Wg,[s*.47,.44-(o.LF||1.04),-.04]);WHEEL(w,s,.38,.24);CY(.07,.07,.2,M.gun,Wg,[s*.36,.44-(o.LF||1.04),-.04],[0,0,PI/2]);
+     mk(new THREE.TorusGeometry(.47,.05,6,20,PI),M.paint,Wg,s*.45,.44-(o.LF||1.04),-.04,0,PI/2,0)}
     // boot: sloped red instep, two grey claw toes with red caps, heel spur, rubber sole
     {const Ft=bn.ft[s],F=FR(Ft);SPH(.16,M.gun,F,[0,0,0]);CY(.08,.08,.56,M.grey,F,[0,0,0],[0,0,PI/2]);
      const A=AP(Ft,[.8,1,.86]),g=blk(A,[0,0,0],[0,0,0],[[.62,-.1],[.6,.04],[.4,.14],[.2,.2],[-.18,.22],[-.44,.12],[-.5,-.1]],.82);

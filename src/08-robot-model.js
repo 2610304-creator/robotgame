@@ -221,7 +221,7 @@ function bodyCap(P,sides,z,cp){const sh=new THREE.Shape(),yb=bodyYb(z,P),xb=body
 // ---------- hero factory: builds one transforming robot (skeleton, body, vehicle shell) ----------
 function makeHero(type){
 const VR=GRUNT[type]||null,KZ=VR?VR.kz:1,mRed=VR?VR.m:mRed0,mRedD=VR?VR.md:mRedD0,mFrame=VR?mFrameG:mFrame0,TRASH=new THREE.Group();
-const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},HIPh=MIX?2.71:2.33,LK=MIX?1.2:1.0,LF=MIX?1.22:1.04;
+const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},CH=!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY&&type==='speed',HIPh=MIX?2.71:CH?3.1:2.33,LK=MIX?1.2:CH?1.42:1.0,LF=MIX?1.22:CH?1.46:1.04;
 const root=new THREE.Group();scene.add(root);
 const rig=grp(root);
 const bn={};
@@ -638,7 +638,7 @@ if(!MIX){const BP=BODYP[VR?VR.style:'speed'],NM=['nose','floorF','cabin','rearWi
 for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
-if(!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY)chugoRobot({bn,parts,wheels,VIS,part});
+if(!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY)chugoRobot({bn,parts,wheels,VIS,part,LK,LF});
 else if(!VR&&!MIX&&typeof CHUGO_CAR_ONLY!=='undefined'&&CHUGO_CAR_ONLY)mergeMeshes(chugoCar(root,parts,wheels));
 // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)
 {const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass)return;
