@@ -41,5 +41,6 @@ function detailKindOf(m){if(!m||!m.color||m.transparent)return null;const c=m.co
   if(m.metalness>=.95&&m.roughness<.25)return 'chrome';if(l<.06)return 'inner';return 'paint'}
 function detailRobot(root){root.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){const k=detailKindOf(m);if(k)applyDetail(m,k)}})}
 // materials cloned later (dents, scorch, clipped halves) keep the detail
-function redetail(c){if(c&&c.userData&&c.userData.detail){c.userData.detailOn=0;applyDetail(c,c.userData.detail)}return c}
+function redetail(c){if(c&&c.userData&&c.userData.chrWear){chrWear(c,c.userData.chrWear);return c}/* Chugo's wear shader */
+  if(c&&c.userData&&c.userData.detail){c.userData.detailOn=0;applyDetail(c,c.userData.detail)}return c}
 // applied from the main loop file once settings are loaded (skipped on the low graphics setting)
