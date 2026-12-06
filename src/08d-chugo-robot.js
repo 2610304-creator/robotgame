@@ -165,11 +165,11 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats(),n0=parts.length,WG
    {const A=AP(Ch);PL([[-.66,.0],[.66,.0],[.5,-.36],[.16,-.46],[-.16,-.46],[-.5,-.36]],.16,WH,A,[0,.42,.36],[-.12,0,0]);
     PL([[-.12,0],[.12,0],[.08,-.2],[-.08,-.2]],.06,YL,A,[0,.32,.47],[-.12,0,0]);for(const s of[1,-1])LN(A,.4,.012,[s*.36,.24,.45],'xy').rotation.z=s*.6;
     BX(.8,.2,.5,BK,A,[0,1.0,-.2],[0,0,0],.04);for(const s of[1,-1])blk(A,[s*.66,.95,-.2],[0,0,-s*.25],[[.26,-.06],[.22,.08],[-.26,.1],[-.3,-.06]],.36,RD)}
-   // back: the car's roof stood up as a backpack, and the car's two sides (doors, rear quarters, side glass, rear wheels) folded out behind the shoulders like wings
-   CARP(AP(Ch),(x,y,z)=>z<-.25&&z>-1.95&&y>.92&&Math.abs(x)<.6,[0,1.3,.12],[-PI/2,0,0],.62);
-   for(const s of[1,-1]){const A=AP(Ch),W=at(A,[s*1.05,1.05,-.78],[0,s*.8,s*.22]);
-     CARP(W,(x,y,z)=>x*s>.32&&z<.7&&z>-2.36&&y>.3,[-s*.48,.48,.39],[-PI/2,0,0],.56);
-     const wh=at(W,[s*.0,-.33,.17]);CWHEEL(wh,s,.24,.12);BX(.1,.34,.12,BK,W,[-s*.32,-.33,.17],[0,0,0],.02);CY(.04,.04,.4,GY,W,[-s*.16,-.33,.17],[0,0,PI/2])}
+   // back: the car's two doors (with their side windows), full size and unchanged, folded up behind the shoulders like wings; a red back plate
+   for(const s of[1,-1]){const W=at(AP(Ch),[s*.98,.95,-.72],[0,s*.8,s*.12]);
+     CARP(W,(x,y,z)=>x*s>(y>1.0?.45:.6)&&z>-.82&&z<.62&&y>.3,[-s*.85,.1,.78],[-PI/2,0,0]);
+     BX(.12,.4,.16,BK,W,[-s*.12,-.2,.2],[0,0,0],.02)}
+   {const A=AP(Ch);blk(A,[0,.12,-.58],[0,0,0],[[.06,0],[.06,.86],[-.05,.88],[-.14,.6],[-.16,.1],[-.12,0]],1.2,RD,.04);PL([[-.4,0],[.4,0],[.36,-.3],[-.36,-.3]],.04,WH,A,[0,.72,-.74])}
    {const A=AP(Ch);BX(.5,.32,.3,RD,A,[0,.06,.32],[0,0,0],.04);BX(.3,.05,.05,YL,A,[0,.12,.48]);for(let k=0;k<2;k++)BX(.62,.05,.4,BK,A,[0,-.08-k*.08,.2])}}
 
   // ---------------- waist and hips: black waist, white belt with a yellow buckle, red crotch plate, red side skirts with white panels ----------------
