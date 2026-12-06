@@ -2642,10 +2642,10 @@ function ccZs(z0,z1,st,extra=[]){const n=Math.ceil(Math.abs(z1-z0)/st),a=[];for(
 function ccSec(z,lo,nv=14,nt=16){const yb=ccH(z)-.06,xb=ccX(z,yb),r=[];for(let j=0;j<=nv;j++){const y=lo+(yb-lo)*j/nv;r.push([ccX(z,y),y,z])}
   for(let j=1;j<2*nt;j++){const x=xb*(1-j/nt);r.push([x,ccY(z,x),z])}for(let j=nv;j>=0;j--){const y=lo+(yb-lo)*j/nv;r.push([-ccX(z,y),y,z])}return r}
 // glasshouse: long fastback roof line running almost to the tail
-const CC_RL=(()=>{const c=new THREE.SplineCurve([[.62,.97],[.4,1.09],[.16,1.23],[.02,1.285],[-.2,1.3],[-.55,1.302],[-.9,1.295],[-1.12,1.255],[-1.38,1.15],[-1.62,1.04],[-1.8,.99]].map(p=>new THREE.Vector2(p[0],p[1]))),pts=c.getPoints(240);
+const CC_RL=(()=>{const c=new THREE.SplineCurve([[.64,.945],[.5,1.02],[.4,1.09],[.16,1.23],[.02,1.285],[-.2,1.3],[-.55,1.302],[-.9,1.295],[-1.12,1.255],[-1.38,1.15],[-1.62,1.04],[-1.8,.985]].map(p=>new THREE.Vector2(p[0],p[1]))),pts=c.getPoints(240);
   return z=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(z<=a.x&&z>=b.x){const t=(z-a.x)/(b.x-a.x||1);return a.y+(b.y-a.y)*t}}return .97}})();
 function ccGh(z,th,off=0){const hb=ccH(z)-.012,h=Math.max(0,CC_RL(z)-hb)+off,c=Math.cos(th),s=Math.sin(th),n=5.5,ex=Math.sign(c)*Math.pow(Math.abs(c),2/n),ey=Math.pow(Math.abs(s),2/n);
-  const wb=ccX(z,ccH(z)-.06)-.06,wt=.64,w=wb+(wt-wb)*ey+off;return[w*ex,hb+h*ey,z]}
+  const wb=ccX(z,ccH(z)-.06)-.025,wt=.64,w=wb+(wt-wb)*ey+off;return[w*ex,hb+h*ey,z]}
 function ccTube(pts,r,seg=24,rs=8){return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),seg,r,rs,false)}
 // wrap-around sweep at height y: runs from the arch edge (zEnd) along one flank, across the nose / tail and back down
 // the other flank. prof = [[out,up],...] relative to the body skin; the outward bulge tapers to nothing at both ends
@@ -2726,13 +2726,13 @@ function chugoCar(root,parts,wheels){
   // soft contact shadow that travels with the car
   {const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.5,5.2),mCarShadow);sh.rotation.x=-PI/2;sh.position.y=.012;sh.renderOrder=1;sh.userData.keep=1;C.add(sh)}
   // --- glasshouse, glass, cabin behind it ---
-  {const WIN=[[.12,.56,.16*PI,.84*PI],[-1.55,-1.02,.22*PI,.78*PI],[-.48,.48,.0015*PI,.1*PI],[-.48,.48,.9*PI,.9985*PI],[-1.34,-.56,.0015*PI,.09*PI],[-1.34,-.56,.91*PI,.9985*PI]];
+  {const WIN=[[.12,.6,.115*PI,.885*PI],[-1.66,-1.02,.11*PI,.89*PI],[-.48,.48,.0015*PI,.1*PI],[-.48,.48,.9*PI,.9985*PI],[-1.34,-.56,.0015*PI,.09*PI],[-1.34,-.56,.91*PI,.9985*PI]];
     const zz=ccZs(-1.8,.62,.025),N=44,R=[];for(let j=0;j<=N;j++){const th=j/N*PI;R.push(zz.map(z=>ccGh(z,th)))}
     add(ccGrid(R,true,(j,i)=>{const th=(j+.5)/N*PI,z=(zz[i]+zz[i+1])/2;return WIN.some(w=>z>w[0]+.01&&z<w[1]-.01&&th>w[2]+.01&&th<w[3]-.01)}),mCar);
     {const R2=[];for(let j=0;j<=N;j++){const th=j/N*PI;R2.push(zz.map(z=>ccGh(z,th,-.022)))}
       add(ccGrid(R2,false,(j,i)=>{const th=(j+.5)/N*PI,z=(zz[i]+zz[i+1])/2;return WIN.some(w=>z>w[0]-.02&&z<w[1]+.02&&th>w[2]-.03&&th<w[3]+.03)}),mCarCab)}
     const glass=(z0,z1,t0,t1)=>{const z2=ccZs(z0,z1,.025),M=14,G=[];for(let j=0;j<=M;j++){const th=t0+(t1-t0)*j/M;G.push(z2.map(z=>ccGh(z,th,.006)))}const m=add(ccGrid(G,true),mCarGlass);m.castShadow=false;return m};
-    glass(.12,.56,.16*PI,.84*PI);glass(-1.55,-1.02,.22*PI,.78*PI);
+    glass(.12,.6,.115*PI,.885*PI);glass(-1.66,-1.02,.11*PI,.89*PI);
     for(const [t0,t1] of[[.0015*PI,.1*PI],[.9*PI,.9985*PI]]){glass(-.48,.48,t0,t1);glass(-1.34,-.56,t0<.5?t0:t0+.01*PI,t0<.5?t1-.01*PI:t1)}
     for(const s of[1,-1]){const pts=[];for(const z of ccZs(-1.15,.5,.05))pts.push(ccGh(z,s>0?.106*PI:.894*PI,.009));add(ccTube(pts,.007,48),mCarChrome)}
     for(const [t0,t1] of[[0,.104*PI],[.896*PI,PI]]){const z2=ccZs(-.56,-.48,.02),G=[];for(let j=0;j<=10;j++){const th=t0+(t1-t0)*j/10;G.push(z2.map(z=>ccGh(z,th,.004)))}add(ccGrid(G,true),mPiano)}
