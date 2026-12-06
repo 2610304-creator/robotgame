@@ -2687,7 +2687,7 @@ const CCT=(()=>{if(!HAS_DOM)return{};const cv=(w,h,f)=>{const c=document.createE
     for(let i=0;i<3;i++)for(let j=0;j<2;j++){x.globalAlpha=.85;x.beginPath();x.arc(48+i*80,70+j*110,28,0,PI*2);x.stroke()}x.globalAlpha=1;x.fillStyle='#ff3b5c';x.beginPath();x.arc(128,70,14,0,PI*2);x.fill()});
   return{flake:tex(flake,[14,14]),tread:tex(tread,[3,1]),hex:tex(hex,[6,1.4],true),carbon:tex(carbon,[10,10],true),dash:tex(dash,null,true),pad:tex(pad,null,true)}})();
 const ccMat=o=>{const m=new THREE.MeshPhysicalMaterial(o);m.userData.detailOn=1;m.userData.satin=1;return m};
-const mCar=ccMat({color:0x5c040c,metalness:.6,roughness:.32,clearcoat:1,clearcoatRoughness:.04,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.05,.05),side:THREE.DoubleSide,envMapIntensity:1.1});
+const mCar=ccMat({color:0xa30f1a,metalness:.6,roughness:.32,clearcoat:1,clearcoatRoughness:.04,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.05,.05),side:THREE.DoubleSide,envMapIntensity:1.1});
 const mCarGlass=ccMat({color:0x0a0e13,metalness:.2,roughness:.02,transparent:true,opacity:.5,envMapIntensity:1.8,side:THREE.DoubleSide,depthWrite:false});
 const mCarChrome=ccMat({color:0xf2f4f7,metalness:1,roughness:.07,envMapIntensity:1.3});
 const mCarRim=ccMat({color:0x34383e,metalness:.9,roughness:.28,clearcoat:.6,clearcoatRoughness:.1});
@@ -2833,13 +2833,11 @@ function chugoCar(root,parts,wheels){
   // the transforming shell is not shown while the car model stands in for it
   const wg=new Set(wheels.map(w=>w.w.g));for(const p of parts)if(!wg.has(p.g)){const g=p.g;while(g.children.length)g.remove(g.children[0])}
   return C}
-// ---------- Chugo robot (new design, built from scratch from the concept sheet) ----------
-// Only the rig's joints are reused so the game's animation still drives it; every visible piece is new.
-// Concept: a heavily armoured crimson muscle-car robot. Armour is made of many small sheet-metal tiles with seams and
-// rivets over a dark mechanical body; red paint with some grey tiles mixed in. Car parts: bonnet across the upper chest,
-// black grille with four blue headlights and the bumper across the lower chest, front wheels behind the shoulders,
-// rear wheels on the outside of the shins, roof and rear glass on the back. Helmet with a tall centre crest and two
-// upright side horns, grey face mask, glowing blue eyes. Tiles are damage parts: they dent and can be torn off.
+// ---------- Chugo robot: a toy-style transforming car robot (Metal-Cardbot-like style, original design) ----------
+// Only the rig's joints are reused so the game's animation still drives it; every visible piece is built here.
+// Clean glossy plastic in bold colour blocks: car red, white, black, yellow accents, teal eyes. The car's own front end
+// is the chest, its roof the backpack, its two sides fold out behind the shoulders like wings, the car's wheels sit on
+// the shins and the wings. The car (08c) and the robot swap halfway through the transformation.
 const CHUGO_ROBOT_ONLY=true;
 const CHR_GLSL=`
 varying vec3 vCP;
@@ -2908,7 +2906,7 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats(),n0=parts.length,WG
   for(const p of parts){const g=p.g;if(WG.has(g))continue;while(g.children.length)g.remove(g.children[0])}
   for(const v of VIS)v.g.visible=false;
   for(const s of[1,-1]){const h=bn.hands[s];for(const g of[h.O,h.Fi])while(g.children.length)g.remove(g.children[0])}
-  if(o.car){const cp=o.car.children.find(m=>m.isMesh&&!m.children.length&&m.material.color&&m.material.color.getHex()===0x5c040c);if(cp)M.paint=cp.material}
+  if(o.car){const cp=o.car.children.find(m=>m.isMesh&&!m.children.length&&m.material.color&&m.material.color.getHex()===0xa30f1a);if(cp)M.paint=cp.material}
   let rs=90731;const R=()=>(rs=rs*16807%2147483647)/2147483647;/* fixed seed: the same robot every load */
 
   // ---------------- modelling kit ----------------
@@ -2978,131 +2976,93 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats(),n0=parts.length,WG
   const CW=s=>{for(const W of(o.wheels||[])){const p=parts.find(q=>q.g===W.w.g);if(p&&Math.sign(new THREE.Vector3().setFromMatrixPosition(p.carM).x)===s&&W.w.sp.children[0])return W.w.sp.children[0]}return null};
   const CWHEEL=(par,s,r,w)=>{const src=CW(s);if(!src){WHEEL(par,s,r,w);return}const c=src.clone();c.scale.setScalar(r/.426);par.add(c)};
 
-  // ================= head (small, as on the sheet) =================
-  {const Hd=bn.head,F=FR(Hd);CY(.11,.13,.22,M.gun,F,[0,.06,0]);RIB(F,.12,.14,3,[0,.02,0]);
-   const A=AP(Hd);BX(.44,.44,.46,M.frame,A,[0,.3,-.04]);
-   AB(A,[0,.5,-.04],[0,0,0],.54,.14,.56,{f:[1,2],s:[1,2],top:[1,2],riv:.2});
-   BX(.48,.3,.06,M.paint,A,[0,.3,-.3]);
-   for(const s of[1,-1])tiles(A,'zy',[[-.28,-.16],[.2,-.12],[.24,.14],[-.26,.16]],1,2,{t:.05,nrm:s,riv:.3},[s*.265,.33,-.04]);
-   // centre crest along the top of the helmet, grey core in its middle
-   PL([[.31,-.02],[.28,.08],[.1,.2],[-.16,.2],[-.28,.06],[-.28,-.02]],.08,M.paint,A,[0,.56,-.04],[0,0,0],'zy');
-   PL([[.2,.02],[.08,.13],[-.1,.13],[-.18,.02]],.1,M.grey,A,[0,.56,-.04],[0,0,0],'zy');
-   // side horns: upright fins rising from the helmet sides
-   for(const s of[1,-1]){const h=at(A,[s*.29,.46,-.08],[0,0,-s*.1]);
-     slab([[.07,0],[.05,.36],[0,.42],[-.05,.36],[-.1,.04],[-.06,0]],.05,M.paint,h,'zy');slab([[.03,.05],[.02,.28],[-.04,.28],[-.05,.05]],.065,M.grey,h,'zy')}
-   // face: heavy V brow, recessed visor with angled blue eyes, grey mask, nose ridge, mouth vents, cheek plates, ear discs
-   PL([[-.28,.05],[-.06,.08],[0,.03],[.06,.08],[.28,.05],[.26,-.04],[.08,-.02],[0,-.07],[-.08,-.02],[-.26,-.04]],.1,M.paint,A,[0,.44,.23],[-.2,0,0]);
-   BX(.4,.09,.05,M.trim,A,[0,.355,.225]);
-   for(const s of[1,-1]){PL(X([[-.075,.024],[.07,.012],[.075,-.016],[-.06,-.026]],s),.02,M.glow,A,[s*.088,.355,.255]);glow(A,s*.088,.355,.29,.2,0x5aa8ff,.9)}
-   PL([[-.18,.11],[.18,.11],[.17,-.02],[.09,-.2],[-.09,-.2],[-.17,-.02]],.08,M.grey,A,[0,.2,.21]);
-   BX(.05,.12,.05,M.grey,A,[0,.25,.26]);for(let k=0;k<3;k++)BX(.13-.02*k,.014,.02,M.trim,A,[0,.15-k*.03,.255]);
-   for(const s of[1,-1]){PL(X([[0,.1],[.1,.08],[.12,-.06],[.03,-.12]],s),.04,M.grey,A,[s*.15,.22,.19],[0,s*.5,0]);
-     CY(.11,.11,.08,M.grey,A,[s*.28,.3,-.02],[0,0,PI/2],22);CY(.07,.07,.1,M.trim,A,[s*.29,.3,-.02],[0,0,PI/2],18);CY(.03,.03,.12,M.grey,A,[s*.3,.3,-.02],[0,0,PI/2],10)}}
-  // ================= neck =================
-  {const F=FR(bn.neck);CY(.14,.16,.3,M.gun,F,[0,.05,0]);RIB(F,.16,.18,3,[0,0,0]);
-   for(const s of[1,-1]){piston(F,[s*.14,-.12,-.04],[s*.11,.16,-.07],.022);HOSE(F,[[s*.07,-.12,.1],[s*.09,.02,.13],[s*.05,.16,.08]],.018)}}
+  // ======== Metal-Cardbot-style toy robot: clean glossy plastic in bold colour blocks (car red, white, black, yellow accents, teal eyes) ========
+  {const PP=(c,r=.3,cc=.6)=>new THREE.MeshPhysicalMaterial({color:c,metalness:0,roughness:r,clearcoat:cc,clearcoatRoughness:.2,envMapIntensity:.7});
+   M.white=PP(0xeef0f3,.38,.35);M.black=PP(0x1d1f24,.45,.25);M.yel=PP(0xffbe12,.3,.5);M.gray=PP(0x8f949c,.4,.3);M.eye=new THREE.MeshBasicMaterial({color:0x3ff2da});
+   if(!o.car)M.paint=PP(0xb3111b)}
+  const RD=M.paint,WH=M.white,BK=M.black,YL=M.yel,GY=M.gray;
+  const LN=(par,a,b,p,pl='xy')=>{const g=at(par,p);slab(rect(a,b),.012,BK,g,pl,0,0);return g};// panel line
 
-  // ================= chest: broad and deep. bonnet on top, grille + four headlights + bumper across the lower chest =================
-  {const Ch=bn.chest,F=FR(Ch);BX(1.44,1.0,.9,M.frame,F,[0,.5,-.1],[0,0,0],0);CY(.09,.09,2.2,M.gun,F,[0,.78,-.06],[0,0,PI/2]);
-   for(const s of[1,-1]){SPH(.2,M.gun,F,[s*1.0,.78,-.06]);piston(F,[s*.45,.05,-.32],[s*.92,.62,-.32],.045)}
-   // chest = the car's front end, exactly as on the car: bonnet, grille band, four lamps, bumper (front wings over the wheels left on the car)
+  // ---------------- head: red helmet, white face mask, black visor with teal eyes, yellow V crest, red centre fin, white side antennas ----------------
+  {const Hd=bn.head,F=FR(Hd);CY(.12,.14,.2,GY,F,[0,.04,0]);
+   const A=AP(Hd);blk(A,[0,0,-.02],[0,0,0],[[.27,.04],[.3,.24],[.22,.44],[0,.52],[-.24,.46],[-.3,.22],[-.27,.04]],.52,RD,.04);
+   PL([[-.17,.22],[.17,.22],[.14,.04],[.06,-.05],[-.06,-.05],[-.14,.04]],.12,WH,A,[0,0,.25]);
+   BX(.4,.09,.08,BK,A,[0,.26,.29],[0,0,0],.02);for(const s of[1,-1])PL([[0,0],[s*.11,.03],[s*.11,-.01],[0,-.03]],.02,M.eye,A,[s*.03,.265,.335]);
+   PL([[0,.0],[.17,.16],[.13,.2],[0,.07],[-.13,.2],[-.17,.16]],.06,YL,A,[0,.34,.29]);
+   slab([[.2,.48],[.04,.68],[-.18,.58],[-.2,.46]],.07,RD,A,'zy',0,.02);
+   for(const s of[1,-1]){PL([[.12,.28],[-.02,.66],[-.1,.64],[-.06,.28]],.05,WH,A,[s*.29,0,0],[0,0,-s*.12],'zy');CY(.09,.09,.06,BK,A,[s*.3,.2,0],[0,0,PI/2]);CY(.05,.05,.07,YL,A,[s*.31,.2,0],[0,0,PI/2])}
+   BX(.2,.08,.1,RD,A,[0,-.04,.26],[0,0,0],.03)}
+  {const F=FR(bn.neck);CY(.13,.15,.26,BK,F,[0,.04,0]);RIB(F,.15,.14,2,[0,0,0])}
+
+  // ---------------- chest: the car's own front end is the chest; white chest plates under it, black abdomen with a red plate and yellow light ----------------
+  {const Ch=bn.chest,F=FR(Ch);BX(1.34,1.0,.86,BK,F,[0,.5,-.08],[0,0,0],0);CY(.09,.09,2.2,GY,F,[0,.78,-.06],[0,0,PI/2]);for(const s of[1,-1])SPH(.2,GY,F,[s*1.0,.78,-.06]);
    CARP(AP(Ch),(x,y,z)=>z>1.25&&!(Math.abs(x)>.62&&y<.6&&z<1.95),[0,.1,-1.72]);
-   {const A=AP(Ch);blk(A,[0,.94,-.22],[0,0,0],[[.24,-.04],[.2,.1],[-.22,.1],[-.24,-.04]],.62,M.grey)}
-   // back = the car's roof and rear window, stood up on the back
-   CARP(AP(Ch),(x,y,z)=>z<-.25&&z>-1.95&&y>.92,[0,1.3,.12],[-PI/2,0,0],.7);
-   // abdomen: red armour column with grey side plates over dark ribs
-   {const A=AP(Ch);for(let k=0;k<2;k++){BX(.36,.11,.14,M.paint,A,[0,.12-k*.13,.34]);for(const s of[1,-1]){BX(.3,.05,.08,M.gun,A,[s*.33,.1-k*.09,.3],[0,0,s*.15]);BX(.16,.1,.06,M.grey,A,[s*.26,.12-k*.13,.33],[0,s*.3,0])}}}}
+   {const A=AP(Ch);PL([[-.66,.0],[.66,.0],[.5,-.36],[.16,-.46],[-.16,-.46],[-.5,-.36]],.16,WH,A,[0,.42,.36],[-.12,0,0]);
+    PL([[-.12,0],[.12,0],[.08,-.2],[-.08,-.2]],.06,YL,A,[0,.32,.47],[-.12,0,0]);for(const s of[1,-1])LN(A,.4,.012,[s*.36,.24,.45],'xy').rotation.z=s*.6;
+    BX(.8,.2,.5,BK,A,[0,1.0,-.2],[0,0,0],.04);for(const s of[1,-1])blk(A,[s*.66,.95,-.2],[0,0,-s*.25],[[.26,-.06],[.22,.08],[-.26,.1],[-.3,-.06]],.36,RD)}
+   // back: the car's roof stood up as a backpack, and the car's two sides (doors, rear quarters, side glass, rear wheels) folded out behind the shoulders like wings
+   CARP(AP(Ch),(x,y,z)=>z<-.25&&z>-1.95&&y>.92&&Math.abs(x)<.6,[0,1.3,.12],[-PI/2,0,0],.62);
+   for(const s of[1,-1]){const A=AP(Ch),W=at(A,[s*1.05,1.05,-.78],[0,s*.8,s*.22]);
+     CARP(W,(x,y,z)=>x*s>.32&&z<.7&&z>-2.36&&y>.3,[-s*.48,.48,.39],[-PI/2,0,0],.56);
+     const wh=at(W,[s*.0,-.33,.17]);CWHEEL(wh,s,.24,.12);BX(.1,.34,.12,BK,W,[-s*.32,-.33,.17],[0,0,0],.02);CY(.04,.04,.4,GY,W,[-s*.16,-.33,.17],[0,0,PI/2])}
+   {const A=AP(Ch);BX(.5,.32,.3,RD,A,[0,.06,.32],[0,0,0],.04);BX(.3,.05,.05,YL,A,[0,.12,.48]);for(let k=0;k<2;k++)BX(.62,.05,.4,BK,A,[0,-.08-k*.08,.2])}}
 
-  // ================= waist =================
-  {const W=bn.waist,F=FR(W);for(let k=0;k<4;k++)BX(.66-.04*k,.08,.5,M.gun,F,[0,.02+k*.12,-.02]);RIB(F,.15,.5,5,[0,.2,-.14]);
-   for(const s of[1,-1]){piston(F,[s*.36,-.02,.06],[s*.38,.44,.08]);HOSE(F,[[s*.18,-.06,.24],[s*.24,.2,.28],[s*.16,.46,.26]],.024)}
-   {const C=AP(W);BX(.84,.52,.56,M.frame,C,[0,.2,-.02]);for(let k=0;k<4;k++)BX(.9,.05,.5,M.gun,C,[0,.02+k*.13,-.02]);
-    for(const t of[1,-1]){const fl=blk(C,[t*.46,.2,0],[0,0,-t*.08],[[.28,.24],[.3,-.08],[.2,-.26],[-.26,-.24],[-.3,.24]],.12,M.gun);PL([[.2,.16],[.22,-.06],[.12,-.18],[-.18,-.16],[-.22,.16]],.03,M.paint,fl,[t*.065,0,0],[0,0,0],'zy');RV(fl,'zy',[[t*.08,.1,.12],[t*.08,.1,-.12]])}}
-   const A=AP(W);for(let k=0;k<3;k++){BX(.38,.1,.14,M.paint,A,[0,.06+k*.12,.3]);for(const s of[1,-1])BX(.2,.1,.08,M.grey,A,[s*.3,.06+k*.12,.28],[0,s*.35,0])}}
+  // ---------------- waist and hips: black waist, white belt with a yellow buckle, red crotch plate, red side skirts with white panels ----------------
+  {const W=bn.waist,F=FR(W);BX(.72,.5,.52,BK,F,[0,.2,-.02],[0,0,0],.04);RIB(F,.2,.4,4,[0,.2,-.02]);
+   const A=AP(W);BX(.4,.32,.14,RD,A,[0,.2,.27],[0,0,0],.04);LN(A,.012,.26,[0,.2,.345])}
+  {const H=bn.hips,F=FR(H);BX(.94,.36,.64,BK,F,[0,0,0],[0,0,0],0);CY(.1,.1,1.24,GY,F,[0,-.14,0],[0,0,PI/2]);for(const s of[1,-1])SPH(.19,GY,F,[s*.55,-.16,0]);
+   const A=AP(H);blk(A,[0,.18,0],[0,0,0],[[.42,-.09],[.42,.07],[.36,.11],[-.36,.11],[-.42,.07],[-.42,-.09]],1.2,WH,.03);
+   BX(.26,.17,.08,YL,A,[0,.18,.44],[0,0,0],.03);BX(.14,.09,.04,BK,A,[0,.18,.48],[0,0,0],.015);
+   PL([[-.28,.06],[.28,.06],[.2,-.24],[.07,-.38],[-.07,-.38],[-.2,-.24]],.14,RD,A,[0,-.02,.37],[-.08,0,0]);LN(A,.012,.36,[0,-.12,.45]);
+   blk(A,[0,-.02,-.36],[.15,0,0],[[.06,.18],[.06,-.18],[-.06,-.14],[-.06,.18]],.84,RD);
+   for(const s of[1,-1]){const g=blk(AP(H),[s*.7,-.02,.02],[0,0,s*.22],[[.32,.18],[.36,-.16],[.22,-.5],[-.24,-.44],[-.32,.18]],.12,RD);
+     PL([[.2,.1],[.24,-.12],[.13,-.36],[-.15,-.32],[-.2,.1]],.03,WH,g,[s*.065,0,0],[0,0,0],'zy')}}
 
-  // ================= hips =================
-  {const H=bn.hips,F=FR(H);BX(.94,.38,.64,M.frame,F,[0,0,0],[0,0,0],0);CY(.1,.1,1.24,M.gun,F,[0,-.14,0],[0,0,PI/2]);for(const s of[1,-1])SPH(.19,M.gun,F,[s*.55,-.16,0]);
-   const A=AP(H);blk(A,[0,.18,0],[0,0,0],[[.42,-.08],[.42,.06],[.36,.1],[-.36,.1],[-.42,.06],[-.42,-.08]],1.22,M.grey);
-   for(const x of[-.4,-.13,.13,.4])SM(A,.012,.14,[x,.18,.425]);
-   PL([[-.3,.12],[.3,.12],[.22,-.26],[.06,-.4],[-.06,-.4],[-.22,-.26]],.12,M.paint,A,[0,-.02,.38],[-.1,0,0]);SM(A,.012,.4,[0,-.08,.45],'xy');
-   PL([[-.22,.06],[.22,.06],[.18,-.08],[-.18,-.08]],.05,M.grey,A,[0,.02,.45],[-.1,0,0]);RV(A,'xy',[[-.16,.02,.48],[.16,.02,.48]]);
-   blk(A,[0,-.02,-.36],[.15,0,0],[[.06,.18],[.06,-.18],[-.06,-.14],[-.06,.18]],.86);
-   for(const s of[1,-1]){const sk=AP(H);const g=blk(sk,[s*.7,-.02,.02],[0,0,s*.24],[[.34,.2],[.4,-.18],[.26,-.56],[.02,-.66],[-.28,-.46],[-.36,.2]],.12);
-     PL([[.4,-.14],[.26,-.54],[.02,-.64],[-.28,-.44],[-.34,-.14]],.03,M.trim,g,[s*.06,0,0],[0,0,0],'zy');BX(.02,.02,.6,M.chrome,g,[s*.07,-.1,0]);SM(g,.012,.44,[s*.082,-.14,.02],'zy');RV(g,'zy',[[s*.082,.08,.16],[s*.082,.08,-.16],[s*.082,-.36,0]])}}
-
-  // ================= arms =================
+  // ---------------- arms ----------------
   for(const s of[1,-1]){
-    // shoulder: pauldron swept back with a chamfered front, grey tier under it, tiled top, wheel standing on its outer side
-    {const Sh=bn.sh[s],F=FR(Sh);SPH(.27,M.gun,F,[0,0,0]);CY(.15,.14,.6,M.frame,F,[0,-.38,0]);RIB(F,.15,.2,3,[0,-.2,0]);
-     piston(F,[s*.02,-.08,.19],[0,-.66,.18],.035);HOSE(F,[[-s*.1,-.05,-.16],[-s*.14,-.35,-.19],[-s*.06,-.62,-.14]],.022);
-     // shoulder = a car front fender: crowned front, the back scooped out into a wheel well so the wheel (in its original spot, up behind the shoulder) sits in it
-     const A=AP(Sh),g=at(A,[s*.06,.1,0]),wz=-.44,wy=.4,WR=.5,arc=[];for(let k=0;k<=12;k++){const a=-1.91*k/12;arc.push([wz+WR*Math.cos(a),wy+WR*Math.sin(a)])}
-     const FP=[[.5,-.16],[.54,.12],[.48,.28],[.3,.38],[.12,.4],...arc,[-.6,-.16]];
-     slab(FP,.5,M.paint,g,'zy',0,.045);slab([[.44,-.16],[.4,-.3],[-.5,-.3],[-.54,-.16]],.44,M.grey,g,'zy',0,.02);
-     CARP(A,(x,y,z)=>x*s>.55&&z>.75&&z<2.1&&y<.98,[-s*.5,-.44,-1.42]);
-     // wheel: same as before, up behind the shoulder
-     const Wg=AP(Sh),w=at(Wg,[s*.02,.5,-.44],[0,-s*.3,0]);CWHEEL(w,s,.44,.3);
-     // upper arm: dark core with grey plates, a red strip on the outside
-     const A2=AP(Sh,[.82,1,.85]),u=blk(A2,[s*.06,-.46,0],[0,0,0],[[.2,.2],[.22,-.18],[.15,-.26],[-.2,-.24],[-.22,.2]],.38,M.gun);
-     PL([[.16,.14],[.18,-.14],[-.16,-.16],[-.18,.14]],.04,M.grey,u,[s*.2,0,0],[0,0,0],'zy');PL([[.1,.1],[.12,-.1],[-.1,-.1],[-.1,.1]],.03,M.paint,u,[s*.225,0,0],[0,0,0],'zy');
-     PL([[-.14,.16],[.14,.16],[.14,-.18],[-.14,-.18]],.04,M.grey,u,[0,0,.22])}
-    // forearm: dark core wrapped by a tall red outer fin, a red chevron over a grey plate in front, grey inner plate, red elbow guard
-    {const El=bn.el[s],F=FR(El);SPH(.21,M.gun,F,[0,0,0]);CY(.15,.13,.6,M.frame,F,[0,-.38,0]);piston(F,[0,-.05,-.2],[0,-.66,-.18],.035);
-     const A=AP(El,[.78,1,.82]);blk(A,[0,0,0],[0,0,0],[[.25,-.06],[.27,-.66],[-.25,-.68],[-.27,-.06]],.5,M.frame);
-     // outer forearm = the car's own door with its side window (cut from the car, turned to run along the arm)
-     CARP(AP(El),(x,y,z)=>x*s>(y>.9?.42:.6)&&z>-.8&&z<.62&&y>.3&&y<1.33,[-s*.2,-.43,-.41],[PI/2,0,0],.52);
-     PL([[-.25,0],[.25,0],[.25,-.2],[-.25,-.2]],.05,M.grey,A,[0,-.08,.28],[-.05,0,0]);
-     PL([[-.27,0],[.27,0],[.27,-.28],[0,-.46],[-.27,-.28]],.06,M.paint,A,[0,-.24,.3],[-.05,0,0]);SM(A,.012,.34,[0,-.44,.34]);RV(A,'xy',[[-.2,-.3,.34],[.2,-.3,.34]]);
-     PL([[.2,-.1],[.22,-.56],[-.2,-.58],[-.22,-.12]],.05,M.grey,A,[-s*.28,0,0],[0,0,0],'zy');
-     blk(A,[0,0,-.22],[0,0,0],[[.06,.16],[-.18,.12],[-.22,-.18],[.06,-.22]],.44,M.paint);RIB(A,.22,.12,2,[0,-.77,0])}
-    // hand: heavy black fist, red plate on the back of the hand (fingers open or curled, picked by the animation)
-    {const Hd=bn.hand[s],A=AP(Hd),h=bn.hands[s];BX(.2,.34,.46,M.frame,A,[s*.02,-.15,0]);BX(.06,.28,.42,M.paint,A,[s*.15,-.14,0]);BX(.22,.07,.5,M.gun,A,[0,-.33,0]);
+    // shoulder: big red block pauldron, white front panel with a yellow stripe, black lower trim, white side plate with black vents
+    {const Sh=bn.sh[s],F=FR(Sh);SPH(.27,GY,F,[0,0,0]);CY(.15,.14,.6,BK,F,[0,-.38,0]);
+     const A=AP(Sh),g=blk(A,[s*.12,.1,0],[0,0,-s*.08],[[.42,-.18],[.46,.2],[.32,.38],[-.3,.38],[-.46,.22],[-.46,-.18]],.66,RD,.045);
+     PL([[-.26,.26],[.26,.26],[.28,-.12],[-.28,-.12]],.05,WH,g,[0,0,.45]);BX(.5,.05,.03,YL,g,[0,.1,.48]);LN(g,.012,.3,[0,.08,.48]);
+     BX(.7,.08,.94,BK,g,[0,-.2,0],[0,0,0],.02);
+     PL([[.3,-.12],[.32,.2],[.2,.3],[-.3,.3],[-.32,-.12]],.04,WH,g,[s*.33,0,0],[0,0,0],'zy');for(let k=0;k<3;k++)BX(.03,.03,.34,BK,g,[s*.355,.12-k*.08,-.02],[0,0,0],.008);
+     // upper arm: white sleeve over a grey joint
+     const u=blk(AP(Sh),[0,-.44,0],[0,0,0],[[.19,.16],[.21,-.2],[.16,-.26],[-.19,-.24],[-.21,.16]],.34,WH,.03);BX(.36,.05,.36,BK,u,[0,-.06,0],[0,0,0],.015)}
+    // forearm: chunky red gauntlet, white outer plate with a yellow stripe, white front plate, black wrist cuff
+    {const El=bn.el[s],F=FR(El);SPH(.2,GY,F,[0,0,0]);CY(.14,.12,.6,BK,F,[0,-.38,0]);
+     const A=AP(El),g=blk(A,[0,0,0],[0,0,0],[[.3,-.06],[.34,-.3],[.3,-.68],[-.28,-.7],[-.33,-.3],[-.28,-.06]],.54,RD,.045);
+     PL([[.22,-.12],[.26,-.3],[.2,-.6],[-.2,-.62],[-.25,-.3],[-.2,-.12]],.04,WH,g,[s*.28,0,0],[0,0,0],'zy');BX(.03,.04,.4,YL,g,[s*.305,-.36,0],[0,0,0],.01);
+     PL([[-.2,0],[.2,0],[.22,-.3],[0,-.4],[-.22,-.3]],.05,WH,g,[0,-.14,.32],[-.05,0,0]);
+     BX(.5,.1,.56,BK,g,[0,-.72,0],[0,0,0],.02);BX(.36,.2,.1,BK,g,[0,0,-.3],[0,0,0],.03)}
+    // hand: black toy fist (open or curled fingers, picked by the animation), red plate on the back of the hand
+    {const Hd=bn.hand[s],A=AP(Hd),h=bn.hands[s];BX(.22,.34,.46,BK,A,[s*.02,-.15,0],[0,0,0],.03);BX(.06,.28,.4,RD,A,[s*.15,-.14,0],[0,0,0],.02);
      for(let f=0;f<4;f++){const z=.18-f*.12;
-       BX(.09,.2,.075,M.gun,h.O,[-s*.01,-.43,z],[0,0,-s*.15]);BX(.085,.16,.07,M.frame,h.O,[-s*.05,-.6,z],[0,0,-s*.4]);
-       BX(.09,.2,.075,M.gun,h.Fi,[-s*.09,-.35,z],[0,0,-s*1.2]);BX(.085,.16,.07,M.frame,h.Fi,[-s*.23,-.32,z],[0,0,-s*2.4]);BX(.1,.04,.08,M.frame,h.Fi,[-s*.03,-.37,z])}
-     BX(.085,.2,.085,M.gun,h.O,[-s*.12,-.3,.32],[-.3,0,-s*.5]);BX(.085,.2,.085,M.gun,h.Fi,[-s*.26,-.28,.22],[0,0,-s*1.4])}}
+       BX(.095,.2,.08,BK,h.O,[-s*.01,-.43,z],[0,0,-s*.15],.02);BX(.09,.16,.075,GY,h.O,[-s*.05,-.6,z],[0,0,-s*.4],.02);
+       BX(.095,.2,.08,BK,h.Fi,[-s*.09,-.35,z],[0,0,-s*1.2],.02);BX(.09,.16,.075,GY,h.Fi,[-s*.23,-.32,z],[0,0,-s*2.4],.02)}
+     BX(.09,.2,.09,BK,h.O,[-s*.12,-.3,.32],[-.3,0,-s*.5],.02);BX(.09,.2,.09,BK,h.Fi,[-s*.26,-.28,.22],[0,0,-s*1.4],.02)}}
 
-  // ================= legs (long, as on the sheet): each segment is two armour blocks with black mechanics showing between them =================
+  // ---------------- legs ----------------
   const LT=o.LK||1,LS=o.LF||1.04;
   for(const s of[1,-1]){
-    // thigh: red hip cap; upper block = dark core + grey front plate + red side plates; black gap; lower block = red front plate over the knee
-    {const Th=bn.th[s],F=FR(Th);SPH(.25,M.gun,F,[0,0,0]);CY(.15,.13,LT-.2,M.frame,F,[0,-LT/2,0]);RIB(F,.17,.18,3,[0,-.86,0]);
-     piston(F,[0,-.1,.22],[0,-LT+.14,.2],.045);HOSE(F,[[s*.18,-.1,-.1],[s*.22,-LT/2,-.14],[s*.16,-LT+.16,-.08]],.024);
-     const A=AP(Th);blk(A,[s*.05,-.1,0],[0,0,s*.06],[[.32,.1],[.34,-.1],[.26,-.18],[-.32,-.18],[-.34,.1],[-.26,.16],[.26,.16]],.5);
-     const A2=AP(Th,[.84,1,.86]),g=blk(A2,[0,0,0],[0,0,0],[[.3,-.2],[.33,-.5],[.29,-.8],[-.29,-.8],[-.32,-.48],[-.28,-.2]],.48,M.frame);
-     PL([[-.27,-.22],[.27,-.22],[.29,-.56],[.12,-.78],[-.12,-.78],[-.29,-.56]],.07,M.grey,g,[0,0,.31]);PL([[-.2,0],[.2,0],[.2,-.08],[0,-.16],[-.2,-.08]],.03,M.paint,g,[0,-.28,.35]);
-     RV(g,'xy',[[-.2,-.28,.35],[.2,-.28,.35],[-.15,-.66,.35],[.15,-.66,.35]]);
-     PL([[.3,-.22],[.35,-.5],[.25,-.78],[-.2,-.78],[-.3,-.52],[-.26,-.22]],.07,M.paint,g,[s*.26,0,0],[0,0,0],'zy');
-     SM(g,.012,.5,[s*.3,-.5,.2],'zy');BX(.02,.03,.12,M.chrome,g,[s*.305,-.36,.02]);BX(.02,.02,.4,M.chrome,g,[s*.3,-.7,0]);
-     PL([[.24,-.28],[.26,-.52],[.18,-.74],[-.2,-.74],[-.24,-.28]],.06,M.paint,g,[-s*.26,0,0],[0,0,0],'zy');
-     const A3=AP(Th,[.84,1,.86]),b=-LT,h=blk(A3,[0,0,0],[0,0,0],[[.27,-.9],[.3,b+.42],[.25,b+.14],[-.26,b+.14],[-.28,b+.4],[-.25,-.9]],.44,M.frame);
-     PL([[-.25,-.9],[.25,-.9],[.27,b+.34],[0,b+.16],[-.27,b+.34]],.07,M.paint,h,[0,0,.29]);SM(h,.012,.2,[0,b+.36,.33]);RV(h,'xy',[[-.17,-.96,.33],[.17,-.96,.33]]);
-     for(const t of[1,-1])PL([[.24,-.92],[.27,b+.4],[.2,b+.16],[-.2,b+.16],[-.24,-.92]],.05,t===s?M.grey:M.gun,h,[t*.235,0,0],[0,0,0],'zy')}
-    // knee guard. shin: upper block (grey plate + red chevron), black ribbed gap, flared lower block (red sides, grey / red front) carrying the wheel
-    {const Kn=bn.kn[s],F=FR(Kn),b=-LS;CY(.17,.17,.5,M.gun,F,[0,0,0],[0,0,PI/2]);CY(.15,.13,LS-.2,M.frame,F,[0,-LS/2,0]);RIB(F,.18,.12,2,[0,-.64,0]);
-     piston(F,[0,-.05,-.26],[0,b+.14,-.24],.05);for(const t of[1,-1])CY(.12,.12,.08,M.frame,F,[t*.27,0,0],[0,0,PI/2]);
-     const A=AP(Kn,[.8,1,.88]),kp=blk(A,[0,0,0],[0,0,0],[[.54,.22],[.6,.02],[.48,-.2],[.2,-.22],[.14,.24],[.38,.3]],.54);
-     PL([[.38,.2],[.44,.02],[.36,-.12],[.22,-.12],[.22,.2]],.12,M.grey,kp,[0,0,0],[0,0,0],'zy');
-     const A2=AP(Kn,[.76,1,.8]),g=blk(A2,[0,0,0],[0,0,0],[[.34,-.16],[.37,-.4],[.34,-.6],[-.3,-.6],[-.34,-.38],[-.3,-.16]],.56,M.frame);
-     for(const t of[1,-1])PL([[.36,-.14],[.4,-.4],[.36,-.6],[-.3,-.6],[-.36,-.36],[-.3,-.14]],.07,t===s?M.paint:M.gun,g,[t*.3,0,0],[0,0,0],'zy');
-     PL([[-.26,0],[.26,0],[.28,-.18],[-.28,-.18]],.05,M.grey,g,[0,-.16,.37],[-.05,0,0]);RV(g,'xy',[[-.19,-.24,.4],[.19,-.24,.4]]);
-     PL([[-.32,0],[.32,0],[.32,-.08],[0,-.24],[-.32,-.08]],.07,M.paint,g,[0,-.34,.39],[-.06,0,0]);
-     const g2=blk(A2,[0,0,0],[0,0,0],[[.38,-.7],[.44,-.98],[.46,b+.3],[.38,b+.06],[-.34,b+.06],[-.38,-.98],[-.32,-.7]],.62,M.frame);
-     PL([[.24,-.8],[.3,-1.0],[.32,b+.34],[-.2,b+.3],[-.26,-.98],[-.2,-.8]],.03,M.grey,g2,[s*.38,0,0],[0,0,0],'zy');
-     PL([[.36,-.7],[.42,-.98],[.44,b+.3],[-.2,b+.2],[-.32,-.96],[-.26,-.7]],.07,M.paint,g2,[-s*.32,0,0],[0,0,0],'zy');
-     PL([[-.3,0],[.3,0],[.32,-.3],[-.32,-.3]],.05,M.grey,g2,[0,-.72,.42],[-.08,0,0]);SM(g2,.5,.012,[0,-.88,.45]);
-     PL([[-.36,0],[.36,0],[.36,-.1],[0,-.34],[-.36,-.1]],.07,M.paint,g2,[0,-.98,.46],[-.1,0,0]);SM(g2,.012,.26,[0,-1.16,.5]);BX(.03,.05,.16,M.tail,g2,[s*.42,-.86,.3]);RV(g2,'xy',[[-.26,-1.02,.5],[.26,-1.02,.5]]);
-     PL([[-.3,0],[.3,0],[.34,b+1.3],[-.34,b+1.3]],.05,M.grey,g2,[0,-1.3,.43],[-.12,0,0]);
-     PL([[-.24,0],[.24,0],[.22,-.36],[-.22,-.36]],.04,M.gun,g,[0,-.18,-.33]);PL([[-.26,0],[.26,0],[.24,-.5],[-.24,-.5]],.04,M.gun,g2,[0,-.76,-.37]);BX(.26,.045,.02,M.tail,g2,[0,-.96,-.4]);
-     blk(A2,[0,b+.05,.02],[0,0,0],[[.42,-.06],[.42,.06],[-.38,.06],[-.38,-.06]],.72,M.gun);
-     const Wg=AP(Kn),w=at(Wg,[s*.47,.44+b,-.04]);CWHEEL(w,s,.426,.24);CARP(Wg,(x,y,z)=>x*s>.55&&z<-.85&&z>-2.0&&y<1.0,[-s*.39,b+.44-.4,1.41]);CY(.07,.07,.2,M.gun,Wg,[s*.36,.44+b,-.04],[0,0,PI/2]);}
-    // boot: sloped red instep, two grey claw toes with red caps, heel spur, rubber sole
-    {const Ft=bn.ft[s],F=FR(Ft);SPH(.16,M.gun,F,[0,0,0]);CY(.08,.08,.56,M.grey,F,[0,0,0],[0,0,PI/2]);
-     const A=AP(Ft,[.8,1,.86]),g=blk(A,[0,0,0],[0,0,0],[[.62,-.1],[.6,.04],[.4,.14],[.2,.2],[-.18,.22],[-.44,.12],[-.5,-.1]],.82);
-     PL([[-.3,0],[.3,0],[.28,-.34],[-.28,-.34]],.035,M.grey,g,[0,.2,.18],[-1.25,0,0]);SM(g,.012,.5,[0,.15,.36],'xy',0).rotation.x=-1.25;
-     CARP(A,(x,y,z)=>z<-1.95&&x*s<0&&y>.4,[-s*.0,-.33,-.62],[0,PI,0],.62);
-     blk(A,[0,0,0],[0,0,0],[[-.4,.1],[-.58,.02],[-.62,-.12],[-.4,-.12]],.54,M.grey);
-     BX(.84,.05,1.5,M.rubber,A,[0,-.125,.16]);for(const t of[1,-1])RV(g,'zy',[[t*.415,-.02,.3],[t*.415,-.02,-.3]])}}
+    // thigh: white block with a red front panel and black inner side
+    {const Th=bn.th[s],F=FR(Th);SPH(.24,GY,F,[0,0,0]);CY(.15,.13,LT-.2,BK,F,[0,-LT/2,0]);
+     const A=AP(Th),b=-LT,g=blk(A,[0,0,0],[0,0,0],[[.3,-.16],[.33,-.6],[.3,b+.2],[-.28,b+.2],[-.32,-.6],[-.28,-.16]],.5,WH,.04);
+     PL([[-.17,-.2],[.17,-.2],[.19,b+.5],[0,b+.3],[-.19,b+.5]],.04,RD,g,[0,0,.33]);LN(g,.38,.012,[0,-.5,.35]);
+     PL([[.26,-.2],[.28,b+.3],[-.24,b+.3],[-.26,-.2]],.04,BK,g,[-s*.25,0,0],[0,0,0],'zy')}
+    // knee: red cap with a yellow light. shin: thick red block flaring to the ankle, white front panel with black vents, black calf, car wheel on the outside
+    {const Kn=bn.kn[s],F=FR(Kn),b=-LS;CY(.17,.17,.5,GY,F,[0,0,0],[0,0,PI/2]);CY(.15,.13,LS-.2,BK,F,[0,-LS/2,0]);
+     const A=AP(Kn),kp=blk(A,[0,0,0],[0,0,0],[[.5,.2],[.56,.02],[.46,-.18],[.18,-.22],[.14,.22],[.36,.28]],.48,RD,.04);BX(.18,.06,.04,YL,kp,[0,.04,.55],[0,0,0],.015);
+     const g=blk(AP(Kn),[0,0,0],[0,0,0],[[.36,-.18],[.4,-.6],[.46,b+.3],[.4,b+.06],[-.36,b+.06],[-.4,-.6],[-.32,-.18]],.66,RD,.045);
+     PL([[-.24,0],[.24,0],[.27,-.62],[.2,-.72],[-.2,-.72],[-.27,-.62]],.05,WH,g,[0,-.3,.42],[-.05,0,0]);for(let k=0;k<3;k++)BX(.3,.03,.03,BK,g,[0,-.48-k*.07,.46],[-.05,0,0],.008);
+     BX(.5,.6,.06,BK,g,[0,-.62,-.37],[0,0,0],.02);BX(.04,.3,.3,YL,g,[-s*.335,-.5,.12],[0,0,0],.01);
+     const Wg=AP(Kn),w=at(Wg,[s*.44,.44+b,-.04]);CWHEEL(w,s,.42,.24);CY(.07,.07,.2,GY,Wg,[s*.33,.44+b,-.04],[0,0,PI/2]);
+     mk(new THREE.TorusGeometry(.48,.06,6,20,PI),RD,Wg,s*.42,.44+b,-.04,0,PI/2,0)}
+    // foot: big red foot, white toe block, yellow heel spur, black sole
+    {const Ft=bn.ft[s],F=FR(Ft);SPH(.15,GY,F,[0,0,0]);
+     const A=AP(Ft),g=blk(A,[0,0,0],[0,0,0],[[.6,-.1],[.58,.06],[.36,.16],[.12,.22],[-.2,.22],[-.44,.12],[-.5,-.1]],.7,RD,.04);
+     blk(A,[0,0,0],[0,0,0],[[.86,-.12],[.84,.02],[.68,.09],[.52,.09],[.52,-.12]],.72,WH,.03);
+     blk(A,[0,0,0],[0,0,0],[[-.42,.08],[-.6,.02],[-.64,-.12],[-.42,-.12]],.4,YL,.03);
+     BX(.74,.05,1.5,BK,A,[0,-.125,.12],[0,0,0],.01)}}
   for(const g of FRM)VIS.push({g,w0:0,w1:1,min:1});return{n0,n1:parts.length,FRM}}
 // ---------- props (breakables) ----------
 const props=[];
