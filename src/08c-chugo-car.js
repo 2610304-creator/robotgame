@@ -5,7 +5,7 @@
 // full-width tail light bar over a diffuser, 10-spoke wheels with discs and red calipers.
 // Materials aim at a real-world look: metallic-flake paint under a glossy clear coat, treaded rubber, tinted glass
 // with a cabin behind it, polished chrome, and a soft contact shadow under the car.
-const CHUGO_CAR_ONLY=true;
+const CHUGO_CAR_ONLY=false;/* robot + transform enabled: the car is cut into the original transforming panels */
 const CC={zF:2.3,zR:-2.28,sill:.3,yc:.66,n:5,tuck:.06};
 const ccG=(z,c,s)=>Math.exp(-(((z-c)/s)**2));
 function ccA(z){let a=.9+.05*ccG(z,1.45,.45)+.11*ccG(z,-1.45,.55)-.02*ccG(z,-.15,.55);
@@ -97,7 +97,7 @@ const mCarLens=ccMat({color:0xffffff,metalness:0,roughness:.02,transparent:true,
 const mCarTail=new THREE.MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),mCarDRL=new THREE.MeshBasicMaterial({color:0xeaf4ff,toneMapped:false});
 const mCarShadow=(()=>{const m=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.7,depthWrite:false});if(HAS_DOM){const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,128,256);x.filter='blur(16px)';x.fillStyle='#fff';x.fillRect(30,30,68,196);m.alphaMap=new THREE.CanvasTexture(c)}return m})();
 function chugoCar(root,parts,wheels){
-  const C=new THREE.Group();root.add(C);const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>mk(geo,mat,C,x,y,z,rx,ry,rz);const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};
+  const C=new THREE.Group();root.add(C);let CCR='body';const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=mk(geo,mat,C,x,y,z,rx,ry,rz);m.userData.cr=CCR;return m};const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};
   // --- body loft with wheel-arch openings, end caps ---
   const ex=[];for(const ac of[1.45,-1.45])ex.push(ac-CC_AR,ac+CC_AR,ac-CC_AR-.003,ac+CC_AR+.003);
   const zs=ccZs(CC.zR,CC.zF,.03,ex),cols=zs.map(z=>ccSec(z,ccLo(z))),rows=[];for(let j=0;j<cols[0].length;j++)rows.push(cols.map(c=>c[j]));
@@ -111,8 +111,8 @@ function chugoCar(root,parts,wheels){
   for(const ac of[1.45,-1.45])for(const s of[1,-1]){add(new THREE.CylinderGeometry(CC_AR-.004,CC_AR-.004,.44,40,1,true,-.26,PI+.52),mCarWell,s*(ccA(ac)-.225),CC_AC,ac,0,0,PI/2);add(new THREE.CircleGeometry(CC_AR,40,-.26,PI+.52),mCarWell,s*(ccA(ac)-.44),CC_AC,ac,0,PI/2,0);
   }
   // soft contact shadow that travels with the car
-  {const sh=new THREE.Mesh(new THREE.PlaneGeometry(2.5,5.2),mCarShadow);sh.rotation.x=-PI/2;sh.position.y=.012;sh.renderOrder=1;sh.userData.keep=1;C.add(sh)}
   // --- glasshouse, glass, cabin behind it ---
+  CCR='gh';
   {const WIN=[[.12,.62,.155*PI,.845*PI],[-1.7,-1.02,.155*PI,.845*PI],[-.48,.48,.012*PI,.14*PI],[-.48,.48,.86*PI,.988*PI],[-1.34,-.56,.012*PI,.13*PI],[-1.34,-.56,.87*PI,.988*PI]];
     const zz=ccZs(-1.8,.62,.025),N=44,R=[];for(let j=0;j<=N;j++){const th=j/N*PI;R.push(zz.map(z=>ccGh(z,th)))}
     add(ccGrid(R,true,(j,i)=>{const th=(j+.5)/N*PI,z=(zz[i]+zz[i+1])/2;return WIN.some(w=>z>w[0]+.01&&z<w[1]-.01&&th>w[2]+.01&&th<w[3]-.01)}),mCar);
@@ -123,6 +123,7 @@ function chugoCar(root,parts,wheels){
     for(const [t0,t1] of[[.012*PI,.14*PI],[.86*PI,.988*PI]]){glass(-.48,.48,t0,t1);glass(-1.34,-.56,t0<.5?t0:t0+.01*PI,t0<.5?t1-.01*PI:t1)}
     for(const s of[1,-1]){const pts=[];for(const z of ccZs(-1.15,.5,.05))pts.push(ccGh(z,s>0?.147*PI:.853*PI,.009));add(ccTube(pts,.007,48),mCarChrome)}
     // cabin: seats, dash, steering wheel, rear shelf (seen through the glass)
+    CCR='in';
     // tub: carpet floor, door cards with arm rests, rear bulkhead
     add(new THREE.PlaneGeometry(1.5,1.9),mCarCab,0,.62,-.35,-PI/2);
     for(const s of[1,-1]){const zz2=ccZs(-.98,.75,.05),R=[];for(let k=0;k<=6;k++){const y=.62+(ccH(-.3)-.03-.62)*k/6;R.push(zz2.map(z=>[s*(ccX(z,Math.min(y,ccH(z)-.03))-.035),Math.min(y,ccH(z)-.03),z]))}add(ccGrid(R,s<0),mCarCab);
@@ -162,6 +163,7 @@ function chugoCar(root,parts,wheels){
       mk(new THREE.CylinderGeometry(.025,.03,.2,10),mPiano,sw,0,0,.1,PI/2)}
     // rear parcel shelf
     add(new THREE.BoxGeometry(1.4,.02,.8),mCarCab,0,.955,-1.4)}
+  CCR='body';
   // --- bonnet: shut lines and a recessed vent between the crests ---
   for(const s of[1,-1]){const pts=[];for(const z of ccZs(.66,2.1,.06))pts.push([s*.79,ccY(z,s*.79)+.002,z]);add(ccTube(pts,.004,30,5),mCarTrim)}
   {const pts=[];for(let k=0;k<=16;k++){const x=-.79+1.58*k/16;pts.push([x,ccY(.66,x)+.003,.66])}add(ccTube(pts,.004,20,5),mCarTrim)}
@@ -215,6 +217,39 @@ function chugoCar(root,parts,wheels){
     for(let k=0;k<5;k++){const a=k*2*PI/5;mk(new THREE.CylinderGeometry(.01,.01,.024,6),mCarChrome,sp,fx+f*.028,Math.cos(a)*.056,Math.sin(a)*.056,0,0,PI/2)}
     // calipers stay put while the wheel spins
     const cal=mk(sbox(.06,.1,.2,.03,A6),mCarCal,st,0,.19*WS,-.1*WS);cal.scale.setScalar(WS);cal.rotation.x=.45}
-  // the transforming shell is not shown while the car model stands in for it
+  // ---- cut the finished car into the original transforming panels (same split as the first robot) ----
+  // parts order (08-robot-model): nose, floorF, cabin, rearWin, floorM, then R/L: hood, fender, wheelF, door, window, quarter, trunk, floorR, wheelR, tail
   const wg=new Set(wheels.map(w=>w.w.g));for(const p of parts)if(!wg.has(p.g)){const g=p.g;while(g.children.length)g.remove(g.children[0])}
-  return C}
+  const PIX={nose:0,floorF:1,cabin:2,rearWin:3,floorM:4},SIDE=['hood','fender','wheelF','door','window','quarter','trunk','floorR','wheelR','tail'];
+  const idx=n=>{if(n in PIX)return PIX[n];const b=n.slice(0,-1);return 5+(n.endsWith('L')?10:0)+SIDE.indexOf(b)};
+  const cls=(x,y,z,r,mat)=>{const f=x>=0?'R':'L';
+    if(mat===mCarWell&&y>.3)return z>0?'floorF':'floorM';
+    if(r==='in')return'floorM';
+    if(r==='gh'){const side=Math.abs(x)>.5&&y<CC_RL(z)-.07;
+      if(side){if(z>=-.52)return z>.5?'cabin':'window'+f;return'quarter'+f}
+      return'cabin'}
+    if(y<.3){if(z>.48)return'floorF';if(z>-1.0)return'floorM';return'floorR'+f}
+    if(z>1.96)return'nose';if(z<-1.96)return'tail'+f;
+    const u=Math.abs(x)/Math.max(.3,ccA(z)),top=u<.8&&y>.78;
+    if(z>=.48)return top?'hood'+f:'fender'+f;
+    if(z>=-.52)return'door'+f;
+    return top&&z<-1.02?'trunk'+f:'quarter'+f};
+  C.updateMatrixWorld(true);const Ci=new THREE.Matrix4().copy(C.matrixWorld).invert(),M=new THREE.Matrix4(),NM3=new THREE.Matrix3(),acc=new Map(),v=new V3(),nv=new V3();
+  const tagOf=o=>{while(o&&o!==C){if(o.userData.cr)return o.userData.cr;o=o.parent}return'body'};const extras=[];
+  C.traverse(o=>{if(o===C)return;if(o.isSprite){extras.push(o);return}if(!o.isMesh)return;
+    M.multiplyMatrices(Ci,o.matrixWorld);NM3.getNormalMatrix(M);const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,r=tagOf(o);
+    // big faces (under tray, long trims) are subdivided first so every piece lands on the right panel
+    const put=(q,d)=>{const e=Math.max(q[0].p.distanceTo(q[1].p),q[1].p.distanceTo(q[2].p),q[2].p.distanceTo(q[0].p));
+      if(e>.22&&d<7){const m=(a,b)=>({p:a.p.clone().add(b.p).multiplyScalar(.5),n:a.n.clone().add(b.n).normalize(),u:[(a.u[0]+b.u[0])/2,(a.u[1]+b.u[1])/2]}),ab=m(q[0],q[1]),bc=m(q[1],q[2]),ca=m(q[2],q[0]);
+        put([q[0],ab,ca],d+1);put([ab,q[1],bc],d+1);put([ca,bc,q[2]],d+1);put([ab,bc,ca],d+1);return}
+      const reg=cls((q[0].p.x+q[1].p.x+q[2].p.x)/3,(q[0].p.y+q[1].p.y+q[2].p.y)/3,(q[0].p.z+q[1].p.z+q[2].p.z)/3,r,o.material);if(!acc.has(reg))acc.set(reg,new Map());const bm=acc.get(reg);if(!bm.has(o.material))bm.set(o.material,{p:[],n:[],u:[]});const B=bm.get(o.material);
+      for(const w of q){B.p.push(w.p.x,w.p.y,w.p.z);B.n.push(w.n.x,w.n.y,w.n.z);B.u.push(w.u[0],w.u[1])}};
+    for(let t=0;t<P.count;t+=3){const q=[];for(let k=0;k<3;k++){const pp=new V3().fromBufferAttribute(P,t+k).applyMatrix4(M),nn=N?new V3().fromBufferAttribute(N,t+k).applyMatrix3(NM3).normalize():new V3(0,1,0);q.push({p:pp,n:nn,u:U?[U.getX(t+k),U.getY(t+k)]:[0,0]})}put(q,0)}});
+  for(const [reg,bm] of acc){const p=parts[idx(reg)];if(!p)continue;const e=p.carM.elements,ox=e[12],oy=e[13],oz=e[14];
+    for(const [mat,B] of bm){const bg=new THREE.BufferGeometry();const Pp=new Float32Array(B.p);for(let i=0;i<Pp.length;i+=3){Pp[i]-=ox;Pp[i+1]-=oy;Pp[i+2]-=oz}
+      bg.setAttribute('position',new THREE.BufferAttribute(Pp,3));bg.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(B.n),3));bg.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(B.u),2));bg.computeBoundingSphere();
+      const m=new THREE.Mesh(bg,mat);m.castShadow=!mat.transparent;m.receiveShadow=true;if(mat.transparent)m.renderOrder=2;p.g.add(m)}}
+  for(const o of extras){o.updateMatrixWorld();const w=new V3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(Ci),p=parts[idx(cls(w.x,w.y,w.z,'body'))],e=p.carM.elements;o.parent.remove(o);o.position.set(w.x-e[12],w.y-e[13],w.z-e[14]);p.g.add(o)}
+  // the folded cockpit tucks right inside the pelvis
+  parts[PIX.floorM].sR.set(.42,.55,.28);
+  root.remove(C);return new THREE.Group()}
