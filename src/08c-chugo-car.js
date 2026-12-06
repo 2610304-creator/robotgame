@@ -227,7 +227,7 @@ function chugoCar(root,parts,wheels,bn){
     if(r==='in')return'floorM';
     if(r==='gh'){const side=Math.abs(x)>.5&&y<CC_RL(z)-.07;
       if(side){if(z>=-.52)return z>.5?'cabin':'window'+f;return'quarter'+f}
-      return'cabin'}
+      return z>-.6?'cabin':'rearWin'}
     if(y<.3){if(z>.48)return'floorF';if(z>-1.0)return'floorM';return'floorR'+f}
     if(z>1.96)return'nose';if(z<-1.96)return'tail'+f;
     const u=Math.abs(x)/Math.max(.3,ccA(z)),top=u<.8&&y>.78;
@@ -256,13 +256,16 @@ function chugoCar(root,parts,wheels,bn){
   if(bn){const P=n=>parts[idx(n)],E=(p,pos,rot,ord='XYZ')=>{p.pR.set(...pos);p.qR.setFromEuler(new THREE.Euler(rot[0],rot[1],rot[2],ord))},
       basis=(p,pos,X,Z)=>{const x=new V3(...X).normalize(),z=new V3(...Z),y=new V3().crossVectors(z,x).normalize();z.crossVectors(x,y).normalize();const m=new THREE.Matrix4().makeBasis(x,y,z);m.setPosition(...pos);m.decompose(p.pR,p.qR,new V3())};
     E(P('nose'),[0,.6,.6],[.06,0,0]);
-    {const c=P('cabin');E(c,[0,.62,-.62],[-PI/2+.1,0,0]);c.sR.set(.9,.9,.72)}
+    // roof folds: front half (windscreen + roof) lies on the back, rear half (roof + rear glass) hinges under it
+    {const c=P('cabin'),r=P('rearWin');E(c,[0,.5,-.86],[-PI/2+.1,0,0]);r.bone=c.bone;
+      const h=new V3(0,CC_RL(-.6)-1.1,-.6),cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),
+        fold=new THREE.Matrix4().makeTranslation(h.x,h.y,h.z).multiply(new THREE.Matrix4().makeRotationX(-(PI-.22))).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)),
+        rel=new THREE.Matrix4().copy(c.carM).invert().multiply(r.carM);
+      cM.multiply(fold).multiply(rel).decompose(r.pR,r.qR,r.sR)}
     for(const s of[1,-1]){const f=s>0?'R':'L';
       E(P('hood'+f),[s*.48,1.0,.02],[.12,0,0]);
       // front wings wrap the forearms, the arch over the elbow
       {const p=P('fender'+f);p.bone=bn.el[s];E(p,[s*.27,-.27,.02],[-PI/2,0,0]);p.sR.set(1,1,.72)}
-      // doors fan out behind the shoulders as wings, outer skin facing back, window glass stays in its frame
-      for(const n of['door','window']){const p=P(n+f);p.bone=bn.chest;basis(p,[s*.62,.86,-.62],[s*.3,0,-1],[s*.62,.78,-.1])}
       // rear haunches are the shins (arch at the calf, haunch top facing back), boot lid on the knee, tail lamps are the toes
       E(P('quarter'+f),[s*.32,-.42,-.02],[-PI/2,0,0]);
       E(P('trunk'+f),[s*.02,.12,.4],[PI/2-.1,0,0]);
