@@ -271,7 +271,58 @@ function chugoCar(root,parts,wheels,bn){
       {const w=P('wheelR'+f);E(w,[s*.36,-.5,-.36],[0,0,0])}
       {const w=P('wheelF'+f);E(w,[s*1.05,.62,-.42],[0,0,0])}}}
   // robot armour in the car's paint so panels and body read as one machine
-  // slimmer torso block so the chest isn't a big box behind the car's nose
-  if(bn){const skip=new Set([bn.neck,bn.sh[1],bn.sh[-1]]);const walk=g=>{for(const o of g.children){if(skip.has(o))continue;if(o.isMesh&&o.geometry)fit(o);else if(o.isGroup)walk(o)}};const fit=o=>{o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;if(b.max.x-b.min.x>1.5)o.scale.set(.86,.92,.7)};walk(bn.chest)}
+  // ===== modern frame: slim graphite exoskeleton with LED seams, replaces the old boxy panelled skeleton =====
+  if(bn){const mSk=ccMat({color:0x2b2f36,metalness:.85,roughness:.26,clearcoat:.7,clearcoatRoughness:.15}),
+      mSkD=ccMat({color:0x111317,metalness:.55,roughness:.4,clearcoat:.3,clearcoatRoughness:.3}),
+      mJ=ccMat({color:0x8a9099,metalness:1,roughness:.18});
+    const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
+    const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
+    const A=(geo,mat,p,x,y,z,rx,ry,rz,tp)=>{const d=geo.type==='BoxGeometry'?[geo.parameters.width,geo.parameters.height,geo.parameters.depth]:geo.userData&&geo.userData.rb;
+      if(d)geo=armorG(d[0],d[1],d[2],Math.min(.022,Math.min(...d)*.2),1,tp?tp[0]:1,tp?tp[1]:1);const m=mk(geo,mat,p,x,y,z,rx,ry,rz);m.userData.hard=1;return m};
+    const led=(p,w,h,d,x,y,z,rx=0,ry=0,rz=0)=>mk(new THREE.BoxGeometry(w,h,d),mAmb,p,x,y,z,rx,ry,rz);
+    // joint kit modelled on die-cast transforming toys, built as real hardware: pinned hinge knuckles, clevis yokes, swivel discs
+    const PX=(p,r,l,x,y,z)=>{A(cylG(r,l,20),mSkD,p,x,y,z,0,0,PI/2);A(cylG(r*.42,l+.05,10),mJ,p,x,y,z,0,0,PI/2)},   // hinge knuckle on X with pin
+      PZ=(p,r,l,x,y,z)=>{A(cylG(r,l,20),mSkD,p,x,y,z,PI/2,0,0);A(cylG(r*.42,l+.05,10),mJ,p,x,y,z,PI/2,0,0)},          // hinge knuckle on Z with pin
+      yoke=(p,x,y,z,w,h,d,ax)=>{for(const k of[1,-1])A(rbox(ax==='x'?.05:w,h,ax==='x'?d:.05,.015),mSk,p,x+(ax==='x'?k*w/2:0),y,z+(ax==='z'?k*d/2:0))},
+      disc=(p,r,t,x,y,z,rx=0,rz=0)=>{A(cylG(r,t,24),mSk,p,x,y,z,rx,0,rz);for(let k=0;k<8;k++){const a=k/8*PI*2;A(new THREE.BoxGeometry(.03,t+.01,.02),mSkD,p,x+(rz?0:Math.cos(a)*r*.82),y+(rz?Math.cos(a)*r*.82:0),z+Math.sin(a)*r*.82,rx,0,rz)}};
+    // chest: tapered core behind the bumper, angular collar plates, carbon flanks, glowing reactor V
+    {const C=wipe(bn.chest);
+      A(polyG([[-.74,.9],[.74,.9],[.84,.62],[.6,.1],[-.6,.1],[-.84,.62]],.6,.06),mSk,C,0,0,0);
+      A(polyG([[-.5,.12],[.5,.12],[.36,-.06],[-.36,-.06]],.5,.04),mSkD,C,0,0,0);
+      for(const s of[1,-1]){A(rbox(.46,.08,.56,.03),mSkD,C,s*.52,.93,-.02,0,0,-s*.12);
+        A(rbox(.06,.46,.46,.03),mCarbon,C,s*.84,.5,0,0,0,s*.22);
+        A(cylG(.09,.5,14),mJ,C,s*1.0,.74,0,0,0,PI/2);yoke(C,s*.88,.74,0,.16,.34,.34,'z');
+        led(C,.34,.022,.02,s*.17,.2,.312,0,0,s*.42);
+        A(rbox(.18,.5,.12,.03),mSkD,C,s*.3,.5,-.32)}
+      A(cylG(.07,.8,10),mJ,C,0,.48,-.33);led(C,.02,.5,.02,0,.5,-.4)}
+    // waist: solid tapered abdomen block on a swivel disc
+    {const W=wipe(bn.waist);A(rbox(.66,.34,.46,.05),mSk,W,0,.24,0,0,0,0,[1.08,.9]);A(rbox(.5,.04,.47,.01),mSkD,W,0,.2,0);
+      disc(W,.3,.08,0,.02,0);led(W,.22,.02,.02,0,.28,.235)}
+    // pelvis: squared hip block with a through axle; each leg hangs from a clevis yoke, no crotch wedge
+    {const H=wipe(bn.hips);A(rbox(.76,.3,.52,.05),mSk,H,0,.06,0,0,0,0,[1,.92]);A(rbox(.5,.12,.06,.02),mCar,H,0,.08,.27);
+      A(cylG(.07,1.36,12),mJ,H,0,-.16,0,0,0,PI/2);
+      for(const s of[1,-1]){yoke(H,s*.55,-.06,0,.36,.32,.3,'x');A(rbox(.4,.08,.3,.02),mSk,H,s*.55,.1,0)}}
+    for(const s of[1,-1]){
+      // shoulder: swivel disc on the chest axle, then a Z-axis hinge in a clevis carrying the upper arm
+      {const S=wipe(bn.sh[s]);disc(S,.22,.1,-s*.14,0,0,0,PI/2);yoke(S,0,-.02,0,.3,.36,.32,'z');PZ(S,.13,.36,0,0,0);
+        A(rbox(.3,.5,.32,.05),mSk,S,0,-.36,0,0,0,0,[.94,1.04]);A(rbox(.32,.1,.34,.02),mSkD,S,0,-.12,0);
+        A(cylG(.03,.4,8),mJ,S,0,-.38,.18);led(S,.02,.36,.02,-s*.155,-.38,0)}
+      // elbow: double hinge (two X knuckles tied by side links) so the forearm folds flat like the toy
+      {const E=wipe(bn.el[s]);PX(E,.12,.3,0,.08,0);PX(E,.12,.3,0,-.1,0);yoke(E,0,-.01,0,.36,.34,.2,'x');
+        A(rbox(.36,.56,.38,.06),mSk,E,0,-.42,0,0,0,0,[1,1.08]);A(rbox(.28,.36,.04,.02),mCarbon,E,0,-.42,-.2);
+        A(rbox(.3,.06,.32,.02),mSkD,E,0,-.66,0);led(E,.2,.02,.02,0,-.66,.17)}
+      // thigh: hip knuckle on X sitting in the pelvis yoke, squared thigh with armour plate
+      {const T=wipe(bn.th[s]);PX(T,.15,.3,0,0,0);A(cylG(.12,.12,16),mSk,T,0,-.16,0);
+        A(rbox(.42,.7,.46,.06),mSk,T,0,-.56,0,0,0,0,[1.04,.9]);A(rbox(.3,.42,.05,.02),mCar,T,0,-.5,.245);
+        A(rbox(.06,.5,.3,.02),mSkD,T,s*.22,-.56,0);led(T,.02,.44,.02,s*.255,-.56,.0)}
+      // knee: X hinge carried by clevis plates rising off the shin, knee guard over it
+      {const K=wipe(bn.kn[s]);yoke(K,0,-.05,0,.42,.36,.36,'x');PX(K,.15,.36,0,0,0);A(rbox(.3,.26,.12,.04),mCar,K,0,.04,.24);
+        A(rbox(.46,.78,.5,.06),mSk,K,0,-.56,0,0,0,0,[.94,1.08]);A(rbox(.34,.46,.04,.02),mSkD,K,0,-.52,.26);led(K,.02,.36,.02,0,-.52,.285);
+        A(cylG(.035,.56,8),mJ,K,0,-.5,-.27)}
+      // ankle: X hinge in a yoke on the foot, flat foot block
+      {const F=wipe(bn.ft[s]);yoke(F,0,.02,0,.38,.2,.24,'x');PX(F,.1,.36,0,.04,0);
+        A(rbox(.5,.14,.84,.04),mSkD,F,0,-.06,.12);A(rbox(.42,.06,.5,.02),mSk,F,0,.03,-.08);led(F,.36,.02,.02,0,-.02,.55)}}}
+  // no ball joints left anywhere on the frame: knuckle spheres in the hands become pinned hinge barrels
+  if(bn)for(const s of[1,-1])bn.hand[s].traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='SphereGeometry'){const r=o.geometry.parameters.radius;o.geometry=cylG(r*.9,r*1.7,16);o.rotation.set(0,0,PI/2)}});
   if(bn){const mR=mRed,mRD=mRedD;bn.hips.parent.traverse(o=>{if(!o.isMesh)return;const sw=new Map([[mR,mCar],[mRD,mCarBlack],[mChrome,mCar],[mGun,mCarbon],[mSil,mCarBlack]]);if(sw.has(o.material))o.material=sw.get(o.material)})}
   root.remove(C);return new THREE.Group()}

@@ -427,7 +427,7 @@ function keyR(o,i){for(;i>0;i--)if(KR[i].has(o))return KR[i].get(o);return KR[0]
 function keyP(o,i){for(;i>0;i--)if(KP[i].has(o))return KP[i].get(o);return KP[0].get(o)}
 // robot-only meshes sit folded and shrunk inside the closed car, then grow while their limb unfolds
 const VIS=[];
-function addVis(bone,w0,w1,min){min=1;const g=new THREE.Group();for(const c of[...bone.children])if(c.isMesh)g.add(c);bone.add(g);VIS.push({g,w0,w1,min})}
+function addVis(bone,w0,w1,min){min=1;const g=new THREE.Group();g.userData.vis=1;for(const c of[...bone.children])if(c.isMesh)g.add(c);bone.add(g);VIS.push({g,w0,w1,min})}
 addVis(bn.hips,.32,.85,.5);addVis(bn.waist,.32,.85,.5);addVis(bn.chest,.32,.85,.5);addVis(bn.neck,.74,1,.5);addVis(bn.head,.74,1,.5);
 for(const s of[1,-1]){addVis(bn.sh[s],.06,.32,.8);addVis(bn.el[s],.06,.32,.8);addVis(bn.hand[s],.06,.32,.8);addVis(bn.th[s],.32,.74,.85);addVis(bn.kn[s],.32,.74,.85);addVis(bn.ft[s],.32,.74,.85)}
 
@@ -640,7 +640,7 @@ for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
 if(!VR&&!MIX&&typeof chugoCar==='function')chugoCar(root,parts,wheels,bn);
 // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)
-{const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass)return;
+{const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass||o.userData.hard)return;
   const d=g.type==='BoxGeometry'?[g.parameters.width,g.parameters.height,g.parameters.depth]:g.userData.rb;if(!d)return;const mn=Math.min(...d);if(mn<.04)return;
   const tp=o.userData.tp;o.geometry=mn>.1||tp?armorG(d[0],d[1],d[2],Math.min(.09,mn*.3),mn>.16?2:1,tp?tp[0]:1,tp?tp[1]:1):sbox(d[0],d[1],d[2],Math.min(.09,mn*.3),A6,1)})}
 // collapse each group's meshes into one draw per material
