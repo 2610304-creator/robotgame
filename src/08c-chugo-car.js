@@ -267,11 +267,11 @@ function chugoCar(root,parts,wheels,bn){
     for(const s of[1,-1]){const f=s>0?'R':'L';
       // bonnet halves lie flat on the chest top, flush with the bumper
       {const h=P('hood'+f);E(h,[s*.44,1.05,.02],[0,0,0]);h.sR.set(1,1,.42)}
-      // front wings wrap the forearms
-      {const p=P('fender'+f);p.bone=bn.el[s];E(p,[s*.27,-.27,.02],[-PI/2,0,0]);p.sR.set(1,1,.72)}
-      // doors stand straight up off the shoulders, front edge to the sky, skin facing out; the side glass drops inside the door
-      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.chest;basis(d,[s*1.5,1.52,.02],[1,0,0],[s*.1,1,0]);d.sR.set(1,1,1);
-        new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.2,-.42,0)).decompose(w.pR,w.qR,w.sR)}
+            // front wings come off the arms entirely: they stow edge-on inside the chest block
+      {const p=P('fender'+f);p.bone=bn.chest;E(p,[s*.5,.6,-.12],[0,s*PI/2,0]);p.sR.set(1,.8,.5)}
+      // doors are the forearm shields: skin facing out, front edge toward the elbow; the side glass drops inside the door
+      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.26,-.4,-.03],[-PI/2,0,0]);d.sR.set(1,1,.72);
+        new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.05,-.44,0)).decompose(w.pR,w.qR,w.sR)}
       // rear quarter is the lower leg: tail end up at the knee, arch facing back with the rear wheel sitting in it on the calf
       {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
         const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c);w.qR.copy(q.qR);w.sR.set(1,1,1)}
