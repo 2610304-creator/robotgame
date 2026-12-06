@@ -127,8 +127,8 @@ function chugoCar(root,parts,wheels){
     add(new THREE.PlaneGeometry(1.5,1.9),mCarCab,0,.62,-.35,-PI/2);
     for(const s of[1,-1]){const zz2=ccZs(-.98,.75,.05),R=[];for(let k=0;k<=6;k++){const y=.62+(ccH(-.3)-.03-.62)*k/6;R.push(zz2.map(z=>[s*(ccX(z,Math.min(y,ccH(z)-.03))-.035),Math.min(y,ccH(z)-.03),z]))}add(ccGrid(R,s<0),mCarCab);
       add(sbox(.06,.05,.6,.02,A6),mCarSeat,s*(ccX(-.3,.82)-.07),.82,-.25);add(sbox(.012,.02,.1,.006,A6),mCarChrome,s*(ccX(-.1,.9)-.04),.9,-.02)}
-    add(new THREE.PlaneGeometry(1.5,.5),mCarCab,0,.85,-1.2);
-    add(new THREE.PlaneGeometry(1.6,.36),mCarCab,0,.8,.64);add(new THREE.PlaneGeometry(1.5,.6),mCarCab,0,.63,.35,-PI/2);
+    add(new THREE.PlaneGeometry(1.3,.3),mCarCab,0,.79,-1.2);
+    add(new THREE.PlaneGeometry(1.36,.24),mCarCab,0,.75,.64);add(new THREE.PlaneGeometry(1.5,.6),mCarCab,0,.63,.35,-PI/2);
     // bucket seats: curved backs with bolsters and a head rest, cushion with side bolsters
     const seatBack=(()=>{const R=[];for(let j=0;j<=10;j++){const v=j/10,y=v*.4,w=.21-.03*v;const row=[];for(let i=0;i<=12;i++){const u=i/12*2-1,x=u*w,b=Math.pow(Math.abs(u),3)*.06;row.push([x,y,-.05*Math.cos(u*PI/2)+b+.0])}R.push(row)}
       const g=ccGrid(R,false);return g})();
