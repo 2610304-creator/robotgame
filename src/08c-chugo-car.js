@@ -96,7 +96,7 @@ const mHud=new THREE.MeshBasicMaterial({map:CCT.dash||null,transparent:true,opac
 const mCarLens=ccMat({color:0xffffff,metalness:0,roughness:.02,transparent:true,opacity:.35,envMapIntensity:2,depthWrite:false});
 const mCarTail=new THREE.MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),mCarDRL=new THREE.MeshBasicMaterial({color:0xeaf4ff,toneMapped:false});
 const mCarShadow=(()=>{const m=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.7,depthWrite:false});if(HAS_DOM){const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,128,256);x.filter='blur(16px)';x.fillStyle='#fff';x.fillRect(30,30,68,196);m.alphaMap=new THREE.CanvasTexture(c)}return m})();
-function chugoCar(root,parts,wheels){
+function chugoCar(root,parts,wheels,bn){
   const C=new THREE.Group();root.add(C);let CCR='body';const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=mk(geo,mat,C,x,y,z,rx,ry,rz);m.userData.cr=CCR;return m};const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};
   // --- body loft with wheel-arch openings, end caps ---
   const ex=[];for(const ac of[1.45,-1.45])ex.push(ac-CC_AR,ac+CC_AR,ac-CC_AR-.003,ac+CC_AR+.003);
@@ -233,7 +233,7 @@ function chugoCar(root,parts,wheels){
     const u=Math.abs(x)/Math.max(.3,ccA(z)),top=u<.8&&y>.78;
     if(z>=.48)return top?'hood'+f:'fender'+f;
     if(z>=-.52)return'door'+f;
-    return top&&z<-1.02?'trunk'+f:'quarter'+f};
+    return top&&z<-1.02?'tail'+f:'quarter'+f};
   C.updateMatrixWorld(true);const Ci=new THREE.Matrix4().copy(C.matrixWorld).invert(),M=new THREE.Matrix4(),NM3=new THREE.Matrix3(),acc=new Map(),v=new V3(),nv=new V3();
   const tagOf=o=>{while(o&&o!==C){if(o.userData.cr)return o.userData.cr;o=o.parent}return'body'};const extras=[];
   C.traverse(o=>{if(o===C)return;if(o.isSprite){extras.push(o);return}if(!o.isMesh)return;
@@ -252,4 +252,23 @@ function chugoCar(root,parts,wheels){
   for(const o of extras){o.updateMatrixWorld();const w=new V3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(Ci),p=parts[idx(cls(w.x,w.y,w.z,'body'))],e=p.carM.elements;o.parent.remove(o);o.position.set(w.x-e[12],w.y-e[13],w.z-e[14]);p.g.add(o)}
   // the folded cockpit tucks right inside the pelvis
   parts[PIX.floorM].sR.set(.42,.55,.28);
+  // ---- robot layout sized to this car (same formula: nose chest, bonnet collar, doors back wings, roof backpack, wheel arches on the arms, rear haunches on the legs, tail lamps as feet) ----
+  if(bn){const P=n=>parts[idx(n)],E=(p,pos,rot,ord='XYZ')=>{p.pR.set(...pos);p.qR.setFromEuler(new THREE.Euler(rot[0],rot[1],rot[2],ord))},
+      basis=(p,pos,X,Z)=>{const x=new V3(...X).normalize(),z=new V3(...Z),y=new V3().crossVectors(z,x).normalize();z.crossVectors(x,y).normalize();const m=new THREE.Matrix4().makeBasis(x,y,z);m.setPosition(...pos);m.decompose(p.pR,p.qR,new V3())};
+    E(P('nose'),[0,.6,.6],[.06,0,0]);
+    {const c=P('cabin');E(c,[0,.62,-.62],[-PI/2+.1,0,0]);c.sR.set(.9,.9,.72)}
+    for(const s of[1,-1]){const f=s>0?'R':'L';
+      E(P('hood'+f),[s*.48,1.0,.02],[.12,0,0]);
+      // front wings wrap the forearms, the arch over the elbow
+      {const p=P('fender'+f);p.bone=bn.el[s];E(p,[s*.27,-.27,.02],[-PI/2,0,0]);p.sR.set(1,1,.72)}
+      // doors fan out behind the shoulders as wings, outer skin facing back, window glass stays in its frame
+      for(const n of['door','window']){const p=P(n+f);p.bone=bn.chest;basis(p,[s*.62,.86,-.62],[s*.3,0,-1],[s*.62,.78,-.1])}
+      // rear haunches are the shins (arch at the calf, haunch top facing back), boot lid on the knee, tail lamps are the toes
+      E(P('quarter'+f),[s*.32,-.42,-.02],[-PI/2,0,0]);
+      E(P('trunk'+f),[s*.02,.12,.4],[PI/2-.1,0,0]);
+      {const p=P('tail'+f);E(p,[0,.04,.46],[0,PI,0]);p.sR.set(.62,.62,.8)}
+      {const w=P('wheelR'+f);E(w,[s*.36,-.5,-.36],[0,0,0])}
+      {const w=P('wheelF'+f);E(w,[s*1.05,.62,-.42],[0,0,0])}}}
+  // robot armour in the car's paint so panels and body read as one machine
+  if(bn){const mR=mRed,mRD=mRedD;bn.hips.parent.traverse(o=>{if(!o.isMesh)return;const sw=new Map([[mR,mCar],[mRD,mCarBlack],[mChrome,mCar],[mGun,mCarbon],[mSil,mCarBlack]]);if(sw.has(o.material))o.material=sw.get(o.material)})}
   root.remove(C);return new THREE.Group()}
