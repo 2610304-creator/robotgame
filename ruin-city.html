@@ -5462,7 +5462,7 @@ body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',san
  const pane=document.createElement('div');pane.className='mm side hide';pane.id='mEdit';
  const sl=(k,a,lbl,mn,mx,stp)=>`<label class="sl"><span>${lbl}</span><input type="range" min="${mn}" max="${mx}" step="${stp}" data-e="${k}" data-a="${a}"><em></em></label>`;
  pane.innerHTML=`<div class="mhead"><button class="back" id="edBack">‹ 뒤로</button><h2>모델 편집</h2></div>
-<div class="eh">로봇을 눌러 부품을 고르고, 아래 손 도구로 끌어서 바로 옮기거나 돌리세요. 두 손가락(마우스 오른쪽)으로 화면 이동, 벌리기(휠)로 확대. 자동 저장돼요.</div>
+<div class="eh">로봇을 눌러 부품을 고르고, 오른쪽 손 도구로 끌어서 바로 옮기거나 돌리세요. 두 손가락(마우스 오른쪽)으로 화면 이동, 벌리기(휠)로 확대. 자동 저장돼요.</div>
 <div class="esel" id="edSel">선택 없음</div>
 <div class="row"><button id="edMir" class="on">양쪽 같이</button><button id="edMul">여러 개 선택</button><button id="edTf">변신 보기</button></div>
 <div id="edBody" class="dis">
