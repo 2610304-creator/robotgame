@@ -5510,7 +5510,7 @@ const MED=(()=>{
   if(m){const i=+m[1],p=H.parts[i];let n=null;if(H.parts.length===25){n=i<5?PL[i]:SIDE[(i-5)%10]}const x=(p._ed0?p._ed0.p:p.pR).x;return'차 부품 · '+side(x)+(n?PN[n]:'#'+i)}
   const a=id.split(':')[0],bm=/^(.*?)(-?1)?$/.exec(a),o=B.k2o[a],t=resolve(H,id);const x=t&&t.obj?(t.obj.userData.ed0?t.obj.userData.ed0.p.x:t.obj.position.x):0;
   return(bm[2]?(bm[2]==='1'?'왼쪽 ':'오른쪽 '):side(x))+(BK[bm[1]]||bm[1])+' 부품'}
- function name(){q('#edSel').textContent=label(cur)+(curT&&mir?'  ⇆ 반대쪽도':'')}
+ function name(){q('#edSel').textContent=label(cur)+(curT&&mir?' (양쪽 같이)':'')}
  function select(mesh){sel.mesh=mesh;sel.meshId=mesh?meshId(H,mesh):null;cur=null;curT=null;
   if(mesh){const B=bones(H);let c=mesh,pi=-1;while(c&&c!==H.root){if(B.pg.has(c)){pi=B.pg.get(c);break}c=c.parent}
    if(pi>=0){let p=H.parts[pi];if(p.ride)pi=H.parts.indexOf(p.ride);cur='P'+pi}else cur=sel.meshId;curT=mir&&cur?twin(H,cur):null}
