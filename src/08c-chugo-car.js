@@ -226,8 +226,8 @@ function chugoCar(root,parts,wheels,bn){
     if(mat===mCarWell&&y>.3)return z>0?'floorF':'floorM';
     if(r==='in')return'floorM';
     if(r==='gh'){const side=Math.abs(x)>.5&&y<CC_RL(z)-.07;
-      if(side){if(z>=-.52)return z>.5?'cabin':'window'+f;return'quarter'+f}
-      return z>-.6?'cabin':'rearWin'}
+      if(side){if(z>=-.52)return z>.5?'trunk'+f:'window'+f;return'quarter'+f}
+      return z>.1?'trunk'+f:z>-.6?'cabin':'rearWin'}
     if(y<.3){if(z>.48)return'floorF';if(z>-1.0)return'floorM';return'floorR'+f}
     if(z>1.96)return'nose';if(z<-1.96)return'tail'+f;
     const u=Math.abs(x)/Math.max(.3,ccA(z)),top=u<.8&&y>.78;
@@ -251,27 +251,27 @@ function chugoCar(root,parts,wheels,bn){
       const m=new THREE.Mesh(bg,mat);m.castShadow=!mat.transparent;m.receiveShadow=true;if(mat.transparent)m.renderOrder=2;p.g.add(m)}}
   for(const o of extras){o.updateMatrixWorld();const w=new V3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(Ci),p=parts[idx(cls(w.x,w.y,w.z,'body'))],e=p.carM.elements;o.parent.remove(o);o.position.set(w.x-e[12],w.y-e[13],w.z-e[14]);p.g.add(o)}
   // the folded cockpit tucks right inside the pelvis
-  parts[PIX.floorM].sR.set(.42,.55,.28);
+  parts[PIX.floorM].sR.set(.42,.55,.28);if(bn){const f=parts[PIX.floorF];f.pR.set(0,.4,-.05);f.sR.set(.36,.3,.3)}
   // ---- robot layout sized to this car (same formula: nose chest, bonnet collar, doors back wings, roof backpack, wheel arches on the arms, rear haunches on the legs, tail lamps as feet) ----
   if(bn){const P=n=>parts[idx(n)],E=(p,pos,rot,ord='XYZ')=>{p.pR.set(...pos);p.qR.setFromEuler(new THREE.Euler(rot[0],rot[1],rot[2],ord))},
       basis=(p,pos,X,Z)=>{const x=new V3(...X).normalize(),z=new V3(...Z),y=new V3().crossVectors(z,x).normalize();z.crossVectors(x,y).normalize();const m=new THREE.Matrix4().makeBasis(x,y,z);m.setPosition(...pos);m.decompose(p.pR,p.qR,new V3())};
     E(P('nose'),[0,.6,.6],[.06,0,0]);
-    // roof folds: front half (windscreen + roof) lies on the back, rear half (roof + rear glass) hinges under it
-    {const c=P('cabin'),r=P('rearWin');E(c,[0,.5,-.86],[-PI/2+.1,0,0]);r.bone=c.bone;
-      const h=new V3(0,CC_RL(-.6)-1.1,-.6),cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),
-        fold=new THREE.Matrix4().makeTranslation(h.x,h.y,h.z).multiply(new THREE.Matrix4().makeRotationX(-(PI-.22))).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)),
-        rel=new THREE.Matrix4().copy(c.carM).invert().multiply(r.carM);
-      cM.multiply(fold).multiply(rel).decompose(r.pR,r.qR,r.sR)}
+    // roof folds inward like the mass-production units: roof panel flat on the back, windscreen and rear section hinge in underneath it
+    {const c=P('cabin');E(c,[0,.55,-.62],[-PI/2+.12,0,0]);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
+      const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
+        new THREE.Matrix4().copy(cM).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(cI).multiply(p.carM).decompose(p.pR,p.qR,p.sR)};
+      fold(P('rearWin'),-.6,-2.62);fold(P('trunkR'),.1,2.5);fold(P('trunkL'),.1,2.5)}
     for(const s of[1,-1]){const f=s>0?'R':'L';
-      E(P('hood'+f),[s*.48,1.0,.02],[.12,0,0]);
+      {const h=P('hood'+f);E(h,[s*.44,1.14,.0],[.06,0,0]);h.sR.set(1,1,.62)}
       // front wings wrap the forearms, the arch over the elbow
       {const p=P('fender'+f);p.bone=bn.el[s];E(p,[s*.27,-.27,.02],[-PI/2,0,0]);p.sR.set(1,1,.72)}
       // rear haunches are the shins (arch at the calf, haunch top facing back), boot lid on the knee, tail lamps are the toes
       E(P('quarter'+f),[s*.32,-.42,-.02],[-PI/2,0,0]);
-      E(P('trunk'+f),[s*.02,.12,.4],[PI/2-.1,0,0]);
       {const p=P('tail'+f);E(p,[0,.04,.46],[0,PI,0]);p.sR.set(.62,.62,.8)}
       {const w=P('wheelR'+f);E(w,[s*.36,-.5,-.36],[0,0,0])}
       {const w=P('wheelF'+f);E(w,[s*1.05,.62,-.42],[0,0,0])}}}
   // robot armour in the car's paint so panels and body read as one machine
+  // slimmer torso block so the chest isn't a big box behind the car's nose
+  if(bn){const skip=new Set([bn.neck,bn.sh[1],bn.sh[-1]]);const walk=g=>{for(const o of g.children){if(skip.has(o))continue;if(o.isMesh&&o.geometry)fit(o);else if(o.isGroup)walk(o)}};const fit=o=>{o.geometry.computeBoundingBox();const b=o.geometry.boundingBox;if(b.max.x-b.min.x>1.5)o.scale.set(.86,.92,.7)};walk(bn.chest)}
   if(bn){const mR=mRed,mRD=mRedD;bn.hips.parent.traverse(o=>{if(!o.isMesh)return;const sw=new Map([[mR,mCar],[mRD,mCarBlack],[mChrome,mCar],[mGun,mCarbon],[mSil,mCarBlack]]);if(sw.has(o.material))o.material=sw.get(o.material)})}
   root.remove(C);return new THREE.Group()}
