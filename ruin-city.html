@@ -2935,10 +2935,12 @@ function chugoCar(root,parts,wheels,bn){
     {const W=wipe(bn.waist);A(rbox(.62,.32,.44,.05),mSkD,W,0,.24,0,0,0,0,[1.1,.88]);A(rbox(.4,.2,.05,.015),mSk,W,0,.24,.22);
       disc(W,.29,.08,0,.03,0);led(W,.02,.16,.02,0,.24,.25)}
     // pelvis: T — a wide belt bar over a single crotch block, thighs hinged right against its flanks
-    {const H=wipe(bn.hips);A(rbox(1.0,.22,.56,.03),mSk,H,0,.08,0,0,0,0,[.94,1]);
-      A(rbox(.4,.5,.52,.03),mSk,H,0,-.22,0,0,0,0,[1,.78]);A(polyG([[-.15,.18],[.15,.18],[.11,-.2],[-.11,-.2]],.05,.015),mCar,H,0,-.18,.265);
-      led(H,.02,.2,.02,0,-.2,.295);A(rbox(.7,.05,.05,.015),mSkD,H,0,.12,.285);
-      for(const s of[1,-1])PX(H,.13,.16,s*.27,-.16,0)}
+    {const H=wipe(bn.hips);
+      // one-piece T: belt bar and crotch stem cut from a single block, hip joints hidden inside the thigh tops
+      A(polyG([[-.5,.19],[.5,.19],[.5,-.03],[.22,-.08],[.17,-.44],[-.17,-.44],[-.22,-.08],[-.5,-.03]],.54,.03),mSk,H,0,0,0);
+      A(polyG([[-.15,.02],[.15,.02],[.11,-.36],[-.11,-.36]],.05,.015),mCar,H,0,-.06,.27);
+      A(polyG([[-.46,.14],[.46,.14],[.46,.02],[-.46,.02]],.05,.012),mSkD,H,0,0,.27);led(H,.02,.22,.02,0,-.2,.3);
+      for(const s of[1,-1])A(rbox(.06,.18,.4,.015),mSkD,H,s*.2,-.22,0)}
     for(const s of[1,-1]){
       // shoulder: swivel collar on the chest axle, armoured shoulder block over a Z hinge, armoured bicep
       {const S=wipe(bn.sh[s]);disc(S,.2,.08,-s*.17,0,0,0,PI/2);PZ(S,.12,.5,0,0,0);
@@ -2950,7 +2952,7 @@ function chugoCar(root,parts,wheels,bn){
         A(rbox(.42,.56,.44,.05),mSk,E,0,-.42,0,0,0,0,[1,1.1]);A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.23);
         A(rbox(.34,.08,.36,.015),mSkD,E,0,-.7,0);led(E,.22,.02,.02,0,-.7,.185)}
       // thigh: squared block hung off the crotch hinge, hip cap outside, red front plate
-      {const T=wipe(bn.th[s]);PX(T,.14,.2,-s*.08,0,0);
+      {const T=wipe(bn.th[s]);A(rbox(.56,.26,.6,.03),mSk,T,-s*.02,-.02,0,0,0,0,[.94,1]);A(rbox(.5,.05,.54,.012),mSkD,T,-s*.02,.12,0);
         A(rbox(.52,LK-.22,.56,.04),mSk,T,0,-LK/2+.02,0,0,0,0,[.96,1]);A(rbox(.4,LK-.5,.05,.015),mCar,T,0,-LK/2+.02,.29,-.04);
         A(rbox(.09,.42,.46,.02),mSkD,T,s*.3,-.16,0);led(T,.02,LK-.5,.02,s*.265,-LK/2,.18)}
       // knee: clevis hinge with a sloped red guard
