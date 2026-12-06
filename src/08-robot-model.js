@@ -638,7 +638,7 @@ if(!MIX){const BP=BODYP[VR?VR.style:'speed'],NM=['nose','floorF','cabin','rearWi
 for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
-if(!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY)chugoRobot({bn,parts,wheels,VIS,part,LK,LF});
+let CHG=null;if(!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY){const C=chugoCar(root,parts,wheels);mergeMeshes(C);CHG={C,...chugoRobot({bn,parts,wheels,VIS,part,LK,LF})}}
 else if(!VR&&!MIX&&typeof CHUGO_CAR_ONLY!=='undefined'&&CHUGO_CAR_ONLY)mergeMeshes(chugoCar(root,parts,wheels));
 // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)
 {const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass)return;
@@ -678,5 +678,5 @@ setCarPose();
 for(const p of parts){if(p.parkOff)p.parkM=new THREE.Matrix4().makeTranslation(...p.parkOff).multiply(p.carM);if(p.host)p.hM=new THREE.Matrix4().copy(p.host.matrixWorld).invert().multiply(p.carM);const inv=new THREE.Matrix4().copy(p.bone.matrixWorld).invert();new THREE.Matrix4().multiplyMatrices(inv,p.carM).decompose(p.pC,p.qC,p.sC);
   if(p.parkM){p.pk={p:new V3(),q:new Q4(),s:new V3()};new THREE.Matrix4().multiplyMatrices(inv,p.parkM).decompose(p.pk.p,p.pk.q,p.pk.s)}}
 for(const p of parts)if(p.follow){const f=p.follow;p.L=new THREE.Matrix4().compose(f.pC,f.qC,f.sC).invert().multiply(new THREE.Matrix4().compose(p.pC,p.qC,p.sC))}
-return{LR:CH?(LK+LF)/2.04:1,LK,LF,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
+return{CHG,LR:CH?(LK+LF)/2.04:1,LK,LF,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
 

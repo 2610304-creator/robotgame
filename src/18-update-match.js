@@ -107,7 +107,7 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt)}
 let started=false,time=0,last=performance.now()/1000;
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
-  if(F.inp.t&&!(CHUGO_ROBOT_ONLY&&F.type==='speed')&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3))toggleTf(F);
+  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3))toggleTf(F);
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
   const ox=P.pos.x,oz=P.pos.z,oy=P.pos.y;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
   // steep terrain (mountain, hill, cut walls) stops you like a wall

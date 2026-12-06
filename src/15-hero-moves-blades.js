@@ -212,7 +212,7 @@ function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.
 function nearPunch(F){const O=opp(F);if(!O||O.P.hp<=0||G.state!=='fight')return false;return Math.hypot(O.P.pos.x-F.P.pos.x,O.P.pos.z-F.P.pos.z)<3.9*F.H.HSC+1}
 function startUlt(F){const P=F.P;P.state='ult';P.st=0;P.ucd=F.S.ucd;P.uc=0;P.fcd=0;P.shots=0;P.vel.set(0,0,0);sfx.ult();shake=Math.max(shake,.25);
   if(F.kit==='speed'){P.can=false;P.blade=false;P.hitDone=false;if(F.isPlayer)$('bB').classList.remove('on2')}}
-function toggleTf(F){const P=F.P;if(CHUGO_ROBOT_ONLY&&F.type==='speed')return;/* Chugo has no transformation for now */if(CHUGO_CAR_ONLY&&F.type==='speed'&&P.mode==='car')return;/* Chugo stays a car for now */if(P.mode==='robot'&&(P.legLost||P.armLost))return;
+function toggleTf(F){const P=F.P;if(CHUGO_CAR_ONLY&&F.type==='speed'&&P.mode==='car')return;/* Chugo stays a car for now */if(P.mode==='robot'&&(P.legLost||P.armLost))return;
   if(P.mode==='robot'){P.mode='car';P.can=false;P.blade=false;P.carSpd=Math.max(Math.hypot(P.vel.x,P.vel.z),0);P.state='move'}
   else{P.mode='robot';const f=fwd(F),v=Math.max(0,P.carSpd)*.85;P.vel.set(f.x*v,0,f.z*v);P.tfMo=v>4?1.4:0;P.state='move'}/* keep the car's momentum: the robot skids out of the transformation instead of stopping dead */
   if(F.isPlayer){$('bB').classList.remove('on2');document.body.classList.toggle('car',P.mode==='car');$('modeT').textContent=P.mode==='car'?(F.kit==='mixer'?'레미콘':'자동차'):'로봇';$('bA').textContent=P.mode==='car'?'부스트':'공격1'}

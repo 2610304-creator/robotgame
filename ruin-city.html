@@ -2571,7 +2571,7 @@ if(!MIX){const BP=BODYP[VR?VR.style:'speed'],NM=['nose','floorF','cabin','rearWi
 for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
-if(!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY)chugoRobot({bn,parts,wheels,VIS,part,LK,LF});
+let CHG=null;if(!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY){const C=chugoCar(root,parts,wheels);mergeMeshes(C);CHG={C,...chugoRobot({bn,parts,wheels,VIS,part,LK,LF})}}
 else if(!VR&&!MIX&&typeof CHUGO_CAR_ONLY!=='undefined'&&CHUGO_CAR_ONLY)mergeMeshes(chugoCar(root,parts,wheels));
 // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)
 {const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass)return;
@@ -2611,7 +2611,7 @@ setCarPose();
 for(const p of parts){if(p.parkOff)p.parkM=new THREE.Matrix4().makeTranslation(...p.parkOff).multiply(p.carM);if(p.host)p.hM=new THREE.Matrix4().copy(p.host.matrixWorld).invert().multiply(p.carM);const inv=new THREE.Matrix4().copy(p.bone.matrixWorld).invert();new THREE.Matrix4().multiplyMatrices(inv,p.carM).decompose(p.pC,p.qC,p.sC);
   if(p.parkM){p.pk={p:new V3(),q:new Q4(),s:new V3()};new THREE.Matrix4().multiplyMatrices(inv,p.parkM).decompose(p.pk.p,p.pk.q,p.pk.s)}}
 for(const p of parts)if(p.follow){const f=p.follow;p.L=new THREE.Matrix4().compose(f.pC,f.qC,f.sC).invert().multiply(new THREE.Matrix4().compose(p.pC,p.qC,p.sC))}
-return{LR:CH?(LK+LF)/2.04:1,LK,LF,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
+return{CHG,LR:CH?(LK+LF)/2.04:1,LK,LF,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
 
 // ---------- Chugo's car: a dedicated restomod muscle-car model (robot mode is switched off for now) ----------
 // Built in car space (x across, y up, z forward, ground at y=0, wheels at z=+-1.45, x=+-.86, r=.42).
@@ -2620,7 +2620,7 @@ return{LR:CH?(LK+LF)/2.04:1,LK,LF,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARM
 // full-width tail light bar over a diffuser, 10-spoke wheels with discs and red calipers.
 // Materials aim at a real-world look: metallic-flake paint under a glossy clear coat, treaded rubber, tinted glass
 // with a cabin behind it, polished chrome, and a soft contact shadow under the car.
-const CHUGO_CAR_ONLY=false;/* robot mode is on now (08d-chugo-robot.js); the car model is kept for when the transformation comes back */
+const CHUGO_CAR_ONLY=false;/* 추고 transforms: this car is its vehicle mode, swapped in for the robot (see CHG in makeHero) */
 const CC={zF:2.3,zR:-2.28,sill:.3,yc:.66,n:5,tuck:.06};
 const ccG=(z,c,s)=>Math.exp(-(((z-c)/s)**2));
 function ccA(z){let a=.9+.05*ccG(z,1.45,.45)+.11*ccG(z,-1.45,.55)-.02*ccG(z,-.15,.55);
@@ -2903,9 +2903,9 @@ function chrMats(){if(CHR_M)return CHR_M;
     tail:new THREE.MeshBasicMaterial({color:0xff1e2e,toneMapped:false})};
   CHR_M.lens.userData.detailOn=1;
   return CHR_M}
-function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
+function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats(),n0=parts.length,WG=new Set((o.wheels||[]).map(w=>w.w.g));
   // nothing of the old body is shown: the transforming shell is emptied, the old meshes hidden, the hands rebuilt below
-  for(const p of parts){const g=p.g;while(g.children.length)g.remove(g.children[0])}
+  for(const p of parts){const g=p.g;if(WG.has(g))continue;while(g.children.length)g.remove(g.children[0])}
   for(const v of VIS)v.g.visible=false;
   for(const s of[1,-1]){const h=bn.hands[s];for(const g of[h.O,h.Fi])while(g.children.length)g.remove(g.children[0])}
   let rs=90731;const R=()=>(rs=rs*16807%2147483647)/2147483647;/* fixed seed: the same robot every load */
@@ -3061,13 +3061,13 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
     // forearm: dark core wrapped by a tall red outer fin, a red chevron over a grey plate in front, grey inner plate, red elbow guard
     {const El=bn.el[s],F=FR(El);SPH(.21,M.gun,F,[0,0,0]);CY(.15,.13,.6,M.frame,F,[0,-.38,0]);piston(F,[0,-.05,-.2],[0,-.66,-.18],.035);
      const A=AP(El,[.78,1,.82]);blk(A,[0,0,0],[0,0,0],[[.25,-.06],[.27,-.66],[-.25,-.68],[-.27,-.06]],.5,M.frame);
-     // outer forearm = a car door: panel set in a shut-line gap, window with a slanted A-pillar frame, chrome belt line, handle, character line, mirror
-     {const D=AP(El),dg=at(D,[s*.21,0,0]);slab([[.34,-.01],[.35,-.73],[-.32,-.75],[-.34,-.01]],.05,M.trim,dg,'zy',0,.01);
-      slab([[.325,-.025],[.335,-.715],[-.305,-.735],[-.325,-.025]],.07,M.paint,at(dg,[s*.014,0,0]),'zy',0,.02);
-      slab([[.15,-.06],[.29,-.33],[-.28,-.33],[-.28,-.06]],.02,M.trim,at(dg,[s*.052,0,0]),'zy',0,0);
-      slab([[.135,-.085],[.25,-.305],[-.255,-.305],[-.255,-.085]],.02,M.glass,at(dg,[s*.06,0,0]),'zy',0,0);
-      BX(.02,.018,.6,M.chrome,dg,[s*.064,-.345,0]);BX(.028,.035,.13,M.chrome,dg,[s*.066,-.43,-.15]);BX(.014,.012,.58,M.trim,dg,[s*.058,-.56,0]);
-      BX(.1,.07,.11,M.paint,dg,[s*.1,-.31,.25],[0,0,0],.02);BX(.02,.05,.08,M.glass,dg,[s*.15,-.31,.24])}
+     // outer forearm = a car door: panel in a shut-line gap; the side window sits fully below the elbow - black rubber frame, slanted A-pillar, rounded rear corner, tinted glass with a reflection streak; chrome belt line, handle, character line
+     {const D=AP(El),dg=at(at(D,[s*.21,-.405,.02],[PI/2,0,0]),[0,.405,0]);slab([[.34,-.06],[.35,-.75],[-.32,-.77],[-.34,-.06]],.05,M.trim,dg,'zy',0,.01);
+      slab([[.325,-.075],[.335,-.735],[-.305,-.755],[-.325,-.075]],.07,M.paint,at(dg,[s*.014,0,0]),'zy',0,.02);
+      const WN=(i)=>[[.15-i*.5,-.11-i],[.3-i,-.5+i],[-.29+i,-.5+i],[-.29+i,-.15-i*.3],[-.26+i*.6,-.11-i]];
+      slab(WN(0),.02,M.trim,at(dg,[s*.052,0,0]),'zy',0,0);slab(WN(.025),.02,M.glass,at(dg,[s*.058,0,0]),'zy',0,0);
+      slab([[.12,-.16],[.16,-.16],[-.02,-.44],[-.06,-.44]],.006,M.chrome,at(dg,[s*.07,0,0]),'zy',0,0);slab([[.0,-.16],[.02,-.16],[-.16,-.44],[-.18,-.44]],.006,M.chrome,at(dg,[s*.07,0,0]),'zy',0,0);
+      BX(.02,.018,.6,M.chrome,dg,[s*.064,-.53,0]);BX(.028,.035,.13,M.chrome,dg,[s*.066,-.6,-.15]);BX(.014,.012,.58,M.trim,dg,[s*.058,-.68,0])}
      PL([[-.25,0],[.25,0],[.25,-.2],[-.25,-.2]],.05,M.grey,A,[0,-.08,.28],[-.05,0,0]);
      PL([[-.27,0],[.27,0],[.27,-.28],[0,-.46],[-.27,-.28]],.06,M.paint,A,[0,-.24,.3],[-.05,0,0]);SM(A,.012,.34,[0,-.44,.34]);RV(A,'xy',[[-.2,-.3,.34],[.2,-.3,.34]]);
      PL([[.2,-.1],[.22,-.56],[-.2,-.58],[-.22,-.12]],.05,M.grey,A,[-s*.28,0,0],[0,0,0],'zy');
@@ -3123,7 +3123,7 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
        PL([[.86,.02],[.7,.08],[.56,.08],[.56,.02]],.3,M.paint,tc,[0,.035,0],[0,0,0],'zy');BX(.3,.035,.04,M.trim,tc,[0,-.03,.95]);{const L=at(tc,[0,.0,.93]);CY(.04,.04,.03,M.lens,L,[0,0,0],[PI/2,0,0],14)}RV(tc,'zy',[[t*.19,-.04,.7]])}
      blk(A,[0,0,0],[0,0,0],[[-.4,.1],[-.58,.02],[-.62,-.12],[-.4,-.12]],.54,M.grey);
      BX(.84,.05,1.5,M.rubber,A,[0,-.125,.16]);for(const t of[1,-1])RV(g,'zy',[[t*.415,-.02,.3],[t*.415,-.02,-.3]])}}
-  for(const g of FRM)VIS.push({g,w0:0,w1:1,min:1})}
+  for(const g of FRM)VIS.push({g,w0:0,w1:1,min:1});return{n0,n1:parts.length,FRM}}
 // ---------- props (breakables) ----------
 const props=[];
 const drumG=new THREE.CylinderGeometry(.48,.48,1.25,14),crateG=rbox(1.15,1.15,1.15,.06),blockG=rbox(1.6,.9,.9,.08);
@@ -4431,7 +4431,7 @@ function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.
 function nearPunch(F){const O=opp(F);if(!O||O.P.hp<=0||G.state!=='fight')return false;return Math.hypot(O.P.pos.x-F.P.pos.x,O.P.pos.z-F.P.pos.z)<3.9*F.H.HSC+1}
 function startUlt(F){const P=F.P;P.state='ult';P.st=0;P.ucd=F.S.ucd;P.uc=0;P.fcd=0;P.shots=0;P.vel.set(0,0,0);sfx.ult();shake=Math.max(shake,.25);
   if(F.kit==='speed'){P.can=false;P.blade=false;P.hitDone=false;if(F.isPlayer)$('bB').classList.remove('on2')}}
-function toggleTf(F){const P=F.P;if(CHUGO_ROBOT_ONLY&&F.type==='speed')return;/* Chugo has no transformation for now */if(CHUGO_CAR_ONLY&&F.type==='speed'&&P.mode==='car')return;/* Chugo stays a car for now */if(P.mode==='robot'&&(P.legLost||P.armLost))return;
+function toggleTf(F){const P=F.P;if(CHUGO_CAR_ONLY&&F.type==='speed'&&P.mode==='car')return;/* Chugo stays a car for now */if(P.mode==='robot'&&(P.legLost||P.armLost))return;
   if(P.mode==='robot'){P.mode='car';P.can=false;P.blade=false;P.carSpd=Math.max(Math.hypot(P.vel.x,P.vel.z),0);P.state='move'}
   else{P.mode='robot';const f=fwd(F),v=Math.max(0,P.carSpd)*.85;P.vel.set(f.x*v,0,f.z*v);P.tfMo=v>4?1.4:0;P.state='move'}/* keep the car's momentum: the robot skids out of the transformation instead of stopping dead */
   if(F.isPlayer){$('bB').classList.remove('on2');document.body.classList.toggle('car',P.mode==='car');$('modeT').textContent=P.mode==='car'?(F.kit==='mixer'?'레미콘':'자동차'):'로봇';$('bA').textContent=P.mode==='car'?'부스트':'공격1'}
@@ -4693,7 +4693,7 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
   P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt)}
 let started=false,time=0,last=performance.now()/1000;
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
-  if(F.inp.t&&!(CHUGO_ROBOT_ONLY&&F.type==='speed')&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3))toggleTf(F);
+  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3))toggleTf(F);
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
   const ox=P.pos.x,oz=P.pos.z,oy=P.pos.y;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
   // steep terrain (mountain, hill, cut walls) stops you like a wall
@@ -4966,6 +4966,8 @@ const _q2=new Q4(),_shM=new THREE.Matrix4(),_shT=new THREE.Matrix4();
 function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.K<.9||F.vf==null||dt>.25||F.wreck){F.vf=P.face;F.vfV=0;return P.face}
   const om=26,e=Math.exp(-om*dt),d=angD(P.face,F.vf),v=F.vfV||0,cc=v+om*d,nd=(d+cc*dt)*e;F.vfV=(v-om*cc*dt)*e;F.vf=P.face+nd;return F.vf}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
+  if(H.CHG){const R=P.K>.5,G=H.CHG;// 추고: the car and the robot swap halfway through the transformation
+    G.C.visible=!R;for(let i=G.n0;i<G.n1;i++)parts[i].g.visible=R;for(const g of G.FRM)g.visible=R;for(const w of wheels)w.w.g.visible=!R;if(R!==G.R){if(G.R!==undefined&&typeof burst==='function')burst(root.position.x,root.position.y+1.5,root.position.z,26,5);G.R=R}}
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
   for(const o of POSB){
@@ -5339,7 +5341,7 @@ function renderStats(){const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.ro
    +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (양산기)</div>':'<div class="sk"><b>필살기</b>'+R.ult+' · 쿨타임 '+S.ucd+'초</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
   $('curBot').textContent=S.name;if(typeof oppSync==='function')oppSync();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
 function menuPos(){setArena(false);const [A,B]=FIGHTERS;A.H.root.visible=B.H.root.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-PI/2);resetFighter(B,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('car')}
-function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],ARENA.x,ARENA.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];if(!keep){camYaw=camYawV=.6;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기';$('tfPrev').style.display=CHUGO_ROBOT_ONLY&&pick==='speed'?'none':''}
+function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],ARENA.x,ARENA.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];if(!keep){camYaw=camYawV=.6;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기';$('tfPrev').style.display=''}
 function showM(id){['mMain','mBattle','mRobot','mSet'].forEach(k=>$(k).classList.toggle('hide',k!==id));$('start').classList.toggle('prev',id==='mRobot');
   if(id==='mRobot'){renderStats();setPrev()}else if(PREV){PREV=null;menuPos()}}
 document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));

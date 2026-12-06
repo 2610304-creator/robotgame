@@ -5,7 +5,7 @@
 // full-width tail light bar over a diffuser, 10-spoke wheels with discs and red calipers.
 // Materials aim at a real-world look: metallic-flake paint under a glossy clear coat, treaded rubber, tinted glass
 // with a cabin behind it, polished chrome, and a soft contact shadow under the car.
-const CHUGO_CAR_ONLY=false;/* robot mode is on now (08d-chugo-robot.js); the car model is kept for when the transformation comes back */
+const CHUGO_CAR_ONLY=false;/* 추고 transforms: this car is its vehicle mode, swapped in for the robot (see CHG in makeHero) */
 const CC={zF:2.3,zR:-2.28,sill:.3,yc:.66,n:5,tuck:.06};
 const ccG=(z,c,s)=>Math.exp(-(((z-c)/s)**2));
 function ccA(z){let a=.9+.05*ccG(z,1.45,.45)+.11*ccG(z,-1.45,.55)-.02*ccG(z,-.15,.55);

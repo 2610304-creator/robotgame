@@ -148,6 +148,8 @@ const _q2=new Q4(),_shM=new THREE.Matrix4(),_shT=new THREE.Matrix4();
 function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.K<.9||F.vf==null||dt>.25||F.wreck){F.vf=P.face;F.vfV=0;return P.face}
   const om=26,e=Math.exp(-om*dt),d=angD(P.face,F.vf),v=F.vfV||0,cc=v+om*d,nd=(d+cc*dt)*e;F.vfV=(v-om*cc*dt)*e;F.vf=P.face+nd;return F.vf}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
+  if(H.CHG){const R=P.K>.5,G=H.CHG;// 추고: the car and the robot swap halfway through the transformation
+    G.C.visible=!R;for(let i=G.n0;i<G.n1;i++)parts[i].g.visible=R;for(const g of G.FRM)g.visible=R;for(const w of wheels)w.w.g.visible=!R;if(R!==G.R){if(G.R!==undefined&&typeof burst==='function')burst(root.position.x,root.position.y+1.5,root.position.z,26,5);G.R=R}}
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
   for(const o of POSB){
