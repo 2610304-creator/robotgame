@@ -108,8 +108,8 @@ function renderStats(){const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.ro
   $('curBot').textContent=S.name;if(typeof oppSync==='function')oppSync();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
 function menuPos(){setArena(false);const [A,B]=FIGHTERS;A.H.root.visible=B.H.root.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-PI/2);resetFighter(B,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('car')}
 function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],ARENA.x,ARENA.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];if(!keep){camYaw=camYawV=.6;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
-function showM(id){['mMain','mBattle','mRobot','mSet'].forEach(k=>$(k).classList.toggle('hide',k!==id));$('start').classList.toggle('prev',id==='mRobot');
-  if(id==='mRobot'){renderStats();setPrev()}else if(PREV){PREV=null;menuPos()}}
+function showM(id){['mMain','mBattle','mRobot','mSet','mEdit'].forEach(k=>{const e=$(k);if(e)e.classList.toggle('hide',k!==id)});$('start').classList.toggle('prev',id==='mRobot'||id==='mEdit');
+  if(id==='mEdit')return;if(id==='mRobot'){renderStats();setPrev()}else if(PREV){PREV=null;menuPos()}}
 document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
 $('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||Math.abs(PREV.P.K-(PREV.P.mode==='robot'?1:0))>.02)return;toggleTf(PREV);$('tfPrev').textContent=PREV.P.mode==='car'?'로봇으로 변신':'변신 보기'});
 $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSet').addEventListener('click',()=>{initAudio();showM('mSet')});
