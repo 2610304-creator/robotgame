@@ -270,7 +270,7 @@ function chugoCar(root,parts,wheels,bn){
             // front wings come off the arms entirely: they stow edge-on inside the chest block
       {const p=P('fender'+f);p.bone=bn.chest;E(p,[s*.5,.6,-.12],[0,s*PI/2,0]);p.sR.set(1,.8,.5)}
       // doors are the forearm shields: skin facing out, front edge toward the elbow; the side glass drops inside the door
-      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.26,-.4,-.03],[-PI/2,0,0]);d.sR.set(1,1,.72);
+      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.43,-.4,-.03],[-PI/2,0,0]);d.sR.set(1,1,.72);
         new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.05,-.44,0)).decompose(w.pR,w.qR,w.sR)}
       // rear quarter is the lower leg: tail end up at the knee, arch facing back with the rear wheel sitting in it on the calf
       {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
@@ -355,6 +355,8 @@ function chugoCar(root,parts,wheels,bn){
         A(rbox(.6,.06,.2,.015),mSkD,F,0,-.02,.62);
         A(rbox(.44,.18,.16,.02),mSkD,F,0,-.02,-.36);for(const k of[1,-1])A(rbox(.05,.2,.3,.015),mSk,F,k*.29,.04,-.02);
         led(F,.4,.02,.02,0,-.01,.745)}}}
+  // forearm gun: drop the round side ammo drum so the door shield sits clean against the gauntlet
+  if(bn)for(const s of[1,-1])for(const g of bn.el[s].children)if(g.userData&&g.userData.spin)for(const c of[...g.children])if(c.isMesh&&Math.abs(c.position.x)>.1&&c.geometry.type==='CylinderGeometry')g.remove(c);
   // no ball joints left anywhere on the frame: knuckle spheres in the hands become pinned hinge barrels
   if(bn)for(const s of[1,-1])bn.hand[s].traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='SphereGeometry'){const r=o.geometry.parameters.radius;o.geometry=cylG(r*.9,r*1.7,16);o.rotation.set(0,0,PI/2)}});
   if(bn){const mR=mRed,mRD=mRedD;bn.hips.parent.traverse(o=>{if(!o.isMesh)return;const sw=new Map([[mR,mCar],[mRD,mCarBlack],[mChrome,mCar],[mGun,mCarbon],[mSil,mCarBlack]]);if(sw.has(o.material))o.material=sw.get(o.material)})}
