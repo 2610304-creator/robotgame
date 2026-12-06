@@ -52,7 +52,7 @@ const MED=(()=>{
 #mEdit .sl span{width:58px}#mEdit .sl em{width:52px}#mEdit .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #mEdit .row button,#mEdit .row label{flex:1;font:800 13px 'Noto Sans KR',sans-serif;padding:9px 6px;border-radius:10px;border:2px solid #ffffff40;background:#ffffff12;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;min-width:90px}
 #mEdit .row button.on{border-color:#ffcf3f;color:#ffcf3f;background:#ffcf3f22}#mEdit input[type=color]{width:34px;height:24px;border:0;background:none;padding:0}
-#edTools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);bottom:12px;z-index:25;display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:58vw}
+#edTools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 8px);top:50%;transform:translateY(-50%);z-index:25;display:none;flex-direction:column;gap:6px}
 body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',sans-serif;color:#fff;background:#000b;border:2px solid #ffffff55;border-radius:12px;padding:10px 12px;min-width:58px}
 #edTools button.on{border-color:#ffcf3f;color:#ffcf3f;background:#3a2e08d0}
 #mEdit.mm.side{width:min(340px,38vw)}
@@ -179,6 +179,6 @@ body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',san
  function close(){EDV.on=false;EDV.x=0;document.body.classList.remove('edOn');setSel([]);showM('mRobot')}
  tb.addEventListener('click',open);q('#edBack').addEventListener('click',close);
  function viewOff(){if(!EDV.on){if(camera.view&&camera.view.enabled){camera.clearViewOffset()}return}
-  const W=innerWidth,Hh=innerHeight,r=pane.getBoundingClientRect(),edge=r.width>0&&r.right<W*.8?r.right:0,sh=edge/2;
+  const W=innerWidth,Hh=innerHeight,r=pane.getBoundingClientRect(),edge=r.width>0&&r.right<W*.8?r.right:0,tr=tools.getBoundingClientRect(),te=tr.width>0?W-tr.left:0,sh=(edge-te)/2;
   if(!camera.view||!camera.view.enabled||Math.abs(camera.view.offsetX+sh)>.5||camera.view.fullWidth!==W||camera.view.fullHeight!==Hh)camera.setViewOffset(W,Hh,-sh,0,W,Hh)}
  return{tick(){viewOff();for(const it of S)if(it.box)it.box.setFromObject(it.box.userData.tg)},apply,applyAll,DB}})();
