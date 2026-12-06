@@ -255,14 +255,14 @@ function chugoCar(root,parts,wheels,bn){
   // ---- robot layout sized to this car (same formula: nose chest, bonnet collar, doors back wings, roof backpack, wheel arches on the arms, rear haunches on the legs, tail lamps as feet) ----
   if(bn){const P=n=>parts[idx(n)],E=(p,pos,rot,ord='XYZ')=>{p.pR.set(...pos);p.qR.setFromEuler(new THREE.Euler(rot[0],rot[1],rot[2],ord))},
       basis=(p,pos,X,Z)=>{const x=new V3(...X).normalize(),z=new V3(...Z),y=new V3().crossVectors(z,x).normalize();z.crossVectors(x,y).normalize();const m=new THREE.Matrix4().makeBasis(x,y,z);m.setPosition(...pos);m.decompose(p.pR,p.qR,new V3())};
-    E(P('nose'),[0,.6,.6],[.06,0,0]);
+    E(P('nose'),[0,.66,.54],[0,0,0]);
     // roof folds inward like the mass-production units: roof panel flat on the back, windscreen and rear section hinge in underneath it
     {const c=P('cabin');E(c,[0,.55,-.62],[-PI/2+.12,0,0]);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
       const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
         new THREE.Matrix4().copy(cM).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(cI).multiply(p.carM).decompose(p.pR,p.qR,p.sR)};
       fold(P('rearWin'),-.6,-2.62);fold(P('trunkR'),.1,2.5);fold(P('trunkL'),.1,2.5)}
     for(const s of[1,-1]){const f=s>0?'R':'L';
-      {const h=P('hood'+f);E(h,[s*.6,1.28,-.4],[PI/2-.3,0,-s*.18]);h.sR.set(1,1,.62)}
+      {const h=P('hood'+f);E(h,[s*.44,1.05,.02],[0,0,0]);h.sR.set(1,1,.42)}
       // front wings wrap the forearms, the arch over the elbow
       {const p=P('fender'+f);p.bone=bn.el[s];E(p,[s*.27,-.27,.02],[-PI/2,0,0]);p.sR.set(1,1,.72)}
       // rear haunches are the shins (arch at the calf, haunch top facing back), boot lid on the knee, tail lamps are the toes
