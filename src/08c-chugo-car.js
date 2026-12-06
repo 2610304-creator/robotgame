@@ -275,8 +275,8 @@ function chugoCar(root,parts,wheels,bn){
       // rear quarter is the lower leg: tail end up at the knee, arch facing back with the rear wheel sitting in it on the calf
       {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
         const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c);w.qR.copy(q.qR);w.sR.set(1,1,1)}
-      // tail lamps become the rear skirt on the pelvis, the feet are pure robot
-      {const t=P('tail'+f);t.bone=bn.hips;E(t,[s*.27,-.1,-.36],[0,PI,0]);t.sR.set(.5,.55,.5)}
+      // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
+      {const t=P('tail'+f);t.bone=bn.chest;E(t,[s*.4,.56,-.06],[0,PI,0]);t.sR.set(.45,.5,.45)}
       {const r=P('floorR'+f);r.pR.y=-.6}
       {const w=P('wheelF'+f);E(w,[s*1.12,.6,-.74],[0,0,0])}}}
   // robot armour in the car's paint so panels and body read as one machine
@@ -318,13 +318,13 @@ function chugoCar(root,parts,wheels,bn){
       A(rbox(.08,.1,.36,.02),mCar,H,0,.53,-.05);A(rbox(.36,.24,.05,.015),mSkD,H,0,.28,-.3);
       if(typeof glow==='function')glow(H,0,.335,.3,.45,0x2fd0ff,.55)}
     // waist: narrow dark abdomen on a swivel disc
-    {const W=wipe(bn.waist);A(rbox(.62,.32,.44,.05),mSkD,W,0,.24,0,0,0,0,[1.1,.88]);A(rbox(.4,.2,.05,.015),mSk,W,0,.24,.22);
-      disc(W,.29,.08,0,.03,0);led(W,.02,.16,.02,0,.24,.25)}
+    {const W=wipe(bn.waist);A(rbox(.96,.34,.52,.04),mSkD,W,0,.24,0,0,0,0,[.98,1.1]);A(rbox(.6,.2,.05,.015),mSk,W,0,.24,.26);
+      for(const k of[1,-1])A(rbox(.06,.26,.42,.015),mCarbon,W,k*.49,.24,0);disc(W,.42,.08,0,.03,0);led(W,.02,.16,.02,0,.24,.29)}
     // pelvis: T — a wide belt bar over a single crotch block, thighs hinged right against its flanks
     {const H=wipe(bn.hips);
       // one-piece T: belt bar and crotch stem cut from a single block, hip joints hidden inside the thigh tops
-      A(polyG([[-.5,.19],[.5,.19],[.5,-.03],[.22,-.08],[.17,-.44],[-.17,-.44],[-.22,-.08],[-.5,-.03]],.54,.03),mSk,H,0,0,0);
-      A(polyG([[-.15,.02],[.15,.02],[.11,-.36],[-.11,-.36]],.05,.015),mCar,H,0,-.06,.27);
+      A(polyG([[-.5,.19],[.5,.19],[.5,-.03],[.22,-.08],[.17,-.44],[-.17,-.44],[-.22,-.08],[-.5,-.03]],.54,.03),mCar,H,0,0,0);
+      A(polyG([[-.15,.02],[.15,.02],[.11,-.36],[-.11,-.36]],.05,.015),mSkD,H,0,-.06,.27);
       A(polyG([[-.46,.14],[.46,.14],[.46,.02],[-.46,.02]],.05,.012),mSkD,H,0,0,.27);led(H,.02,.22,.02,0,-.2,.3);
       for(const s of[1,-1])A(rbox(.06,.18,.4,.015),mSkD,H,s*.2,-.22,0)}
     for(const s of[1,-1]){
