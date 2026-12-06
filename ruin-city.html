@@ -4886,7 +4886,7 @@ function updCam(dt){const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
   const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);
   if(!started&&PREV){const Q=PREV.P,ss=PREV.H.HSC;want=(Q.K>.5?8.5:9.5)*ss*(typeof EDV!=='undefined'&&EDV.on?EDV.z:1);
-    const off=2.6*ss;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+lerp(1,2.3,Q.K)*ss+(typeof EDV!=='undefined'&&EDV.on?EDV.y:0),Q.pos.z+Math.sin(camYawV)*off);if(typeof EDV!=='undefined'&&EDV.on){camT.x+=Math.cos(camYawV)*EDV.x;camT.z-=Math.sin(camYawV)*EDV.x}}
+    const ed=typeof EDV!=='undefined'&&EDV.on,off=ed?-EDV.x:2.6*ss;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+lerp(1,2.3,Q.K)*ss+(ed?EDV.y:0),Q.pos.z+Math.sin(camYawV)*off)}
   else if(!started){camYaw+=dt*.12;camPitch=lerp(camPitch,.16,dt);want=12;camT.set(ARENA.x,3,ARENA.z)}
   else{dragT-=dt;
     if(SET.auto&&dragT<=0&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
@@ -5453,6 +5453,10 @@ const MED=(()=>{
 #edTools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);bottom:12px;z-index:25;display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:58vw}
 body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',sans-serif;color:#fff;background:#000b;border:2px solid #ffffff55;border-radius:12px;padding:10px 12px;min-width:58px}
 #edTools button.on{border-color:#ffcf3f;color:#ffcf3f;background:#3a2e08d0}
+#mEdit.mm.side{width:min(340px,38vw)}
+@media (max-height:540px){#mEdit .mhead h2{font-size:18px}#mEdit .eh{font-size:11px;margin:0 0 4px}#mEdit .esel{font-size:13px;margin:2px 0}#mEdit .row{margin:4px 0;gap:4px}
+#mEdit .row button,#mEdit .row label,#mEdit .tabs button{font-size:11px;padding:5px 4px;min-width:60px;border-width:1.5px}#mEdit .tabs{margin:4px 0}#mEdit .sl{font-size:12px;margin:0}#mEdit .sl input{height:22px}#mEdit .sg{margin:6px 0 2px}
+#edTools button{font-size:12px;padding:7px 9px;min-width:50px}}
 #mEdit .dis{opacity:.35;pointer-events:none}#mEdit textarea{width:100%;height:70px;box-sizing:border-box;background:#0008;color:#fff;border:1px solid #fff4;border-radius:8px;font:11px monospace}`;
  document.head.appendChild(st);
  const pane=document.createElement('div');pane.className='mm side hide';pane.id='mEdit';
@@ -5572,7 +5576,10 @@ body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',san
  function open(){initAudio();EDV.on=true;EDV.x=0;type=pick;H=ALL[pick].H;showM('mEdit');document.body.classList.add('edOn');setSel([]);q('#edTf').textContent='변신 보기'}
  function close(){EDV.on=false;EDV.x=0;document.body.classList.remove('edOn');setSel([]);showM('mRobot')}
  tb.addEventListener('click',open);q('#edBack').addEventListener('click',close);
- return{tick(){for(const it of S)if(it.box)it.box.setFromObject(it.box.userData.tg)},apply,applyAll,DB}})();
+ function viewOff(){if(!EDV.on){if(camera.view&&camera.view.enabled){camera.clearViewOffset()}return}
+  const W=innerWidth,Hh=innerHeight,r=pane.getBoundingClientRect(),edge=r.width>0&&r.right<W*.8?r.right:0,sh=edge/2;
+  if(!camera.view||!camera.view.enabled||Math.abs(camera.view.offsetX+sh)>.5||camera.view.fullWidth!==W||camera.view.fullHeight!==Hh)camera.setViewOffset(W,Hh,-sh,0,W,Hh)}
+ return{tick(){viewOff();for(const it of S)if(it.box)it.box.setFromObject(it.box.userData.tg)},apply,applyAll,DB}})();
 // ---------- loop ----------
 function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=performance.now()/1000;let dt=Math.min(.05,now-last);last=now;if(portrait)return;
   time+=dt;if(hitstop>0){hitstop-=dt;dt*=.12}

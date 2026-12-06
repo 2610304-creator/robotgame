@@ -55,6 +55,10 @@ const MED=(()=>{
 #edTools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);bottom:12px;z-index:25;display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:58vw}
 body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',sans-serif;color:#fff;background:#000b;border:2px solid #ffffff55;border-radius:12px;padding:10px 12px;min-width:58px}
 #edTools button.on{border-color:#ffcf3f;color:#ffcf3f;background:#3a2e08d0}
+#mEdit.mm.side{width:min(340px,38vw)}
+@media (max-height:540px){#mEdit .mhead h2{font-size:18px}#mEdit .eh{font-size:11px;margin:0 0 4px}#mEdit .esel{font-size:13px;margin:2px 0}#mEdit .row{margin:4px 0;gap:4px}
+#mEdit .row button,#mEdit .row label,#mEdit .tabs button{font-size:11px;padding:5px 4px;min-width:60px;border-width:1.5px}#mEdit .tabs{margin:4px 0}#mEdit .sl{font-size:12px;margin:0}#mEdit .sl input{height:22px}#mEdit .sg{margin:6px 0 2px}
+#edTools button{font-size:12px;padding:7px 9px;min-width:50px}}
 #mEdit .dis{opacity:.35;pointer-events:none}#mEdit textarea{width:100%;height:70px;box-sizing:border-box;background:#0008;color:#fff;border:1px solid #fff4;border-radius:8px;font:11px monospace}`;
  document.head.appendChild(st);
  const pane=document.createElement('div');pane.className='mm side hide';pane.id='mEdit';
@@ -174,4 +178,7 @@ body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',san
  function open(){initAudio();EDV.on=true;EDV.x=0;type=pick;H=ALL[pick].H;showM('mEdit');document.body.classList.add('edOn');setSel([]);q('#edTf').textContent='변신 보기'}
  function close(){EDV.on=false;EDV.x=0;document.body.classList.remove('edOn');setSel([]);showM('mRobot')}
  tb.addEventListener('click',open);q('#edBack').addEventListener('click',close);
- return{tick(){for(const it of S)if(it.box)it.box.setFromObject(it.box.userData.tg)},apply,applyAll,DB}})();
+ function viewOff(){if(!EDV.on){if(camera.view&&camera.view.enabled){camera.clearViewOffset()}return}
+  const W=innerWidth,Hh=innerHeight,r=pane.getBoundingClientRect(),edge=r.width>0&&r.right<W*.8?r.right:0,sh=edge/2;
+  if(!camera.view||!camera.view.enabled||Math.abs(camera.view.offsetX+sh)>.5||camera.view.fullWidth!==W||camera.view.fullHeight!==Hh)camera.setViewOffset(W,Hh,-sh,0,W,Hh)}
+ return{tick(){viewOff();for(const it of S)if(it.box)it.box.setFromObject(it.box.userData.tg)},apply,applyAll,DB}})();
