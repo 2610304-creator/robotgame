@@ -221,11 +221,11 @@ function bodyCap(P,sides,z,cp){const sh=new THREE.Shape(),yb=bodyYb(z,P),xb=body
 // ---------- hero factory: builds one transforming robot (skeleton, body, vehicle shell) ----------
 function makeHero(type){
 const VR=GRUNT[type]||null,KZ=VR?VR.kz:1,mRed=VR?VR.m:mRed0,mRedD=VR?VR.md:mRedD0,mFrame=VR?mFrameG:mFrame0,TRASH=new THREE.Group();
-const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},CH=!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY&&type==='speed',HIPh=MIX?2.71:CH?3.1:2.33,LK=MIX?1.2:CH?1.42:1.0,LF=MIX?1.22:CH?1.46:1.04;
+const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},CH=!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY&&type==='speed',HIPh=MIX?2.71:CH?3.31:2.33,LK=MIX?1.2:CH?1.42:1.0,LF=MIX?1.22:CH?1.46:1.04;
 const root=new THREE.Group();scene.add(root);
 const rig=grp(root);
 const bn={};
-bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,1.02,-.06);bn.head=grp(bn.neck,0,.14,0);
+bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,CH?.86:1.02,-.06);bn.head=grp(bn.neck,0,.14,0);
 bn.sh={},bn.el={},bn.hand={},bn.th={},bn.kn={},bn.ft={},bn.hands={};
 for(const s of[1,-1]){bn.sh[s]=grp(bn.chest,s*1.24,.74,0);bn.el[s]=grp(bn.sh[s],0,-.74,0);bn.hand[s]=grp(bn.el[s],0,-.76,0);
   bn.th[s]=grp(bn.hips,s*.55,-.16,0);bn.kn[s]=grp(bn.th[s],0,-LK,0);bn.ft[s]=grp(bn.kn[s],0,-LF,0)}
@@ -678,5 +678,5 @@ setCarPose();
 for(const p of parts){if(p.parkOff)p.parkM=new THREE.Matrix4().makeTranslation(...p.parkOff).multiply(p.carM);if(p.host)p.hM=new THREE.Matrix4().copy(p.host.matrixWorld).invert().multiply(p.carM);const inv=new THREE.Matrix4().copy(p.bone.matrixWorld).invert();new THREE.Matrix4().multiplyMatrices(inv,p.carM).decompose(p.pC,p.qC,p.sC);
   if(p.parkM){p.pk={p:new V3(),q:new Q4(),s:new V3()};new THREE.Matrix4().multiplyMatrices(inv,p.parkM).decompose(p.pk.p,p.pk.q,p.pk.s)}}
 for(const p of parts)if(p.follow){const f=p.follow;p.L=new THREE.Matrix4().compose(f.pC,f.qC,f.sC).invert().multiply(new THREE.Matrix4().compose(p.pC,p.qC,p.sC))}
-return{WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
+return{LR:CH?(LK+LF)/2.04:1,LK,LF,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
 

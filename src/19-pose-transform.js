@@ -132,7 +132,14 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(dt>.25)for(const a of AN.values())a.vx=a.vy=a.vz=0;
   spr(bn.hips,T.hips,1.15);spr(bn.waist,T.waist,1.05);spr(bn.chest,T.chest,1);spr(bn.neck,T.neck,.85);spr(bn.head,T.head,.75);
   for(const s of[1,-1]){spr(bn.sh[s],T['sh'+s],1);spr(bn.el[s],T['el'+s],.88);spr(bn.hand[s],T['hand'+s],.7);spr(bn.th[s],T['th'+s],1.05);spr(bn.kn[s],T['kn'+s],.95);spr(bn.ft[s],T['ft'+s],.82)}
-  {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}}
+  if(F.H.LR&&F.H.LR!==1&&!P.legLost&&HIP-hy<1.1)hy=HIP-(HIP-hy)*F.H.LR;// longer legs: same joint angles drop the hips further
+  {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}
+  // long-legged robots: work out from the current leg angles how low the soles reach, and never let the hips sink a foot through the ground
+  if(F.H.LR&&F.H.LR!==1&&!P.legLost&&HIP-hy<1.1&&!(P.pos.y>(P.gy||0)+.05)){const LK=F.H.LK,LF=F.H.LF;let need=-9;
+    for(const s of[1,-1]){const a1=AN.get(bn.th[s]),a2=AN.get(bn.kn[s]),a3=AN.get(bn.ft[s]);if(!a1||!a2||!a3)continue;
+      const t1=a1.x,t2=t1+a2.x,f=t2+a3.x,c1=Math.cos(a1.z),ank=.16+(LK*Math.cos(t1)+LF*Math.cos(t2))*c1,cf=Math.cos(f),sf=Math.sin(f);
+      need=Math.max(need,ank+.05+Math.max(.15*cf+.83*sf,.15*cf-.53*sf))}
+    if(need>0&&F.hyCur<need){F.hyCur=need;if((F.hyV||0)<0)F.hyV=0}}}
 const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),ps=new V3(),_ap=new V3(),_aq=new Q4();
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
 const _hA=new THREE.Matrix4(),_hB=new THREE.Matrix4(),_hC=new THREE.Matrix4(),_h1=new V3(),_h2=new V3(),_hs1=new V3(),_hs2=new V3(),_hq1=new Q4(),_hq2=new Q4();
