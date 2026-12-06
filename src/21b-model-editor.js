@@ -30,8 +30,18 @@ const MED=(()=>{
   if(r.p||r.r||r.s||u.edT){u.edT=1;o.position.copy(b.p).add(new V3(...dp));o.quaternion.copy(b.q).multiply(dq);o.scale.copy(b.s).multiply(new V3(...ds))}
   if(o.isMesh){if(r.c){if(!u.edM){u.edM=o.material;o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone()}for(const m of mats(o))if(m.color)m.color.set(r.c)}
    else if(u.edM){o.material=u.edM;delete u.edM}}
-  o.visible=r.h?false:b.v}
+  const hid=r.h!==undefined?!!r.h:!!u.h0;
+  if(id[0]==='P'){const L=H._edRH||(H._edRH=new Set());if(hid)L.add(o);else L.delete(o);o.visible=b.v}else o.visible=hid?false:b.v}
  function applyAll(type){const F=ALL[type];if(!F)return;const H=F.H,E=DB[type]||{};for(const id of Object.keys(E))apply(H,id,E[id])}
+ // built-in shape: edits that were made in this editor and then fixed into the game (the new "original")
+ const BAKE={"speed":{"P7":{"p":[-1.804402088928498,0.31550729400942124,-0.015114665901853286]},"P17":{"p":[1.804402088928498,0.31550729400942124,-0.015114665901853286]},"P2":{"p":[-0.012364454995197782,0.3207889198614289,0.14176155016898973]},"P21":{"p":[0,1.4,0]},"P11":{"p":[0,1.4,0]},"P11:2":{"h":1},"P21:2":{"h":1},"P21:1":{"h":1},"P11:1":{"h":1},"P21:0":{"h":1},"P11:0":{"h":1},"head:0/0/11":{"r":[162.41132834768,55.202152123099964,-115.34606063801283],"h":1},"head:0/0/7":{"r":[162.41132834768,-55.202152123099964,115.34606063801283],"h":1},"neck:1/0":{"p":[0,-0.14,0]},"sh1:1/3":{"p":[0,-0.020000000000000004,0]},"sh-1:1/3":{"p":[0,-0.020000000000000004,0]},"head:0/0/6":{"p":[0,-0.17,0]},"head:0/0/14":{"p":[0,-0.17,0]},"head:0/0/9":{"p":[0,-0.17,0]},"head:0/0/5":{"p":[0,-0.17,0]},"head:0/0/8":{"p":[0,-0.17,0]},"head:0/0/4":{"p":[0,-0.17,0]},"head:0/0/13":{"p":[0,-0.17,0]},"head:0/0/0":{"p":[0,-0.17,0]},"head:0/0/3":{"p":[0,-0.17,0]},"head:0/0/12":{"p":[0,-0.17,0]},"head:0/0/2":{"p":[0,-0.17,0]},"head:0/0/1":{"p":[0,-0.17,0]},"head:0/0/10":{"p":[0,-0.17,0]},"neck:1/1":{"p":[0,0.75,0],"h":1},"chest:3/0":{"p":[0.03652788556728215,0.023415613126799073,-0.2439414329800842]},"P0":{"r":[21,0,0],"p":[-0.017160416860338756,0.005808872815733057,-0.1736269268540518]},"P3":{"r":[157,0,0],"p":[0.010984409949371887,0.4238391938318786,-0.032324711585198784]},"hips:3/1":{"p":[1.272897452767852,-0.01444661001847436,0.4091162332790086],"h":1},"hips:3/0":{"p":[-0.021978172603036583,0.07930284029763524,0.03938173451917937],"s":[0.99,0.99,0.99]},"P4":{"p":[0.15749654250686618,-0.3453307794959506,2.988020496552653]},"P4:0":{"h":1},"waist:1/1":{"p":[0.5738130472916927,-0.1330019914955387,0.48237417259734894],"h":1},"P4:2":{"h":1},"P4:1":{"h":1},"P4:3":{"h":1},"P4:7":{"h":1},"P4:8":{"h":1},"P4:11":{"h":1},"P4:12":{"h":1},"P4:5":{"h":1},"P4:6":{"h":1},"P4:10":{"h":1},"hand1:2/0":{"s":[0.61,1,1]},"hand-1:2/0":{"s":[0.61,1,1]},"P23":{"p":[0.008623529031990707,0.038477305165357745,-0.00511329138234462]},"P13":{"p":[-0.008623529031990707,0.038477305165357745,-0.00511329138234462]},"P20":{"p":[0.008623529031990707,0.038477305165357745,-0.00511329138234462]},"P10":{"p":[-0.008623529031990707,0.038477305165357745,-0.00511329138234462]}}};
+ for(const [t,E] of Object.entries(BAKE)){const F=ALL[t];if(!F)continue;const H=F.H;
+  for(const [id,r] of Object.entries(E))try{apply(H,id,r);const x=resolve(H,id);
+   if(x.part){const p=x.part;p._ed0={p:p.pR.clone(),q:p.qR.clone(),s:p.sR.clone()}}
+   else{const o=x.obj,u=o.userData;u.ed0.p.copy(o.position);u.ed0.q.copy(o.quaternion);u.ed0.s.copy(o.scale);delete u.edT;if(r.h)u.h0=1}}catch(e){}}
+ // saved edits that are exactly what got baked in are dropped once, so they are not applied twice
+ try{if(localStorage.getItem('ruinModelBake')!=='1'){for(const [t,E] of Object.entries(BAKE)){const D=DB[t];if(!D)continue;for(const id of Object.keys(E))if(D[id]&&JSON.stringify(D[id])===JSON.stringify(E[id]))delete D[id];if(!Object.keys(D).length)delete DB[t]}
+  save();localStorage.setItem('ruinModelBake','1')}}catch(e){}
  for(const t of Object.keys(DB))try{applyAll(t)}catch(e){}
  // mirror twin: same path under the other side's bone, or a sibling / part sitting at -x
  function twin(H,id){const B=bones(H),[a,pth]=id.split(':');
@@ -92,7 +102,7 @@ body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',san
  const E_=()=>DB[type]||(DB[type]={});
  const recOf=id=>{const E=E_();return E[id]||(E[id]={})};
  function cleanId(id){const E=DB[type];if(!E)return;const r=E[id];if(!r)return;
-  const z=(a,v)=>!a||a.every(x=>Math.abs(x-v)<1e-4);if(z(r.p,0))delete r.p;if(z(r.r,0))delete r.r;if(z(r.s,1))delete r.s;if(!r.c)delete r.c;if(!r.h)delete r.h;if(!Object.keys(r).length)delete E[id]}
+  const z=(a,v)=>!a||a.every(x=>Math.abs(x-v)<1e-4);if(z(r.p,0))delete r.p;if(z(r.r,0))delete r.r;if(z(r.s,1))delete r.s;if(!r.c)delete r.c;if(r.h===undefined||r.h===null)delete r.h;if(!Object.keys(r).length)delete E[id]}
  function put(id){cleanId(id);const E=E_(),r=E[id];apply(H,id,r);const t=mir?twin(H,id):null;if(t){if(r)E[t]=mirror(r);else delete E[t];apply(H,t,E[t])}}
  // the selected items, minus ones that are already the mirror twin of an earlier one (so a move is never doubled)
  function targets(key){const out=[],seen=new Set();for(const it of S){const id=it[key];if(!id||seen.has(id))continue;seen.add(id);if(mir){const t=twin(H,id);if(t)seen.add(t)}out.push(id)}return out}
@@ -102,7 +112,7 @@ body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',san
    if(k==='z')v=EDV.z;else if(k==='y')v=EDV.y;else if(k==='u')v=r.s?(r.s[0]+r.s[1]+r.s[2])/3:1;else v=r[k]?r[k][a]:(k==='s'?1:0);
    i.value=v;i.nextElementSibling.textContent=k==='r'?Math.round(v)+'°':k==='s'||k==='u'||k==='z'?Math.round(v*100)+'%':(+v).toFixed(2)});
   const rm=P&&P.meshId&&(DB[type]||{})[P.meshId]||{};
-  q('#edHide').classList.toggle('on',!!rm.h);q('#edHide').textContent=rm.h?'보이기':'숨기기';q('#edMir').classList.toggle('on',mir);
+  const hd=rm.h!==undefined?!!rm.h:!!(P&&P.mesh&&P.mesh.userData.h0);q('#edHide').classList.toggle('on',hd);q('#edHide').textContent=hd?'보이기':'숨기기';q('#edMir').classList.toggle('on',mir);
   q('#edMul').classList.toggle('on',multi);tools.querySelector('#edMul2').classList.toggle('on',multi);
   const pm=P&&P.mesh;q('#edCol').value='#'+(rm.c?new THREE.Color(rm.c):pm&&mats(pm)[0].color?mats(pm)[0].color:new THREE.Color(0xffffff)).getHexString();
   q('#edBody').classList.toggle('dis',!S.length);name()}
@@ -116,7 +126,7 @@ body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',san
   pane.querySelectorAll('[data-g]').forEach(g=>g.style.display=g.dataset.g===b.dataset.t?'':'none')}));
  q('#edCol').addEventListener('input',e=>edit('meshId',r=>{r.c=e.target.value}));
  q('#edColR').addEventListener('click',()=>edit('meshId',r=>{delete r.c}));
- q('#edHide').addEventListener('click',()=>{const P=prim();const on=!((DB[type]||{})[P&&P.meshId]||{}).h;edit('meshId',r=>{r.h=on?1:0})});
+ q('#edHide').addEventListener('click',()=>{const P=prim();if(!P)return;const rm=(DB[type]||{})[P.meshId]||{};const on=!(rm.h!==undefined?rm.h:P.mesh.userData.h0);edit('meshId',r=>{r.h=on?1:0})});
  q('#edMir').addEventListener('click',()=>{mir=!mir;sync()});
  const togMul=()=>{multi=!multi;if(!multi&&S.length>1)setSel(S.slice(-1));sync()};q('#edMul').addEventListener('click',togMul);tools.querySelector('#edMul2').addEventListener('click',togMul);
  q('#edNone').addEventListener('click',()=>setSel([]));
@@ -181,4 +191,5 @@ body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',san
  function viewOff(){if(!EDV.on){if(camera.view&&camera.view.enabled){camera.clearViewOffset()}return}
   const W=innerWidth,Hh=innerHeight,r=pane.getBoundingClientRect(),edge=r.width>0&&r.right<W*.8?r.right:0,tr=tools.getBoundingClientRect(),te=tr.width>0?W-tr.left:0,sh=(edge-te)/2;
   if(!camera.view||!camera.view.enabled||Math.abs(camera.view.offsetX+sh)>.5||camera.view.fullWidth!==W||camera.view.fullHeight!==Hh)camera.setViewOffset(W,Hh,-sh,0,W,Hh)}
- return{tick(){viewOff();for(const it of S)if(it.box)it.box.setFromObject(it.box.userData.tg)},apply,applyAll,DB}})();
+ const _rhF=Object.values(ALL);
+ return{tick(){viewOff();for(const F of _rhF){const L=F.H._edRH;if(L&&L.size){const v=F.P.K<.5;for(const o of L)o.visible=v}}for(const it of S)if(it.box)it.box.setFromObject(it.box.userData.tg)},apply,applyAll,DB}})();
