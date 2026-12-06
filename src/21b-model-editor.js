@@ -1,6 +1,6 @@
 
 // ---------- model editor: tap a piece of the preview robot, then move / turn / resize / recolour / hide it; saved per robot ----------
-const EDV={on:false,z:1,y:0};
+const EDV={on:false,z:1,y:0,x:0};
 const MED=(()=>{
  const KEY='ruinModelEdit',D2R=PI/180;
  let DB={};try{DB=JSON.parse(localStorage.getItem(KEY)||'{}')||{}}catch(e){DB={}}
@@ -52,82 +52,126 @@ const MED=(()=>{
 #mEdit .sl span{width:58px}#mEdit .sl em{width:52px}#mEdit .row{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
 #mEdit .row button,#mEdit .row label{flex:1;font:800 13px 'Noto Sans KR',sans-serif;padding:9px 6px;border-radius:10px;border:2px solid #ffffff40;background:#ffffff12;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px;min-width:90px}
 #mEdit .row button.on{border-color:#ffcf3f;color:#ffcf3f;background:#ffcf3f22}#mEdit input[type=color]{width:34px;height:24px;border:0;background:none;padding:0}
+#edTools{position:fixed;right:calc(env(safe-area-inset-right,0px) + 10px);bottom:12px;z-index:25;display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end;max-width:58vw}
+body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',sans-serif;color:#fff;background:#000b;border:2px solid #ffffff55;border-radius:12px;padding:10px 12px;min-width:58px}
+#edTools button.on{border-color:#ffcf3f;color:#ffcf3f;background:#3a2e08d0}
 #mEdit .dis{opacity:.35;pointer-events:none}#mEdit textarea{width:100%;height:70px;box-sizing:border-box;background:#0008;color:#fff;border:1px solid #fff4;border-radius:8px;font:11px monospace}`;
  document.head.appendChild(st);
  const pane=document.createElement('div');pane.className='mm side hide';pane.id='mEdit';
  const sl=(k,a,lbl,mn,mx,stp)=>`<label class="sl"><span>${lbl}</span><input type="range" min="${mn}" max="${mx}" step="${stp}" data-e="${k}" data-a="${a}"><em></em></label>`;
  pane.innerHTML=`<div class="mhead"><button class="back" id="edBack">‹ 뒤로</button><h2>모델 편집</h2></div>
-<div class="eh">오른쪽 로봇을 눌러서 고칠 부품을 고르세요. 끌면 화면이 돌아갑니다. 바꾼 건 자동 저장돼요.</div>
+<div class="eh">로봇을 눌러 부품을 고르고, 아래 손 도구로 끌어서 바로 옮기거나 돌리세요. 두 손가락(마우스 오른쪽)으로 화면 이동, 벌리기(휠)로 확대. 자동 저장돼요.</div>
 <div class="esel" id="edSel">선택 없음</div>
-<div class="row"><button id="edMir" class="on">양쪽 같이</button><button id="edTf">변신 보기</button></div>
+<div class="row"><button id="edMir" class="on">양쪽 같이</button><button id="edMul">여러 개 선택</button><button id="edTf">변신 보기</button></div>
 <div id="edBody" class="dis">
 <div class="tabs"><button data-t="p" class="on">이동</button><button data-t="r">회전</button><button data-t="s">크기</button></div>
 <div data-g="p">${sl('p',0,'좌우',-1.5,1.5,.01)}${sl('p',1,'위아래',-1.5,1.5,.01)}${sl('p',2,'앞뒤',-1.5,1.5,.01)}</div>
 <div data-g="r" style="display:none">${sl('r',0,'X축',-180,180,1)}${sl('r',1,'Y축',-180,180,1)}${sl('r',2,'Z축',-180,180,1)}</div>
 <div data-g="s" style="display:none">${sl('u',0,'전체',.2,3,.01)}${sl('s',0,'가로',.2,3,.01)}${sl('s',1,'세로',.2,3,.01)}${sl('s',2,'두께',.2,3,.01)}</div>
 <div class="row"><label>색 <input type="color" id="edCol"></label><button id="edColR">원래 색</button><button id="edHide">숨기기</button></div>
-<div class="row"><button id="edReset">이 부품 되돌리기</button></div>
+<div class="row"><button id="edReset">선택 되돌리기</button><button id="edNone">선택 해제</button></div>
 </div>
-<div class="sg">화면</div>${sl('z',0,'확대',.25,1.4,.01).replace('data-e="z"','id="edZ" data-e="z"')}${sl('y',0,'높이',-3,3,.05).replace('data-e="y"','id="edY" data-e="y"')}
+<div class="sg">화면</div>${sl('z',0,'확대',.15,2,.01).replace('data-e="z"','id="edZ" data-e="z"')}${sl('y',0,'높이',-4,4,.05).replace('data-e="y"','id="edY" data-e="y"')}
 <div class="sg">전체</div>
 <div class="row"><button id="edAllR">이 로봇 전부 되돌리기</button></div>
 <div class="row"><button id="edExp">내보내기 (복사)</button><button id="edImp">불러오기</button></div>
 <textarea id="edTxt" placeholder="내보낸 코드를 여기에 붙여넣고 불러오기를 누르세요" style="display:none"></textarea>`;
  const ms=$('mSet');ms.parentNode.insertBefore(pane,ms);
  const tb=document.createElement('button');tb.className='mb wide tfp';tb.id='toEdit';tb.textContent='모델 직접 수정';$('tfPrev').after(tb);
- let H=null,type=null,cur=null,curT=null,box=null,mir=true;const q=s=>pane.querySelector(s);
- const rec=()=>{const E=DB[type]||(DB[type]={});return E[cur]||(E[cur]={})};
- const clean=()=>{const E=DB[type];if(!E||!cur)return;const r=E[cur];if(!r)return;
-  const z=(a,v)=>!a||a.every(x=>Math.abs(x-v)<1e-4);if(z(r.p,0))delete r.p;if(z(r.r,0))delete r.r;if(z(r.s,1))delete r.s;if(!r.c)delete r.c;if(!r.h)delete r.h;if(!Object.keys(r).length)delete E[cur]};
- function push(){clean();const r=(DB[type]||{})[cur];apply(H,cur,r);
-  if(mir&&curT){const E=DB[type]||(DB[type]={});if(r)E[curT]=mirror(r);else delete E[curT];apply(H,curT,E[curT])}
-  save();sync()}
- function sync(){const r=cur&&(DB[type]||{})[cur]||{};
+ const tools=document.createElement('div');tools.id='edTools';
+ tools.innerHTML='<button data-k="cam" class="on">시점 돌리기</button><button data-k="pan">화면 이동</button><button data-k="mv">부품 이동</button><button data-k="rot">부품 회전</button><button data-k="scl">부품 크기</button><button id="edMul2">여러 개</button>';
+ document.body.appendChild(tools);let tool='cam';
+ tools.querySelectorAll('[data-k]').forEach(b=>b.addEventListener('click',()=>{tool=b.dataset.k;tools.querySelectorAll('[data-k]').forEach(c=>c.classList.toggle('on',c===b))}));
+ let H=null,type=null,mir=true,multi=false;const q=s=>pane.querySelector(s);
+ // selection: items {id (what moves: a car panel or a mesh), meshId (the tapped mesh: colour / hide), mesh, box}
+ let S=[];const prim=()=>S[S.length-1]||null;
+ const E_=()=>DB[type]||(DB[type]={});
+ const recOf=id=>{const E=E_();return E[id]||(E[id]={})};
+ function cleanId(id){const E=DB[type];if(!E)return;const r=E[id];if(!r)return;
+  const z=(a,v)=>!a||a.every(x=>Math.abs(x-v)<1e-4);if(z(r.p,0))delete r.p;if(z(r.r,0))delete r.r;if(z(r.s,1))delete r.s;if(!r.c)delete r.c;if(!r.h)delete r.h;if(!Object.keys(r).length)delete E[id]}
+ function put(id){cleanId(id);const E=E_(),r=E[id];apply(H,id,r);const t=mir?twin(H,id):null;if(t){if(r)E[t]=mirror(r);else delete E[t];apply(H,t,E[t])}}
+ // the selected items, minus ones that are already the mirror twin of an earlier one (so a move is never doubled)
+ function targets(key){const out=[],seen=new Set();for(const it of S){const id=it[key];if(!id||seen.has(id))continue;seen.add(id);if(mir){const t=twin(H,id);if(t)seen.add(t)}out.push(id)}return out}
+ function edit(key,f){for(const id of targets(key)){f(recOf(id),id);put(id)}save();sync()}
+ function sync(){const P=prim(),r=P&&(DB[type]||{})[P.id]||{};
   pane.querySelectorAll('input[data-e]').forEach(i=>{const k=i.dataset.e,a=+i.dataset.a;let v;
    if(k==='z')v=EDV.z;else if(k==='y')v=EDV.y;else if(k==='u')v=r.s?(r.s[0]+r.s[1]+r.s[2])/3:1;else v=r[k]?r[k][a]:(k==='s'?1:0);
    i.value=v;i.nextElementSibling.textContent=k==='r'?Math.round(v)+'°':k==='s'||k==='u'||k==='z'?Math.round(v*100)+'%':(+v).toFixed(2)});
-  q('#edHide').classList.toggle('on',!!r.h);q('#edHide').textContent=r.h?'보이기':'숨기기';q('#edMir').classList.toggle('on',mir);
-  const t=cur&&resolve(H,cur),o=t&&(t.obj||null),pm=o&&o.isMesh?o:sel.mesh;
-  q('#edCol').value='#'+(r.c?new THREE.Color(r.c):pm&&mats(pm)[0].color?mats(pm)[0].color:new THREE.Color(0xffffff)).getHexString()}
+  const rm=P&&P.meshId&&(DB[type]||{})[P.meshId]||{};
+  q('#edHide').classList.toggle('on',!!rm.h);q('#edHide').textContent=rm.h?'보이기':'숨기기';q('#edMir').classList.toggle('on',mir);
+  q('#edMul').classList.toggle('on',multi);tools.querySelector('#edMul2').classList.toggle('on',multi);
+  const pm=P&&P.mesh;q('#edCol').value='#'+(rm.c?new THREE.Color(rm.c):pm&&mats(pm)[0].color?mats(pm)[0].color:new THREE.Color(0xffffff)).getHexString();
+  q('#edBody').classList.toggle('dis',!S.length);name()}
+ // sliders: the first-picked value is shown; a change is added (or multiplied) onto every selected piece
  pane.querySelectorAll('input[data-e]').forEach(i=>i.addEventListener('input',()=>{const k=i.dataset.e,a=+i.dataset.a,v=+i.value;
-  if(k==='z'){EDV.z=v;sync();return}if(k==='y'){EDV.y=v;sync();return}if(!cur)return;const r=rec();
-  if(k==='u'){const o=r.s?(r.s[0]+r.s[1]+r.s[2])/3:1,f=v/o;r.s=(r.s||[1,1,1]).map(x=>x*f)}else{(r[k]||(r[k]=k==='s'?[1,1,1]:[0,0,0]))[a]=v}push()}));
+  if(k==='z'){EDV.z=v;sync();return}if(k==='y'){EDV.y=v;sync();return}const P=prim();if(!P)return;const r0=recOf(P.id);
+  if(k==='u'){const o=r0.s?(r0.s[0]+r0.s[1]+r0.s[2])/3:1,f=v/o;edit('id',r=>{r.s=(r.s||[1,1,1]).map(x=>x*f)})}
+  else if(k==='s'){const o=r0.s?r0.s[a]:1,f=v/o;edit('id',r=>{(r.s||(r.s=[1,1,1]))[a]*=f})}
+  else{const o=r0[k]?r0[k][a]:0,d=v-o;edit('id',r=>{(r[k]||(r[k]=[0,0,0]))[a]+=d})}}));
  pane.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{pane.querySelectorAll('.tabs button').forEach(c=>c.classList.toggle('on',c===b));
   pane.querySelectorAll('[data-g]').forEach(g=>g.style.display=g.dataset.g===b.dataset.t?'':'none')}));
- // colour / hide live on the tapped mesh itself, moves on the whole car panel when the mesh belongs to one
- const sel={mesh:null,meshId:null};
- function withMesh(f){if(!sel.meshId)return;const keep=cur,keepT=curT;cur=sel.meshId;curT=mir?twin(H,cur):null;f(rec());push();cur=keep;curT=keepT;sync()}
- q('#edCol').addEventListener('input',e=>withMesh(r=>{r.c=e.target.value}));
- q('#edColR').addEventListener('click',()=>withMesh(r=>{delete r.c}));
- q('#edHide').addEventListener('click',()=>withMesh(r=>{r.h=r.h?0:1}));
- q('#edMir').addEventListener('click',()=>{mir=!mir;select(sel.mesh)});
- q('#edReset').addEventListener('click',()=>{if(!cur)return;const E=DB[type]||{};for(const id of[cur,curT,sel.meshId,mir&&sel.meshId?twin(H,sel.meshId):null])if(id){delete E[id];apply(H,id,{})}save();sync()});
+ q('#edCol').addEventListener('input',e=>edit('meshId',r=>{r.c=e.target.value}));
+ q('#edColR').addEventListener('click',()=>edit('meshId',r=>{delete r.c}));
+ q('#edHide').addEventListener('click',()=>{const P=prim();const on=!((DB[type]||{})[P&&P.meshId]||{}).h;edit('meshId',r=>{r.h=on?1:0})});
+ q('#edMir').addEventListener('click',()=>{mir=!mir;sync()});
+ const togMul=()=>{multi=!multi;if(!multi&&S.length>1)setSel(S.slice(-1));sync()};q('#edMul').addEventListener('click',togMul);tools.querySelector('#edMul2').addEventListener('click',togMul);
+ q('#edNone').addEventListener('click',()=>setSel([]));
+ q('#edReset').addEventListener('click',()=>{const E=E_();for(const it of S)for(const id of[it.id,it.meshId])if(id){const t=twin(H,id);for(const x of[id,mir?t:null])if(x){delete E[x];apply(H,x,{})}}save();sync()});
  q('#edAllR').addEventListener('click',()=>{if(!confirm('이 로봇에서 바꾼 걸 전부 되돌릴까요?'))return;const E=DB[type]||{};for(const id of Object.keys(E))apply(H,id,{});delete DB[type];save();sync()});
  q('#edExp').addEventListener('click',()=>{const s=JSON.stringify({[type]:DB[type]||{}});const ta=q('#edTxt');ta.style.display='';ta.value=s;ta.select();
   try{navigator.clipboard.writeText(s).then(()=>banner2('복사했어요'),()=>{})}catch(e){}});
  q('#edImp').addEventListener('click',()=>{const ta=q('#edTxt');if(ta.style.display==='none'||!ta.value.trim()){ta.style.display='';ta.value='';ta.focus();return}
   try{const o=JSON.parse(ta.value);for(const [t,E] of Object.entries(o)){if(!ALL[t])continue;const old=DB[t]||{};for(const id of Object.keys(old))apply(ALL[t].H,id,{});DB[t]=E;applyAll(t)}save();ta.value='';ta.style.display='none';sync();banner2('불러왔어요')}catch(e){banner2('코드가 올바르지 않아요')}});
- function banner2(t){const s=q('#edSel'),o=s.textContent;s.textContent=t;setTimeout(()=>{if(s.textContent===t)name()},1200)}
+ function banner2(t){const s=q('#edSel');s.textContent=t;setTimeout(()=>{if(s.textContent===t)name()},1200)}
  function label(id){if(!id)return'선택 없음';const B=bones(H),m=/^P(\d+)/.exec(id);
   if(m){const i=+m[1],p=H.parts[i];let n=null;if(H.parts.length===25){n=i<5?PL[i]:SIDE[(i-5)%10]}const x=(p._ed0?p._ed0.p:p.pR).x;return'차 부품 · '+side(x)+(n?PN[n]:'#'+i)}
-  const a=id.split(':')[0],bm=/^(.*?)(-?1)?$/.exec(a),o=B.k2o[a],t=resolve(H,id);const x=t&&t.obj?(t.obj.userData.ed0?t.obj.userData.ed0.p.x:t.obj.position.x):0;
+  const a=id.split(':')[0],bm=/^(.*?)(-?1)?$/.exec(a),t=resolve(H,id);const x=t&&t.obj?(t.obj.userData.ed0?t.obj.userData.ed0.p.x:t.obj.position.x):0;
   return(bm[2]?(bm[2]==='1'?'왼쪽 ':'오른쪽 '):side(x))+(BK[bm[1]]||bm[1])+' 부품'}
- function name(){q('#edSel').textContent=label(cur)+(curT&&mir?' (양쪽 같이)':'')}
- function select(mesh){sel.mesh=mesh;sel.meshId=mesh?meshId(H,mesh):null;cur=null;curT=null;
-  if(mesh){const B=bones(H);let c=mesh,pi=-1;while(c&&c!==H.root){if(B.pg.has(c)){pi=B.pg.get(c);break}c=c.parent}
-   if(pi>=0){let p=H.parts[pi];if(p.ride)pi=H.parts.indexOf(p.ride);cur='P'+pi}else cur=sel.meshId;curT=mir&&cur?twin(H,cur):null}
-  if(box){scene.remove(box);box=null}
-  if(cur){const t=resolve(H,cur),tg=t.part?t.part.g:t.obj;box=new THREE.BoxHelper(tg,0x7fe0ff);box.material.depthTest=false;box.renderOrder=999;box.userData.tg=tg;scene.add(box)}
-  q('#edBody').classList.toggle('dis',!cur);name();sync()}
+ function name(){const P=prim();q('#edSel').textContent=!P?'선택 없음':(S.length>1?S.length+'개 선택 · ':'')+label(P.id)+(mir&&twin(H,P.id)?' (양쪽 같이)':'')}
+ function item(mesh){const B=bones(H),meshId_=meshId(H,mesh);let c=mesh,pi=-1;while(c&&c!==H.root){if(B.pg.has(c)){pi=B.pg.get(c);break}c=c.parent}
+  let id=meshId_;if(pi>=0){const p=H.parts[pi];if(p.ride)pi=H.parts.indexOf(p.ride);id='P'+pi}return{id,meshId:meshId_,mesh}}
+ function setSel(list){for(const it of S)if(it.box)scene.remove(it.box);S=list;
+  for(const it of S){const t=resolve(H,it.id);if(!t)continue;const tg=t.part?t.part.g:t.obj;const b=new THREE.BoxHelper(tg,0x7fe0ff);b.material.depthTest=false;b.renderOrder=999;b.userData.tg=tg;scene.add(b);it.box=b}
+  sync()}
+ function pickAt(x,y,add){const mesh=hitAt(x,y);if(!mesh){if(!add)setSel([]);return}const it=item(mesh);
+  if(add){const k=S.findIndex(o=>o.id===it.id);if(k>=0)setSel(S.filter((_,j)=>j!==k));else setSel([...S.map(o=>({id:o.id,meshId:o.meshId,mesh:o.mesh})),it])}else setSel([it])}
  const ray=new THREE.Raycaster(),nv=new THREE.Vector2();
  function shown(o){for(let c=o;c;c=c.parent)if(!c.visible)return false;return true}
- function tap(x,y){const rc=renderer.domElement.getBoundingClientRect();nv.set((x-rc.left)/rc.width*2-1,-(y-rc.top)/rc.height*2+1);ray.setFromCamera(nv,camera);
+ function hitAt(x,y){const rc=renderer.domElement.getBoundingClientRect();nv.set((x-rc.left)/rc.width*2-1,-(y-rc.top)/rc.height*2+1);ray.setFromCamera(nv,camera);
   H.root.updateMatrixWorld(true);const hit=ray.intersectObject(H.root,true).find(h=>h.object.isMesh&&!h.object.isSkinnedMesh&&shown(h.object)&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.15));
-  select(hit?hit.object:null)}
- {let d=null;const s=$('start');s.addEventListener('pointerdown',e=>{if(!EDV.on||e.target.closest('.mm'))return;d={x:e.clientX,y:e.clientY,t:performance.now()}});
-  s.addEventListener('pointerup',e=>{if(!EDV.on||!d)return;const m=Math.hypot(e.clientX-d.x,e.clientY-d.y);if(m<8&&performance.now()-d.t<600)tap(e.clientX,e.clientY);d=null})}
+  return hit?hit.object:null}
+ // ---- hand manipulation: drag on the view moves / turns / resizes the selected pieces in screen space ----
+ const _m=new THREE.Matrix4(),_q=new Q4(),_q2=new Q4(),_v=new V3(),_v2=new V3(),_s=new V3(),_e=new THREE.Euler();
+ function frame(id){const t=resolve(H,id);if(!t)return null;apply(H,id,(DB[type]||{})[id]);
+  if(t.part){const p=t.part;return{mw:p.bone.matrixWorld,q:p.qR,b:p._ed0.q}}const o=t.obj;if(!o.parent)return null;return{mw:o.parent.matrixWorld,q:o.quaternion,b:o.userData.ed0.q}}
+ const pxWorld=()=>camDist*2*Math.tan(camera.fov*D2R/2)/Math.max(1,innerHeight);
+ function camAxes(){const r=new V3(1,0,0).applyQuaternion(camera.quaternion),u=new V3(0,1,0).applyQuaternion(camera.quaternion),f=new V3(0,0,-1).applyQuaternion(camera.quaternion);return{r,u,f}}
+ function manip(dx,dy){if(!S.length)return;const A=camAxes(),k=pxWorld();H.root.updateMatrixWorld(true);
+  if(tool==='mv'){const D=A.r.clone().multiplyScalar(dx*k).addScaledVector(A.u,-dy*k);
+   edit('id',(r,id)=>{const F=frame(id);if(!F)return;_m.copy(F.mw).invert();_v.set(0,0,0).applyMatrix4(_m);_v2.copy(D).applyMatrix4(_m).sub(_v);const p=r.p||(r.p=[0,0,0]);p[0]+=_v2.x;p[1]+=_v2.y;p[2]+=_v2.z})}
+  else if(tool==='rot'){const Rw=new Q4().setFromAxisAngle(A.u,dx*.012).multiply(new Q4().setFromAxisAngle(A.r,dy*.012));
+   edit('id',(r,id)=>{const F=frame(id);if(!F)return;F.mw.decompose(_v,_q,_s);const Rl=_q.clone().invert().multiply(Rw).multiply(_q);
+    const qn=Rl.multiply(F.q.clone());const dq=F.b.clone().invert().multiply(qn);_e.setFromQuaternion(dq,'XYZ');r.r=[_e.x/D2R,_e.y/D2R,_e.z/D2R]})}
+  else if(tool==='scl'){const f=Math.exp((dx-dy)*.006);edit('id',r=>{r.s=(r.s||[1,1,1]).map(x=>clamp(x*f,.05,8))})}}
+ // ---- pointers: one finger = the chosen tool (tap = pick), two fingers = pan + pinch zoom; mouse right / middle = pan, wheel = zoom ----
+ const PT=new Map();let g=null;
+ const skip=e=>!EDV.on||!e.target||!e.target.closest||e.target.closest('.mm')||e.target.closest('#edTools')||!e.target.closest('#start,canvas');
+ function pan(dx,dy){const k=pxWorld();EDV.x-=dx*k;EDV.y=clamp(EDV.y+dy*k,-4,4);sync()}
+ document.addEventListener('pointerdown',e=>{if(skip(e))return;e.stopPropagation();e.preventDefault();PT.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(PT.size===1)g={x:e.clientX,y:e.clientY,t:performance.now(),moved:false,btn:e.button,add:e.shiftKey||e.ctrlKey||e.metaKey||multi};else g=null},true);
+ window.addEventListener('pointermove',e=>{if(!EDV.on)return;const o=PT.get(e.pointerId);if(!o)return;e.stopPropagation();
+  if(PT.size>=2){const [a,b]=[...PT.values()];const d0=Math.hypot(a.x-b.x,a.y-b.y),mx0=(a.x+b.x)/2,my0=(a.y+b.y)/2;o.x=e.clientX;o.y=e.clientY;
+   const d1=Math.hypot(a.x-b.x,a.y-b.y),mx1=(a.x+b.x)/2,my1=(a.y+b.y)/2;if(d0>10&&d1>10)EDV.z=clamp(EDV.z*d0/d1,.15,2);pan(mx1-mx0,my1-my0);return}
+  const dx=e.clientX-o.x,dy=e.clientY-o.y;o.x=e.clientX;o.y=e.clientY;if(!g)return;
+  if(!g.moved&&Math.hypot(e.clientX-g.x,e.clientY-g.y)<7)return;if(!g.moved){g.moved=true}
+  const t=g.btn===2||g.btn===1?'pan':tool;
+  if(t==='pan')pan(dx,dy);else if(t==='cam'||!S.length){camYaw-=dx*.0065*SET.sens*.016;camPitch=clamp(camPitch+dy*.0045*SET.sens*.016,-1.1,1.3)}else manip(dx,dy)},true);
+ const up=e=>{if(!PT.has(e.pointerId))return;PT.delete(e.pointerId);if(g&&!g.moved&&g.btn===0&&performance.now()-g.t<600)pickAt(e.clientX,e.clientY,g.add);if(!PT.size)g=null};
+ window.addEventListener('pointerup',up,true);window.addEventListener('pointercancel',e=>{PT.delete(e.pointerId);g=null},true);
+ document.addEventListener('contextmenu',e=>{if(!skip(e))e.preventDefault()},true);
+ document.addEventListener('wheel',e=>{if(skip(e))return;e.preventDefault();EDV.z=clamp(EDV.z*Math.exp(e.deltaY*.0012),.15,2);sync()},{capture:true,passive:false});
  q('#edTf').addEventListener('click',()=>{if(!PREV||Math.abs(PREV.P.K-(PREV.P.mode==='robot'?1:0))>.02)return;toggleTf(PREV);q('#edTf').textContent=PREV.P.mode==='car'?'로봇으로 변신':'변신 보기'});
- function open(){initAudio();EDV.on=true;type=pick;H=ALL[pick].H;showM('mEdit');select(null);q('#edTf').textContent='변신 보기'}
- function close(){EDV.on=false;select(null);showM('mRobot')}
+ function open(){initAudio();EDV.on=true;EDV.x=0;type=pick;H=ALL[pick].H;showM('mEdit');document.body.classList.add('edOn');setSel([]);q('#edTf').textContent='변신 보기'}
+ function close(){EDV.on=false;EDV.x=0;document.body.classList.remove('edOn');setSel([]);showM('mRobot')}
  tb.addEventListener('click',open);q('#edBack').addEventListener('click',close);
- return{tick(){if(box){box.setFromObject(box.userData.tg)}},apply,applyAll,DB}})();
+ return{tick(){for(const it of S)if(it.box)it.box.setFromObject(it.box.userData.tg)},apply,applyAll,DB}})();
