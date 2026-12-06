@@ -132,7 +132,14 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(dt>.25)for(const a of AN.values())a.vx=a.vy=a.vz=0;
   spr(bn.hips,T.hips,1.15);spr(bn.waist,T.waist,1.05);spr(bn.chest,T.chest,1);spr(bn.neck,T.neck,.85);spr(bn.head,T.head,.75);
   for(const s of[1,-1]){spr(bn.sh[s],T['sh'+s],1);spr(bn.el[s],T['el'+s],.88);spr(bn.hand[s],T['hand'+s],.7);spr(bn.th[s],T['th'+s],1.05);spr(bn.kn[s],T['kn'+s],.95);spr(bn.ft[s],T['ft'+s],.82)}
-  {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}}
+  if(F.H.LR&&F.H.LR!==1&&!P.legLost&&HIP-hy<1.1)hy=HIP-(HIP-hy)*F.H.LR;// longer legs: same joint angles drop the hips further
+  {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}
+  // long-legged robots: work out from the current leg angles how low the soles reach, and never let the hips sink a foot through the ground
+  if(F.H.LR&&F.H.LR!==1&&!P.legLost&&HIP-hy<1.1&&!(P.pos.y>(P.gy||0)+.05)){const LK=F.H.LK,LF=F.H.LF;let need=-9;
+    for(const s of[1,-1]){const a1=AN.get(bn.th[s]),a2=AN.get(bn.kn[s]),a3=AN.get(bn.ft[s]);if(!a1||!a2||!a3)continue;
+      const t1=a1.x,t2=t1+a2.x,f=t2+a3.x,c1=Math.cos(a1.z),ank=.16+(LK*Math.cos(t1)+LF*Math.cos(t2))*c1,cf=Math.cos(f),sf=Math.sin(f);
+      need=Math.max(need,ank+.05+Math.max(.15*cf+.83*sf,.15*cf-.53*sf))}
+    if(need>0&&F.hyCur<need){F.hyCur=need;if((F.hyV||0)<0)F.hyV=0}}}
 const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),ps=new V3(),_ap=new V3(),_aq=new Q4();
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
 const _hA=new THREE.Matrix4(),_hB=new THREE.Matrix4(),_hC=new THREE.Matrix4(),_h1=new V3(),_h2=new V3(),_hs1=new V3(),_hs2=new V3(),_hq1=new Q4(),_hq2=new Q4();
@@ -141,6 +148,8 @@ const _q2=new Q4(),_shM=new THREE.Matrix4(),_shT=new THREE.Matrix4();
 function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.K<.9||F.vf==null||dt>.25||F.wreck){F.vf=P.face;F.vfV=0;return P.face}
   const om=26,e=Math.exp(-om*dt),d=angD(P.face,F.vf),v=F.vfV||0,cc=v+om*d,nd=(d+cc*dt)*e;F.vfV=(v-om*cc*dt)*e;F.vf=P.face+nd;return F.vf}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
+  if(H.CHG){const R=P.K>.5,G=H.CHG;// 추고: the car and the robot swap halfway through the transformation
+    G.C.visible=!R;for(let i=G.n0;i<G.n1;i++)parts[i].g.visible=R;for(const g of G.FRM)g.visible=R;for(const w of wheels)w.w.g.visible=!R;if(R!==G.R){if(G.R!==undefined&&typeof burst==='function')burst(root.position.x,root.position.y+1.5,root.position.z,26,5);G.R=R}}
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
   for(const o of POSB){
@@ -156,7 +165,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   if(H.hatch&&K<1&&H.type!=='speed')bn.head.position.y-=HT.dip*(ss(HT.d0,HT.d1,K)-ss(HT.d2,HT.d3,K));
   if(H.hatch&&K<1){const r=HT.ld*(ss(HT.e0,HT.e1,K)-ss(HT.e2,HT.e3,K));if(r>.001){const v=_h1.set(0,-1,0).transformDirection(_hA.copy(bn.neck.matrixWorld).invert());bn.head.position.x+=v.x*r;bn.head.position.y+=v.y*r;bn.head.position.z+=v.z*r}}
   for(const s of[1,-1]){const g=BL[s];if(g){const c=H.BLD.c;g.visible=c>.02;g.scale.set(1,Math.max(.001,ss(.05,1,c)),1)}}
-  for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s])CN[s].position.y=-.38-.6*ss(.35,1,c);
+  for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s])CN[s].position.y=-.38-.6*ss(.35,1,c);if(CN[s]&&F.H.LR!==1)CN[s].visible=c>.05;
     if(FLASH[s]){const f=FLASH[s];f.material.opacity=Math.max(0,f.material.opacity-dt*9)}}
   const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot',cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);root.scale.setScalar(s);

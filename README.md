@@ -15,6 +15,7 @@
 | 02-physics-rapier | Rapier 물리엔진 연결 (부품, 잔해, 차, 바닥 타일) |
 | 03~07-world-* | 도시 생성: 지형, 도로, 블록, 지구, 고가도로, 청크 |
 | 08-robot-model | 로봇 모델(뼈대, 외장, 자동차 모드) |
+| 08d-chugo-robot | 추고 로봇: 기계 골격 + 머슬카 외장 (지금은 변신 없이 로봇 전용, `CHUGO_ROBOT_ONLY`) |
 | 09-arena-props | 소품, 1대1 경기장 |
 | 10-fx-audio-collision | 입자, 소리, 충돌 |
 | 11-fighters-damage | 로봇 능력치, 피해, 찌그러짐, 필살기 게이지 |
