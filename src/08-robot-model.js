@@ -221,7 +221,7 @@ function bodyCap(P,sides,z,cp){const sh=new THREE.Shape(),yb=bodyYb(z,P),xb=body
 // ---------- hero factory: builds one transforming robot (skeleton, body, vehicle shell) ----------
 function makeHero(type){
 const VR=GRUNT[type]||null,KZ=VR?VR.kz:1,mRed=VR?VR.m:mRed0,mRedD=VR?VR.md:mRedD0,mFrame=VR?mFrameG:mFrame0,TRASH=new THREE.Group();
-const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},HIPh=MIX?2.71:2.33,LK=MIX?1.2:1.0,LF=MIX?1.22:1.04;
+const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},HIPh=MIX?2.71:VR?2.33:2.57,LK=MIX?1.2:VR?1.0:1.13,LF=MIX?1.22:VR?1.04:1.15;
 const root=new THREE.Group();scene.add(root);
 const rig=grp(root);
 const bn={};
@@ -410,7 +410,7 @@ KP[2].set(bn.hips,new V3(0,.72,.26));
 KP[3].set(bn.hips,new V3(0,.9,.3));
 KR[4].set(bn.hips,[2.07,0,0]);KR[4].set(bn.neck,[-1.0,0,0]);KP[4].set(bn.hips,new V3(0,2.0,.6));
 KR[5].set(bn.hips,[.9,0,0]);KR[5].set(bn.waist,[.35,0,0]);KR[5].set(bn.chest,[.25,0,0]);KR[5].set(bn.neck,[-.9,0,0]);KP[5].set(bn.hips,new V3(0,1.3,.75));
-const SDIR={};if(MIX){KP[4].set(bn.hips,new V3(0,2.3,.6));KP[5].set(bn.hips,new V3(0,1.55,.75))}
+const SDIR={};if(MIX){KP[4].set(bn.hips,new V3(0,2.3,.6));KP[5].set(bn.hips,new V3(0,1.55,.75))}else if(!VR){KP[4].set(bn.hips,new V3(0,2.2,.6));KP[5].set(bn.hips,new V3(0,1.42,.75))}
 for(const s of[1,-1]){
   KR[0].set(bn.ft[s],[PI/2,0,0]);
   KP[0].set(bn.sh[s],new V3(s*.66,-.33,0));KP[0].set(bn.el[s],new V3(0,-.6,0));KP[0].set(bn.hand[s],new V3(0,-.5,0));

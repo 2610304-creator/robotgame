@@ -225,6 +225,8 @@ function chugoCar(root,parts,wheels,bn){
   const cls=(x,y,z,r,mat)=>{const f=x>=0?'R':'L';
     if(mat===mCarWell&&y>.3)return z>0?'floorF':'floorM';
     if(r==='in')return'floorM';
+    // cockpit hardware left untagged (yoke, console) stays with the interior, never on a door
+    if(r==='body'&&y>.32&&z<.62&&z>-1.75&&Math.abs(x)<ccA(z)-.24&&y<CC_RL(z)-.05)return'floorM';
     if(r==='gh'){const side=Math.abs(x)>.5&&y<CC_RL(z)-.07;
       if(side){if(z>=-.52)return z>.5?'trunk'+f:'window'+f;return'quarter'+f}
       return z>.1?'trunk'+f:z>-.6?'cabin':'rearWin'}
@@ -251,7 +253,7 @@ function chugoCar(root,parts,wheels,bn){
       const m=new THREE.Mesh(bg,mat);m.castShadow=!mat.transparent;m.receiveShadow=true;if(mat.transparent)m.renderOrder=2;p.g.add(m)}}
   for(const o of extras){o.updateMatrixWorld();const w=new V3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(Ci),p=parts[idx(cls(w.x,w.y,w.z,'body'))],e=p.carM.elements;o.parent.remove(o);o.position.set(w.x-e[12],w.y-e[13],w.z-e[14]);p.g.add(o)}
   // the folded cockpit tucks right inside the pelvis
-  parts[PIX.floorM].sR.set(.42,.55,.28);if(bn){const f=parts[PIX.floorF];f.pR.set(0,.4,-.05);f.sR.set(.36,.3,.3)}
+  parts[PIX.floorM].sR.set(.42,.55,.28);if(bn){const f=parts[PIX.floorF];f.pR.set(0,.4,0);f.sR.set(.36,.3,.24);const m=parts[PIX.floorM];m.pR.set(0,0,.08);m.sR.set(.34,.22,.19)}
   // ---- robot layout sized to this car (same formula: nose chest, bonnet collar, doors back wings, roof backpack, wheel arches on the arms, rear haunches on the legs, tail lamps as feet) ----
   if(bn){const P=n=>parts[idx(n)],E=(p,pos,rot,ord='XYZ')=>{p.pR.set(...pos);p.qR.setFromEuler(new THREE.Euler(rot[0],rot[1],rot[2],ord))},
       basis=(p,pos,X,Z)=>{const x=new V3(...X).normalize(),z=new V3(...Z),y=new V3().crossVectors(z,x).normalize();z.crossVectors(x,y).normalize();const m=new THREE.Matrix4().makeBasis(x,y,z);m.setPosition(...pos);m.decompose(p.pR,p.qR,new V3())};
@@ -261,15 +263,22 @@ function chugoCar(root,parts,wheels,bn){
       const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
         new THREE.Matrix4().copy(cM).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(cI).multiply(p.carM).decompose(p.pR,p.qR,p.sR)};
       fold(P('rearWin'),-.6,-2.62);fold(P('trunkR'),.1,2.5);fold(P('trunkL'),.1,2.5)}
+    const comp=(pos,rot,scl=[1,1,1])=>new THREE.Matrix4().compose(new V3(...pos),new Q4().setFromEuler(new THREE.Euler(...rot)),new V3(...scl));
     for(const s of[1,-1]){const f=s>0?'R':'L';
+      // bonnet halves lie flat on the chest top, flush with the bumper
       {const h=P('hood'+f);E(h,[s*.44,1.05,.02],[0,0,0]);h.sR.set(1,1,.42)}
-      // front wings wrap the forearms, the arch over the elbow
+      // front wings wrap the forearms
       {const p=P('fender'+f);p.bone=bn.el[s];E(p,[s*.27,-.27,.02],[-PI/2,0,0]);p.sR.set(1,1,.72)}
-      // rear haunches are the shins (arch at the calf, haunch top facing back), boot lid on the knee, tail lamps are the toes
-      E(P('quarter'+f),[s*.32,-.42,-.02],[-PI/2,0,0]);
-      {const p=P('tail'+f);E(p,[0,.04,.46],[0,PI,0]);p.sR.set(.62,.62,.8)}
-      {const w=P('wheelR'+f);E(w,[s*.36,-.5,-.36],[0,0,0])}
-      {const w=P('wheelF'+f);E(w,[s*1.05,.62,-.42],[0,0,0])}}}
+      // doors stand straight up off the shoulders, front edge to the sky, skin facing out; the side glass drops inside the door
+      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.chest;basis(d,[s*1.5,1.52,.02],[1,0,0],[s*.1,1,0]);d.sR.set(1,1,1);
+        new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.2,-.42,0)).decompose(w.pR,w.qR,w.sR)}
+      // rear quarter is the lower leg: tail end up at the knee, arch facing back with the rear wheel sitting in it on the calf
+      {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
+        const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c);w.qR.copy(q.qR);w.sR.set(1,1,1)}
+      // tail lamps become the rear skirt on the pelvis, the feet are pure robot
+      {const t=P('tail'+f);t.bone=bn.hips;E(t,[s*.27,-.1,-.36],[0,PI,0]);t.sR.set(.5,.55,.5)}
+      {const r=P('floorR'+f);r.pR.y=-.6}
+      {const w=P('wheelF'+f);E(w,[s*1.12,.6,-.74],[0,0,0])}}}
   // robot armour in the car's paint so panels and body read as one machine
   // ===== modern frame: slim graphite exoskeleton with LED seams, replaces the old boxy panelled skeleton =====
   if(bn){const mSk=ccMat({color:0x2b2f36,metalness:.85,roughness:.26,clearcoat:.7,clearcoatRoughness:.15}),
@@ -285,43 +294,65 @@ function chugoCar(root,parts,wheels,bn){
       PZ=(p,r,l,x,y,z)=>{A(cylG(r,l,20),mSkD,p,x,y,z,PI/2,0,0);A(cylG(r*.42,l+.05,10),mJ,p,x,y,z,PI/2,0,0)},          // hinge knuckle on Z with pin
       yoke=(p,x,y,z,w,h,d,ax)=>{for(const k of[1,-1])A(rbox(ax==='x'?.05:w,h,ax==='x'?d:.05,.015),mSk,p,x+(ax==='x'?k*w/2:0),y,z+(ax==='z'?k*d/2:0))},
       disc=(p,r,t,x,y,z,rx=0,rz=0)=>{A(cylG(r,t,24),mSk,p,x,y,z,rx,0,rz);for(let k=0;k<8;k++){const a=k/8*PI*2;A(new THREE.BoxGeometry(.03,t+.01,.02),mSkD,p,x+(rz?0:Math.cos(a)*r*.82),y+(rz?Math.cos(a)*r*.82:0),z+Math.sin(a)*r*.82,rx,0,rz)}};
-    // chest: tapered core behind the bumper, angular collar plates, carbon flanks, glowing reactor V
+    const LK=-bn.kn[1].position.y,LF=-bn.ft[1].position.y;
+    const side=(pts,w)=>polyG(pts.map(q=>[q[0],q[1]]),w,.02);   // side profile [z,y] extruded across x (use with ry=-PI/2)
+    // chest: car-paint shell continuing the bumper's section straight back, so bumper + chest read as one block
     {const C=wipe(bn.chest);
-      A(polyG([[-.74,.9],[.74,.9],[.84,.62],[.6,.1],[-.6,.1],[-.84,.62]],.6,.06),mSk,C,0,0,0);
-      A(polyG([[-.5,.12],[.5,.12],[.36,-.06],[-.36,-.06]],.5,.04),mSkD,C,0,0,0);
-      for(const s of[1,-1]){A(rbox(.46,.08,.56,.03),mSkD,C,s*.52,.93,-.02,0,0,-s*.12);
-        A(rbox(.06,.46,.46,.03),mCarbon,C,s*.84,.5,0,0,0,s*.22);
-        A(cylG(.09,.5,14),mJ,C,s*1.0,.74,0,0,0,PI/2);yoke(C,s*.88,.74,0,.16,.34,.34,'z');
-        led(C,.34,.022,.02,s*.17,.2,.312,0,0,s*.42);
-        A(rbox(.18,.5,.12,.03),mSkD,C,s*.3,.5,-.32)}
-      A(cylG(.07,.8,10),mJ,C,0,.48,-.33);led(C,.02,.5,.02,0,.5,-.4)}
-    // waist: solid tapered abdomen block on a swivel disc
-    {const W=wipe(bn.waist);A(rbox(.66,.34,.46,.05),mSk,W,0,.24,0,0,0,0,[1.08,.9]);A(rbox(.5,.04,.47,.01),mSkD,W,0,.2,0);
-      disc(W,.3,.08,0,.02,0);led(W,.22,.02,.02,0,.28,.235)}
-    // pelvis: squared hip block with a through axle; each leg hangs from a clevis yoke, no crotch wedge
-    {const H=wipe(bn.hips);A(rbox(.76,.3,.52,.05),mSk,H,0,.06,0,0,0,0,[1,.92]);A(rbox(.5,.12,.06,.02),mCar,H,0,.08,.27);
-      A(cylG(.07,1.36,12),mJ,H,0,-.16,0,0,0,PI/2);
-      for(const s of[1,-1]){yoke(H,s*.55,-.06,0,.36,.32,.3,'x');A(rbox(.4,.08,.3,.02),mSk,H,s*.55,.1,0)}}
+      {const m=mk(armorG(1.82,.62,.64,.1,2,1,1),mCar,C,0,.58,-.01);m.userData.hard=1}
+      A(polyG([[-.86,.28],[.86,.28],[.62,.02],[-.62,.02]],.54,.03),mSk,C,0,0,-.02);
+      led(C,.5,.022,.02,-.2,.14,.25,0,0,.22);led(C,.5,.022,.02,.2,.14,.25,0,0,-.22);
+      for(const s of[1,-1]){A(rbox(.05,.44,.5,.015),mCarbon,C,s*.92,.58,-.02);
+        A(cylG(.1,.34,16),mJ,C,s*1.04,.74,0,0,0,PI/2);A(cylG(.16,.05,18),mSkD,C,s*.94,.74,0,0,0,PI/2)}
+      A(rbox(.6,.4,.06,.02),mSkD,C,0,.56,-.35)}
+    // neck
+    {const N=wipe(bn.neck);A(cylG(.12,.22,16),mSkD,N,0,.08,0);A(cylG(.17,.05,18),mSk,N,0,-.02,0);A(rbox(.3,.08,.1,.02),mSk,N,0,.06,-.13)}
+    // head: red helmet with silver V crest, graphite faceplate, twin glowing eye slits, side sensor blocks
+    {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.16);H.position.y=-.03;H0.add(H);
+      A(rbox(.48,.36,.48,.05),mCar,H,0,.32,-.03,0,0,0,[1.08,.92]);A(rbox(.5,.08,.5,.02),mSkD,H,0,.14,-.03);
+      A(polyG([[-.19,.1],[.19,.1],[.16,-.07],[0,-.15],[-.16,-.07]],.06,.015),mJ,H,0,.22,.22);
+      A(rbox(.4,.09,.05,.015),mSkD,H,0,.33,.23);
+      for(const s of[1,-1]){mk(new THREE.BoxGeometry(.13,.03,.02),mAmb,H,s*.085,.335,.258,0,0,s*.14);
+        A(rbox(.09,.22,.28,.02),mSk,H,s*.28,.28,-.02);led(H,.02,.14,.02,s*.33,.28,.04);
+        A(polyG([[0,0],[.1,.28],[.03,.28],[-.04,.04]],.04,.01),mJ,H,s*.06,.42,.21,0,0,-s*.5)}
+      A(polyG([[-.06,0],[.06,0],[0,.14]],.06,.01),mCar,H,0,.47,.21);
+      A(rbox(.08,.1,.36,.02),mCar,H,0,.53,-.05);A(rbox(.36,.24,.05,.015),mSkD,H,0,.28,-.3);
+      if(typeof glow==='function')glow(H,0,.335,.3,.45,0x2fd0ff,.55)}
+    // waist: narrow dark abdomen on a swivel disc
+    {const W=wipe(bn.waist);A(rbox(.62,.32,.44,.05),mSkD,W,0,.24,0,0,0,0,[1.1,.88]);A(rbox(.4,.2,.05,.015),mSk,W,0,.24,.22);
+      disc(W,.29,.08,0,.03,0);led(W,.02,.16,.02,0,.24,.25)}
+    // pelvis: T — a wide belt bar over a single crotch block, thighs hinged right against its flanks
+    {const H=wipe(bn.hips);A(rbox(1.0,.22,.56,.03),mSk,H,0,.08,0,0,0,0,[.94,1]);
+      A(rbox(.4,.5,.52,.03),mSk,H,0,-.22,0,0,0,0,[1,.78]);A(polyG([[-.15,.18],[.15,.18],[.11,-.2],[-.11,-.2]],.05,.015),mCar,H,0,-.18,.265);
+      led(H,.02,.2,.02,0,-.2,.295);A(rbox(.7,.05,.05,.015),mSkD,H,0,.12,.285);
+      for(const s of[1,-1])PX(H,.13,.16,s*.27,-.16,0)}
     for(const s of[1,-1]){
-      // shoulder: swivel disc on the chest axle, then a Z-axis hinge in a clevis carrying the upper arm
-      {const S=wipe(bn.sh[s]);disc(S,.22,.1,-s*.14,0,0,0,PI/2);yoke(S,0,-.02,0,.3,.36,.32,'z');PZ(S,.13,.36,0,0,0);
-        A(rbox(.3,.5,.32,.05),mSk,S,0,-.36,0,0,0,0,[.94,1.04]);A(rbox(.32,.1,.34,.02),mSkD,S,0,-.12,0);
-        A(cylG(.03,.4,8),mJ,S,0,-.38,.18);led(S,.02,.36,.02,-s*.155,-.38,0)}
-      // elbow: double hinge (two X knuckles tied by side links) so the forearm folds flat like the toy
-      {const E=wipe(bn.el[s]);PX(E,.12,.3,0,.08,0);PX(E,.12,.3,0,-.1,0);yoke(E,0,-.01,0,.36,.34,.2,'x');
-        A(rbox(.36,.56,.38,.06),mSk,E,0,-.42,0,0,0,0,[1,1.08]);A(rbox(.28,.36,.04,.02),mCarbon,E,0,-.42,-.2);
-        A(rbox(.3,.06,.32,.02),mSkD,E,0,-.66,0);led(E,.2,.02,.02,0,-.66,.17)}
-      // thigh: hip knuckle on X sitting in the pelvis yoke, squared thigh with armour plate
-      {const T=wipe(bn.th[s]);PX(T,.15,.3,0,0,0);A(cylG(.12,.12,16),mSk,T,0,-.16,0);
-        A(rbox(.42,.7,.46,.06),mSk,T,0,-.56,0,0,0,0,[1.04,.9]);A(rbox(.3,.42,.05,.02),mCar,T,0,-.5,.245);
-        A(rbox(.06,.5,.3,.02),mSkD,T,s*.22,-.56,0);led(T,.02,.44,.02,s*.255,-.56,.0)}
-      // knee: X hinge carried by clevis plates rising off the shin, knee guard over it
-      {const K=wipe(bn.kn[s]);yoke(K,0,-.05,0,.42,.36,.36,'x');PX(K,.15,.36,0,0,0);A(rbox(.3,.26,.12,.04),mCar,K,0,.04,.24);
-        A(rbox(.46,.78,.5,.06),mSk,K,0,-.56,0,0,0,0,[.94,1.08]);A(rbox(.34,.46,.04,.02),mSkD,K,0,-.52,.26);led(K,.02,.36,.02,0,-.52,.285);
-        A(cylG(.035,.56,8),mJ,K,0,-.5,-.27)}
-      // ankle: X hinge in a yoke on the foot, flat foot block
-      {const F=wipe(bn.ft[s]);yoke(F,0,.02,0,.38,.2,.24,'x');PX(F,.1,.36,0,.04,0);
-        A(rbox(.5,.14,.84,.04),mSkD,F,0,-.06,.12);A(rbox(.42,.06,.5,.02),mSk,F,0,.03,-.08);led(F,.36,.02,.02,0,-.02,.55)}}}
+      // shoulder: swivel collar on the chest axle, armoured shoulder block over a Z hinge, armoured bicep
+      {const S=wipe(bn.sh[s]);disc(S,.2,.08,-s*.17,0,0,0,PI/2);PZ(S,.12,.5,0,0,0);
+        A(rbox(.56,.4,.6,.04),mSk,S,s*.04,.12,0,0,0,0,[1,.9]);A(rbox(.5,.06,.54,.015),mCar,S,s*.04,.34,0);
+        A(rbox(.05,.3,.5,.015),mSkD,S,s*.33,.1,0);led(S,.02,.22,.02,s*.36,.1,.12);
+        A(rbox(.3,.5,.32,.04),mSkD,S,0,-.4,0);A(rbox(.36,.34,.38,.04),mSk,S,0,-.42,0,0,0,0,[1,.92])}
+      // elbow: double hinge, chunky gauntlet under the wing
+      {const E=wipe(bn.el[s]);PX(E,.12,.32,0,.06,0);PX(E,.12,.32,0,-.1,0);yoke(E,0,-.02,0,.38,.32,.2,'x');
+        A(rbox(.42,.56,.44,.05),mSk,E,0,-.42,0,0,0,0,[1,1.1]);A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.23);
+        A(rbox(.34,.08,.36,.015),mSkD,E,0,-.7,0);led(E,.22,.02,.02,0,-.7,.185)}
+      // thigh: squared block hung off the crotch hinge, hip cap outside, red front plate
+      {const T=wipe(bn.th[s]);PX(T,.14,.2,-s*.08,0,0);
+        A(rbox(.52,LK-.22,.56,.04),mSk,T,0,-LK/2+.02,0,0,0,0,[.96,1]);A(rbox(.4,LK-.5,.05,.015),mCar,T,0,-LK/2+.02,.29,-.04);
+        A(rbox(.09,.42,.46,.02),mSkD,T,s*.3,-.16,0);led(T,.02,LK-.5,.02,s*.265,-LK/2,.18)}
+      // knee: clevis hinge with a sloped red guard
+      {const K=wipe(bn.kn[s]);yoke(K,0,-.06,0,.46,.34,.38,'x');PX(K,.15,.4,0,0,0);
+        A(rbox(.38,.3,.12,.03),mCar,K,0,.04,.26,-.25);led(K,.16,.02,.02,0,-.02,.33)}
+      // shin: big squared lower leg, widening to the ankle; the quarter panel and wheel dress its outer/back side
+      {const K=bn.kn[s],G=vis(K);A(rbox(.6,LF-.2,.64,.04),mSk,G,-s*.02,-LF/2-.06,0,0,0,0,[1.1,.92]);
+        A(rbox(.36,LF-.5,.05,.015),mSkD,G,-s*.04,-LF/2-.04,.33);led(G,.02,LF-.66,.02,-s*.04,-LF/2-.04,.36);A(cylG(.035,LF-.5,8),mJ,G,-s*.12,-LF/2,-.34)}
+      // foot: new robot foot — sole, wedge upper, hinged toe, heel block, ankle guards (no car panels)
+      {const F=wipe(bn.ft[s]);yoke(F,0,.03,0,.4,.2,.26,'x');PX(F,.1,.4,0,.04,0);
+        A(rbox(.64,.08,1.2,.02),mSkD,F,0,-.09,.16);
+        A(side([[-.3,-.05],[.42,-.05],[.42,.03],[.2,.14],[-.12,.2],[-.3,.12]],.54),mSk,F,0,0,0,0,-PI/2,0);
+        A(side([[.3,-.05],[.74,-.05],[.74,.04],[.5,.2],[.3,.22]],.6),mSk,F,0,0,0,0,-PI/2,0);A(rbox(.5,.04,.3,.01),mCar,F,0,.155,.6,.56);
+        A(rbox(.6,.06,.2,.015),mSkD,F,0,-.02,.62);
+        A(rbox(.44,.18,.16,.02),mSkD,F,0,-.02,-.36);for(const k of[1,-1])A(rbox(.05,.2,.3,.015),mSk,F,k*.29,.04,-.02);
+        led(F,.4,.02,.02,0,-.01,.745)}}}
   // no ball joints left anywhere on the frame: knuckle spheres in the hands become pinned hinge barrels
   if(bn)for(const s of[1,-1])bn.hand[s].traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='SphereGeometry'){const r=o.geometry.parameters.radius;o.geometry=cylG(r*.9,r*1.7,16);o.rotation.set(0,0,PI/2)}});
   if(bn){const mR=mRed,mRD=mRedD;bn.hips.parent.traverse(o=>{if(!o.isMesh)return;const sw=new Map([[mR,mCar],[mRD,mCarBlack],[mChrome,mCar],[mGun,mCarbon],[mSil,mCarBlack]]);if(sw.has(o.material))o.material=sw.get(o.material)})}
