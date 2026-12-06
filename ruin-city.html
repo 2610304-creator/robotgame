@@ -2995,12 +2995,12 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
   {const Ch=bn.chest,F=FR(Ch);BX(1.44,1.0,.9,M.frame,F,[0,.5,-.1],[0,0,0],0);CY(.09,.09,2.2,M.gun,F,[0,.78,-.06],[0,0,PI/2]);
    for(const s of[1,-1]){SPH(.2,M.gun,F,[s*1.0,.78,-.06]);piston(F,[s*.45,.05,-.32],[s*.92,.62,-.32],.045)}
    // bonnet: two halves split down the middle, raised power-bulge ridges, panel lines, a heavy front lip over the grille
-   {const A=AP(Ch),h=at(A,[0,.62,.5],[-.36,0,0]);
+   {const A=AP(Ch),h=at(A,[0,.74,.6],[-.32,0,0]);BX(1.66,.3,.5,M.frame,A,[0,.76,.36],[-.3,0,0]);
     tiles(h,'xy',[[-.86,0],[.86,0],[.74,.46],[-.74,.46]],1,2,{t:.08,raise:0,riv:0,gap:.03,back:M.trim});
     for(const s of[1,-1]){BX(.1,.44,.05,M.paint,h,[s*.18,.23,.06]);BX(.03,.44,.03,M.trim,h,[s*.245,.23,.05]);BX(.46,.012,.012,M.trim,h,[s*.56,.3,.045],[0,0,-s*.22]);
       for(const q of[[.1,.4],[.7,.06],[.78,.38]])CY(.018,.018,.024,M.gun,h,[s*q[0],q[1],.05],[PI/2,0,0],6)}
     BX(1.74,.08,.14,M.paint,h,[0,0,.03])}
-   {const A=AP(Ch);
+   {const A=at(AP(Ch),[0,.2,.11]);BX(1.66,.44,.34,M.frame,A,[0,.42,.32]);
     BX(1.6,.25,.08,M.trim,A,[0,.48,.48]);for(let k=0;k<4;k++)BX(1.5,.014,.03,M.grey,A,[0,.4+k*.052,.525]);BX(.05,.25,.06,M.paint,A,[0,.48,.525]);
     for(const s of[1,-1]){BX(.4,.22,.05,M.gun,A,[s*.6,.48,.51]);
       for(const x of[.52,.7]){const L=at(A,[s*x,.48,.53]);CY(.08,.08,.06,M.chrome,L,[0,0,0],[PI/2,0,0],24);CY(.066,.066,.064,M.trim,L,[0,0,.004],[PI/2,0,0],24);
