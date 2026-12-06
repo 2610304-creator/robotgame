@@ -122,7 +122,6 @@ function chugoCar(root,parts,wheels){
     glass(.12,.62,.155*PI,.845*PI);glass(-1.7,-1.02,.155*PI,.845*PI);
     for(const [t0,t1] of[[.012*PI,.14*PI],[.86*PI,.988*PI]]){glass(-.48,.48,t0,t1);glass(-1.34,-.56,t0<.5?t0:t0+.01*PI,t0<.5?t1-.01*PI:t1)}
     for(const s of[1,-1]){const pts=[];for(const z of ccZs(-1.15,.5,.05))pts.push(ccGh(z,s>0?.147*PI:.853*PI,.009));add(ccTube(pts,.007,48),mCarChrome)}
-    for(const [t0,t1] of[[0,.145*PI],[.855*PI,PI]]){const z2=ccZs(-.56,-.48,.02),G=[];for(let j=0;j<=10;j++){const th=t0+(t1-t0)*j/10;G.push(z2.map(z=>ccGh(z,th,.004)))}add(ccGrid(G,true),mPiano)}
     // cabin: seats, dash, steering wheel, rear shelf (seen through the glass)
     // tub: carpet floor, door cards with arm rests, rear bulkhead
     add(new THREE.PlaneGeometry(1.5,1.9),mCarCab,0,.62,-.35,-PI/2);
