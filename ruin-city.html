@@ -2154,11 +2154,11 @@ function bodyCap(P,sides,z,cp){const sh=new THREE.Shape(),yb=bodyYb(z,P),xb=body
 // ---------- hero factory: builds one transforming robot (skeleton, body, vehicle shell) ----------
 function makeHero(type){
 const VR=GRUNT[type]||null,KZ=VR?VR.kz:1,mRed=VR?VR.m:mRed0,mRedD=VR?VR.md:mRedD0,mFrame=VR?mFrameG:mFrame0,TRASH=new THREE.Group();
-const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},HIPh=MIX?2.71:2.33,LK=MIX?1.2:1.0,LF=MIX?1.22:1.04;
+const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},CH=!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY&&type==='speed',HIPh=MIX?2.71:CH?3.31:2.33,LK=MIX?1.2:CH?1.42:1.0,LF=MIX?1.22:CH?1.46:1.04;
 const root=new THREE.Group();scene.add(root);
 const rig=grp(root);
 const bn={};
-bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,1.02,-.06);bn.head=grp(bn.neck,0,.14,0);
+bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,CH?.86:1.02,-.06);bn.head=grp(bn.neck,0,.14,0);
 bn.sh={},bn.el={},bn.hand={},bn.th={},bn.kn={},bn.ft={},bn.hands={};
 for(const s of[1,-1]){bn.sh[s]=grp(bn.chest,s*1.24,.74,0);bn.el[s]=grp(bn.sh[s],0,-.74,0);bn.hand[s]=grp(bn.el[s],0,-.76,0);
   bn.th[s]=grp(bn.hips,s*.55,-.16,0);bn.kn[s]=grp(bn.th[s],0,-LK,0);bn.ft[s]=grp(bn.kn[s],0,-LF,0)}
@@ -2571,7 +2571,8 @@ if(!MIX){const BP=BODYP[VR?VR.style:'speed'],NM=['nose','floorF','cabin','rearWi
 for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
-if(!VR&&!MIX&&typeof CHUGO_CAR_ONLY!=='undefined'&&CHUGO_CAR_ONLY)mergeMeshes(chugoCar(root,parts,wheels));
+let CHG=null;if(!VR&&!MIX&&typeof CHUGO_ROBOT_ONLY!=='undefined'&&CHUGO_ROBOT_ONLY){const C=chugoCar(root,parts,wheels);mergeMeshes(C);CHG={C,...chugoRobot({bn,parts,wheels,VIS,part,LK,LF,car:C})}}
+else if(!VR&&!MIX&&typeof CHUGO_CAR_ONLY!=='undefined'&&CHUGO_CAR_ONLY)mergeMeshes(chugoCar(root,parts,wheels));
 // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)
 {const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass)return;
   const d=g.type==='BoxGeometry'?[g.parameters.width,g.parameters.height,g.parameters.depth]:g.userData.rb;if(!d)return;const mn=Math.min(...d);if(mn<.04)return;
@@ -2610,7 +2611,7 @@ setCarPose();
 for(const p of parts){if(p.parkOff)p.parkM=new THREE.Matrix4().makeTranslation(...p.parkOff).multiply(p.carM);if(p.host)p.hM=new THREE.Matrix4().copy(p.host.matrixWorld).invert().multiply(p.carM);const inv=new THREE.Matrix4().copy(p.bone.matrixWorld).invert();new THREE.Matrix4().multiplyMatrices(inv,p.carM).decompose(p.pC,p.qC,p.sC);
   if(p.parkM){p.pk={p:new V3(),q:new Q4(),s:new V3()};new THREE.Matrix4().multiplyMatrices(inv,p.parkM).decompose(p.pk.p,p.pk.q,p.pk.s)}}
 for(const p of parts)if(p.follow){const f=p.follow;p.L=new THREE.Matrix4().compose(f.pC,f.qC,f.sC).invert().multiply(new THREE.Matrix4().compose(p.pC,p.qC,p.sC))}
-return{WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
+return{CHG,LR:CH?(LK+LF)/2.04:1,LK,LF,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
 
 // ---------- Chugo's car: a dedicated restomod muscle-car model (robot mode is switched off for now) ----------
 // Built in car space (x across, y up, z forward, ground at y=0, wheels at z=+-1.45, x=+-.86, r=.42).
@@ -2619,7 +2620,7 @@ return{WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined
 // full-width tail light bar over a diffuser, 10-spoke wheels with discs and red calipers.
 // Materials aim at a real-world look: metallic-flake paint under a glossy clear coat, treaded rubber, tinted glass
 // with a cabin behind it, polished chrome, and a soft contact shadow under the car.
-const CHUGO_CAR_ONLY=true;
+const CHUGO_CAR_ONLY=false;/* 추고 transforms: this car is its vehicle mode, swapped in for the robot (see CHG in makeHero) */
 const CC={zF:2.3,zR:-2.28,sill:.3,yc:.66,n:5,tuck:.06};
 const ccG=(z,c,s)=>Math.exp(-(((z-c)/s)**2));
 function ccA(z){let a=.9+.05*ccG(z,1.45,.45)+.11*ccG(z,-1.45,.55)-.02*ccG(z,-.15,.55);
@@ -2686,7 +2687,7 @@ const CCT=(()=>{if(!HAS_DOM)return{};const cv=(w,h,f)=>{const c=document.createE
     for(let i=0;i<3;i++)for(let j=0;j<2;j++){x.globalAlpha=.85;x.beginPath();x.arc(48+i*80,70+j*110,28,0,PI*2);x.stroke()}x.globalAlpha=1;x.fillStyle='#ff3b5c';x.beginPath();x.arc(128,70,14,0,PI*2);x.fill()});
   return{flake:tex(flake,[14,14]),tread:tex(tread,[3,1]),hex:tex(hex,[6,1.4],true),carbon:tex(carbon,[10,10],true),dash:tex(dash,null,true),pad:tex(pad,null,true)}})();
 const ccMat=o=>{const m=new THREE.MeshPhysicalMaterial(o);m.userData.detailOn=1;m.userData.satin=1;return m};
-const mCar=ccMat({color:0x5c040c,metalness:.6,roughness:.32,clearcoat:1,clearcoatRoughness:.04,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.05,.05),side:THREE.DoubleSide,envMapIntensity:1.1});
+const mCar=ccMat({color:0xa30f1a,metalness:.6,roughness:.32,clearcoat:1,clearcoatRoughness:.04,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.05,.05),side:THREE.DoubleSide,envMapIntensity:1.1});
 const mCarGlass=ccMat({color:0x0a0e13,metalness:.2,roughness:.02,transparent:true,opacity:.5,envMapIntensity:1.8,side:THREE.DoubleSide,depthWrite:false});
 const mCarChrome=ccMat({color:0xf2f4f7,metalness:1,roughness:.07,envMapIntensity:1.3});
 const mCarRim=ccMat({color:0x34383e,metalness:.9,roughness:.28,clearcoat:.6,clearcoatRoughness:.1});
@@ -2832,6 +2833,237 @@ function chugoCar(root,parts,wheels){
   // the transforming shell is not shown while the car model stands in for it
   const wg=new Set(wheels.map(w=>w.w.g));for(const p of parts)if(!wg.has(p.g)){const g=p.g;while(g.children.length)g.remove(g.children[0])}
   return C}
+// ---------- Chugo robot: a toy-style transforming car robot (Metal-Cardbot-like style, original design) ----------
+// Only the rig's joints are reused so the game's animation still drives it; every visible piece is built here.
+// Clean glossy plastic in bold colour blocks: car red, white, black, yellow accents, teal eyes. The car's own front end
+// is the chest, its roof the backpack, its two sides fold out behind the shoulders like wings, the car's wheels sit on
+// the shins and the wings. The car (08c) and the robot swap halfway through the transformation.
+const CHUGO_ROBOT_ONLY=true;
+const CHR_GLSL=`
+varying vec3 vCP;
+float ch3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
+float cn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
+  return mix(mix(mix(ch3(i),ch3(i+vec3(1,0,0)),f.x),mix(ch3(i+vec3(0,1,0)),ch3(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(ch3(i+vec3(0,0,1)),ch3(i+vec3(1,0,1)),f.x),mix(ch3(i+vec3(0,1,1)),ch3(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float cfb(vec3 p){return .5*cn3(p)+.28*cn3(p*2.07+3.1)+.14*cn3(p*4.13+7.7)+.08*cn3(p*8.3+1.3);}
+float cscr(vec3 p){
+  float a=cn3(vec3(p.x*1.5+p.y*.7,p.y*70.+p.z*9.,p.z*1.5));
+  float b=cn3(vec3(p.x*66.+p.y*14.,p.y*1.4,p.z*1.6+p.x*.4)+11.);
+  float c=cn3(vec3(p.x*1.3,p.y*1.7+p.x*.5,p.z*68.+p.y*15.)+23.);
+  return max(max(smoothstep(.96,.99,a),smoothstep(.96,.99,b)),smoothstep(.96,.99,c));}
+`;
+// worn surface: fine scratches to bare metal, small paint chips, grime, uneven gloss, faint dents. kind: paint | metal | trim | chrome
+function chrWear(m,kind){m.userData.chrWear=kind;m.userData.detailOn=1;m.userData.satin=1;
+  const K={paint:[.45,.55,.55,.14,.004],metal:[.7,.45,0,.22,.005],trim:[.5,.2,0,.16,.004],chrome:[.25,.3,0,.06,.002]}[kind]||[.4,.4,0,.15,.004];
+  const f=v=>v.toFixed(4),[GR,SC,CH,RV,BU]=K.map(f);
+  m.onBeforeCompile=sh=>{
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vCP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvCP=position;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+CHR_GLSL)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        float cFw=length(fwidth(vCP));float cNear=1.-smoothstep(.02,.08,cFw);
+        float cLo=cfb(vCP*1.3);
+        float cGr=smoothstep(.52,.85,cfb(vCP*1.9+5.))*${GR};
+        float cScr=cscr(vCP)*smoothstep(.45,.75,cn3(vCP*2.3+9.))*cNear*${SC};
+        float cChip=smoothstep(.79,.83,cfb(vCP*8.+2.))*smoothstep(.5,.8,cn3(vCP*1.4+4.))*${CH};
+        diffuseColor.rgb*=.9+.2*cLo;
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.42,.38,.34),cGr);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.12,.12,.13),cChip);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.62,.62,.64),cScr);`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor+(cLo-.5)*${RV}+cGr*.25+cChip*.25-cScr*.1,.05,1.);`)
+      .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+        metalnessFactor=clamp(metalnessFactor+cScr*.5+cChip*.2-cGr*.15,0.,1.);`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        {float h=cn3(vCP*6.)*${BU}*cNear-cChip*.004;
+         vec2 dhv=vec2(dFdx(h),dFdy(h));vec3 dSx=dFdx(-vViewPosition),dSy=dFdy(-vViewPosition),dR1=cross(dSy,normal),dR2=cross(normal,dSx);float dDet=dot(dSx,dR1);
+         vec3 grad=sign(dDet)*(dhv.x*dR1+dhv.y*dR2);normal=normalize(abs(dDet)*normal-grad);}`)
+      .replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+        #ifdef CLEARCOAT
+        material.clearcoat*=(1.-cGr*.8)*(1.-cChip);
+        #endif`)};
+  m.customProgramCacheKey=()=>'chrw-'+kind;m.extensions=m.extensions||{};m.extensions.derivatives=true;m.needsUpdate=true;return m}
+let CHR_M=null;
+function chrMats(){if(CHR_M)return CHR_M;
+  const PM=(o,k)=>chrWear(new THREE.MeshPhysicalMaterial(o),k);
+  CHR_M={
+    paint:PM({color:0x4a0610,metalness:.3,roughness:.4,clearcoat:.35,clearcoatRoughness:.2,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.025,.025),envMapIntensity:.6},'paint'),
+    grey:PM({color:0x9a9ca3,metalness:.7,roughness:.42,envMapIntensity:.85},'metal'),
+    gun:PM({color:0x2b2d32,metalness:.8,roughness:.42,envMapIntensity:.75},'metal'),
+    frame:PM({color:0x1a1b1f,metalness:.6,roughness:.5,envMapIntensity:.55},'metal'),
+    trim:PM({color:0x0c0d0f,metalness:.3,roughness:.48,clearcoat:.3,clearcoatRoughness:.4},'trim'),
+    chrome:PM({color:0xd6dade,metalness:1,roughness:.12,envMapIntensity:1.1},'chrome'),
+    rim:PM({color:0x222428,metalness:.85,roughness:.3,clearcoat:.5,clearcoatRoughness:.15},'chrome'),
+    rubber:PM({color:0x111214,metalness:0,roughness:.78},'trim'),
+    glass:PM({color:0x07090c,metalness:.3,roughness:.05,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.3},'chrome'),
+    tyre:mCarTyre,
+    lens:new THREE.MeshPhysicalMaterial({color:0xcfe6ff,metalness:0,roughness:.05,clearcoat:1,emissive:0x3d86ff,emissiveIntensity:1.1}),
+    glow:new THREE.MeshBasicMaterial({color:0x5aa8ff,toneMapped:false}),
+    tail:new THREE.MeshBasicMaterial({color:0xff1e2e,toneMapped:false})};
+  CHR_M.lens.userData.detailOn=1;
+  return CHR_M}
+function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats(),n0=parts.length,WG=new Set((o.wheels||[]).map(w=>w.w.g));
+  // nothing of the old body is shown: the transforming shell is emptied, the old meshes hidden, the hands rebuilt below
+  for(const p of parts){const g=p.g;if(WG.has(g))continue;while(g.children.length)g.remove(g.children[0])}
+  for(const v of VIS)v.g.visible=false;
+  for(const s of[1,-1]){const h=bn.hands[s];for(const g of[h.O,h.Fi])while(g.children.length)g.remove(g.children[0])}
+  if(o.car){const cp=o.car.children.find(m=>m.isMesh&&!m.children.length&&m.material.color&&m.material.color.getHex()===0xa30f1a);if(cp)M.paint=cp.material}
+  let rs=90731;const R=()=>(rs=rs*16807%2147483647)/2147483647;/* fixed seed: the same robot every load */
+
+  // ---------------- modelling kit ----------------
+  const shp=pts=>{const s=new THREE.Shape();s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);s.closePath();return s};
+  const ext=(sh,t,bev)=>{const b=Math.min(bev,t*.3),d=Math.max(.002,t-2*b),g=new THREE.ExtrudeGeometry(sh,{depth:d,bevelEnabled:b>0,bevelThickness:b,bevelSize:b,bevelSegments:1,curveSegments:12});g.translate(0,0,-d/2);return g};
+  // a flat outline extruded to thickness t. plane: 'xy' faces front (z), 'zy' side view (outline x = forward z, thickness across x), 'xz' top view (outline y = forward z, thickness up y)
+  const slab=(pts,t,m,par,pl='xy',dz=0,bev=.01)=>{const g=ext(shp(pts),t,bev);if(dz)g.translate(0,0,dz);if(pl==='zy')g.rotateY(-PI/2);else if(pl==='xz')g.rotateX(PI/2);return mk(g,m,par)};
+  const at=(par,p=[0,0,0],r=[0,0,0])=>{const g=grp(par,p[0],p[1],p[2]);g.rotation.set(r[0],r[1],r[2]);return g};
+  const PL=(pts,t,m,par,p,r,pl='xy',bev=.01)=>slab(pts,t,m,at(par,p,r),pl,0,bev);
+  const rect=(w,h,c=0)=>{const x=w/2,y=h/2;c=Math.min(c,x*.6,y*.6);return c?[[-x+c,y],[x-c,y],[x,y-c],[x,-y+c],[x-c,-y],[-x+c,-y],[-x,-y+c],[-x,y-c]]:[[-x,-y],[x,-y],[x,y],[-x,y]]};
+  const BX=(w,h,d,m,par,p,r,c=.02)=>PL(rect(w,h,c),d,m,par,p,r,'xy',.006);
+  const CY=(r0,r1,h,m,par,p,r=[0,0,0],n=18)=>mk(new THREE.CylinderGeometry(r0,r1,h,n),m,par,p[0],p[1],p[2],r[0],r[1],r[2]);
+  const SPH=(r,m,par,p)=>mk(new THREE.SphereGeometry(r,18,12),m,par,p[0],p[1],p[2]);
+  const to3=(pl,a,b,dz)=>pl==='xy'?[a,b,dz]:pl==='zy'?[-dz,b,a]:[a,-dz,b];
+  const rivR=pl=>pl==='xy'?[PI/2,0,0]:pl==='zy'?[0,0,PI/2]:[0,0,0];
+  const L2=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],bil=(C,u,v)=>L2(L2(C[0],C[1],u),L2(C[3],C[2],u),v);
+  // tiled armour face: quad C (bl, br, tr, tl in outline coords) cut into rows x cols tiles with seams, some tiles raised, some grey, some riveted,
+  // over a dark backing plate. nrm: which way is outward along the face normal (+1 / -1)
+  const tiles=(par,pl,C,rows,cols,o={},p,r)=>{o={...o,riv:0};const g=at(par,p,r),t=o.t||.05,gap=o.gap??.024,nrm=o.nrm||1,sg=nrm*(pl==='xy'?1:-1);
+    if(o.back!==null)slab(C,t*.6,o.back||M.frame,g,pl,-sg*t*.4,.004);
+    for(let i=0;i<rows;i++)for(let j=0;j<cols;j++){const q=[bil(C,j/cols,i/rows),bil(C,(j+1)/cols,i/rows),bil(C,(j+1)/cols,(i+1)/rows),bil(C,j/cols,(i+1)/rows)];
+      const cx=(q[0][0]+q[1][0]+q[2][0]+q[3][0])/4,cy=(q[0][1]+q[1][1]+q[2][1]+q[3][1])/4;
+      const pts=q.map(v=>{const dx=cx-v[0],dy=cy-v[1],l=Math.hypot(dx,dy)||1;return[v[0]+dx/l*gap*.7,v[1]+dy/l*gap*.7]});
+      const dz=sg*(R()*(o.raise??.008)),m=(o.alt&&R()<(o.altP??0))?o.alt:(o.m||M.paint);slab(pts,t,m,g,pl,dz,.01);
+      if(R()<(o.riv??.3))for(const k of[0,2]){const v=pts[k],w=L2(v,[cx,cy],.16);CY(.018,.018,.024,M.gun,g,to3(pl,w[0],w[1],dz+sg*(t/2+.006)),rivR(pl),6)}}
+    return g};
+  // tiled box: dark core with tiled faces (front/back across x-y, sides across z-y, top across x-z). o.f / o.s / o.top / o.bk = [rows, cols] or false
+  const AB=(par,p,r,w,h,d,o={})=>{const g=at(par,p,r);BX(w-.05,h-.05,d-.05,M.frame,g,[0,0,0],[0,0,0],0);const t=o.t||.06;
+    const base={t,m:o.m||M.paint,alt:o.alt===undefined?M.grey:o.alt,altP:o.altP??0,raise:o.raise,riv:o.riv,gap:o.gap};
+    const fq=[[-w/2,-h/2],[w/2,-h/2],[w/2,h/2],[-w/2,h/2]],sq=[[-d/2,-h/2],[d/2,-h/2],[d/2,h/2],[-d/2,h/2]],tq=[[-w/2,-d/2],[w/2,-d/2],[w/2,d/2],[-w/2,d/2]];
+    if(o.f!==false){const F=o.f||[2,2];tiles(g,'xy',fq,F[0],F[1],{...base,nrm:1,m:o.fm||base.m},[0,0,d/2-t/2])}
+    if(o.bk!==false){const F=o.bk||o.f||[2,2];tiles(g,'xy',fq,F[0],F[1],{...base,nrm:-1},[0,0,-d/2+t/2])}
+    for(const sx of[1,-1])if(o.s!==false&&!(o.so&&sx!==o.so)){const S=o.s||[2,2];tiles(g,'zy',sq,S[0],S[1],{...base,nrm:sx},[sx*(w/2-t/2),0,0])}
+    if(o.top!==false){const T=o.top||[2,2];tiles(g,'xz',tq,T[0],T[1],{...base,nrm:1},[0,h/2-t/2,0])}
+    if(o.bot){tiles(g,'xz',tq,o.bot[0],o.bot[1],{...base,nrm:-1},[0,-h/2+t/2,0])}
+    return g};
+  const piston=(par,a,b,r=.035)=>{const d=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),q=new Q4().setFromUnitVectors(new V3(0,1,0),d.clone().normalize()),L=d.length();
+    const s=CY(r*1.7,r*1.7,L*.55,M.gun,par,[a[0]+d.x*.28,a[1]+d.y*.28,a[2]+d.z*.28]);s.quaternion.copy(q);
+    const rd=CY(r,r,L*.6,M.chrome,par,[a[0]+d.x*.7,a[1]+d.y*.7,a[2]+d.z*.7]);rd.quaternion.copy(q);for(const e of[a,b])SPH(r*1.5,M.gun,par,e)};
+  const HOSE=(par,pts,r=.022)=>mk(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(v=>new V3(v[0],v[1],v[2]))),14,r,6,false),M.rubber,par);
+  const RIB=(par,r,h,n,p,rr=[0,0,0])=>{const g=at(par,p,rr);CY(r*.85,r*.85,h,M.frame,g,[0,0,0]);for(let k=0;k<n;k++)CY(r,r,h/n*.5,M.gun,g,[0,-h/2+h/n*(k+.5),0]);return g};
+  const WHEEL=(p,f,r,w)=>{
+    const prof=[[.64,-.5],[.8,-.53],[.92,-.49],[.98,-.36],[1,-.18],[1,.18],[.98,.36],[.92,.49],[.8,.53],[.64,.5]].map(q=>new THREE.Vector2(q[0]*r,q[1]*w));
+    mk(new THREE.LatheGeometry(prof,36),M.tyre,p,0,0,0,0,0,PI/2);
+    for(let k=0;k<28;k++){const a=k/28*2*PI;mk(new THREE.BoxGeometry(w*.86,.03,r*.1),M.rubber,p,0,Math.cos(a)*r,Math.sin(a)*r,a,0,0)}
+    CY(r*.64,r*.64,w*.88,M.rim,p,[0,0,0],[0,0,PI/2],30);CY(r*.5,r*.5,.03,M.grey,p,[-f*w*.1,0,0],[0,0,PI/2],28);
+    for(let k=0;k<10;k++){const a=k/10*2*PI;mk(new THREE.BoxGeometry(.036,r*.48,.05),M.rim,p,f*w*.38,Math.cos(a)*r*.36,Math.sin(a)*r*.36,a,0,0)}
+    mk(new THREE.TorusGeometry(r*.62,.012,6,36),M.grey,p,f*w*.43,0,0,0,PI/2,0);
+    BX(.07,r*.24,r*.34,M.paint,p,[-f*w*.04,r*.36,-r*.24],[.5,PI/2,0]);/* brake caliper */
+    CY(r*.14,r*.16,.05,M.grey,p,[f*w*.43,0,0],[0,0,PI/2]);for(let k=0;k<5;k++){const a=k/5*2*PI;CY(.014,.014,.03,M.chrome,p,[f*w*.46,Math.cos(a)*r*.1,Math.sin(a)*r*.1],[0,0,PI/2],6)}};
+    const FRM=[],FR=bone=>{const g=grp(bone);FRM.push(g);return g};
+  const AP=(bone,sc)=>{const g=new THREE.Group();part(g,[0,1,0],bone,[0,0,0],[0,0,0],[1,1,1],[.9,1]);if(!sc)return g;const i=new THREE.Group();i.scale.set(sc[0],sc[1],sc[2]);g.add(i);return i};
+  const X=(pts,s)=>s<0?pts.map(v=>[-v[0],v[1]]):pts;
+  // sculpted armour block: a side profile (z forward, y up) extruded across x, chamfered edges
+  const blk=(par,p,r,prof,w,m=M.paint,bev=.028)=>{const g=at(par,p,r);slab(prof,w,m,g,'zy',0,bev);return g};
+  // seam: thin dark groove line on a front face (xy) / side face (zy) / top face (xz)
+  const SM=(par,a,b,p,pl='xy',rz=0)=>{const g=at(par,p,[0,0,rz]);slab(rect(a,b),.014,M.trim,g,pl,0,0);return g};
+  const RV=()=>{};
+  // ---- car panels: the robot wears the very same body panels as its car (cut out of the car's meshes by region, same paint/glass/lamps) ----
+  const CAR=o.car,cut=pred=>{const out=[];if(!CAR)return out;for(const m of CAR.children){if(!m.isMesh||m.children.length)continue;
+      const g0=m.geometry.index?m.geometry.toNonIndexed():m.geometry,P=g0.attributes.position.array,keep=[];
+      const E=(i,j)=>Math.hypot(P[i]-P[j],P[i+1]-P[j+1],P[i+2]-P[j+2]);for(let t=0;t<P.length/9;t++){const i=t*9;if(Math.max(E(i,i+3),E(i+3,i+6),E(i,i+6))>1.05)continue;/* long slivers would poke out of the cut */if(pred((P[i]+P[i+3]+P[i+6])/3,(P[i+1]+P[i+4]+P[i+7])/3,(P[i+2]+P[i+5]+P[i+8])/3))keep.push(t)}
+      if(!keep.length)continue;const g=new THREE.BufferGeometry();
+      for(const k in g0.attributes){const a=g0.attributes[k],n=a.itemSize,src=a.array,dst=new src.constructor(keep.length*3*n);keep.forEach((t,j)=>dst.set(src.subarray(t*3*n,t*3*n+3*n),j*3*n));g.setAttribute(k,new THREE.BufferAttribute(dst,n))}
+      g.computeBoundingSphere();out.push({g,m:m.material})}return out};
+  const CARP=(par,pred,p,r,sc=1)=>{const g=at(par,p,r);g.scale.setScalar(sc);for(const q of cut(pred)){const m=new THREE.Mesh(q.g,q.m);m.castShadow=true;m.receiveShadow=true;g.add(m)}return g};
+  const CW=s=>{for(const W of(o.wheels||[])){const p=parts.find(q=>q.g===W.w.g);if(p&&Math.sign(new THREE.Vector3().setFromMatrixPosition(p.carM).x)===s&&W.w.sp.children[0])return W.w.sp.children[0]}return null};
+  const CWHEEL=(par,s,r,w)=>{const src=CW(s);if(!src){WHEEL(par,s,r,w);return}const c=src.clone();c.scale.setScalar(r/.426);par.add(c)};
+
+  // ======== Metal-Cardbot-style toy robot: clean glossy plastic in bold colour blocks (car red, white, black, yellow accents, teal eyes) ========
+  {const PP=(c,r=.3,cc=.6)=>new THREE.MeshPhysicalMaterial({color:c,metalness:0,roughness:r,clearcoat:cc,clearcoatRoughness:.2,envMapIntensity:.7});
+   M.white=PP(0xeef0f3,.38,.35);M.black=PP(0x1d1f24,.45,.25);M.yel=PP(0xffbe12,.3,.5);M.gray=PP(0x8f949c,.4,.3);M.eye=new THREE.MeshBasicMaterial({color:0x3ff2da});
+   if(!o.car)M.paint=PP(0xb3111b)}
+  const RD=M.paint,WH=M.white,BK=M.black,YL=M.yel,GY=M.gray;
+  const LN=(par,a,b,p,pl='xy')=>{const g=at(par,p);slab(rect(a,b),.012,BK,g,pl,0,0);return g};// panel line
+
+  // ---------------- head: red helmet, white face mask, black visor with teal eyes, yellow V crest, red centre fin, white side antennas ----------------
+  {const Hd=bn.head,F=FR(Hd);CY(.12,.14,.2,GY,F,[0,.04,0]);
+   const A=AP(Hd);blk(A,[0,0,-.02],[0,0,0],[[.27,.04],[.3,.24],[.22,.44],[0,.52],[-.24,.46],[-.3,.22],[-.27,.04]],.52,RD,.04);
+   PL([[-.17,.22],[.17,.22],[.14,.04],[.06,-.05],[-.06,-.05],[-.14,.04]],.12,WH,A,[0,0,.25]);
+   BX(.4,.09,.08,BK,A,[0,.26,.29],[0,0,0],.02);for(const s of[1,-1])PL([[0,0],[s*.11,.03],[s*.11,-.01],[0,-.03]],.02,M.eye,A,[s*.03,.265,.335]);
+   PL([[0,.0],[.17,.16],[.13,.2],[0,.07],[-.13,.2],[-.17,.16]],.06,YL,A,[0,.34,.29]);
+   slab([[.2,.48],[.04,.68],[-.18,.58],[-.2,.46]],.07,RD,A,'zy',0,.02);
+   for(const s of[1,-1]){PL([[.12,.28],[-.02,.66],[-.1,.64],[-.06,.28]],.05,WH,A,[s*.29,0,0],[0,0,-s*.12],'zy');CY(.09,.09,.06,BK,A,[s*.3,.2,0],[0,0,PI/2]);CY(.05,.05,.07,YL,A,[s*.31,.2,0],[0,0,PI/2])}
+   BX(.2,.08,.1,RD,A,[0,-.04,.26],[0,0,0],.03)}
+  {const F=FR(bn.neck);CY(.13,.15,.26,BK,F,[0,.04,0]);RIB(F,.15,.14,2,[0,0,0])}
+
+  // ---------------- chest: the car's own front end is the chest; white chest plates under it, black abdomen with a red plate and yellow light ----------------
+  {const Ch=bn.chest,F=FR(Ch);BX(1.34,1.0,.86,BK,F,[0,.5,-.08],[0,0,0],0);CY(.09,.09,2.2,GY,F,[0,.78,-.06],[0,0,PI/2]);for(const s of[1,-1])SPH(.2,GY,F,[s*1.0,.78,-.06]);
+   CARP(AP(Ch),(x,y,z)=>z>1.25&&!(Math.abs(x)>.62&&y<.6&&z<1.95),[0,.1,-1.72]);
+   {const A=AP(Ch);PL([[-.66,.0],[.66,.0],[.5,-.36],[.16,-.46],[-.16,-.46],[-.5,-.36]],.16,WH,A,[0,.42,.36],[-.12,0,0]);
+    PL([[-.12,0],[.12,0],[.08,-.2],[-.08,-.2]],.06,YL,A,[0,.32,.47],[-.12,0,0]);for(const s of[1,-1])LN(A,.4,.012,[s*.36,.24,.45],'xy').rotation.z=s*.6;
+    BX(.8,.2,.5,BK,A,[0,1.0,-.2],[0,0,0],.04);for(const s of[1,-1])blk(A,[s*.66,.95,-.2],[0,0,-s*.25],[[.26,-.06],[.22,.08],[-.26,.1],[-.3,-.06]],.36,RD)}
+   // back: the car's two doors (with their side windows), full size and unchanged, folded up behind the shoulders like wings; a red back plate
+   for(const s of[1,-1]){const W=at(AP(Ch),[s*.98,.95,-.72],[0,s*.8,s*.12]);
+     CARP(W,(x,y,z)=>x*s>(y>1.0?.45:.6)&&z>-.82&&z<.62&&y>.3,[-s*.85,.1,.78],[-PI/2,0,0]);
+     BX(.12,.4,.16,BK,W,[-s*.12,-.2,.2],[0,0,0],.02)}
+   {const A=AP(Ch);blk(A,[0,.12,-.58],[0,0,0],[[.06,0],[.06,.86],[-.05,.88],[-.14,.6],[-.16,.1],[-.12,0]],1.2,RD,.04);PL([[-.4,0],[.4,0],[.36,-.3],[-.36,-.3]],.04,WH,A,[0,.72,-.74])}
+   {const A=AP(Ch);BX(.5,.32,.3,RD,A,[0,.06,.32],[0,0,0],.04);BX(.3,.05,.05,YL,A,[0,.12,.48]);for(let k=0;k<2;k++)BX(.62,.05,.4,BK,A,[0,-.08-k*.08,.2])}}
+
+  // ---------------- waist and hips: black waist, white belt with a yellow buckle, red crotch plate, red side skirts with white panels ----------------
+  {const W=bn.waist,F=FR(W);BX(.72,.5,.52,BK,F,[0,.2,-.02],[0,0,0],.04);RIB(F,.2,.4,4,[0,.2,-.02]);
+   const A=AP(W);BX(.4,.32,.14,RD,A,[0,.2,.27],[0,0,0],.04);LN(A,.012,.26,[0,.2,.345])}
+  {const H=bn.hips,F=FR(H);BX(.94,.36,.64,BK,F,[0,0,0],[0,0,0],0);CY(.1,.1,1.24,GY,F,[0,-.14,0],[0,0,PI/2]);for(const s of[1,-1])SPH(.19,GY,F,[s*.55,-.16,0]);
+   const A=AP(H);blk(A,[0,.18,0],[0,0,0],[[.42,-.09],[.42,.07],[.36,.11],[-.36,.11],[-.42,.07],[-.42,-.09]],1.2,WH,.03);
+   BX(.26,.17,.08,YL,A,[0,.18,.44],[0,0,0],.03);BX(.14,.09,.04,BK,A,[0,.18,.48],[0,0,0],.015);
+   PL([[-.28,.06],[.28,.06],[.2,-.24],[.07,-.38],[-.07,-.38],[-.2,-.24]],.14,RD,A,[0,-.02,.37],[-.08,0,0]);LN(A,.012,.36,[0,-.12,.45]);
+   blk(A,[0,-.02,-.36],[.15,0,0],[[.06,.18],[.06,-.18],[-.06,-.14],[-.06,.18]],.84,RD);
+   for(const s of[1,-1]){const g=blk(AP(H),[s*.7,-.02,.02],[0,0,s*.22],[[.32,.18],[.36,-.16],[.22,-.5],[-.24,-.44],[-.32,.18]],.12,RD);
+     PL([[.2,.1],[.24,-.12],[.13,-.36],[-.15,-.32],[-.2,.1]],.03,WH,g,[s*.065,0,0],[0,0,0],'zy')}}
+
+  // ---------------- arms ----------------
+  for(const s of[1,-1]){
+    // shoulder: big red block pauldron, white front panel with a yellow stripe, black lower trim, white side plate with black vents
+    {const Sh=bn.sh[s],F=FR(Sh);SPH(.27,GY,F,[0,0,0]);CY(.15,.14,.6,BK,F,[0,-.38,0]);
+     const A=AP(Sh),g=blk(A,[s*.12,.1,0],[0,0,-s*.08],[[.42,-.18],[.46,.2],[.32,.38],[-.3,.38],[-.46,.22],[-.46,-.18]],.66,RD,.045);
+     PL([[-.26,.26],[.26,.26],[.28,-.12],[-.28,-.12]],.05,WH,g,[0,0,.45]);BX(.5,.05,.03,YL,g,[0,.1,.48]);LN(g,.012,.3,[0,.08,.48]);
+     BX(.7,.08,.94,BK,g,[0,-.2,0],[0,0,0],.02);
+     PL([[.3,-.12],[.32,.2],[.2,.3],[-.3,.3],[-.32,-.12]],.04,WH,g,[s*.33,0,0],[0,0,0],'zy');for(let k=0;k<3;k++)BX(.03,.03,.34,BK,g,[s*.355,.12-k*.08,-.02],[0,0,0],.008);
+     // upper arm: white sleeve over a grey joint
+     const u=blk(AP(Sh),[0,-.44,0],[0,0,0],[[.19,.16],[.21,-.2],[.16,-.26],[-.19,-.24],[-.21,.16]],.34,WH,.03);BX(.36,.05,.36,BK,u,[0,-.06,0],[0,0,0],.015)}
+    // forearm: chunky red gauntlet, white outer plate with a yellow stripe, white front plate, black wrist cuff
+    {const El=bn.el[s],F=FR(El);SPH(.2,GY,F,[0,0,0]);CY(.14,.12,.6,BK,F,[0,-.38,0]);
+     const A=AP(El),g=blk(A,[0,0,0],[0,0,0],[[.3,-.06],[.34,-.3],[.3,-.68],[-.28,-.7],[-.33,-.3],[-.28,-.06]],.54,RD,.045);
+     PL([[.22,-.12],[.26,-.3],[.2,-.6],[-.2,-.62],[-.25,-.3],[-.2,-.12]],.04,WH,g,[s*.28,0,0],[0,0,0],'zy');BX(.03,.04,.4,YL,g,[s*.305,-.36,0],[0,0,0],.01);
+     PL([[-.2,0],[.2,0],[.22,-.3],[0,-.4],[-.22,-.3]],.05,WH,g,[0,-.14,.32],[-.05,0,0]);
+     BX(.5,.1,.56,BK,g,[0,-.72,0],[0,0,0],.02);BX(.36,.2,.1,BK,g,[0,0,-.3],[0,0,0],.03)}
+    // hand: black toy fist (open or curled fingers, picked by the animation), red plate on the back of the hand
+    {const Hd=bn.hand[s],A=AP(Hd),h=bn.hands[s];BX(.22,.34,.46,BK,A,[s*.02,-.15,0],[0,0,0],.03);BX(.06,.28,.4,RD,A,[s*.15,-.14,0],[0,0,0],.02);
+     for(let f=0;f<4;f++){const z=.18-f*.12;
+       BX(.095,.2,.08,BK,h.O,[-s*.01,-.43,z],[0,0,-s*.15],.02);BX(.09,.16,.075,GY,h.O,[-s*.05,-.6,z],[0,0,-s*.4],.02);
+       BX(.095,.2,.08,BK,h.Fi,[-s*.09,-.35,z],[0,0,-s*1.2],.02);BX(.09,.16,.075,GY,h.Fi,[-s*.23,-.32,z],[0,0,-s*2.4],.02)}
+     BX(.09,.2,.09,BK,h.O,[-s*.12,-.3,.32],[-.3,0,-s*.5],.02);BX(.09,.2,.09,BK,h.Fi,[-s*.26,-.28,.22],[0,0,-s*1.4],.02)}}
+
+  // ---------------- legs ----------------
+  const LT=o.LK||1,LS=o.LF||1.04;
+  for(const s of[1,-1]){
+    // thigh: white block with a red front panel and black inner side
+    {const Th=bn.th[s],F=FR(Th);SPH(.24,GY,F,[0,0,0]);CY(.15,.13,LT-.2,BK,F,[0,-LT/2,0]);
+     const A=AP(Th),b=-LT,g=blk(A,[0,0,0],[0,0,0],[[.3,-.16],[.33,-.6],[.3,b+.2],[-.28,b+.2],[-.32,-.6],[-.28,-.16]],.5,WH,.04);
+     PL([[-.17,-.2],[.17,-.2],[.19,b+.5],[0,b+.3],[-.19,b+.5]],.04,RD,g,[0,0,.33]);LN(g,.38,.012,[0,-.5,.35]);
+     PL([[.26,-.2],[.28,b+.3],[-.24,b+.3],[-.26,-.2]],.04,BK,g,[-s*.25,0,0],[0,0,0],'zy')}
+    // knee: red cap with a yellow light. shin: thick red block flaring to the ankle, white front panel with black vents, black calf, car wheel on the outside
+    {const Kn=bn.kn[s],F=FR(Kn),b=-LS;CY(.17,.17,.5,GY,F,[0,0,0],[0,0,PI/2]);CY(.15,.13,LS-.2,BK,F,[0,-LS/2,0]);
+     const A=AP(Kn),kp=blk(A,[0,0,0],[0,0,0],[[.5,.2],[.56,.02],[.46,-.18],[.18,-.22],[.14,.22],[.36,.28]],.48,RD,.04);BX(.18,.06,.04,YL,kp,[0,.04,.55],[0,0,0],.015);
+     const g=blk(AP(Kn),[0,0,0],[0,0,0],[[.36,-.18],[.4,-.6],[.46,b+.3],[.4,b+.06],[-.36,b+.06],[-.4,-.6],[-.32,-.18]],.66,RD,.045);
+     PL([[-.24,0],[.24,0],[.27,-.62],[.2,-.72],[-.2,-.72],[-.27,-.62]],.05,WH,g,[0,-.3,.42],[-.05,0,0]);for(let k=0;k<3;k++)BX(.3,.03,.03,BK,g,[0,-.48-k*.07,.46],[-.05,0,0],.008);
+     BX(.5,.6,.06,BK,g,[0,-.62,-.37],[0,0,0],.02);BX(.04,.3,.3,YL,g,[-s*.335,-.5,.12],[0,0,0],.01);
+     const Wg=AP(Kn),w=at(Wg,[s*.44,.44+b,-.04]);CWHEEL(w,s,.42,.24);CY(.07,.07,.2,GY,Wg,[s*.33,.44+b,-.04],[0,0,PI/2]);
+     mk(new THREE.TorusGeometry(.48,.06,6,20,PI),RD,Wg,s*.42,.44+b,-.04,0,PI/2,0)}
+    // foot: big red foot, white toe block, yellow heel spur, black sole
+    {const Ft=bn.ft[s],F=FR(Ft);SPH(.15,GY,F,[0,0,0]);
+     const A=AP(Ft),g=blk(A,[0,0,0],[0,0,0],[[.6,-.1],[.58,.06],[.36,.16],[.12,.22],[-.2,.22],[-.44,.12],[-.5,-.1]],.7,RD,.04);
+     blk(A,[0,0,0],[0,0,0],[[.86,-.12],[.84,.02],[.68,.09],[.52,.09],[.52,-.12]],.72,WH,.03);
+     blk(A,[0,0,0],[0,0,0],[[-.42,.08],[-.6,.02],[-.64,-.12],[-.42,-.12]],.4,YL,.03);
+     BX(.74,.05,1.5,BK,A,[0,-.125,.12],[0,0,0],.01)}}
+  for(const g of FRM)VIS.push({g,w0:0,w1:1,min:1});return{n0,n1:parts.length,FRM}}
 // ---------- props (breakables) ----------
 const props=[];
 const drumG=new THREE.CylinderGeometry(.48,.48,1.25,14),crateG=rbox(1.15,1.15,1.15,.06),blockG=rbox(1.6,.9,.9,.08);
@@ -4658,7 +4890,14 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   if(dt>.25)for(const a of AN.values())a.vx=a.vy=a.vz=0;
   spr(bn.hips,T.hips,1.15);spr(bn.waist,T.waist,1.05);spr(bn.chest,T.chest,1);spr(bn.neck,T.neck,.85);spr(bn.head,T.head,.75);
   for(const s of[1,-1]){spr(bn.sh[s],T['sh'+s],1);spr(bn.el[s],T['el'+s],.88);spr(bn.hand[s],T['hand'+s],.7);spr(bn.th[s],T['th'+s],1.05);spr(bn.kn[s],T['kn'+s],.95);spr(bn.ft[s],T['ft'+s],.82)}
-  {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}}
+  if(F.H.LR&&F.H.LR!==1&&!P.legLost&&HIP-hy<1.1)hy=HIP-(HIP-hy)*F.H.LR;// longer legs: same joint angles drop the hips further
+  {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}
+  // long-legged robots: work out from the current leg angles how low the soles reach, and never let the hips sink a foot through the ground
+  if(F.H.LR&&F.H.LR!==1&&!P.legLost&&HIP-hy<1.1&&!(P.pos.y>(P.gy||0)+.05)){const LK=F.H.LK,LF=F.H.LF;let need=-9;
+    for(const s of[1,-1]){const a1=AN.get(bn.th[s]),a2=AN.get(bn.kn[s]),a3=AN.get(bn.ft[s]);if(!a1||!a2||!a3)continue;
+      const t1=a1.x,t2=t1+a2.x,f=t2+a3.x,c1=Math.cos(a1.z),ank=.16+(LK*Math.cos(t1)+LF*Math.cos(t2))*c1,cf=Math.cos(f),sf=Math.sin(f);
+      need=Math.max(need,ank+.05+Math.max(.15*cf+.83*sf,.15*cf-.53*sf))}
+    if(need>0&&F.hyCur<need){F.hyCur=need;if((F.hyV||0)<0)F.hyV=0}}}
 const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),ps=new V3(),_ap=new V3(),_aq=new Q4();
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
 const _hA=new THREE.Matrix4(),_hB=new THREE.Matrix4(),_hC=new THREE.Matrix4(),_h1=new V3(),_h2=new V3(),_hs1=new V3(),_hs2=new V3(),_hq1=new Q4(),_hq2=new Q4();
@@ -4667,6 +4906,8 @@ const _q2=new Q4(),_shM=new THREE.Matrix4(),_shT=new THREE.Matrix4();
 function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.K<.9||F.vf==null||dt>.25||F.wreck){F.vf=P.face;F.vfV=0;return P.face}
   const om=26,e=Math.exp(-om*dt),d=angD(P.face,F.vf),v=F.vfV||0,cc=v+om*d,nd=(d+cc*dt)*e;F.vfV=(v-om*cc*dt)*e;F.vf=P.face+nd;return F.vf}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
+  if(H.CHG){const R=P.K>.5,G=H.CHG;// 추고: the car and the robot swap halfway through the transformation
+    G.C.visible=!R;for(let i=G.n0;i<G.n1;i++)parts[i].g.visible=R;for(const g of G.FRM)g.visible=R;for(const w of wheels)w.w.g.visible=!R;if(R!==G.R){if(G.R!==undefined&&typeof burst==='function')burst(root.position.x,root.position.y+1.5,root.position.z,26,5);G.R=R}}
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
   for(const o of POSB){
@@ -4682,7 +4923,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   if(H.hatch&&K<1&&H.type!=='speed')bn.head.position.y-=HT.dip*(ss(HT.d0,HT.d1,K)-ss(HT.d2,HT.d3,K));
   if(H.hatch&&K<1){const r=HT.ld*(ss(HT.e0,HT.e1,K)-ss(HT.e2,HT.e3,K));if(r>.001){const v=_h1.set(0,-1,0).transformDirection(_hA.copy(bn.neck.matrixWorld).invert());bn.head.position.x+=v.x*r;bn.head.position.y+=v.y*r;bn.head.position.z+=v.z*r}}
   for(const s of[1,-1]){const g=BL[s];if(g){const c=H.BLD.c;g.visible=c>.02;g.scale.set(1,Math.max(.001,ss(.05,1,c)),1)}}
-  for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s])CN[s].position.y=-.38-.6*ss(.35,1,c);
+  for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s])CN[s].position.y=-.38-.6*ss(.35,1,c);if(CN[s]&&F.H.LR!==1)CN[s].visible=c>.05;
     if(FLASH[s]){const f=FLASH[s];f.material.opacity=Math.max(0,f.material.opacity-dt*9)}}
   const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot',cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);root.scale.setScalar(s);
@@ -4928,7 +5169,8 @@ function detailKindOf(m){if(!m||!m.color||m.transparent)return null;const c=m.co
   if(m.metalness>=.95&&m.roughness<.25)return 'chrome';if(l<.06)return 'inner';return 'paint'}
 function detailRobot(root){root.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){const k=detailKindOf(m);if(k)applyDetail(m,k)}})}
 // materials cloned later (dents, scorch, clipped halves) keep the detail
-function redetail(c){if(c&&c.userData&&c.userData.detail){c.userData.detailOn=0;applyDetail(c,c.userData.detail)}return c}
+function redetail(c){if(c&&c.userData&&c.userData.chrWear){chrWear(c,c.userData.chrWear);return c}/* Chugo's wear shader */
+  if(c&&c.userData&&c.userData.detail){c.userData.detailOn=0;applyDetail(c,c.userData.detail)}return c}
 // applied from the main loop file once settings are loaded (skipped on the low graphics setting)
 // ---------- layout / fullscreen ----------
 let portrait=false;
@@ -5039,7 +5281,7 @@ function renderStats(){const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.ro
    +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (양산기)</div>':'<div class="sk"><b>필살기</b>'+R.ult+' · 쿨타임 '+S.ucd+'초</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
   $('curBot').textContent=S.name;if(typeof oppSync==='function')oppSync();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
 function menuPos(){setArena(false);const [A,B]=FIGHTERS;A.H.root.visible=B.H.root.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-PI/2);resetFighter(B,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('car')}
-function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],ARENA.x,ARENA.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];if(!keep){camYaw=camYawV=.6;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기'}
+function setPrev(keep){assign();menuPos();const o=FIGHTERS[1];resetFighter(ALL[pick],ARENA.x,ARENA.z,0);resetFighter(o,90000,90000,0);o.H.root.visible=false;PREV=ALL[pick];if(!keep){camYaw=camYawV=.6;camPitch=camPitchV=.2}$('tfPrev').textContent='변신 보기';$('tfPrev').style.display=''}
 function showM(id){['mMain','mBattle','mRobot','mSet'].forEach(k=>$(k).classList.toggle('hide',k!==id));$('start').classList.toggle('prev',id==='mRobot');
   if(id==='mRobot'){renderStats();setPrev()}else if(PREV){PREV=null;menuPos()}}
 document.querySelectorAll('#mRobot .pick button').forEach(b=>b.addEventListener('click',()=>{pick=b.dataset.h;try{localStorage.setItem('ruinBot',pick)}catch(e){}renderStats();setPrev(true)}));
