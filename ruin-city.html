@@ -2876,7 +2876,7 @@ function chugoCar(root,parts,wheels,bn){
         new THREE.Matrix4().copy(cM).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(cI).multiply(p.carM).decompose(p.pR,p.qR,p.sR)};
       fold(P('rearWin'),-.6,-2.62);fold(P('trunkR'),.1,2.5);fold(P('trunkL'),.1,2.5)}
     for(const s of[1,-1]){const f=s>0?'R':'L';
-      {const h=P('hood'+f);E(h,[s*.44,1.14,.0],[.06,0,0]);h.sR.set(1,1,.62)}
+      {const h=P('hood'+f);E(h,[s*.6,1.28,-.4],[PI/2-.3,0,-s*.18]);h.sR.set(1,1,.62)}
       // front wings wrap the forearms, the arch over the elbow
       {const p=P('fender'+f);p.bone=bn.el[s];E(p,[s*.27,-.27,.02],[-PI/2,0,0]);p.sR.set(1,1,.72)}
       // rear haunches are the shins (arch at the calf, haunch top facing back), boot lid on the knee, tail lamps are the toes
