@@ -124,7 +124,7 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
     BX(.07,r*.24,r*.34,M.paint,p,[-f*w*.04,r*.36,-r*.24],[.5,PI/2,0]);/* brake caliper */
     CY(r*.14,r*.16,.05,M.grey,p,[f*w*.43,0,0],[0,0,PI/2]);for(let k=0;k<5;k++){const a=k/5*2*PI;CY(.014,.014,.03,M.chrome,p,[f*w*.46,Math.cos(a)*r*.1,Math.sin(a)*r*.1],[0,0,PI/2],6)}};
   const FRM=[],FR=bone=>{const g=grp(bone);FRM.push(g);return g};
-  const AP=bone=>{const g=new THREE.Group();part(g,[0,1,0],bone,[0,0,0],[0,0,0],[1,1,1],[.9,1]);return g};
+  const AP=(bone,sc)=>{const g=new THREE.Group();part(g,[0,1,0],bone,[0,0,0],[0,0,0],[1,1,1],[.9,1]);if(!sc)return g;const i=new THREE.Group();i.scale.set(sc[0],sc[1],sc[2]);g.add(i);return i};
   const X=(pts,s)=>s<0?pts.map(v=>[-v[0],v[1]]):pts;
   // sculpted armour block: a side profile (z forward, y up) extruded across x, chamfered edges
   const blk=(par,p,r,prof,w,m=M.paint,bev=.028)=>{const g=at(par,p,r);slab(prof,w,m,g,'zy',0,bev);return g};
@@ -188,7 +188,9 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
   // ================= waist =================
   {const W=bn.waist,F=FR(W);for(let k=0;k<4;k++)BX(.66-.04*k,.08,.5,M.gun,F,[0,.02+k*.12,-.02]);RIB(F,.15,.5,5,[0,.2,-.14]);
    for(const s of[1,-1]){piston(F,[s*.36,-.02,.06],[s*.38,.44,.08]);HOSE(F,[[s*.18,-.06,.24],[s*.24,.2,.28],[s*.16,.46,.26]],.024)}
-   const A=AP(W);for(let k=0;k<3;k++){BX(.32,.1,.14,M.paint,A,[0,.06+k*.12,.3]);for(const s of[1,-1])BX(.14,.09,.06,M.gun,A,[s*.24,.06+k*.12,.28],[0,s*.35,0])}}
+   {const C=AP(W);BX(.84,.52,.56,M.frame,C,[0,.2,-.02]);for(let k=0;k<4;k++)BX(.9,.05,.5,M.gun,C,[0,.02+k*.13,-.02]);
+    for(const t of[1,-1]){const fl=blk(C,[t*.46,.2,0],[0,0,-t*.08],[[.28,.24],[.3,-.08],[.2,-.26],[-.26,-.24],[-.3,.24]],.12,M.gun);PL([[.2,.16],[.22,-.06],[.12,-.18],[-.18,-.16],[-.22,.16]],.03,M.paint,fl,[t*.065,0,0],[0,0,0],'zy');RV(fl,'zy',[[t*.08,.1,.12],[t*.08,.1,-.12]])}}
+   const A=AP(W);for(let k=0;k<3;k++){BX(.38,.1,.14,M.paint,A,[0,.06+k*.12,.3]);for(const s of[1,-1])BX(.2,.1,.08,M.grey,A,[s*.3,.06+k*.12,.28],[0,s*.35,0])}}
 
   // ================= hips =================
   {const H=bn.hips,F=FR(H);BX(.94,.38,.64,M.frame,F,[0,0,0],[0,0,0],0);CY(.1,.1,1.24,M.gun,F,[0,-.14,0],[0,0,PI/2]);for(const s of[1,-1])SPH(.19,M.gun,F,[s*.55,-.16,0]);
@@ -205,7 +207,7 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
     // shoulder: pauldron swept back with a chamfered front, grey tier under it, tiled top, wheel standing on its outer side
     {const Sh=bn.sh[s],F=FR(Sh);SPH(.27,M.gun,F,[0,0,0]);CY(.15,.14,.6,M.frame,F,[0,-.38,0]);RIB(F,.15,.2,3,[0,-.2,0]);
      piston(F,[s*.02,-.08,.19],[0,-.66,.18],.035);HOSE(F,[[-s*.1,-.05,-.16],[-s*.14,-.35,-.19],[-s*.06,-.62,-.14]],.022);
-     const A=AP(Sh),g=at(A,[s*.14,0,0],[0,0,-s*.12]);
+     const A=AP(Sh),g=at(A,[s*.1,0,0],[0,0,-s*.12]);g.scale.set(.74,.9,.86);
      slab([[.5,.1],[.44,.34],[.22,.46],[-.36,.44],[-.5,.26],[-.5,-.08],[.48,-.1]],.82,M.paint,g,'zy',0,.03);
      slab([[.46,-.08],[.42,-.3],[-.42,-.32],[-.46,-.06]],.7,M.grey,at(g,[s*.06,0,0]),'zy',0,.025);
      slab([[.3,-.3],[.26,-.42],[-.3,-.42],[-.34,-.3]],.6,M.frame,at(g,[s*.04,0,0]),'zy',0,.02);
@@ -218,12 +220,12 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
      RV(g,'xy',[[-.3,.0,.515],[.3,.0,.515]]);
      const Wg=AP(Sh),w=at(Wg,[s*.02,.5,-.44],[0,-s*.3,0]);WHEEL(w,s,.44,.3);CY(.07,.07,.4,M.gun,Wg,[-s*.12,.5,-.42],[0,-s*.3,PI/2]);
      // upper arm: dark core with grey plates, a red strip on the outside
-     const A2=AP(Sh),u=blk(A2,[s*.06,-.46,0],[0,0,0],[[.2,.2],[.22,-.18],[.15,-.26],[-.2,-.24],[-.22,.2]],.38,M.gun);
+     const A2=AP(Sh,[.82,1,.85]),u=blk(A2,[s*.06,-.46,0],[0,0,0],[[.2,.2],[.22,-.18],[.15,-.26],[-.2,-.24],[-.22,.2]],.38,M.gun);
      PL([[.16,.14],[.18,-.14],[-.16,-.16],[-.18,.14]],.04,M.grey,u,[s*.2,0,0],[0,0,0],'zy');PL([[.1,.1],[.12,-.1],[-.1,-.1],[-.1,.1]],.03,M.paint,u,[s*.225,0,0],[0,0,0],'zy');
      PL([[-.14,.16],[.14,.16],[.14,-.18],[-.14,-.18]],.04,M.grey,u,[0,0,.22])}
     // forearm: dark core wrapped by a tall red outer fin, a red chevron over a grey plate in front, grey inner plate, red elbow guard
     {const El=bn.el[s],F=FR(El);SPH(.21,M.gun,F,[0,0,0]);CY(.15,.13,.6,M.frame,F,[0,-.38,0]);piston(F,[0,-.05,-.2],[0,-.66,-.18],.035);
-     const A=AP(El);blk(A,[0,0,0],[0,0,0],[[.25,-.06],[.27,-.66],[-.25,-.68],[-.27,-.06]],.5,M.frame);
+     const A=AP(El,[.78,1,.82]);blk(A,[0,0,0],[0,0,0],[[.25,-.06],[.27,-.66],[-.25,-.68],[-.27,-.06]],.5,M.frame);
      const o=blk(A,[s*.28,0,0],[0,0,-s*.05],[[.33,.02],[.4,-.3],[.32,-.74],[-.14,-.8],[-.36,-.52],[-.34,-.04]],.09);
      PL([[.22,-.12],[.27,-.32],[.2,-.6],[-.12,-.64],[-.24,-.44],[-.22,-.12]],.03,M.grey,o,[s*.055,0,0],[0,0,0],'zy');SM(o,.012,.4,[s*.072,-.36,0],'zy');
      RV(o,'zy',[[s*.072,-.14,.2],[s*.072,-.14,-.16],[s*.072,-.6,.1]]);
@@ -243,8 +245,8 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
     // thigh: red hip cap, dark core, big grey front plate with a pointed bottom, red side plates
     {const Th=bn.th[s],F=FR(Th);SPH(.25,M.gun,F,[0,0,0]);CY(.16,.14,.9,M.frame,F,[0,-.5,0]);RIB(F,.17,.3,4,[0,-.3,0]);
      piston(F,[0,-.1,.24],[0,-.9,.22],.045);HOSE(F,[[s*.18,-.1,-.1],[s*.22,-.5,-.14],[s*.16,-.9,-.08]],.024);
-     const A=AP(Th);blk(A,[s*.05,-.1,0],[0,0,s*.06],[[.36,.1],[.38,-.1],[.3,-.18],[-.36,-.18],[-.38,.1],[-.3,.16],[.3,.16]],.64);
-     const A2=AP(Th),g=blk(A2,[0,0,0],[0,0,0],[[.3,-.22],[.32,-.6],[.27,-.86],[-.27,-.86],[-.3,-.5],[-.28,-.22]],.48,M.frame);
+     const A=AP(Th);blk(A,[s*.05,-.1,0],[0,0,s*.06],[[.32,.1],[.34,-.1],[.26,-.18],[-.32,-.18],[-.34,.1],[-.26,.16],[.26,.16]],.5);
+     const A2=AP(Th,[.84,1,.86]),g=blk(A2,[0,0,0],[0,0,0],[[.3,-.22],[.32,-.6],[.27,-.86],[-.27,-.86],[-.3,-.5],[-.28,-.22]],.48,M.frame);
      PL([[-.27,-.24],[.27,-.24],[.29,-.6],[.12,-.84],[-.12,-.84],[-.29,-.6]],.07,M.grey,g,[0,0,.31]);PL([[-.2,0],[.2,0],[.2,-.08],[0,-.16],[-.2,-.08]],.03,M.paint,g,[0,-.3,.35]);
      RV(g,'xy',[[-.2,-.3,.35],[.2,-.3,.35],[-.16,-.7,.35],[.16,-.7,.35]]);
      PL([[.3,-.24],[.35,-.56],[.24,-.86],[-.2,-.86],[-.3,-.56],[-.26,-.24]],.07,M.paint,g,[s*.26,0,0],[0,0,0],'zy');
@@ -253,9 +255,9 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
     // knee: pointed red guard over a black joint. shin: dark core, red side plates, grey / red chevron / grey layered front, wheel on the outside
     {const Kn=bn.kn[s],F=FR(Kn);CY(.17,.17,.5,M.gun,F,[0,0,0],[0,0,PI/2]);CY(.16,.14,.9,M.frame,F,[0,-.52,0]);piston(F,[0,-.05,-.28],[0,-.92,-.26],.05);
      for(const t of[1,-1])CY(.12,.12,.08,M.frame,F,[t*.27,0,0],[0,0,PI/2]);
-     const A=AP(Kn),kp=blk(A,[0,0,0],[0,0,0],[[.54,.22],[.6,.02],[.48,-.2],[.2,-.22],[.14,.24],[.38,.3]],.54);
+     const A=AP(Kn,[.8,1,.88]),kp=blk(A,[0,0,0],[0,0,0],[[.54,.22],[.6,.02],[.48,-.2],[.2,-.22],[.14,.24],[.38,.3]],.54);
      PL([[.38,.2],[.44,.02],[.36,-.12],[.22,-.12],[.22,.2]],.12,M.grey,kp,[0,0,0],[0,0,0],'zy');
-     const A2=AP(Kn),g=blk(A2,[0,0,0],[0,0,0],[[.34,-.16],[.38,-.5],[.42,-.86],[.36,-1.0],[-.32,-1.0],[-.36,-.6],[-.3,-.16]],.6,M.frame);
+     const A2=AP(Kn,[.76,1,.8]),g=blk(A2,[0,0,0],[0,0,0],[[.34,-.16],[.38,-.5],[.42,-.86],[.36,-1.0],[-.32,-1.0],[-.36,-.6],[-.3,-.16]],.6,M.frame);
      PL([[.38,-.12],[.45,-.5],[.5,-.9],[.32,-1.03],[-.3,-1.03],[-.4,-.6],[-.32,-.12]],.08,M.paint,g,[s*.33,0,0],[0,0,0],'zy');
      PL([[.22,-.3],[.28,-.56],[.3,-.84],[-.2,-.86],[-.26,-.5],[-.2,-.3]],.03,M.grey,g,[s*.38,0,0],[0,0,0],'zy');
      PL([[.34,-.16],[.4,-.5],[.42,-.86],[-.2,-.92],[-.32,-.5],[-.26,-.16]],.07,M.paint,g,[-s*.32,0,0],[0,0,0],'zy');
@@ -264,11 +266,11 @@ function chugoRobot(o){const{bn,parts,VIS,part}=o,M=chrMats();
      PL([[-.3,0],[.3,0],[.34,-.24],[-.34,-.24]],.05,M.grey,g,[0,-.7,.43],[-.1,0,0]);SM(g,.5,.012,[0,-.82,.455]);
      PL([[-.24,0],[.24,0],[.22,-.6],[-.22,-.6]],.04,M.gun,g,[0,-.26,-.35]);BX(.26,.045,.02,M.tail,g,[0,-.5,-.38]);
      blk(A2,[0,-.99,.02],[0,0,0],[[.42,-.06],[.42,.06],[-.38,.06],[-.38,-.06]],.72,M.gun);
-     const Wg=AP(Kn),w=at(Wg,[s*.58,-.6,-.04]);WHEEL(w,s,.4,.28);CY(.07,.07,.2,M.gun,Wg,[s*.46,-.6,-.04],[0,0,PI/2]);
-     mk(new THREE.TorusGeometry(.47,.05,6,20,PI),M.paint,Wg,s*.56,-.6,-.04,0,PI/2,0)}
+     const Wg=AP(Kn),w=at(Wg,[s*.47,-.6,-.04]);WHEEL(w,s,.38,.24);CY(.07,.07,.2,M.gun,Wg,[s*.36,-.6,-.04],[0,0,PI/2]);
+     mk(new THREE.TorusGeometry(.47,.05,6,20,PI),M.paint,Wg,s*.45,-.6,-.04,0,PI/2,0)}
     // boot: sloped red instep, two grey claw toes with red caps, heel spur, rubber sole
     {const Ft=bn.ft[s],F=FR(Ft);SPH(.16,M.gun,F,[0,0,0]);CY(.08,.08,.56,M.grey,F,[0,0,0],[0,0,PI/2]);
-     const A=AP(Ft),g=blk(A,[0,0,0],[0,0,0],[[.62,-.1],[.6,.04],[.4,.14],[.2,.2],[-.18,.22],[-.44,.12],[-.5,-.1]],.82);
+     const A=AP(Ft,[.8,1,.86]),g=blk(A,[0,0,0],[0,0,0],[[.62,-.1],[.6,.04],[.4,.14],[.2,.2],[-.18,.22],[-.44,.12],[-.5,-.1]],.82);
      PL([[-.3,0],[.3,0],[.28,-.34],[-.28,-.34]],.035,M.grey,g,[0,.2,.18],[-1.25,0,0]);SM(g,.012,.5,[0,.15,.36],'xy',0).rotation.x=-1.25;
      for(const t of[1,-1]){const tc=blk(A,[t*.205,0,0],[0,t*.05,0],[[.96,-.12],[.92,.02],[.7,.1],[.5,.1],[.5,-.12]],.37,M.grey);
        PL([[.86,.02],[.7,.08],[.56,.08],[.56,.02]],.3,M.paint,tc,[0,.035,0],[0,0,0],'zy');RV(tc,'zy',[[t*.19,-.04,.7]])}
