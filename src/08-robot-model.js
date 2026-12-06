@@ -45,15 +45,17 @@ function slats(p,n,x,y,z,w,h,d,dy,mat=mGun){for(let k=0;k<n;k++)mk(new THREE.Box
 function bolts(p,pts,axis='z',mat=mChrome){for(const q of pts){const m=mk(cylG(.022,.03,6),mat,p,q[0],q[1],q[2]);if(axis==='z')m.rotation.x=PI/2;else if(axis==='x')m.rotation.z=PI/2}}
 // merge a group's direct meshes per material: same look, far fewer draw calls
 const CAN_MERGE=!!(THREE.BufferGeometry&&THREE.BufferAttribute&&THREE.BufferGeometry.prototype.toNonIndexed);
-function mergeMeshes(group){if(!CAN_MERGE)return;const by=new Map();
+function mergeMeshes(group){if(!CAN_MERGE)return;const by=new Map(),dk=new Map();
   for(const c of[...group.children]){if(!c.isMesh||c.userData.keep)continue;c.updateMatrix();const src=c.geometry.index?c.geometry.toNonIndexed():c.geometry,g=new THREE.BufferGeometry();
     for(const k of['position','normal','uv'])if(src.attributes[k])g.setAttribute(k,src.attributes[k].clone());g.applyMatrix4(c.matrix);
     if(!g.attributes.normal)g.computeVertexNormals();if(!g.attributes.uv){g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2))}
+    // surface-detail children ride along onto the merged mesh of their host's material
+    for(const k of[...c.children])if(k.userData.det){k.applyMatrix4(c.matrix);if(!dk.has(c.material))dk.set(c.material,[]);dk.get(c.material).push(k)}
     if(!by.has(c.material))by.set(c.material,[]);by.get(c.material).push(g);group.remove(c)}
   for(const [mat,gs] of by){let n=0;for(const g of gs)n+=g.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
     for(const g of gs){const c=g.attributes.position.count;P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);o+=c}
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();
-    const m=new THREE.Mesh(bg,mat);m.castShadow=true;m.receiveShadow=true;group.add(m)}}
+    const m=new THREE.Mesh(bg,mat);m.castShadow=true;m.receiveShadow=true;group.add(m);for(const k of dk.get(mat)||[])m.add(k)}}
 // soft glow sprites for lamps and eyes
 const glowTex=HAS_DOM&&THREE.Sprite?(()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');const g=x.createRadialGradient(32,32,0,32,32,32);
   g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.25,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);return new THREE.CanvasTexture(c)})():null;

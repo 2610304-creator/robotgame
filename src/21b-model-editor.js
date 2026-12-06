@@ -155,7 +155,7 @@ body.edOn #edTools{display:flex}#edTools button{font:900 14px 'Noto Sans KR',san
  function shown(o){for(let c=o;c;c=c.parent)if(!c.visible)return false;return true}
  function hitAt(x,y){const rc=renderer.domElement.getBoundingClientRect();nv.set((x-rc.left)/rc.width*2-1,-(y-rc.top)/rc.height*2+1);ray.setFromCamera(nv,camera);
   H.root.updateMatrixWorld(true);const hit=ray.intersectObject(H.root,true).find(h=>h.object.isMesh&&!h.object.isSkinnedMesh&&shown(h.object)&&!(h.object.material&&h.object.material.transparent&&h.object.material.opacity<.15));
-  return hit?hit.object:null}
+  let o=hit?hit.object:null;while(o&&o.userData.det&&o.parent)o=o.parent;return o}
  // ---- hand manipulation: drag on the view moves / turns / resizes the selected pieces in screen space ----
  const _m=new THREE.Matrix4(),_q=new Q4(),_q2=new Q4(),_v=new V3(),_v2=new V3(),_s=new V3(),_e=new THREE.Euler();
  function frame(id){const t=resolve(H,id);if(!t)return null;apply(H,id,(DB[type]||{})[id]);
