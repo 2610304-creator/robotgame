@@ -3080,8 +3080,7 @@ function chugoCar(root,parts,wheels,bn){
         // gauntlet is a squared block the size of the door: the door shield bolts flat onto its outer face, full length elbow to wrist
         {const g=L([[-.06,.42,.4,.05],[-.18,.5,.48,.05],[-FA+.2,.5,.48,.05],[-FA+.1,.44,.42,.05]],mSk,E);
           ventX(g,.26,.18,3,-s*.25,-.34,-.06);piston(g,-s*.26,-.16,-.6,.1,.022);bx(g,mJ,.5,.03,.52,0,-FA+.09,0);
-          // door mounts: dark clamp bars wrap from the gauntlet onto the door's front and back edges
-          for(const y of[-.16,-.7])for(const z of[.25,-.25]){bx(g,mSkD,.18,.07,.03,s*.285,y,z);bolt(g,s*.33,y,z+Math.sign(z)*.016,'z',1)}}
+}
         {const t=L([[-.12,.38,.08,.02,.03,0,.27],[-.42,.44,.08,.02,.04,0,.29],[-FA+.2,.42,.08,.02,.03,0,.28]],mCar,E);
           for(const y of[-.2,-.56])for(const a of[1,-1])bolt(t,a*.14,y,.33,'z',1);bx(t,mSkD,.3,.014,.012,0,-.42,.335)}
         A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.26)}
