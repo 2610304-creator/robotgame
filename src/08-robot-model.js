@@ -88,6 +88,8 @@ for(const k in GRUNT){const v=GRUNT[k];v.m=paint(v.col);v.md=std(v.dk,.5,.4);v.m
 function buildHand(Hd,s,mPalm,mBack,mFing,mJoint){
   mk(rbox(.17,.3,.44,.05),mPalm,Hd,0,-.15,0);mk(rbox(.05,.27,.42,.035),mBack,Hd,s*.1,-.14,0);mk(rbox(.07,.06,.44,.025),mBack,Hd,s*.075,-.285,0);
   mk(rbox(.13,.2,.13,.035),mPalm,Hd,-s*.05,-.17,.18);
+  // wrist: a short block rising into the gauntlet so the hand never hangs loose below the forearm
+  mk(rbox(.15,.2,.3,.04),mJoint,Hd,0,.06,0);
   const O=grp(Hd),Fi=grp(Hd);
   // one finger: joints nested in a scratch chain, then each phalanx is baked flat into the hand group (so the hand can still be merged)
   const chain=(G,base,rx,ry,angs,lens,w,d)=>{const o=new THREE.Object3D();o.position.set(...base);o.rotation.set(rx,ry,0);let cur=o;const segs=[];

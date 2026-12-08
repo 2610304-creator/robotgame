@@ -2021,6 +2021,8 @@ for(const k in GRUNT){const v=GRUNT[k];v.m=paint(v.col);v.md=std(v.dk,.5,.4);v.m
 function buildHand(Hd,s,mPalm,mBack,mFing,mJoint){
   mk(rbox(.17,.3,.44,.05),mPalm,Hd,0,-.15,0);mk(rbox(.05,.27,.42,.035),mBack,Hd,s*.1,-.14,0);mk(rbox(.07,.06,.44,.025),mBack,Hd,s*.075,-.285,0);
   mk(rbox(.13,.2,.13,.035),mPalm,Hd,-s*.05,-.17,.18);
+  // wrist: a short block rising into the gauntlet so the hand never hangs loose below the forearm
+  mk(rbox(.15,.2,.3,.04),mJoint,Hd,0,.06,0);
   const O=grp(Hd),Fi=grp(Hd);
   // one finger: joints nested in a scratch chain, then each phalanx is baked flat into the hand group (so the hand can still be merged)
   const chain=(G,base,rx,ry,angs,lens,w,d)=>{const o=new THREE.Object3D();o.position.set(...base);o.rotation.set(rx,ry,0);let cur=o;const segs=[];
@@ -2938,7 +2940,7 @@ function chugoCar(root,parts,wheels,bn){
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);dG.add(c)}}
       {const wg=parts[idx('window'+f)].g,CG=new THREE.Group();for(const m of[...wg.children])if(m.isMesh)CG.add(m);wg.add(CG);car.push(CG)}
       // shin: the whole rear quarter exactly as on the car (glass, trim, sill strip), with the same thick panel edges as the doors
-      {const qp=parts[idx('quarter'+f)],qG=recut(qp,[[1,1,-.355],[1,-1,.54],[2,1,-.565],[2,-1,.865]],.11,mCarbon),e=qp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.95,-.525,.08).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
+      {const qp=parts[idx('quarter'+f)],qG=recut(qp,[[1,1,-.355],[1,-1,.28],[2,1,-.565],[2,-1,.865]],.11,mCarbon),e=qp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.95,-.525,.08).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
         const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;qG.add(tb);
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);qG.add(c)}}}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
@@ -3075,7 +3077,7 @@ function chugoCar(root,parts,wheels,bn){
       // red side skirts hide the hip joints; the red T crotch stays in front
       for(const k of[1,-1]){const sk=L([[.08,.1,.6,.03,.03,0,0,k*.7],[-.44,.08,.5,.03,.03,0,-.02,k*.74]],mCar,H,0,0,0,0,0,k*-.06);bolt(sk,k*.78,-.08,.15,'x',1);bolt(sk,k*.78,-.08,-.15,'x',1);bx(sk,mSkD,.016,.3,.016,k*.8,-.2,0);}}
     for(const s of[1,-1]){
-      // ---- shoulder: big angular car-paint shell over a graphite block, layered outer flap, slim armoured upper arm ----
+      // ---- shoulder: big angular car-paint shell over a graphite block, slim armoured upper arm ----
       {const S=wipe(bn.sh[s]);PZ(S,.12,.46,0,0,0);
         L([[-.3,.4,.5,.05],[.1,.44,.54,.05]],mSk,S,s*.02,0,0);
         {const m=L([[-.24,.5,.6,.05,.05,.04,0,s*.07],[.06,.64,.72,.06,.06,.05,0,s*.09],[.22,.62,.7,.06,.04,.03,0,s*.09],[.32,.44,.52,.05,0,0,0,s*.05]],mCar,S,0,.02,0,0,0,s*-.06);
@@ -3083,7 +3085,6 @@ function chugoCar(root,parts,wheels,bn){
           ventZ(m,.3,.12,3,s*.08,-.04,.37);bolt(m,s*-.14,.1,.37);bolt(m,s*.3,.1,.37);ventZ(m,.3,.12,3,s*.08,-.02,-.36)}
         // swept fin on the shoulder top: a rising blade that sharpens the silhouette
         L([[.3,.1,.5,.02,.06,0,-.02,s*.24],[.5,.06,.2,.02,.0,.1,-.12,s*.33]],mCar,S,0,0,0,0,0,s*-.06);
-        {const f=L([[-.38,.07,.5,.02,0,0,0,s*.43],[.12,.07,.6,.02,0,0,0,s*.45]],mCar,S);for(const y of[.0,-.24])bolt(f,s*.47,y,.18,'x',1);led(S,.02,.3,.02,s*.475,-.12,-.12)}
         {const u=L([[-.16,.3,.32,.05],[-.66,.28,.3,.05]],mSk,S);bx(u,mSkD,.24,.016,.016,0,-.4,.16);piston(u,0,-.2,-.62,-.18)}
         {const b=L([[-.2,.07,.3,.02,0,0,.02,s*.17],[-.58,.07,.26,.02,0,0,.02,s*.16]],mCar,S);bolt(b,s*.21,-.3,.1,'x',1);bolt(b,s*.21,-.5,.1,'x',1)}}
       // ---- elbow + forearm: double hinge, pointed red elbow cap, chunky gauntlet with layered red top armour ----
@@ -3113,7 +3114,7 @@ function chugoCar(root,parts,wheels,bn){
           ventX(c,.3,.3,5,-s*.29,-.7,-.04);for(const y of[-.45,-1.0])bolt(c,-s*.29,y,.2,'x');bx(c,mJ,.56,.035,.58,0,-LF+.16,0)}
         {const g=L([[-.2,.42,.1,.02,.06,0,.31],[-.7,.46,.1,.02,.07,0,.33],[-LF+.27,.36,.1,.02,.05,0,.29]],mCar,G);
           bx(g,mSkD,.34,.016,.014,0,-.95,.39);for(const a of[1,-1])bolt(g,a*.15,-.38,.39,'z',1);led(G,.02,.5,.02,s*.2,-.72,.33);led(G,.02,.5,.02,-s*.2,-.72,.33)}
-        for(const k of[1,-1])L([[-LF+.04,.07,.42,.02,0,0,0,k*.3],[-LF+.4,.07,.36,.02,0,0,0,k*.27]],mCar,G)}
+}
       // ---- foot: long faceted foot, dark sole, sloped red toe cap, heel spur ----
       {const F=wipe(bn.ft[s]);yoke(F,0,.03,0,.4,.2,.26,'x');PX(F,.1,.4,0,.04,0);
         {const so=LZ([[-.5,.58,.08,.02,0,0,-.09],[.68,.62,.08,.02,0,0,-.09]],mSkD,F);for(const a of[1,-1])bx(so,mJ,.02,.035,1.0,a*.315,-.09,.1)}
