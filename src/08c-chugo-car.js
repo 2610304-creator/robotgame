@@ -388,8 +388,9 @@ function chugoCar(root,parts,wheels,bn){
         for(const k of[1,-1]){bolt(t,k*.42,.13,.29);bolt(t,k*.42,.03,.29)}bx(t,mSkD,.2,.012,.02,0,-.3,.3)}
       L([[.1,1.02,.6,.04],[.2,1.02,.6,.04]],mSkD,H);led(H,.02,.2,.02,0,-.22,.3);
       L([[-.02,.6,.12,.03,0,0,-.31],[.18,.8,.12,.03,0,0,-.31]],mSkD,H);
-      // hip sockets: big graphite housings the thigh tops sit in, silver end caps
-      for(const k of[1,-1]){A(cylG(.21,.4,22),mSkD,H,k*.5,-.19,0,0,0,PI/2);A(cylG(.13,.04,18),mJ,H,k*.71,-.19,0,0,0,PI/2);A(cylG(.23,.05,22),mSk,H,k*.36,-.19,0,0,0,PI/2)}}
+      // pelvis box (Metal Cardbot style): a wide graphite block the thigh tops tuck up into, red side skirts hide the hip joints; the red T crotch stays in front
+      {const pb=L([[.16,.96,.5,.05,0,0,-.05],[-.06,1.34,.54,.06,0,0,-.05],[-.3,1.28,.48,.05,0,0,-.05],[-.36,1.12,.4,.04,0,0,-.05]],mSkD,H);for(const k of[1,-1]){ventZ(pb,.18,.12,3,k*.52,-.14,.23);bolt(pb,k*.64,-.04,.22,'z',1)}}
+      for(const k of[1,-1]){const sk=L([[.08,.1,.6,.03,.03,0,0,k*.7],[-.44,.08,.5,.03,.03,0,-.02,k*.74]],mCar,H,0,0,0,0,0,k*-.06);bolt(sk,k*.78,-.08,.15,'x',1);bolt(sk,k*.78,-.08,-.15,'x',1);bx(sk,mSkD,.016,.3,.016,k*.8,-.2,0);}}
     for(const s of[1,-1]){
       // ---- shoulder: big angular car-paint shell over a graphite block, layered outer flap, slim armoured upper arm ----
       {const S=wipe(bn.sh[s]);PZ(S,.12,.46,0,0,0);
