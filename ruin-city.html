@@ -2880,6 +2880,31 @@ function chugoCar(root,parts,wheels,bn){
   for(const o of extras){o.updateMatrixWorld();const w=new V3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(Ci),p=parts[idx(cls(w.x,w.y,w.z,'body'))],e=p.carM.elements;o.parent.remove(o);o.position.set(w.x-e[12],w.y-e[13],w.z-e[14]);p.g.add(o)}
   // the rear window lies flush on the roof panel in robot mode: its paint wins depth ties against the roof, so the two never z-fight
   parts[PIX.rearWin].g.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.polygonOffset){const m=o.material.clone();m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-6;o.material=m}});
+  // robot mode: limb panels are re-cut into clean pieces (door -> long strip on the forearm, no mirror; rear quarter trimmed on the shin).
+  // The car-mode panel is kept untouched and hidden in robot mode; the cut copy shows only in robot mode, every cut edge sealed with a rubber trim.
+  if(bn){const rob=root.userData.rob||(root.userData.rob=[]),car=root.userData.carOnly||(root.userData.carOnly=[]);
+    const clipTri=(poly,ax,sg,v,cut)=>{const out=[],d=q=>sg*(q.p[ax]-v);let hit=[];
+      for(let i=0;i<poly.length;i++){const A=poly[i],B=poly[(i+1)%poly.length],da=d(A),db=d(B);if(da>=0)out.push(A);
+        if((da>=0)!==(db>=0)){const t=da/(da-db),L=(x,y)=>x.map((e,k)=>e+(y[k]-e)*t),q={p:L(A.p,B.p),n:L(A.n,B.n),u:L(A.u,B.u)};out.push(q);hit.push(q.p)}}
+      if(hit.length===2)cut.push(hit);return out};
+    const recut=(p,keep,trimR)=>{const G=new THREE.Group(),CG=new THREE.Group(),segs=[];
+      for(const m of[...p.g.children]){if(!m.isMesh)continue;const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,op=[],on=[],ou=[];
+        for(let t=0;t<P.count;t+=3){let poly=[0,1,2].map(k=>({p:[P.getX(t+k),P.getY(t+k),P.getZ(t+k)],n:N?[N.getX(t+k),N.getY(t+k),N.getZ(t+k)]:[0,1,0],u:U?[U.getX(t+k),U.getY(t+k)]:[0,0]}));
+          keep.forEach(([ax,sg,v],pi)=>{if(poly.length<3)return;const cs=[];poly=clipTri(poly,ax,sg,v,cs);if(!m.material.transparent)for(const c of cs){c.pl=pi;segs.push(c)}});
+          for(let k=1;k+1<poly.length;k++)for(const q of[poly[0],poly[k],poly[k+1]]){op.push(...q.p);on.push(...q.n);ou.push(...q.u)}}
+        if(op.length){const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(op,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(on,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(ou,2));bg.computeBoundingSphere();
+          const c=new THREE.Mesh(bg,m.material);c.castShadow=m.castShadow;c.receiveShadow=true;c.renderOrder=m.renderOrder;G.add(c)}
+        CG.add(m)}
+      // rubber seal along every cut: a smooth tube through the averaged cut line of each plane
+      keep.forEach(([ax,sg,v],pi)=>{const L=segs.filter(sg2=>sg2.pl===pi);if(L.length<2)return;const ax2=ax===1?2:1,pts=[];for(const sgm of L)pts.push(...sgm);
+        let lo=Infinity,hi=-Infinity;for(const q of pts){lo=Math.min(lo,q[ax2]);hi=Math.max(hi,q[ax2])}const N=Math.max(3,Math.min(24,Math.round((hi-lo)/.05))),bins=[...Array(N)].map(()=>[0,0,0,0]);
+        for(const q of pts){const k=Math.min(N-1,Math.floor((q[ax2]-lo)/(hi-lo+1e-9)*N)),B=bins[k];B[0]+=q[0];B[1]+=q[1];B[2]+=q[2];B[3]++}
+        const line=bins.filter(B=>B[3]).map(B=>[B[0]/B[3],B[1]/B[3],B[2]/B[3]]);if(line.length<2)return;line.forEach(q=>q[ax]=v);
+        const tm=new THREE.Mesh(ccTube(line,trimR,Math.max(8,line.length*3),8),mCarBlack);tm.castShadow=true;G.add(tm)});
+      p.g.add(CG);car.push(CG);p.g.add(G);G.visible=false;rob.push(G)};
+    for(const f of['R','L']){recut(parts[idx('door'+f)],[[1,1,-.33],[1,-1,.1],[2,1,-.42],[2,-1,.44]],.022);
+      {const wg=parts[idx('window'+f)].g,CG=new THREE.Group();for(const m of[...wg.children])if(m.isMesh)CG.add(m);wg.add(CG);car.push(CG)}
+      recut(parts[idx('quarter'+f)],[[1,1,-.3],[1,-1,.42],[2,1,-.5],[2,-1,.8]],.022)}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
   if(bn){const rg=parts[PIX.cabin].g,src=rg.children.filter(o=>o.isMesh&&!o.material.transparent),pl=new THREE.Group();
     pl.position.set(0,-.02,-.66);pl.rotation.x=-.1;pl.scale.set(.92,1,1.04);rg.add(pl);
@@ -5526,7 +5551,7 @@ const MED=(()=>{
    if(x.part){const p=x.part;p._ed0={p:p.pR.clone(),q:p.qR.clone(),s:p.sR.clone()}}
    else{const o=x.obj,u=o.userData;u.ed0.p.copy(o.position);u.ed0.q.copy(o.quaternion);u.ed0.s.copy(o.scale);delete u.edT;if(r.h)u.h0=1}}catch(e){}}
  const _rhF=Object.values(ALL);
- return{tick(){for(const F of _rhF){const R=F.H.root.userData.rob;if(R)for(const o of R)o.visible=F.P.K>=.5;}for(const F of _rhF){const L=F.H._edRH;if(L&&L.size){const v=F.P.K<.5;for(const o of L)o.visible=v}}}}})();
+ return{tick(){for(const F of _rhF){const R=F.H.root.userData.rob;if(R)for(const o of R)o.visible=F.P.K>=.5;const C0=F.H.root.userData.carOnly;if(C0)for(const o of C0)o.visible=F.P.K<.5;}for(const F of _rhF){const L=F.H._edRH;if(L&&L.size){const v=F.P.K<.5;for(const o of L)o.visible=v}}}}})();
 // ---------- loop ----------
 function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=performance.now()/1000;let dt=Math.min(.05,now-last);last=now;if(portrait)return;
   time+=dt;if(hitstop>0){hitstop-=dt;dt*=.12}
