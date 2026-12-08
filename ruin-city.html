@@ -2020,17 +2020,17 @@ for(const k in GRUNT){const v=GRUNT[k];v.m=paint(v.col);v.md=std(v.dk,.5,.4);v.m
 // Gundam-style hand: compact palm under a bevelled back plate, four 3-joint fingers with a graded natural curl, a big opposed thumb
 function buildHand(Hd,s,mPalm,mBack,mFing,mJoint){
   mk(rbox(.17,.3,.44,.05),mPalm,Hd,0,-.15,0);mk(rbox(.05,.27,.42,.035),mBack,Hd,s*.1,-.14,0);mk(rbox(.07,.06,.44,.025),mBack,Hd,s*.075,-.285,0);
-  mk(rbox(.1,.17,.1,.035),mPalm,Hd,-s*.07,-.16,.19);
+  mk(rbox(.13,.2,.13,.035),mPalm,Hd,-s*.05,-.17,.18);
   const O=grp(Hd),Fi=grp(Hd);
   // one finger: joints nested in a scratch chain, then each phalanx is baked flat into the hand group (so the hand can still be merged)
   const chain=(G,base,rx,ry,angs,lens,w,d)=>{const o=new THREE.Object3D();o.position.set(...base);o.rotation.set(rx,ry,0);let cur=o;const segs=[];
     angs.forEach((a,i)=>{const j=new THREE.Object3D();j.rotation.z=-s*a;cur.add(j);const m=new THREE.Object3D();m.position.y=-lens[i]/2;j.add(m);segs.push(m);const n=new THREE.Object3D();n.position.y=-lens[i];j.add(n);cur=n});
     o.updateMatrixWorld(true);segs.forEach((m,i)=>{const k=1-.07*i,me=mk(rbox(w*k,lens[i]+.004,d*k,.016),mFing,G,0,0,0);m.matrixWorld.decompose(me.position,me.quaternion,me.scale)})};
   const FZ=[.16,.053,-.053,-.16],FL=[[.12,.095,.08],[.13,.1,.085],[.125,.095,.08],[.105,.08,.07]];
-  FZ.forEach((fz,f)=>{chain(O,[-s*.01,-.3,fz],-fz*.25,0,[.14+.07*f,.22+.06*f,.18+.05*f],FL[f],.085,f===3?.08:.092);
-    chain(Fi,[-s*.01,-.3,fz],0,0,[1.45,1.6,1.2],FL[f],.085,f===3?.08:.092)});
+  FZ.forEach((fz,f)=>{chain(O,[-s*.01,-.3,fz],-fz*.12,0,[.14+.07*f,.22+.06*f,.18+.05*f],FL[f],.106,f===3?.09:.1);
+    chain(Fi,[-s*.01,-.3,fz],0,0,[1.45,1.6,1.2],FL[f],.106,f===3?.09:.1)});
   // thumb: rooted low on the palm face beside the index, lying along it with a light inward bend; in the fist it lies across the curled fingers
-  chain(O,[-s*.1,-.24,.2],-.12,0,[.3,.22],[.1,.085],.085,.085);
+  chain(O,[-s*.08,-.25,.19],-.05,0,[.12,.12],[.1,.085],.09,.09);
   chain(Fi,[-s*.17,-.33,.22],1.5,0,[.12,.1],[.1,.085],.085,.085);
   Fi.visible=false;return{O,Fi}}
 const HIP=2.33,KEYS=[0,.08,.18,.32,.52,.74,1],NK=KEYS.length-1;
