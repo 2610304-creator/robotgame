@@ -76,7 +76,7 @@ function dmgInit(T){const H=T.H;if(H.DM)return H.DM;const area=new Map(),pm=[];
   H.parts.forEach(p=>{const ms=[];p.g.traverse(o=>{if(o.isMesh&&!o.userData.keep&&o.material&&!Array.isArray(o.material)){ms.push(o);area.set(o.material,(area.get(o.material)||0)+meshArea(o))}});pm.push(ms)});
   let paint=null,best=0;for(const[m,a]of area)if(a>best){best=a;paint=m}
   const riders=new Set();for(const p of H.parts)if(p.rig&&p.rig.part)riders.add(p.rig.part);
-  const sedan=!H.MIX&&H.parts.length===25,P=[];
+  const sedan=!H.MIX&&H.parts.length>=25,P=[];
   H.parts.forEach((p,i)=>{if(p.rig||riders.has(p)||p.skip)return;const ms=pm[i];if(!ms.length)return;let a=0;for(const m of ms)a+=meshArea(m);if(a<.04)return;
     const c=new V3();let n=0;for(const m of ms){const g=m.geometry;if(!g.boundingSphere&&g.computeBoundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(bs){c.add(bs.center.clone().applyMatrix4(m.matrix));n++}}if(n)c.multiplyScalar(1/n);
     P.push({p,i,ms,c,det:true,pair:sedan&&SEDAN_PAIR[i]!=null?H.parts[SEDAN_PAIR[i]]:null,dmg:0,dents:0})});
