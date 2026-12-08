@@ -284,7 +284,7 @@ function chugoCar(root,parts,wheels,bn){
         const line=bins.filter(B=>B[3]).map(B=>[B[0]/B[3],B[1]/B[3],B[2]/B[3]]);if(line.length<2)return;line.forEach(q=>q[ax]=v);
         const tm=new THREE.Mesh(ccTube(line,trimR,Math.max(8,line.length*3),8),mCarBlack);tm.castShadow=true;G.add(tm)});
       p.g.add(CG);car.push(CG);p.g.add(G);G.visible=false;rob.push(G)};
-    for(const f of['R','L']){recut(parts[idx('door'+f)],[[1,1,-.33],[1,-1,.1],[2,1,-.42],[2,-1,.44]],.022);
+    for(const f of['R','L']){recut(parts[idx('door'+f)],[[1,1,-.33],[1,-1,.1],[2,1,-.47],[2,-1,.5]],.022);
       {const wg=parts[idx('window'+f)].g,CG=new THREE.Group();for(const m of[...wg.children])if(m.isMesh)CG.add(m);wg.add(CG);car.push(CG)}
       recut(parts[idx('quarter'+f)],[[1,1,-.3],[1,-1,.42],[2,1,-.5],[2,-1,.8]],.022)}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
@@ -311,7 +311,7 @@ function chugoCar(root,parts,wheels,bn){
             // front wings come off the arms entirely: they stow edge-on inside the chest block
       {const p=P('fender'+f);p.bone=bn.chest;E(p,[s*.4,.6,-.1],[0,s*PI/2,0]);p.sR.set(.8,.55,.46)}
       // doors are the forearm shields: skin facing out, front edge toward the elbow; the side glass drops inside the door
-      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.43,-.4,-.03],[-PI/2,0,0]);d.sR.set(1,1,.72);
+      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.36,-.44,-.03],[-PI/2,0,0]);d.sR.set(1,1,1);
         new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.05,-.44,0)).decompose(w.pR,w.qR,w.sR)}
       // rear quarter is the lower leg: tail end up at the knee, arch facing back with the rear wheel sitting in it on the calf
       {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
