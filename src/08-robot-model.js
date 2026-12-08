@@ -84,18 +84,20 @@ const GRUNT={
   g4:{no:'04',car:'준중형 세단',col:0x4b5259,dk:0x2c3136,kz:.96,style:'cpt'},
   g5:{no:'05',car:'준대형 세단',col:0x1f2c48,dk:0x141c2e,kz:1.05,style:'grand'}};
 for(const k in GRUNT){const v=GRUNT[k];v.m=paint(v.col);v.md=std(v.dk,.5,.4);v.md.side=THREE.DoubleSide;v.num=numMat(v.no)}
+// Gundam-style hand: compact palm under a bevelled back plate, four 3-joint fingers with a graded natural curl, a big opposed thumb
 function buildHand(Hd,s,mPalm,mBack,mFing,mJoint){
-  mk(rbox(.18,.34,.48,.06),mPalm,Hd,s*.02,-.14,0);mk(rbox(.06,.3,.44,.03),mBack,Hd,s*.12,-.14,0);
-  for(let f=0;f<4;f++)mk(cylG(.04,.1,8),mJoint,Hd,0,-.31,.18-f*.12,PI/2);
+  mk(rbox(.17,.3,.44,.05),mPalm,Hd,0,-.15,0);mk(rbox(.05,.27,.42,.035),mBack,Hd,s*.1,-.14,0);mk(rbox(.07,.06,.44,.025),mBack,Hd,s*.075,-.285,0);
+  mk(rbox(.13,.15,.13,.04),mPalm,Hd,-s*.04,-.11,.2);
   const O=grp(Hd),Fi=grp(Hd);
-  for(let f=0;f<4;f++){const fz=.18-f*.12;
-    mk(rbox(.12,.2,.1,.02),mFing,O,-s*.01,-.4,fz,0,0,-s*.15);mk(rbox(.11,.17,.095,.02),mFing,O,-s*.05,-.56,fz,0,0,-s*.4);
-    mk(rbox(.12,.2,.1,.02),mFing,Fi,-s*.093,-.346,fz,0,0,-s*1.2);mk(rbox(.11,.17,.095,.02),mFing,Fi,-s*.243,-.317,fz,0,0,-s*2.4)}
-  // thumb: a knuckle block on the front-inner edge of the palm, then two connected segments (open: angled down and forward; fist: wrapped across the curled fingers)
-  const seg=(g,a,b,w,h)=>{const d=new V3(b[0]-a[0],b[1]-a[1],b[2]-a[2]),L=d.length();const m=mk(rbox(w,L+h,w*.92,.02),mFing,g,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());return m};
-  const tb=[-s*.04,-.13,.22];mk(rbox(.13,.16,.12,.03),mJoint,Hd,tb[0],tb[1],tb[2]+.02);
-  {const j=[-s*.1,-.29,.33],t=[-s*.17,-.43,.35];seg(O,tb,j,.11,.06);seg(O,j,t,.1,.04);mk(rbox(.11,.1,.11,.03),mJoint,O,j[0],j[1],j[2])}
-  {const j=[-s*.21,-.29,.29],t=[-s*.35,-.27,.08];seg(Fi,tb,j,.11,.06);seg(Fi,j,t,.1,.04);mk(rbox(.11,.1,.11,.03),mJoint,Fi,j[0],j[1],j[2])}
+  // one finger: joints nested in a scratch chain, then each phalanx is baked flat into the hand group (so the hand can still be merged)
+  const chain=(G,base,rx,ry,angs,lens,w,d)=>{const o=new THREE.Object3D();o.position.set(...base);o.rotation.set(rx,ry,0);let cur=o;const segs=[];
+    angs.forEach((a,i)=>{const j=new THREE.Object3D();j.rotation.z=-s*a;cur.add(j);const m=new THREE.Object3D();m.position.y=-lens[i]/2;j.add(m);segs.push(m);const n=new THREE.Object3D();n.position.y=-lens[i];j.add(n);cur=n});
+    o.updateMatrixWorld(true);segs.forEach((m,i)=>{const k=1-.07*i,me=mk(rbox(w*k,lens[i]+.004,d*k,.016),mFing,G,0,0,0);m.matrixWorld.decompose(me.position,me.quaternion,me.scale)})};
+  const FZ=[.16,.053,-.053,-.16],FL=[[.12,.095,.08],[.13,.1,.085],[.125,.095,.08],[.105,.08,.07]];
+  FZ.forEach((fz,f)=>{chain(O,[-s*.01,-.3,fz],-fz*.25,0,[.14+.07*f,.22+.06*f,.18+.05*f],FL[f],.085,f===3?.08:.092);
+    chain(Fi,[-s*.01,-.3,fz],0,0,[1.45,1.6,1.2],FL[f],.085,f===3?.08:.092)});
+  chain(O,[-s*.07,-.16,.25],-.38,0,[.5,.35],[.12,.1],.1,.1);
+  chain(Fi,[-s*.1,-.2,.24],1.25,0,[.55,.35],[.12,.1],.1,.1);
   Fi.visible=false;return{O,Fi}}
 const HIP=2.33,KEYS=[0,.08,.18,.32,.52,.74,1],NK=KEYS.length-1;
 function polyG(pts,d,b=.04){const s=new THREE.Shape();s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);s.lineTo(pts[0][0],pts[0][1]);

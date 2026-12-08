@@ -156,7 +156,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   if(H.hatch&&K<1&&H.type!=='speed')bn.head.position.y-=HT.dip*(ss(HT.d0,HT.d1,K)-ss(HT.d2,HT.d3,K));
   if(H.hatch&&K<1){const r=HT.ld*(ss(HT.e0,HT.e1,K)-ss(HT.e2,HT.e3,K));if(r>.001){const v=_h1.set(0,-1,0).transformDirection(_hA.copy(bn.neck.matrixWorld).invert());bn.head.position.x+=v.x*r;bn.head.position.y+=v.y*r;bn.head.position.z+=v.z*r}}
   for(const s of[1,-1]){const g=BL[s];if(g){const c=H.BLD.c;g.visible=c>.02;g.scale.set(1,Math.max(.001,ss(.05,1,c)),1)}}
-  for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s])CN[s].position.y=-.38-.6*ss(.35,1,c);
+  for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s]){CN[s].position.y=-.38-.6*ss(.35,1,c);CN[s].visible=c>.02}
     if(FLASH[s]){const f=FLASH[s];f.material.opacity=Math.max(0,f.material.opacity-dt*9)}}
   const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot',cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);root.scale.setScalar(s);
