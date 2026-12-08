@@ -289,7 +289,8 @@ function chugoCar(root,parts,wheels,bn){
       // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
       {const t=P('tail'+f);t.bone=bn.chest;E(t,[s*.34,.62,-.08],[0,PI,0]);t.sR.set(.4,.45,.4)}
       {const r=P('floorR'+f);r.pR.y=-.6}
-      {const w=P('wheelF'+f);E(w,[s*1.12,.6,-.74],[0,0,0])}}}
+      // back wheels cross over behind the opposite shoulder, so each is turned round to keep its rim facing out
+      {const w=P('wheelF'+f);E(w,[s*1.12,.6,-.74],[0,PI,0])}}}
   // robot armour in the car's paint so panels and body read as one machine
   // ===== heroic frame: faceted, layered armour on a dark under-frame. Proportion rules used (mecha / hero figure design):
   // ~8 heads tall, V-taper torso (broad chest + shoulders, narrower waist and hips), crotch at ~54% of height,
