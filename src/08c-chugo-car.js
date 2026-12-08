@@ -371,7 +371,7 @@ function chugoCar(root,parts,wheels,bn){
       if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
       let m=DQ.get(host);if(!m)DQ.set(host,m=new Map());if(!m.has(mat))m.set(mat,[]);m.get(mat).push(g)};
     const bG=cylG(.024,.026,6),bGs=cylG(.017,.022,6);
-    const bolt=(h,x,y,z,ax='z',sm)=>dd(h,sm?bGs:bG,mJ,x,y,z,ax==='z'?PI/2:0,0,ax==='x'?PI/2:0);
+    const bolt=()=>{};// clean armour: no exposed bolt heads anywhere on the body
     const bx=(h,mat,w,ht,d,x,y,z,rx=0,ry=0,rz=0)=>dd(h,new THREE.BoxGeometry(w,ht,d),mat,x,y,z,rx,ry,rz);
     const ventZ=(h,w,ht,n,x,y,z)=>{bx(h,mSkD,w,ht,.016,x,y,z);for(let i=0;i<n;i++)bx(h,mJ,w-.04,ht/(n*2.2),.02,x,y-ht/2+ht*(i+.5)/n,z+.008,-.5)};
     const ventX=(h,d,ht,n,x,y,z)=>{const sx=Math.sign(x)||1;bx(h,mSkD,.016,ht,d,x,y,z);for(let i=0;i<n;i++)bx(h,mJ,.02,ht/(n*2.2),d-.04,x+sx*.008,y-ht/2+ht*(i+.5)/n,z,0,0,sx*.5)};

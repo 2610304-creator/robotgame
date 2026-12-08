@@ -28,7 +28,6 @@ const HAS_DOM=typeof document!=='undefined'&&!!THREE.CanvasTexture;
 const panelTex=HAS_DOM?(()=>{const S=256,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d');
   x.fillStyle='#d9d9d9';x.fillRect(0,0,S,S);for(let i=0;i<2600;i++){const v=200+Math.random()*55|0;x.fillStyle=`rgb(${v},${v},${v})`;x.fillRect(Math.random()*S,Math.random()*S,1+Math.random()*2,1+Math.random()*2)}
   x.strokeStyle='#7d7d7d';x.lineWidth=2;[[0,64,S,64],[0,170,S,170],[90,0,90,64],[180,64,180,170],[40,170,40,S],[210,170,210,S]].forEach(l=>{x.beginPath();x.moveTo(l[0],l[1]);x.lineTo(l[2],l[3]);x.stroke()});
-  x.fillStyle='#8f8f8f';for(const [px,py] of [[10,10],[246,10],[10,246],[246,246],[100,74],[170,74],[50,180],[200,180]]){x.beginPath();x.arc(px,py,3,0,7);x.fill()}
   x.strokeStyle='rgba(255,255,255,.35)';x.lineWidth=1;for(let i=0;i<40;i++){x.beginPath();const a=Math.random()*S,b=Math.random()*S;x.moveTo(a,b);x.lineTo(a+Math.random()*30-15,b+Math.random()*8-4);x.stroke()}
   const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);t.encoding=THREE.sRGBEncoding;return t})():null;
 if(panelTex){[mFrame,mDark].forEach(m=>{m.map=panelTex;m.needsUpdate=true})}
