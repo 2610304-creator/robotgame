@@ -84,6 +84,8 @@ const mCarCal=ccMat({color:0xc4141c,metalness:.2,roughness:.35,clearcoat:1,clear
 const mCarGrille=ccMat({color:0xffffff,map:CCT.hex||null,metalness:.6,roughness:.4});
 const mCarSeat=ccMat({color:0x15161a,metalness:0,roughness:.55,clearcoat:.2,clearcoatRoughness:.45,envMapIntensity:.5});
 const mCarCab=ccMat({color:0x141414,metalness:0,roughness:.9,side:THREE.DoubleSide,envMapIntensity:.4});
+// glass and cabin liners lose depth ties to the paint skin they sit right behind (no z-fighting where panels fold or compress)
+for(const m of[mCarGlass,mCarCab]){m.polygonOffset=true;m.polygonOffsetFactor=1;m.polygonOffsetUnits=4}
 const mCarDash=ccMat({color:0x1a1b1d,metalness:.1,roughness:.55,side:THREE.DoubleSide});
 const mCarWell=ccMat({color:0x050506,metalness:0,roughness:1,side:THREE.DoubleSide,envMapIntensity:.15});
 const mCarGauge=new THREE.MeshBasicMaterial({color:0xffb347,toneMapped:false});
@@ -258,13 +260,15 @@ function chugoCar(root,parts,wheels,bn){
       bg.setAttribute('position',new THREE.BufferAttribute(Pp,3));bg.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(B.n),3));bg.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(B.u),2));bg.computeBoundingSphere();
       const m=new THREE.Mesh(bg,mat);m.castShadow=!mat.transparent;m.receiveShadow=true;if(mat.transparent)m.renderOrder=2;p.g.add(m)}}
   for(const o of extras){o.updateMatrixWorld();const w=new V3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(Ci),p=parts[idx(cls(w.x,w.y,w.z,'body'))],e=p.carM.elements;o.parent.remove(o);o.position.set(w.x-e[12],w.y-e[13],w.z-e[14]);p.g.add(o)}
+  // the rear window lies flush on the roof panel in robot mode: its paint wins depth ties against the roof, so the two never z-fight
+  parts[PIX.rearWin].g.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.polygonOffset){const m=o.material.clone();m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-6;o.material=m}});
   // the folded cockpit tucks right inside the pelvis
   parts[PIX.floorM].sR.set(.42,.55,.28);if(bn){const f=parts[PIX.floorF];f.pR.set(0,.4,0);f.sR.set(.36,.3,.24);const m=parts[PIX.floorM];m.pR.set(0,0,.08);m.sR.set(.34,.22,.19)}
   // ---- robot layout sized to this car (same formula: nose chest, bonnet collar, doors back wings, roof backpack, wheel arches on the arms, rear haunches on the legs, tail lamps as feet) ----
   if(bn){const P=n=>parts[idx(n)],E=(p,pos,rot,ord='XYZ')=>{p.pR.set(...pos);p.qR.setFromEuler(new THREE.Euler(rot[0],rot[1],rot[2],ord))},
       basis=(p,pos,X,Z)=>{const x=new V3(...X).normalize(),z=new V3(...Z),y=new V3().crossVectors(z,x).normalize();z.crossVectors(x,y).normalize();const m=new THREE.Matrix4().makeBasis(x,y,z);m.setPosition(...pos);m.decompose(p.pR,p.qR,new V3())};
     // split bumper: each half hinges on the front centre edge, outer end swept back, so the two halves meet in a V crease at the front (seen from above)
-    for(const[q,k]of[[P('nose'),1],[parts[NL],-1]]){E(q,[0,.66,.37],[.37,k*.14,0],'ZYX');const pv=new V3(0,-.1,.16);q.pR.add(pv.clone().applyQuaternion(new Q4().setFromEuler(new THREE.Euler(.37,0,0)))).sub(pv.clone().applyQuaternion(q.qR))}
+    for(const[q,k]of[[P('nose'),1],[parts[NL],-1]]){E(q,[0,.66,.37],[.37,k*.14,0],'ZYX');const pv=new V3(0,-.1,.16);q.pR.add(pv.clone().applyQuaternion(new Q4().setFromEuler(new THREE.Euler(.37,0,0)))).sub(pv.clone().applyQuaternion(q.qR));if(k<0){q.pR.y-=.006;q.pR.z-=.004}}
     // roof folds inward like the mass-production units: roof panel flat on the back, windscreen and rear section hinge in underneath it
     {const c=P('cabin');E(c,[0,.55,-.62],[-PI/2+.12,0,0]);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
       const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
@@ -330,11 +334,13 @@ function chugoCar(root,parts,wheels,bn){
     const ventX=(h,d,ht,n,x,y,z)=>{const sx=Math.sign(x)||1;bx(h,mSkD,.016,ht,d,x,y,z);for(let i=0;i<n;i++)bx(h,mJ,.02,ht/(n*2.2),d-.04,x+sx*.008,y-ht/2+ht*(i+.5)/n,z,0,0,sx*.5)};
     const piston=(h,x,y0,y1,z,r=.026)=>{const Ln=Math.abs(y0-y1),m=(y0+y1)/2;dd(h,cylG(r,Ln,10),mJ,x,m,z);dd(h,cylG(r*1.8,Ln*.45,10),mSkD,x,Math.max(y0,y1)-Ln*.22,z);
       for(const yy of[y0,y1])dd(h,cylG(r*1.5,.05,10),mSk,x,yy,z,0,0,PI/2)};
+    // surface details win depth ties against the plate they sit on (bolts, slats and trims lying flush never z-fight)
+    const DOF=new Map(),dOff=m=>{let c=DOF.get(m);if(!c){c=m.clone();c.polygonOffset=true;c.polygonOffsetFactor=-1;c.polygonOffsetUnits=-4;DOF.set(m,c)}return c};
     const flushD=()=>{for(const [host,m] of DQ)for(const [mat,gs] of m){let n=0;for(const g of gs)n+=g.attributes.position.count;
       const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
       for(const g of gs){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose()}
       const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));G.computeBoundingSphere();
-      const me=new THREE.Mesh(G,mat);me.userData.hard=1;me.userData.det=1;me.castShadow=false;me.receiveShadow=true;host.add(me)}DQ.clear()};
+      const me=new THREE.Mesh(G,dOff(mat));me.userData.hard=1;me.userData.det=1;me.castShadow=false;me.receiveShadow=true;host.add(me)}DQ.clear()};
 
     // ---- chest: car-paint shell behind the bumper, V-tapering into a keeled graphite rib block; collar plates frame the head ----
     {const C=wipe(bn.chest);
