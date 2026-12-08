@@ -43,3 +43,38 @@ function detailRobot(root){root.traverse(o=>{if(!o.isMesh)return;const ms=Array.
 // materials cloned later (dents, scorch, clipped halves) keep the detail
 function redetail(c){if(c&&c.userData&&c.userData.detail){c.userData.detailOn=0;applyDetail(c,c.userData.detail)}return c}
 // applied from the main loop file once settings are loaded (skipped on the low graphics setting)
+// ---------- robot "battle-worn chrome": glossy metal with scratches to bare steel, grime, rust spots and dents ----------
+// robot-only frame parts get it fully; car panels fade it in with the transform (car mode stays showroom clean)
+const SCRAP_GLSL=`
+uniform float uScrap;varying vec3 vSP;`;
+function scrapMat(m,u,frame){if(!m||m.userData.scrap||m.transparent||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial))return;m.userData.scrap=1;
+  if(frame){m.roughness=Math.min(m.roughness,.3);m.metalness=Math.max(m.metalness,.75)}
+  if(frame)m.envMapIntensity=Math.max(m.envMapIntensity||1,1.35);const phys=m.isMeshPhysicalMaterial,prev=m.onBeforeCompile;
+  m.onBeforeCompile=(sh,r)=>{if(prev)prev(sh,r);sh.uniforms.uScrap=u;
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvSP=position;');
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\n'+DETAIL_GLSL+SCRAP_GLSL)
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        float sNear=1.-smoothstep(.02,.1,length(fwidth(vSP)));
+        float sN=dfbm(vSP*1.3),sM=dn3(vSP*4.);
+        float sc1=smoothstep(.84,.94,dn3(vec3(vSP.x*48.,vSP.y*1.4+vSP.z*.7,vSP.z*48.+vSP.x*3.)))*smoothstep(.35,.62,sN);
+        float sc2=smoothstep(.86,.95,dn3(vec3(vSP.y*44.+vSP.x*3.,vSP.z*1.2,vSP.x*44.)))*smoothstep(.45,.7,sM);
+        float sScr=max(sc1,sc2)*uScrap*(.35+.65*sNear);
+        float sGrime=smoothstep(.5,.82,sN)*uScrap;
+        float sRust=smoothstep(.66,.88,dfbm(vSP*2.7+3.))*smoothstep(.4,.75,sN)*uScrap;
+        diffuseColor.rgb*=1.-.4*sGrime;
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.17,.07)*(.55+.45*sM),sRust*.75);
+        diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.79,.8),sScr*${frame?'.55':'.8'});`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=clamp(roughnessFactor+sGrime*.16+sRust*.55-sScr*.3+(sM-.5)*.1*uScrap,.03,1.);`)
+      .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
+        metalnessFactor=clamp(mix(metalnessFactor,1.,sScr)-sRust*.7,0.,1.);`)
+      .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
+        {float h=(dn3(vSP*3.2)*.05+dn3(vSP*12.)*.012*sNear+sRust*.01)*uScrap;
+         vec2 dhv=vec2(dFdx(h),dFdy(h));vec3 dSx=dFdx(-vViewPosition),dSy=dFdy(-vViewPosition),dR1=cross(dSy,normal),dR2=cross(normal,dSx);float dDet=dot(dSx,dR1);
+         vec3 grad=sign(dDet)*(dhv.x*dR1+dhv.y*dR2);normal=normalize(abs(dDet)*normal-grad);}`);
+    if(phys)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.clearcoat*=1.-sRust;');};
+  m.customProgramCacheKey=()=>'scrap-'+(frame?1:0)+(phys?'p':'s');m.extensions=m.extensions||{};m.extensions.derivatives=true;m.needsUpdate=true}
+function scrapRobot(H){if(H._scrapU)return;const uK={value:0},u1={value:1};H._scrapU=uK;const car=new Set();
+  for(const p of H.parts||[])p.g.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))car.add(m)});
+  for(const w of H.wheels||[])if(w.w&&w.w.g)w.w.g.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))car.add(m)});
+  H.root.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material))scrapMat(m,car.has(m)?uK:u1,!car.has(m))})}
