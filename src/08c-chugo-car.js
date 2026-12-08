@@ -357,7 +357,8 @@ function chugoCar(root,parts,wheels,bn){
         A(cylG(.1,.26,16),mJ,C,k*.86,SHY,0,0,0,PI/2);A(cylG(.16,.05,18),mSkD,C,k*.78,SHY,0,0,0,PI/2)}
       {const b=A(rbox(.7,.44,.06,.02),mSkD,C,0,.56,-.34);for(let i=0;i<5;i++)bx(b,mJ,.58,.025,.02,0,-.14+i*.07,-.035,.5)}}
     // ---- neck: short, mostly hidden between the collar plates ----
-    {const N=wipe(bn.neck);A(cylG(.11,.18,16),mSkD,N,0,.04,0);A(cylG(.17,.05,18),mSk,N,0,-.04,0)}
+    {const N=wipe(bn.neck);A(cylG(.15,.3,18),mSkD,N,0,.0,0);for(const y of[-.08,0,.08])A(cylG(.165,.025,18),mSk,N,0,y,0);
+      A(cylG(.24,.06,20),mSk,N,0,-.13,0);{const c=L([[-.14,.36,.14,.03,.02],[.1,.26,.1,.02,.02]],mSk,N,0,0,.12);bolt(c,0,-.04,.07,'z',1)}}
     // ---- head: small faceted helmet, split faceplate, narrow visor eyes, swept forehead fin and ear fins ----
     {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.06);H0.add(H);
       {const h=L([[.08,.4,.42,.05,.03],[.24,.5,.5,.06,.04],[.44,.48,.48,.07,.02],[.56,.3,.36,.06]],mCar,H,0,0,-.04);
@@ -387,7 +388,8 @@ function chugoCar(root,parts,wheels,bn){
         for(const k of[1,-1]){bolt(t,k*.42,.13,.29);bolt(t,k*.42,.03,.29)}bx(t,mSkD,.2,.012,.02,0,-.3,.3)}
       L([[.1,1.02,.6,.04],[.2,1.02,.6,.04]],mSkD,H);led(H,.02,.2,.02,0,-.22,.3);
       L([[-.02,.6,.12,.03,0,0,-.31],[.18,.8,.12,.03,0,0,-.31]],mSkD,H);
-      for(const k of[1,-1])A(cylG(.14,.2,18),mSkD,H,k*.4,-.16,0,0,0,PI/2)}
+      // hip sockets: big graphite housings the thigh tops sit in, silver end caps
+      for(const k of[1,-1]){A(cylG(.21,.4,22),mSkD,H,k*.5,-.19,0,0,0,PI/2);A(cylG(.13,.04,18),mJ,H,k*.71,-.19,0,0,0,PI/2);A(cylG(.23,.05,22),mSk,H,k*.36,-.19,0,0,0,PI/2)}}
     for(const s of[1,-1]){
       // ---- shoulder: big angular car-paint shell over a graphite block, layered outer flap, slim armoured upper arm ----
       {const S=wipe(bn.sh[s]);PZ(S,.12,.46,0,0,0);
@@ -410,6 +412,7 @@ function chugoCar(root,parts,wheels,bn){
         A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.25)}
       // ---- thigh: tapered graphite core, keeled red front plate with a gap, red hip armour on the outside ----
       {const T=wipe(bn.th[s]);PX(T,.14,.34,0,0,0);
+        {const h=L([[-.12,.5,.54,.06],[.06,.44,.46,.05],[.14,.34,.36,.04]],mSk,T);bx(h,mSkD,.4,.016,.016,0,.0,.235)}
         {const c=L([[-.06,.5,.54,.06],[-.5,.5,.54,.06],[-LK+.2,.42,.46,.05],[-LK+.1,.36,.4,.05]],mSk,T);
           ventX(c,.3,.28,5,s*.255,-.7,-.04);piston(c,0,-.2,-LK+.28,-.29);bx(c,mSkD,.016,LK-.5,.016,-s*.25,-LK/2,.1)}
         {const f=L([[-.14,.44,.08,.02,.03,0,.31],[-.62,.44,.08,.02,.04,0,.31],[-LK+.32,.36,.08,.02,.03,0,.27]],mCar,T);
