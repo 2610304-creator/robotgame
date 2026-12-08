@@ -270,9 +270,9 @@ function chugoCar(root,parts,wheels,bn){
         if((da>=0)!==(db>=0)){const t=da/(da-db),L=(x,y)=>x.map((e,k)=>e+(y[k]-e)*t),q={p:L(A.p,B.p),n:L(A.n,B.n),u:L(A.u,B.u)};out.push(q);hit.push(q)}}
       if(hit.length===2){hit.ax=ax;hit.sg=sg;cut.push(hit)}return out};
     // the paint skin gets real thickness: an inner skin offset along -normal and paint-coloured walls along every cut, so a cut piece looks like solid body panel
-    const recut=(p,keep,T)=>{const G=new THREE.Group(),CG=new THREE.Group(),meshes=p.g.children.filter(m=>m.isMesh);
+    const recut=(p,keep,T,skip)=>{const G=new THREE.Group(),CG=new THREE.Group(),meshes=p.g.children.filter(m=>m.isMesh);
       const paint=meshes.reduce((a,m)=>!a||m.geometry.attributes.position.count>a.geometry.attributes.position.count?m:a,null);
-      for(const m of meshes){const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,op=[],on=[],ou=[],segs=[];
+      for(const m of meshes){if(m.material===skip){CG.add(m);continue}const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,op=[],on=[],ou=[],segs=[];
         for(let t=0;t<P.count;t+=3){let poly=[0,1,2].map(k=>({p:[P.getX(t+k),P.getY(t+k),P.getZ(t+k)],n:N?[N.getX(t+k),N.getY(t+k),N.getZ(t+k)]:[0,1,0],u:U?[U.getX(t+k),U.getY(t+k)]:[0,0]}));
           for(const [ax,sg,v] of keep){if(poly.length<3)break;poly=clipTri(poly,ax,sg,v,segs)}
           for(let k=1;k+1<poly.length;k++)for(const q of[poly[0],poly[k],poly[k+1]]){op.push(...q.p);on.push(...q.n);ou.push(...q.u)}}
@@ -286,8 +286,12 @@ function chugoCar(root,parts,wheels,bn){
         if(op.length){const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(op,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(on,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(ou,2));bg.computeBoundingSphere();
           const c=new THREE.Mesh(bg,m.material);c.castShadow=m.castShadow;c.receiveShadow=true;c.renderOrder=m.renderOrder;G.add(c)}
         CG.add(m)}
-      p.g.add(CG);car.push(CG);p.g.add(G);G.visible=false;rob.push(G)};
-    for(const f of['R','L']){recut(parts[idx('door'+f)],[[1,1,-.33],[1,-1,.1],[2,1,-.47],[2,-1,.5]],.045);
+      p.g.add(CG);car.push(CG);p.g.add(G);G.visible=false;rob.push(G);return G};
+    for(const f of['R','L']){const dp=parts[idx('door'+f)],dG=recut(dp,[[1,1,-.4],[1,-1,.1],[2,1,-.455],[2,-1,.5]],.045,mCarbon);
+      // the black carbon sill strip runs the full length of the door strip, exactly as under the door in car mode, with rounded ends
+      {const e=dp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.455,.48,.1).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
+        const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;dG.add(tb);
+        for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);dG.add(c)}}
       {const wg=parts[idx('window'+f)].g,CG=new THREE.Group();for(const m of[...wg.children])if(m.isMesh)CG.add(m);wg.add(CG);car.push(CG)}
       recut(parts[idx('quarter'+f)],[[1,1,-.3],[1,-1,.42],[2,1,-.5],[2,-1,.8]],.045)}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
