@@ -242,7 +242,9 @@ function chugoCar(root,parts,wheels,bn){
     M.multiplyMatrices(Ci,o.matrixWorld);NM3.getNormalMatrix(M);const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,r=tagOf(o);
     // big faces (under tray, long trims) are subdivided first so every piece lands on the right panel
     const put=(q,d)=>{const e=Math.max(q[0].p.distanceTo(q[1].p),q[1].p.distanceTo(q[2].p),q[2].p.distanceTo(q[0].p));
-      if(e>.22&&d<7){const m=(a,b)=>({p:a.p.clone().add(b.p).multiplyScalar(.5),n:a.n.clone().add(b.n).normalize(),u:[(a.u[0]+b.u[0])/2,(a.u[1]+b.u[1])/2]}),ab=m(q[0],q[1]),bc=m(q[1],q[2]),ca=m(q[2],q[0]);
+      // triangles straddling a panel border are split much finer, so panel edges come out clean instead of saw-toothed
+      const cut=e>.22&&d<7||e>.03&&d<11&&(()=>{const c0=cls(q[0].p.x,q[0].p.y,q[0].p.z,r,o.material);return cls(q[1].p.x,q[1].p.y,q[1].p.z,r,o.material)!==c0||cls(q[2].p.x,q[2].p.y,q[2].p.z,r,o.material)!==c0})();
+      if(cut){const m=(a,b)=>({p:a.p.clone().add(b.p).multiplyScalar(.5),n:a.n.clone().add(b.n).normalize(),u:[(a.u[0]+b.u[0])/2,(a.u[1]+b.u[1])/2]}),ab=m(q[0],q[1]),bc=m(q[1],q[2]),ca=m(q[2],q[0]);
         put([q[0],ab,ca],d+1);put([ab,q[1],bc],d+1);put([ca,bc,q[2]],d+1);put([ab,bc,ca],d+1);return}
       const reg=cls((q[0].p.x+q[1].p.x+q[2].p.x)/3,(q[0].p.y+q[1].p.y+q[2].p.y)/3,(q[0].p.z+q[1].p.z+q[2].p.z)/3,r,o.material);if(!acc.has(reg))acc.set(reg,new Map());const bm=acc.get(reg);if(!bm.has(o.material))bm.set(o.material,{p:[],n:[],u:[]});const B=bm.get(o.material);
       for(const w of q){B.p.push(w.p.x,w.p.y,w.p.z);B.n.push(w.n.x,w.n.y,w.n.z);B.u.push(w.u[0],w.u[1])}};
@@ -268,7 +270,7 @@ function chugoCar(root,parts,wheels,bn){
       // bonnet halves lie flat on the chest top, flush with the bumper
       {const h=P('hood'+f);E(h,[s*.44,1.05,.02],[0,0,0]);h.sR.set(1,1,.42)}
             // front wings come off the arms entirely: they stow edge-on inside the chest block
-      {const p=P('fender'+f);p.bone=bn.chest;E(p,[s*.5,.6,-.12],[0,s*PI/2,0]);p.sR.set(1,.8,.5)}
+      {const p=P('fender'+f);p.bone=bn.chest;E(p,[s*.4,.6,-.1],[0,s*PI/2,0]);p.sR.set(.8,.55,.46)}
       // doors are the forearm shields: skin facing out, front edge toward the elbow; the side glass drops inside the door
       {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.43,-.4,-.03],[-PI/2,0,0]);d.sR.set(1,1,.72);
         new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.05,-.44,0)).decompose(w.pR,w.qR,w.sR)}
@@ -276,11 +278,14 @@ function chugoCar(root,parts,wheels,bn){
       {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
         const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c);w.qR.copy(q.qR);w.sR.set(1,1,1)}
       // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
-      {const t=P('tail'+f);t.bone=bn.chest;E(t,[s*.4,.56,-.06],[0,PI,0]);t.sR.set(.45,.5,.45)}
+      {const t=P('tail'+f);t.bone=bn.chest;E(t,[s*.34,.62,-.08],[0,PI,0]);t.sR.set(.4,.45,.4)}
       {const r=P('floorR'+f);r.pR.y=-.6}
       {const w=P('wheelF'+f);E(w,[s*1.12,.6,-.74],[0,0,0])}}}
   // robot armour in the car's paint so panels and body read as one machine
-  // ===== modern frame: slim graphite exoskeleton with LED seams, replaces the old boxy panelled skeleton =====
+  // ===== heroic frame: faceted, layered armour on a dark under-frame. Proportion rules used (mecha / hero figure design):
+  // ~8 heads tall, V-taper torso (broad chest + shoulders, narrower waist and hips), crotch at ~54% of height,
+  // shin longer than thigh with a flared calf, forearm bigger than the upper arm, big angular shoulder shells,
+  // small head sunk between collar plates, 2-3 overlapping plates per limb with gaps, red / graphite / accent ~ 60/30/10.
   if(bn){const mSk=ccMat({color:0x2b2f36,metalness:.85,roughness:.26,clearcoat:.7,clearcoatRoughness:.15}),
       mSkD=ccMat({color:0x111317,metalness:.55,roughness:.4,clearcoat:.3,clearcoatRoughness:.3}),
       mJ=ccMat({color:0x8a9099,metalness:1,roughness:.18});
@@ -289,15 +294,26 @@ function chugoCar(root,parts,wheels,bn){
     const A=(geo,mat,p,x,y,z,rx,ry,rz,tp)=>{const d=geo.type==='BoxGeometry'?[geo.parameters.width,geo.parameters.height,geo.parameters.depth]:geo.userData&&geo.userData.rb;
       if(d)geo=armorG(d[0],d[1],d[2],Math.min(.022,Math.min(...d)*.2),1,tp?tp[0]:1,tp?tp[1]:1);const m=mk(geo,mat,p,x,y,z,rx,ry,rz);m.userData.hard=1;return m};
     const led=(p,w,h,d,x,y,z,rx=0,ry=0,rz=0)=>mk(new THREE.BoxGeometry(w,h,d),mAmb,p,x,y,z,rx,ry,rz);
-    // joint kit modelled on die-cast transforming toys, built as real hardware: pinned hinge knuckles, clevis yokes, swivel discs
-    const PX=(p,r,l,x,y,z)=>{A(cylG(r,l,20),mSkD,p,x,y,z,0,0,PI/2);A(cylG(r*.42,l+.05,10),mJ,p,x,y,z,0,0,PI/2)},   // hinge knuckle on X with pin
-      PZ=(p,r,l,x,y,z)=>{A(cylG(r,l,20),mSkD,p,x,y,z,PI/2,0,0);A(cylG(r*.42,l+.05,10),mJ,p,x,y,z,PI/2,0,0)},          // hinge knuckle on Z with pin
+    const PX=(p,r,l,x,y,z)=>{A(cylG(r,l,20),mSkD,p,x,y,z,0,0,PI/2);A(cylG(r*.42,l+.05,10),mJ,p,x,y,z,0,0,PI/2)},
+      PZ=(p,r,l,x,y,z)=>{A(cylG(r,l,20),mSkD,p,x,y,z,PI/2,0,0);A(cylG(r*.42,l+.05,10),mJ,p,x,y,z,PI/2,0,0)},
       yoke=(p,x,y,z,w,h,d,ax)=>{for(const k of[1,-1])A(rbox(ax==='x'?.05:w,h,ax==='x'?d:.05,.015),mSk,p,x+(ax==='x'?k*w/2:0),y,z+(ax==='z'?k*d/2:0))},
-      disc=(p,r,t,x,y,z,rx=0,rz=0)=>{A(cylG(r,t,24),mSk,p,x,y,z,rx,0,rz);for(let k=0;k<8;k++){const a=k/8*PI*2;A(new THREE.BoxGeometry(.03,t+.01,.02),mSkD,p,x+(rz?0:Math.cos(a)*r*.82),y+(rz?Math.cos(a)*r*.82:0),z+Math.sin(a)*r*.82,rx,0,rz)}};
-    const LK=-bn.kn[1].position.y,LF=-bn.ft[1].position.y;
-    const side=(pts,w)=>polyG(pts.map(q=>[q[0],q[1]]),w,.02);   // side profile [z,y] extruded across x (use with ry=-PI/2)
-    // ---- surface detail kit: bolts, panel grooves, vent grilles, pistons. Built as children of the armour piece they sit on
-    // (so they follow any later move / hide of that piece) and merged per piece and material to keep draw calls low.
+      disc=(p,r,t,x,y,z,rx=0,rz=0)=>{A(cylG(r,t,24),mSk,p,x,y,z,rx,0,rz)};
+    // faceted loft: rings [y, width, depth, chamfer, front keel, back keel, z offset, x offset], each an octagon with
+    // pointed front / back centres, joined in order and capped; flat-shaded so every facet catches the light
+    const lofG=(R)=>{const ring=r=>{const y=r[0],W=r[1]/2,D=r[2]/2,c=Math.min(r[3]??.03,W*.45,D*.45),kf=r[4]||0,kb=r[5]||0,zo=r[6]||0,xo=r[7]||0;
+        return[[xo,y,zo+D+kf],[xo-W+c,y,zo+D],[xo-W,y,zo+D-c],[xo-W,y,zo-D+c],[xo-W+c,y,zo-D],[xo,y,zo-D-kb],[xo+W-c,y,zo-D],[xo+W,y,zo-D+c],[xo+W,y,zo+D-c],[xo+W-c,y,zo+D]].map(q=>new V3(...q))};
+      const Rs=R.map(ring),P=[],ctr=a=>a.reduce((m,v)=>m.add(v),new V3()).multiplyScalar(1/a.length),
+        tri=(a,b,c,o)=>{const n=new V3().subVectors(b,a).cross(new V3().subVectors(c,a)),m=new V3().add(a).add(b).add(c).multiplyScalar(1/3).sub(o);if(n.dot(m)<0)P.push(a,c,b);else P.push(a,b,c)};
+      for(let i=0;i<Rs.length-1;i++){const A_=Rs[i],B_=Rs[i+1],o=ctr([...A_,...B_]);for(let k=0;k<10;k++){const k1=(k+1)%10;tri(A_[k],A_[k1],B_[k1],o);tri(A_[k],B_[k1],B_[k],o)}}
+      for(const [i,j] of[[0,1],[Rs.length-1,Rs.length-2]]){const C0=ctr(Rs[i]),dir=new V3().subVectors(C0,ctr(Rs[j])),o=C0.clone().sub(dir);for(let k=0;k<10;k++)tri(C0,Rs[i][k],Rs[i][(k+1)%10],o)}
+      const g=new THREE.BufferGeometry(),F=new Float32Array(P.length*3);P.forEach((v,i)=>{F[i*3]=v.x;F[i*3+1]=v.y;F[i*3+2]=v.z});
+      g.setAttribute('position',new THREE.BufferAttribute(F,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(P.length*2),2));g.computeVertexNormals();return g};
+    // same loft run along z (feet): rings [z, width, height, chamfer, top keel, bottom keel, y offset, x offset]
+    const lofZ=R=>{const g=lofG(R.map(r=>[-r[0],r[1],r[2],r[3],r[4],r[5],r[6],r[7]]));g.rotateX(-PI/2);return g};
+    const L=(rings,mat,p,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>A(lofG(rings),mat,p,x,y,z,rx,ry,rz),LZ=(rings,mat,p,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>A(lofZ(rings),mat,p,x,y,z,rx,ry,rz);
+    const LK=-bn.kn[1].position.y,LF=-bn.ft[1].position.y,SHX=bn.sh[1].position.x,SHY=bn.sh[1].position.y,UA=-bn.el[1].position.y,FA=-bn.hand[1].position.y;
+    const side=(pts,w)=>polyG(pts.map(q=>[q[0],q[1]]),w,.02);
+    // ---- surface detail kit (bolts, grooves, grilles, pistons), merged per host piece and material ----
     const DQ=new Map(),_dm=new THREE.Matrix4(),_de=new THREE.Euler();
     const dd=(host,geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const g=geo.index?geo.toNonIndexed():geo.clone();g.applyMatrix4(_dm.compose(new V3(x,y,z),new Q4().setFromEuler(_de.set(rx,ry,rz)),new V3(1,1,1)));
       if(!g.attributes.uv)g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(g.attributes.position.count*2),2));
@@ -307,97 +323,104 @@ function chugoCar(root,parts,wheels,bn){
     const bx=(h,mat,w,ht,d,x,y,z,rx=0,ry=0,rz=0)=>dd(h,new THREE.BoxGeometry(w,ht,d),mat,x,y,z,rx,ry,rz);
     const ventZ=(h,w,ht,n,x,y,z)=>{bx(h,mSkD,w,ht,.016,x,y,z);for(let i=0;i<n;i++)bx(h,mJ,w-.04,ht/(n*2.2),.02,x,y-ht/2+ht*(i+.5)/n,z+.008,-.5)};
     const ventX=(h,d,ht,n,x,y,z)=>{const sx=Math.sign(x)||1;bx(h,mSkD,.016,ht,d,x,y,z);for(let i=0;i<n;i++)bx(h,mJ,.02,ht/(n*2.2),d-.04,x+sx*.008,y-ht/2+ht*(i+.5)/n,z,0,0,sx*.5)};
-    const piston=(h,x,y0,y1,z,r=.026)=>{const L=Math.abs(y0-y1),m=(y0+y1)/2;dd(h,cylG(r,L,10),mJ,x,m,z);dd(h,cylG(r*1.8,L*.45,10),mSkD,x,Math.max(y0,y1)-L*.22,z);
+    const piston=(h,x,y0,y1,z,r=.026)=>{const Ln=Math.abs(y0-y1),m=(y0+y1)/2;dd(h,cylG(r,Ln,10),mJ,x,m,z);dd(h,cylG(r*1.8,Ln*.45,10),mSkD,x,Math.max(y0,y1)-Ln*.22,z);
       for(const yy of[y0,y1])dd(h,cylG(r*1.5,.05,10),mSk,x,yy,z,0,0,PI/2)};
     const flushD=()=>{for(const [host,m] of DQ)for(const [mat,gs] of m){let n=0;for(const g of gs)n+=g.attributes.position.count;
       const P=new Float32Array(n*3),N=new Float32Array(n*3),U=new Float32Array(n*2);let o=0;
       for(const g of gs){P.set(g.attributes.position.array,o*3);N.set(g.attributes.normal.array,o*3);U.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count;g.dispose()}
       const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3));G.setAttribute('uv',new THREE.BufferAttribute(U,2));G.computeBoundingSphere();
       const me=new THREE.Mesh(G,mat);me.userData.hard=1;me.userData.det=1;me.castShadow=false;me.receiveShadow=true;host.add(me)}DQ.clear()};
-    // chest: car-paint shell continuing the bumper's section straight back, so bumper + chest read as one block
+
+    // ---- chest: car-paint shell behind the bumper, V-tapering into a keeled graphite rib block; collar plates frame the head ----
     {const C=wipe(bn.chest);
-      {const m=mk(armorG(1.82,.62,.64,.1,2,1,1),mCar,C,0,.58,-.01);m.userData.hard=1}
-      {const g=A(polyG([[-.86,.28],[.86,.28],[.62,.02],[-.62,.02]],.54,.03),mSk,C,0,0,-.02);
-        dd(g,polyG([[-.11,.09],[.11,.09],[.06,-.05],[-.06,-.05]],.03,.008),mJ,0,.12,.275);bolt(g,0,.17,.29,'z',1);
-        for(const k of[1,-1]){for(let i=0;i<3;i++)bx(g,mSkD,.2,.022,.02,k*(.5+i*.03),.21-i*.055,.272,0,0,k*.08);bolt(g,k*.7,.22,.28);bolt(g,k*.42,.05,.28,'z',1)}
-        bx(g,mJ,1.5,.018,.02,0,.262,.27)}
-      led(C,.5,.022,.02,-.2,.14,.25,0,0,.22);led(C,.5,.022,.02,.2,.14,.25,0,0,-.22);
-      for(const s of[1,-1]){A(rbox(.05,.44,.5,.015),mCarbon,C,s*.92,.58,-.02);
-        A(cylG(.1,.34,16),mJ,C,s*1.04,.74,0,0,0,PI/2);A(cylG(.16,.05,18),mSkD,C,s*.94,.74,0,0,0,PI/2)}
-      {const g=A(rbox(.6,.4,.06,.02),mSkD,C,0,.56,-.35);for(let i=0;i<5;i++)bx(g,mJ,.5,.025,.02,0,-.14+i*.07,-.035,.5);for(const a of[1,-1])for(const b of[1,-1])bolt(g,a*.26,b*.16,-.04)}}
-    // neck
-    {const N=wipe(bn.neck);A(cylG(.12,.22,16),mSkD,N,0,.08,0);A(cylG(.17,.05,18),mSk,N,0,-.02,0);A(rbox(.3,.08,.1,.02),mSk,N,0,.06,-.13)}
-    // head: red helmet with silver V crest, graphite faceplate, twin glowing eye slits, side sensor blocks
-    {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.16);H.position.y=-.03;H0.add(H);
-      {const h=A(rbox(.48,.36,.48,.05),mCar,H,0,.32,-.03,0,0,0,[1.08,.92]);
-        for(const k of[1,-1]){dd(h,polyG([[0,0],[-.2,.08],[-.27,.2],[-.06,.07]],.028,.006),mJ,k*.335,-.04,.0,0,-PI/2,0);bolt(h,k*.33,-.05,.05,'x',1);
-          bx(h,mSkD,.012,.03,.38,k*.262,.1,-.02);bx(h,mSkD,.04,.012,.3,k*.12,.205,-.02)}
-        for(let i=0;i<3;i++)bx(h,mJ,.28,.02,.02,0,-.06+i*.06,-.29,.4);bx(h,mSkD,.5,.016,.02,0,-.15,.262)}A(rbox(.5,.08,.5,.02),mSkD,H,0,.14,-.03);
-      A(polyG([[-.19,.1],[.19,.1],[.16,-.07],[0,-.15],[-.16,-.07]],.06,.015),mJ,H,0,.22,.22);
-      A(rbox(.4,.09,.05,.015),mSkD,H,0,.33,.23);
-      for(const s of[1,-1]){mk(new THREE.BoxGeometry(.13,.03,.02),mAmb,H,s*.085,.335,.258,0,0,s*.14);
-        A(rbox(.09,.22,.28,.02),mSk,H,s*.28,.28,-.02);led(H,.02,.14,.02,s*.33,.28,.04);
-        A(polyG([[0,0],[.1,.28],[.03,.28],[-.04,.04]],.04,.01),mJ,H,s*.06,.42,.21,0,0,-s*.5)}
-      A(polyG([[-.06,0],[.06,0],[0,.14]],.06,.01),mCar,H,0,.47,.21);
-      A(rbox(.08,.1,.36,.02),mCar,H,0,.53,-.05);A(rbox(.36,.24,.05,.015),mSkD,H,0,.28,-.3);
-      if(typeof glow==='function')glow(H,0,.335,.3,.45,0x2fd0ff,.55)}
-    // waist: narrow dark abdomen on a swivel disc
-    {const W=wipe(bn.waist);{const w=A(rbox(.96,.34,.52,.04),mSkD,W,0,.24,0,0,0,0,[.98,1.1]);
-        for(const y of[.055,-.055])bx(w,mJ,.56,.014,.014,0,y,.292);for(const a of[1,-1]){for(const b of[1,-1])bolt(w,a*.38,b*.1,.29);ventZ(w,.14,.16,3,a*.38,0,.29)}}A(rbox(.6,.2,.05,.015),mSk,W,0,.24,.26);
-      for(const k of[1,-1])A(rbox(.06,.26,.42,.015),mCarbon,W,k*.49,.24,0);disc(W,.42,.08,0,.03,0);led(W,.02,.16,.02,0,.24,.29)}
-    // pelvis: T — a wide belt bar over a single crotch block, thighs hinged right against its flanks
+      {const m=L([[.2,1.0,.58,.06,0,0,-.03],[.36,1.48,.64,.08,0,0,-.02],[.8,1.56,.66,.08,0,0,-.02],[.92,1.34,.56,.07,0,0,-.05]],mCar,C);
+        for(const k of[1,-1]){ventX(m,.34,.2,4,k*.79,.56,-.05);bolt(m,k*.79,.74,.16,'x',1);bolt(m,k*.79,.38,.16,'x',1)}}
+      {const r=L([[-.08,.84,.48,.05,.05],[.26,1.24,.56,.06,.06]],mSk,C);
+        dd(r,polyG([[-.11,.09],[.11,.09],[.06,-.05],[-.06,-.05]],.03,.008),mJ,0,.12,.31);bolt(r,0,.17,.33,'z',1);
+        for(const k of[1,-1]){for(let i=0;i<3;i++)bx(r,mSkD,.2,.022,.02,k*(.4+i*.03),.18-i*.055,.29,0,0,k*.1);bolt(r,k*.52,.2,.3)}}
+      led(C,.42,.022,.02,-.18,.13,.31,0,0,.24);led(C,.42,.022,.02,.18,.13,.31,0,0,-.24);
+      for(const k of[1,-1]){
+        // collar plates: angled towers either side of the neck, red outside / graphite inside, silver capping
+        {const c=L([[.82,.26,.46,.03,.04,0,-.05,k*.42],[1.1,.18,.36,.03,.03,0,-.09,k*.5]],mCar,C);bx(c,mJ,.18,.022,.34,k*.5,1.105,-.09,0,0,k*-.28);bolt(c,k*.47,.95,.16,'z',1)}
+        L([[.82,.08,.38,.02,0,0,-.05,k*.26],[1.0,.06,.3,.02,0,0,-.08,k*.32]],mSk,C);
+        A(cylG(.1,.26,16),mJ,C,k*.86,SHY,0,0,0,PI/2);A(cylG(.16,.05,18),mSkD,C,k*.78,SHY,0,0,0,PI/2)}
+      {const b=A(rbox(.7,.44,.06,.02),mSkD,C,0,.56,-.34);for(let i=0;i<5;i++)bx(b,mJ,.58,.025,.02,0,-.14+i*.07,-.035,.5)}}
+    // ---- neck: short, mostly hidden between the collar plates ----
+    {const N=wipe(bn.neck);A(cylG(.11,.18,16),mSkD,N,0,.04,0);A(cylG(.17,.05,18),mSk,N,0,-.04,0)}
+    // ---- head: small faceted helmet, split faceplate, narrow visor eyes, swept forehead fin and ear fins ----
+    {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.06);H0.add(H);
+      {const h=L([[.08,.4,.42,.05,.03],[.24,.5,.5,.06,.04],[.44,.48,.48,.07,.02],[.56,.3,.36,.06]],mCar,H,0,0,-.04);
+        for(const k of[1,-1]){dd(h,polyG([[0,0],[-.22,.09],[-.3,.22],[-.06,.07]],.028,.006),mJ,k*.27,.3,.0,0,-PI/2,0);bolt(h,k*.255,.29,.05,'x',1);
+          bx(h,mSkD,.012,.03,.4,k*.25,.38,-.02);bx(h,mSkD,.04,.012,.3,k*.12,.5,-.02)}
+        for(let i=0;i<3;i++)bx(h,mJ,.26,.02,.02,0,.22+i*.06,-.29,.4)}
+      A(rbox(.36,.22,.08,.02),mSkD,H,0,.2,.21);
+      {const mo=A(polyG([[-.12,.07],[.12,.07],[.1,-.04],[0,-.1],[-.1,-.04]],.06,.012),mSk,H,0,.15,.24);for(const a of[1,-1])bx(mo,mJ,.016,.08,.02,a*.035,0,.03);bx(mo,mJ,.1,.012,.02,0,.055,.03)}
+      A(rbox(.44,.06,.12,.02),mCar,H,0,.355,.21,.28);
+      for(const k of[1,-1]){mk(new THREE.BoxGeometry(.13,.03,.02),mAmb,H,k*.085,.3,.255,0,0,k*.16);
+        L([[.06,.06,.2,.02,.04,0,.1,k*.235],[.3,.07,.26,.02,.05,0,.08,k*.255]],mCar,H);
+        A(rbox(.08,.16,.2,.02),mSk,H,k*.27,.24,-.06);led(H,.02,.1,.02,k*.315,.24,-.02)}
+      A(side([[.27,.36],[.12,.74],[-.04,.71],[.07,.4]],.05),mCar,H,0,0,0,0,-PI/2,0);
+      A(rbox(.32,.2,.05,.015),mSkD,H,0,.28,-.29);
+      if(typeof glow==='function')glow(H,0,.3,.3,.45,0x2fd0ff,.55)}
+    // ---- waist: wider than before but still the narrow point of the V: dark core, layered ab plates, red obliques ----
+    {const W=wipe(bn.waist);
+      {const w=L([[-.02,.74,.44,.05],[.44,.86,.46,.05]],mSkD,W);bolt(w,0,.1,.24,'z',1)}
+      {const a1=L([[.04,.5,.08,.02,.02,0,.22],[.2,.54,.08,.02,.02,0,.23]],mSk,W),a2=L([[.24,.58,.08,.02,.02,0,.23],[.42,.64,.08,.02,.02,0,.24]],mSk,W);
+        bx(a1,mJ,.36,.014,.014,0,.12,.275);bx(a2,mJ,.4,.014,.014,0,.33,.285);led(W,.02,.12,.02,0,.12,.28)}
+      for(const k of[1,-1]){const o=L([[.0,.12,.42,.03,0,0,0,k*.45],[.44,.16,.46,.03,0,0,0,k*.55]],mCar,W);ventX(o,.28,.16,3,k*.56,.24,0)}
+      disc(W,.4,.08,0,.0,0)}
+    // ---- pelvis: one-piece T in car paint (belt bar over a keeled crotch stem), hinge housings for the thighs ----
     {const H=wipe(bn.hips);
-      // one-piece T: belt bar and crotch stem cut from a single block, hip joints hidden inside the thigh tops
-      {const t=A(polyG([[-.5,.19],[.5,.19],[.5,-.03],[.22,-.08],[.17,-.44],[-.17,-.44],[-.22,-.08],[-.5,-.03]],.54,.03),mCar,H,0,0,0);
-        dd(t,polyG([[-.1,.06],[.1,.06],[.13,0],[.1,-.06],[-.1,-.06],[-.13,0]],.03,.008),mJ,0,.08,.3);bolt(t,0,.08,.318,'z',1);
-        for(const k of[1,-1]){bolt(t,k*.42,.1,.3);bolt(t,k*.42,.0,.3);bx(t,mSkD,.012,.3,.4,k*.16,-.26,0,0,0,k*-.13);ventX(t,.3,.14,3,k*.505,.06,0)}
-        bx(t,mSkD,.3,.012,.02,0,-.38,.272)}
-      A(polyG([[-.15,.02],[.15,.02],[.11,-.36],[-.11,-.36]],.05,.015),mSkD,H,0,-.06,.27);
-      A(polyG([[-.46,.14],[.46,.14],[.46,.02],[-.46,.02]],.05,.012),mSkD,H,0,0,.27);led(H,.02,.22,.02,0,-.2,.3);
-      for(const s of[1,-1])A(rbox(.06,.18,.4,.015),mSkD,H,s*.2,-.22,0)}
+      {const t=L([[.2,.98,.56,.05],[-.02,.98,.56,.05],[-.1,.4,.52,.04,.04],[-.46,.26,.42,.04,.07]],mCar,H);
+        dd(t,polyG([[-.1,.06],[.1,.06],[.13,0],[.1,-.06],[-.1,-.06],[-.13,0]],.03,.008),mJ,0,.09,.29);bolt(t,0,.09,.31,'z',1);
+        for(const k of[1,-1]){bolt(t,k*.42,.13,.29);bolt(t,k*.42,.03,.29)}bx(t,mSkD,.2,.012,.02,0,-.3,.3)}
+      L([[.1,1.02,.6,.04],[.2,1.02,.6,.04]],mSkD,H);led(H,.02,.2,.02,0,-.22,.3);
+      L([[-.02,.6,.12,.03,0,0,-.31],[.18,.8,.12,.03,0,0,-.31]],mSkD,H);
+      for(const k of[1,-1])A(cylG(.14,.2,18),mSkD,H,k*.4,-.16,0,0,0,PI/2)}
     for(const s of[1,-1]){
-      // shoulder: swivel collar on the chest axle, armoured shoulder block over a Z hinge, armoured bicep
-      {const S=wipe(bn.sh[s]);disc(S,.2,.08,-s*.17,0,0,0,PI/2);PZ(S,.12,.5,0,0,0);
-        {const b=A(rbox(.56,.4,.6,.04),mSk,S,s*.04,.12,0,0,0,0,[1,.9]);ventZ(b,.36,.16,3,0,-.04,.318);bolt(b,s*-.2,.1,.31);bolt(b,s*.2,.1,.31);
-          for(const y of[.12,-.12])for(const z of[.2,-.2])bolt(b,s*.32,y,z,'x');bx(b,mSkD,.02,.012,.56,s*.27,-.17,0);ventZ(b,.3,.12,3,0,-.02,-.318)}
-        {const c=A(rbox(.5,.06,.54,.015),mCar,S,s*.04,.34,0);bx(c,mJ,.46,.022,.035,0,.03,.26);bx(c,mSkD,.012,.02,.5,s*-.1,.032,0);bx(c,mSkD,.012,.02,.5,s*.1,.032,0)}
-        A(rbox(.05,.3,.5,.015),mSkD,S,s*.33,.1,0);led(S,.02,.22,.02,s*.36,.1,.12);
-        A(rbox(.3,.5,.32,.04),mSkD,S,0,-.4,0);{const b=A(rbox(.36,.34,.38,.04),mSk,S,0,-.42,0,0,0,0,[1,.92]);
-          bx(b,mSkD,.3,.016,.016,0,.05,.214);for(const a of[1,-1])bolt(b,a*.12,-.08,.214);bx(b,mSkD,.016,.26,.016,s*.205,0,.06);bolt(b,s*.205,.1,-.08,'x',1);bolt(b,s*.205,-.1,-.08,'x',1);
-          piston(b,0,.3,-.14,-.25)}}
-      // elbow: double hinge, chunky gauntlet under the wing
-      {const E=wipe(bn.el[s]);PX(E,.12,.32,0,.06,0);PX(E,.12,.32,0,-.1,0);yoke(E,0,-.02,0,.38,.32,.2,'x');
-        {const g=A(rbox(.42,.56,.44,.05),mSk,E,0,-.42,0,0,0,0,[1,1.1]);
-          bx(g,mSkD,.28,.32,.02,0,.02,.262);for(const a of[1,-1])bx(g,mJ,.02,.32,.022,a*.15,.02,.272);for(const y of[-.08,0,.08])bx(g,mJ,.2,.02,.02,0,y,.275,-.4);
-          for(const a of[1,-1])for(const y of[.2,-.2])bolt(g,a*.15,y,.27,'z',1);bx(g,mJ,.46,.03,.5,0,-.24,0);
-          piston(g,-s*.255,.22,-.18,.08,.022);ventX(g,.26,.16,3,-s*.25,.05,-.08)}A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.23);
-        A(rbox(.34,.08,.36,.015),mSkD,E,0,-.7,0);led(E,.22,.02,.02,0,-.7,.185)}
-      // thigh: squared block hung off the crotch hinge, hip cap outside, red front plate
-      {const T=wipe(bn.th[s]);A(rbox(.56,.26,.6,.03),mSk,T,-s*.02,-.02,0,0,0,0,[.94,1]);A(rbox(.5,.05,.54,.012),mSkD,T,-s*.02,.12,0);
-        {const t=A(rbox(.52,LK-.22,.56,.04),mSk,T,0,-LK/2+.02,0,0,0,0,[.96,1]);ventX(t,.32,.3,5,s*.292,-.12,-.02);
-          for(const y of[.1,-.34])for(const z of[.2,-.2])bolt(t,s*.292,y,z,'x');piston(t,0,.3,-.36,-.33);
-          bx(t,mSkD,.016,LK-.42,.016,-s*.27,0,.12);bx(t,mSkD,.016,LK-.42,.016,-s*.27,0,-.12);bolt(t,-s*.27,.3,0,'x',1);bolt(t,-s*.27,-.3,0,'x',1)}
-        {const r=A(rbox(.4,LK-.5,.05,.015),mCar,T,0,-LK/2+.02,.29,-.04);bx(r,mSkD,.36,.016,.014,0,.12,.027);bx(r,mSkD,.016,.2,.014,0,-.06,.027);
-          for(const a of[1,-1])for(const y of[.26,-.26])bolt(r,a*.15,y,.03,'z',1);bx(r,mJ,.16,.05,.02,0,-.25,.032)}
-        A(rbox(.09,.42,.46,.02),mSkD,T,s*.3,-.16,0);led(T,.02,LK-.5,.02,s*.265,-LK/2,.18)}
-      // knee: clevis hinge with a sloped red guard
+      // ---- shoulder: big angular car-paint shell over a graphite block, layered outer flap, slim armoured upper arm ----
+      {const S=wipe(bn.sh[s]);PZ(S,.12,.46,0,0,0);
+        L([[-.3,.4,.5,.05],[.1,.44,.54,.05]],mSk,S,s*.02,0,0);
+        {const m=L([[-.24,.5,.6,.05,.05,.04,0,s*.07],[.06,.64,.72,.06,.06,.05,0,s*.09],[.22,.62,.7,.06,.04,.03,0,s*.09],[.32,.44,.52,.05,0,0,0,s*.05]],mCar,S,0,.02,0,0,0,s*-.06);
+          bx(m,mJ,.5,.022,.035,s*.08,.22,.36);bx(m,mSkD,.012,.02,.56,s*-.05,.33,0);bx(m,mSkD,.012,.02,.56,s*.18,.33,0);
+          ventZ(m,.3,.12,3,s*.08,-.04,.37);bolt(m,s*-.14,.1,.37);bolt(m,s*.3,.1,.37);ventZ(m,.3,.12,3,s*.08,-.02,-.36)}
+        // swept fin on the shoulder top: a rising blade that sharpens the silhouette
+        L([[.3,.1,.5,.02,.06,0,-.02,s*.24],[.5,.06,.2,.02,.0,.1,-.12,s*.33]],mCar,S,0,0,0,0,0,s*-.06);
+        {const f=L([[-.38,.07,.5,.02,0,0,0,s*.43],[.12,.07,.6,.02,0,0,0,s*.45]],mCar,S);for(const y of[.0,-.24])bolt(f,s*.47,y,.18,'x',1);led(S,.02,.3,.02,s*.475,-.12,-.12)}
+        {const u=L([[-.16,.3,.32,.05],[-.66,.28,.3,.05]],mSk,S);bx(u,mSkD,.24,.016,.016,0,-.4,.16);piston(u,0,-.2,-.62,-.18)}
+        {const b=L([[-.2,.07,.3,.02,0,0,.02,s*.17],[-.58,.07,.26,.02,0,0,.02,s*.16]],mCar,S);bolt(b,s*.21,-.3,.1,'x',1);bolt(b,s*.21,-.5,.1,'x',1)}}
+      // ---- elbow + forearm: double hinge, pointed red elbow cap, chunky gauntlet with layered red top armour ----
+      {const E=wipe(bn.el[s]);PX(E,.12,.3,0,.04,0);yoke(E,0,-.02,0,.36,.3,.2,'x');
+        L([[.08,.24,.16,.03,0,.06,-.12],[-.16,.28,.2,.03,0,.12,-.14]],mCar,E);
+        {const g=L([[-.1,.34,.38,.05],[-.3,.44,.48,.06],[-FA+.2,.42,.46,.06],[-FA+.1,.36,.4,.05]],mSk,E);
+          ventX(g,.26,.18,3,-s*.23,-.34,-.06);piston(g,-s*.24,-.16,-.6,.1,.022);bx(g,mJ,.46,.03,.5,0,-FA+.09,0)}
+        {const t=L([[-.12,.36,.08,.02,.03,0,.25],[-.42,.42,.08,.02,.04,0,.3],[-FA+.2,.38,.08,.02,.03,0,.27]],mCar,E);
+          for(const y of[-.2,-.56])for(const a of[1,-1])bolt(t,a*.14,y,.32,'z',1);bx(t,mSkD,.3,.014,.012,0,-.42,.345)}
+        A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.25)}
+      // ---- thigh: tapered graphite core, keeled red front plate with a gap, red hip armour on the outside ----
+      {const T=wipe(bn.th[s]);PX(T,.14,.34,0,0,0);
+        {const c=L([[-.06,.5,.54,.06],[-.5,.5,.54,.06],[-LK+.2,.42,.46,.05],[-LK+.1,.36,.4,.05]],mSk,T);
+          ventX(c,.3,.28,5,s*.255,-.7,-.04);piston(c,0,-.2,-LK+.28,-.29);bx(c,mSkD,.016,LK-.5,.016,-s*.25,-LK/2,.1)}
+        {const f=L([[-.14,.44,.08,.02,.03,0,.31],[-.62,.44,.08,.02,.04,0,.31],[-LK+.32,.36,.08,.02,.03,0,.27]],mCar,T);
+          bx(f,mSkD,.36,.016,.014,0,-.36,.365);for(const a of[1,-1])bolt(f,a*.15,-.24,.36,'z',1);bx(f,mJ,.14,.05,.02,0,-LK+.42,.325)}
+        {const o=L([[-.5,.08,.46,.02,0,0,0,s*.31],[.08,.08,.52,.02,0,0,0,s*.29]],mCar,T);for(const z of[.16,-.16])bolt(o,s*.35,-.04,z,'x',1);led(T,.02,.32,.02,s*.355,-.26,0)}}
+      // ---- knee: clevis hinge under a big pointed knee cap ----
       {const K=wipe(bn.kn[s]);yoke(K,0,-.06,0,.46,.34,.38,'x');PX(K,.15,.4,0,0,0);
-        {const g=A(rbox(.38,.3,.12,.03),mCar,K,0,.04,.26,-.25);bx(g,mJ,.06,.24,.03,0,0,.07);for(const a of[1,-1])bolt(g,a*.14,.09,.07);bx(g,mSkD,.3,.015,.012,0,-.07,.066)}led(K,.16,.02,.02,0,-.02,.33)}
-      // shin: big squared lower leg, widening to the ankle; the quarter panel and wheel dress its outer/back side
-      {const K=bn.kn[s],G=vis(K);{const h=LF-.2,sh=A(rbox(.6,h,.64,.04),mSk,G,-s*.02,-LF/2-.06,0,0,0,0,[1.1,.92]),f=y=>1.1+(.92-1.1)*(y/h+.5),zf=y=>.32*f(y)+.04,xf=y=>.3*f(y)+.04;
-          for(const y of[.3,-.28])for(const a of[1,-1])bolt(sh,a*.24,y,zf(y));for(const y of[.12,-.08])bx(sh,mSkD,.44,.014,.014,0,y,zf(y));
-          ventX(sh,.34,.32,5,-s*xf(-.05),-.05,.02);for(const y of[.28,-.36])bolt(sh,-s*xf(y),y,.24,'x');
-          bx(sh,mJ,.7,.035,.76,0,-h/2+.05,0);bx(sh,mSkD,.66,.05,.72,0,-h/2+.1,0)}
-        A(rbox(.36,LF-.5,.05,.015),mSkD,G,-s*.04,-LF/2-.04,.33);led(G,.02,LF-.66,.02,-s*.04,-LF/2-.04,.36);A(cylG(.035,LF-.5,8),mJ,G,-s*.12,-LF/2,-.34)}
-      // foot: new robot foot — sole, wedge upper, hinged toe, heel block, ankle guards (no car panels)
+        {const k=L([[.22,.3,.12,.03,.03,0,.27],[.02,.42,.18,.04,.1,0,.29],[-.18,.32,.12,.03,.06,0,.27]],mCar,K);bx(k,mJ,.05,.3,.03,0,.02,.44,-.1);for(const a of[1,-1])bolt(k,a*.15,.08,.37)}}
+      // ---- shin: the biggest mass on the leg; calf flares out behind, keeled red shin guard in front, ankle guards ----
+      {const K=bn.kn[s],G=vis(K);
+        {const c=L([[-.12,.48,.5,.06],[-.5,.6,.68,.07,0,0,-.06],[-.95,.56,.6,.06,0,0,-.04],[-LF+.13,.44,.46,.05]],mSk,G);
+          ventX(c,.3,.3,5,-s*.29,-.7,-.04);for(const y of[-.45,-1.0])bolt(c,-s*.29,y,.2,'x');bx(c,mJ,.56,.035,.58,0,-LF+.16,0)}
+        {const g=L([[-.2,.42,.1,.02,.06,0,.31],[-.7,.46,.1,.02,.07,0,.33],[-LF+.27,.36,.1,.02,.05,0,.29]],mCar,G);
+          bx(g,mSkD,.34,.016,.014,0,-.95,.39);for(const a of[1,-1])bolt(g,a*.15,-.38,.39,'z',1);led(G,.02,.5,.02,s*.2,-.72,.33);led(G,.02,.5,.02,-s*.2,-.72,.33)}
+        for(const k of[1,-1])L([[-LF+.04,.07,.42,.02,0,0,0,k*.3],[-LF+.4,.07,.36,.02,0,0,0,k*.27]],mCar,G)}
+      // ---- foot: long faceted foot, dark sole, sloped red toe cap, heel spur ----
       {const F=wipe(bn.ft[s]);yoke(F,0,.03,0,.4,.2,.26,'x');PX(F,.1,.4,0,.04,0);
-        {const so=A(rbox(.64,.08,1.2,.02),mSkD,F,0,-.09,.16);for(const a of[1,-1]){bx(so,mJ,.02,.035,1.0,a*.325,.0,0);for(const z of[-.3,.1])bolt(so,a*.282,.15,z,'x',1)}
-          bx(so,mJ,.36,.05,.02,0,.09,-.605);for(let i=0;i<3;i++)bx(so,mSkD,.4,.014,.02,0,.3-i*.035,.48-i*.03,-.6)}
-        A(side([[-.3,-.05],[.42,-.05],[.42,.03],[.2,.14],[-.12,.2],[-.3,.12]],.54),mSk,F,0,0,0,0,-PI/2,0);
-        A(side([[.3,-.05],[.74,-.05],[.74,.04],[.5,.2],[.3,.22]],.6),mSk,F,0,0,0,0,-PI/2,0);A(rbox(.5,.04,.3,.01),mCar,F,0,.155,.6,.56);
-        A(rbox(.6,.06,.2,.015),mSkD,F,0,-.02,.62);
-        A(rbox(.44,.18,.16,.02),mSkD,F,0,-.02,-.36);for(const k of[1,-1])A(rbox(.05,.2,.3,.015),mSk,F,k*.29,.04,-.02);
-        led(F,.4,.02,.02,0,-.01,.745)}}
+        {const so=LZ([[-.5,.58,.08,.02,0,0,-.09],[.68,.62,.08,.02,0,0,-.09]],mSkD,F);for(const a of[1,-1])bx(so,mJ,.02,.035,1.0,a*.315,-.09,.1)}
+        {const b=LZ([[-.44,.5,.24,.04,0,0,-.01],[.0,.54,.32,.05,.03,0,.03],[.36,.56,.22,.04,.02,0,-.01]],mSk,F);for(const a of[1,-1])bolt(b,a*.275,.0,-.16,'x',1)}
+        {const t=LZ([[.3,.6,.2,.04,.02,0,-.02],[.74,.56,.1,.03,0,0,-.06]],mCar,F);for(let i=0;i<3;i++)bx(t,mSkD,.4,.014,.02,0,.06-i*.03,.44+i*.08,-.55)}
+        {const h=LZ([[-.62,.36,.1,.03,0,0,-.05],[-.42,.46,.22,.03,0,0,0]],mCar,F);bx(h,mJ,.3,.04,.02,0,-.02,-.635)}
+        for(const k of[1,-1])A(rbox(.05,.2,.3,.015),mSk,F,k*.29,.06,-.02);led(F,.4,.02,.02,0,-.04,.75)}}
     flushD()}
   // forearm gun: drop the round side ammo drum so the door shield sits clean against the gauntlet
   if(bn)for(const s of[1,-1])for(const g of bn.el[s].children)if(g.userData&&g.userData.spin)for(const c of[...g.children])if(c.isMesh&&Math.abs(c.position.x)>.1&&c.geometry.type==='CylinderGeometry')g.remove(c);

@@ -223,13 +223,15 @@ function bodyCap(P,sides,z,cp){const sh=new THREE.Shape(),yb=bodyYb(z,P),xb=body
 // ---------- hero factory: builds one transforming robot (skeleton, body, vehicle shell) ----------
 function makeHero(type){
 const VR=GRUNT[type]||null,KZ=VR?VR.kz:1,mRed=VR?VR.m:mRed0,mRedD=VR?VR.md:mRedD0,mFrame=VR?mFrameG:mFrame0,TRASH=new THREE.Group();
-const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},HIPh=MIX?2.71:VR?2.33:2.57,LK=MIX?1.2:VR?1.0:1.13,LF=MIX?1.22:VR?1.04:1.15;
+const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},HIPh=MIX?2.71:VR?2.33:3.08,LK=MIX?1.2:VR?1.0:1.3,LF=MIX?1.22:VR?1.04:1.49,SPD=!MIX&&!VR;
+// speed hero proportions (heroic mecha rules): ~8 heads tall, crotch at ~54% of height, shin longer than thigh,
+// forearm longer than upper arm (fingertips at mid-thigh), head sunk between the collar plates, shoulders ~half the height
 const root=new THREE.Group();scene.add(root);
 const rig=grp(root);
 const bn={};
-bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,1.02,-.06);bn.head=grp(bn.neck,0,.14,0);
+bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,SPD?.9:1.02,SPD?-.02:-.06);bn.head=grp(bn.neck,0,SPD?.1:.14,0);
 bn.sh={},bn.el={},bn.hand={},bn.th={},bn.kn={},bn.ft={},bn.hands={};
-for(const s of[1,-1]){bn.sh[s]=grp(bn.chest,s*1.24,.74,0);bn.el[s]=grp(bn.sh[s],0,-.74,0);bn.hand[s]=grp(bn.el[s],0,-.76,0);
+for(const s of[1,-1]){bn.sh[s]=grp(bn.chest,s*(SPD?1.02:1.24),SPD?.72:.74,0);bn.el[s]=grp(bn.sh[s],0,SPD?-.8:-.74,0);bn.hand[s]=grp(bn.el[s],0,SPD?-.88:-.76,0);
   bn.th[s]=grp(bn.hips,s*.55,-.16,0);bn.kn[s]=grp(bn.th[s],0,-LK,0);bn.ft[s]=grp(bn.kn[s],0,-LF,0)}
 if(!MIX){
 // pelvis: tapers into a crotch block between the thighs
@@ -412,7 +414,7 @@ KP[2].set(bn.hips,new V3(0,.72,.26));
 KP[3].set(bn.hips,new V3(0,.9,.3));
 KR[4].set(bn.hips,[2.07,0,0]);KR[4].set(bn.neck,[-1.0,0,0]);KP[4].set(bn.hips,new V3(0,2.0,.6));
 KR[5].set(bn.hips,[.9,0,0]);KR[5].set(bn.waist,[.35,0,0]);KR[5].set(bn.chest,[.25,0,0]);KR[5].set(bn.neck,[-.9,0,0]);KP[5].set(bn.hips,new V3(0,1.3,.75));
-const SDIR={};if(MIX){KP[4].set(bn.hips,new V3(0,2.3,.6));KP[5].set(bn.hips,new V3(0,1.55,.75))}else if(!VR){KP[4].set(bn.hips,new V3(0,2.2,.6));KP[5].set(bn.hips,new V3(0,1.42,.75))}
+const SDIR={};if(MIX){KP[4].set(bn.hips,new V3(0,2.3,.6));KP[5].set(bn.hips,new V3(0,1.55,.75))}else if(!VR){KP[4].set(bn.hips,new V3(0,2.55,.7));KP[5].set(bn.hips,new V3(0,1.72,.85))}
 for(const s of[1,-1]){
   KR[0].set(bn.ft[s],[PI/2,0,0]);
   KP[0].set(bn.sh[s],new V3(s*.66,-.33,0));KP[0].set(bn.el[s],new V3(0,-.6,0));KP[0].set(bn.hand[s],new V3(0,-.5,0));
