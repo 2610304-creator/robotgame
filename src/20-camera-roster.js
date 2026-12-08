@@ -5,8 +5,8 @@ function updCam(dt){const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   const k=ease(P.K);camT.set(P.pos.x,P.pos.y+lerp(3.4,3.5,k)*s,P.pos.z);
   let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
   const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);
-  if(!started&&PREV){const Q=PREV.P,ss=PREV.H.HSC;want=(Q.K>.5?8.5:9.5)*ss*(typeof EDV!=='undefined'&&EDV.on?EDV.z:1);
-    const ed=typeof EDV!=='undefined'&&EDV.on,off=ed?-EDV.x:2.6*ss;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+lerp(1,2.3,Q.K)*ss+(ed?EDV.y:0),Q.pos.z+Math.sin(camYawV)*off)}
+  if(!started&&PREV){const Q=PREV.P,ss=PREV.H.HSC;want=(Q.K>.5?8.5:9.5)*ss;
+    const off=2.6*ss;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+lerp(1,2.3,Q.K)*ss,Q.pos.z+Math.sin(camYawV)*off)}
   else if(!started){camYaw+=dt*.12;camPitch=lerp(camPitch,.16,dt);want=12;camT.set(ARENA.x,3,ARENA.z)}
   else{dragT-=dt;
     if(SET.auto&&dragT<=0&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;

@@ -338,7 +338,12 @@ function chugoCar(root,parts,wheels,bn){
       {const r=L([[-.08,.84,.48,.05,.05],[.26,1.24,.56,.06,.06]],mSk,C);
         dd(r,polyG([[-.11,.09],[.11,.09],[.06,-.05],[-.06,-.05]],.03,.008),mJ,0,.12,.31);bolt(r,0,.17,.33,'z',1);
         for(const k of[1,-1]){for(let i=0;i<3;i++)bx(r,mSkD,.2,.022,.02,k*(.4+i*.03),.18-i*.055,.29,0,0,k*.1);bolt(r,k*.52,.2,.3)}}
-      led(C,.42,.022,.02,-.18,.13,.31,0,0,.24);led(C,.42,.022,.02,.18,.13,.31,0,0,-.24);
+      // bumper seat: a sloped red chin under the bumper and faceted cheeks round its ends, so the car nose sits sunk into the chest armour
+      {const ch=L([[.02,1.0,.5,.05,.06,0,.1],[.27,1.7,.62,.06,.06,0,.24]],mCar,C);
+        led(ch,.4,.022,.02,-.19,.15,.52,-.7,0,.22);led(ch,.4,.022,.02,.19,.15,.52,-.7,0,-.22);
+        for(const k of[1,-1]){bolt(ch,k*.62,.2,.52,'z',1);bx(ch,mSkD,.3,.02,.02,k*.42,.05,.4,-.7,0,0)}}
+      for(const k of[1,-1]){const c=L([[.16,.2,.66,.04,.05,0,.08,k*.86],[.6,.24,.8,.05,.07,0,.14,k*.92],[1.02,.16,.58,.04,.03,0,.04,k*.88]],mCar,C);
+        bx(c,mSkD,.02,.5,.04,k*1.04,.6,.3);bolt(c,k*1.04,.86,.2,'x',1);bolt(c,k*1.04,.34,.2,'x',1)}
       for(const k of[1,-1]){
         // collar plates: angled towers either side of the neck, red outside / graphite inside, silver capping
         {const c=L([[.82,.26,.46,.03,.04,0,-.05,k*.42],[1.1,.18,.36,.03,.03,0,-.09,k*.5]],mCar,C);bx(c,mJ,.18,.022,.34,k*.5,1.105,-.09,0,0,k*-.28);bolt(c,k*.47,.95,.16,'z',1)}
