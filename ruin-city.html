@@ -2836,8 +2836,10 @@ function chugoCar(root,parts,wheels,bn){
     const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const r=Math.hypot(pa.getY(i),pa.getZ(i));pa.setX(i,pa.getX(i)+.034*Math.pow(Math.max(0,1-r/.29),1.3))}
     g.computeVertexNormals();return g})();
   const lipG=new THREE.LatheGeometry([[.284,-.012],[.3,-.012],[.307,-.004],[.307,.004],[.3,.012],[.284,.012]].map(q=>new THREE.Vector2(q[0],q[1])),64);
-  const mAlloy=ccMat({color:0xe6e9ee,metalness:1,roughness:.06,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.6});
-  const mBarrel=ccMat({color:0x1a1b1e,metalness:.6,roughness:.5,side:THREE.DoubleSide,envMapIntensity:.4});
+  // satin silver styled-steel look (classic muscle-car wheel): brushed silver face, polished chrome trim ring and cap, graphite recesses
+  const mAlloy=ccMat({color:0xaeb3ba,metalness:1,roughness:.32,clearcoat:.5,clearcoatRoughness:.25,envMapIntensity:1.2});
+  const mWRec=ccMat({color:0x2a2d32,metalness:.7,roughness:.5,envMapIntensity:.6});
+  const mBarrel=ccMat({color:0x3a3d42,metalness:.85,roughness:.42,side:THREE.DoubleSide,envMapIntensity:.6});
   const mDisc=ccMat({color:0x4b4e54,metalness:1,roughness:.42,envMapIntensity:.6});
   const WS=CC_WS;
   for(const W of wheels){const sp0=W.w.sp,st=W.w.st;while(sp0.children.length)sp0.remove(sp0.children[0]);const sp=new THREE.Group();sp.scale.setScalar(WS);sp0.add(sp);
@@ -2846,11 +2848,16 @@ function chugoCar(root,parts,wheels,bn){
     mk(new THREE.CircleGeometry(.29,48),mBarrel,sp,-f*.05,0,0,0,-f*PI/2,0);
     mk(new THREE.CylinderGeometry(.24,.24,.022,40),mDisc,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.11,.11,.03,24),mBarrel,sp,0,0,0,0,0,PI/2);
     for(const k of[1,-1])mk(sideRing,mCarTyre,sp,k*.112,0,0,0,PI/2,0);
+    // inner wheel: rolled inner rim lip, barrel bead rings, recessed graphite backing behind the spokes, chrome trim ring with a slotted inner band
+    mk(lipG,mAlloy,sp,-f*.09,0,0,0,0,PI/2);for(const x of[-.05,.04])mk(new THREE.TorusGeometry(.291,.004,6,64),mAlloy,sp,x,0,0,0,PI/2,0);
+    mk(new THREE.RingGeometry(.11,.285,64),mWRec,sp,f*.045,0,0,0,f*PI/2,0);
+    mk(new THREE.TorusGeometry(.278,.009,8,72),mCarChrome,sp,f*.088,0,0,0,PI/2,0);
+    for(let k=0;k<20;k++){const a=(k+.5)*PI/10;mk(new THREE.BoxGeometry(.006,.018,.032),mCarBlack,sp,f*.084,Math.cos(a)*.252,Math.sin(a)*.252,a,0,0)}
     // drilled brake disc face and hat
     for(let k=0;k<24;k++){const a=k*2*PI/24,rr=.165+(k%2)*.035;mk(new THREE.CylinderGeometry(.007,.007,.026,8),mCarBlack,sp,0,Math.cos(a)*rr,Math.sin(a)*rr,0,0,PI/2)}
     mk(new THREE.CylinderGeometry(.13,.13,.05,32),mDisc,sp,f*.01,0,0,0,0,PI/2);
     const fx=f*.074;{const fm=mk(faceG,mAlloy,sp,fx,0,0);if(f<0)fm.rotation.y=PI}mk(lipG,mCarChrome,sp,f*.09,0,0,0,0,PI/2);
-    mk(new THREE.CylinderGeometry(.07,.085,.03,32),mAlloy,sp,fx+f*.046,0,0,0,0,f*PI/2);mk(new THREE.CylinderGeometry(.04,.04,.012,24),mCarBlack,sp,fx+f*.064,0,0,0,0,PI/2);
+    mk(new THREE.CylinderGeometry(.07,.085,.03,32),mAlloy,sp,fx+f*.046,0,0,0,0,f*PI/2);{const cap=mk(new THREE.SphereGeometry(.06,32,12,0,PI*2,0,PI/2),mCarChrome,sp,fx+f*.06,0,0,0,0,-f*PI/2);cap.scale.set(1,.45,1)}mk(new THREE.CylinderGeometry(.02,.02,.012,24),mCarBlack,sp,fx+f*.09,0,0,0,0,PI/2);
     for(let k=0;k<5;k++){const a=k*2*PI/5;mk(new THREE.CylinderGeometry(.01,.01,.024,6),mCarChrome,sp,fx+f*.062,Math.cos(a)*.056,Math.sin(a)*.056,0,0,PI/2)}
     // calipers stay put while the wheel spins
     const cal=mk(sbox(.06,.1,.2,.03,A6),mCarCal,st,0,.19*WS,-.1*WS);cal.scale.setScalar(WS);cal.rotation.x=.45}
@@ -5220,7 +5227,7 @@ function detailRobot(root){root.traverse(o=>{if(!o.isMesh)return;const ms=Array.
 function redetail(c){if(c&&c.userData&&c.userData.detail){c.userData.detailOn=0;applyDetail(c,c.userData.detail)}return c}
 // applied from the main loop file once settings are loaded (skipped on the low graphics setting)
 // ---------- robot "battle-worn chrome": glossy metal with scratches to bare steel, grime, rust spots and dents ----------
-// robot-only frame parts get it fully; car panels fade it in with the transform (car mode stays showroom clean)
+// wear follows the damage the fighter has taken (heals back when hp is restored)
 const SCRAP_GLSL=`
 uniform float uScrap;varying vec3 vSP;`;
 function scrapMat(m,u,frame){if(!m||m.userData.scrap||m.transparent||!(m.isMeshStandardMaterial||m.isMeshPhysicalMaterial))return;m.userData.scrap=1;
@@ -5234,23 +5241,26 @@ function scrapMat(m,u,frame){if(!m||m.userData.scrap||m.transparent||!(m.isMeshS
         float sN=dfbm(vSP*1.3),sM=dn3(vSP*4.);
         float sc1=smoothstep(.84,.94,dn3(vec3(vSP.x*48.,vSP.y*1.4+vSP.z*.7,vSP.z*48.+vSP.x*3.)))*smoothstep(.35,.62,sN);
         float sc2=smoothstep(.86,.95,dn3(vec3(vSP.y*44.+vSP.x*3.,vSP.z*1.2,vSP.x*44.)))*smoothstep(.45,.7,sM);
-        float sScr=max(sc1,sc2)*uScrap*(.35+.65*sNear);
-        float sGrime=smoothstep(.5,.82,sN)*uScrap;
-        float sRust=smoothstep(.66,.88,dfbm(vSP*2.7+3.))*smoothstep(.4,.75,sN)*uScrap;
+        // battle wear grows with damage taken: scratches first, then grime, then rust and dents, spreading wider as it builds
+        float sW=uScrap,sCov=dfbm(vSP*.9+11.),sGrow=smoothstep(1.05-sW*1.1,1.3-sW*1.1,sCov);
+        float sScr=max(sc1,sc2)*smoothstep(0.,.25,sW)*sGrow*(.35+.65*sNear);
+        float sGrime=smoothstep(.5,.82,sN)*smoothstep(.15,.6,sW)*sGrow;
+        float sRust=smoothstep(.66,.88,dfbm(vSP*2.7+3.))*smoothstep(.4,.75,sN)*smoothstep(.45,.95,sW)*sGrow;
+        float sDent=smoothstep(.25,.8,sW)*sGrow;
         diffuseColor.rgb*=1.-.4*sGrime;
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.36,.17,.07)*(.55+.45*sM),sRust*.75);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.78,.79,.8),sScr*${frame?'.55':'.8'});`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-        roughnessFactor=clamp(roughnessFactor+sGrime*.16+sRust*.55-sScr*.3+(sM-.5)*.1*uScrap,.03,1.);`)
+        roughnessFactor=clamp(roughnessFactor+sGrime*.16+sRust*.55-sScr*.3+(sM-.5)*.1*sGrime,.03,1.);`)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>
         metalnessFactor=clamp(mix(metalnessFactor,1.,sScr)-sRust*.7,0.,1.);`)
       .replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>
-        {float h=(dn3(vSP*3.2)*.05+dn3(vSP*12.)*.012*sNear+sRust*.01)*uScrap;
+        {float h=(dn3(vSP*3.2)*.05+dn3(vSP*12.)*.012*sNear)*sDent+sRust*.01;
          vec2 dhv=vec2(dFdx(h),dFdy(h));vec3 dSx=dFdx(-vViewPosition),dSy=dFdy(-vViewPosition),dR1=cross(dSy,normal),dR2=cross(normal,dSx);float dDet=dot(dSx,dR1);
          vec3 grad=sign(dDet)*(dhv.x*dR1+dhv.y*dR2);normal=normalize(abs(dDet)*normal-grad);}`);
     if(phys)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.clearcoat*=1.-sRust;');};
   m.customProgramCacheKey=()=>'scrap-'+(frame?1:0)+(phys?'p':'s');m.extensions=m.extensions||{};m.extensions.derivatives=true;m.needsUpdate=true}
-function scrapRobot(H){if(H._scrapU)return;const uK={value:0},u1={value:1};H._scrapU=uK;const car=new Set();
+function scrapRobot(H){if(H._scrapU)return;const uK={value:0},u1=uK;H._scrapU=uK;const car=new Set();
   for(const p of H.parts||[])p.g.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))car.add(m)});
   for(const w of H.wheels||[])if(w.w&&w.w.g)w.w.g.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))car.add(m)});
   H.root.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material))scrapMat(m,car.has(m)?uK:u1,!car.has(m))})}
@@ -5604,7 +5614,7 @@ const MED=(()=>{
    if(x.part){const p=x.part;p._ed0={p:p.pR.clone(),q:p.qR.clone(),s:p.sR.clone()}}
    else{const o=x.obj,u=o.userData;u.ed0.p.copy(o.position);u.ed0.q.copy(o.quaternion);u.ed0.s.copy(o.scale);delete u.edT;if(r.h)u.h0=1}}catch(e){}}
  const _rhF=Object.values(ALL);
- return{tick(){for(const F of _rhF){if(F.H.type==='speed'||F.H.parts&&F.H.parts.length>=25){scrapRobot(F.H);const k=F.P.K;F.H._scrapU.value=k<.35?0:k>.9?1:(k-.35)/.55}const R=F.H.root.userData.rob;if(R)for(const o of R)o.visible=F.P.K>=.5;const C0=F.H.root.userData.carOnly;if(C0)for(const o of C0)o.visible=F.P.K<.5;}for(const F of _rhF){const L=F.H._edRH;if(L&&L.size){const v=F.P.K<.5;for(const o of L)o.visible=v}}}}})();
+ return{tick(){for(const F of _rhF){if(F.H.type==='speed'||F.H.parts&&F.H.parts.length>=25){scrapRobot(F.H);const mx=F.S&&F.S.hp||100,w=Math.max(0,Math.min(1,1-F.P.hp/mx)),u=F.H._scrapU;u.value+=(w-u.value)*.08}const R=F.H.root.userData.rob;if(R)for(const o of R)o.visible=F.P.K>=.5;const C0=F.H.root.userData.carOnly;if(C0)for(const o of C0)o.visible=F.P.K<.5;}for(const F of _rhF){const L=F.H._edRH;if(L&&L.size){const v=F.P.K<.5;for(const o of L)o.visible=v}}}}})();
 // ---------- loop ----------
 function loop(){requestAnimationFrame(loop);if(MAPO.open)return;const now=performance.now()/1000;let dt=Math.min(.05,now-last);last=now;if(portrait)return;
   time+=dt;if(hitstop>0){hitstop-=dt;dt*=.12}

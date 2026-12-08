@@ -216,8 +216,10 @@ function chugoCar(root,parts,wheels,bn){
     const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const r=Math.hypot(pa.getY(i),pa.getZ(i));pa.setX(i,pa.getX(i)+.034*Math.pow(Math.max(0,1-r/.29),1.3))}
     g.computeVertexNormals();return g})();
   const lipG=new THREE.LatheGeometry([[.284,-.012],[.3,-.012],[.307,-.004],[.307,.004],[.3,.012],[.284,.012]].map(q=>new THREE.Vector2(q[0],q[1])),64);
-  const mAlloy=ccMat({color:0xe6e9ee,metalness:1,roughness:.06,clearcoat:1,clearcoatRoughness:.02,envMapIntensity:1.6});
-  const mBarrel=ccMat({color:0x1a1b1e,metalness:.6,roughness:.5,side:THREE.DoubleSide,envMapIntensity:.4});
+  // satin silver styled-steel look (classic muscle-car wheel): brushed silver face, polished chrome trim ring and cap, graphite recesses
+  const mAlloy=ccMat({color:0xaeb3ba,metalness:1,roughness:.32,clearcoat:.5,clearcoatRoughness:.25,envMapIntensity:1.2});
+  const mWRec=ccMat({color:0x2a2d32,metalness:.7,roughness:.5,envMapIntensity:.6});
+  const mBarrel=ccMat({color:0x3a3d42,metalness:.85,roughness:.42,side:THREE.DoubleSide,envMapIntensity:.6});
   const mDisc=ccMat({color:0x4b4e54,metalness:1,roughness:.42,envMapIntensity:.6});
   const WS=CC_WS;
   for(const W of wheels){const sp0=W.w.sp,st=W.w.st;while(sp0.children.length)sp0.remove(sp0.children[0]);const sp=new THREE.Group();sp.scale.setScalar(WS);sp0.add(sp);
@@ -226,11 +228,16 @@ function chugoCar(root,parts,wheels,bn){
     mk(new THREE.CircleGeometry(.29,48),mBarrel,sp,-f*.05,0,0,0,-f*PI/2,0);
     mk(new THREE.CylinderGeometry(.24,.24,.022,40),mDisc,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.11,.11,.03,24),mBarrel,sp,0,0,0,0,0,PI/2);
     for(const k of[1,-1])mk(sideRing,mCarTyre,sp,k*.112,0,0,0,PI/2,0);
+    // inner wheel: rolled inner rim lip, barrel bead rings, recessed graphite backing behind the spokes, chrome trim ring with a slotted inner band
+    mk(lipG,mAlloy,sp,-f*.09,0,0,0,0,PI/2);for(const x of[-.05,.04])mk(new THREE.TorusGeometry(.291,.004,6,64),mAlloy,sp,x,0,0,0,PI/2,0);
+    mk(new THREE.RingGeometry(.11,.285,64),mWRec,sp,f*.045,0,0,0,f*PI/2,0);
+    mk(new THREE.TorusGeometry(.278,.009,8,72),mCarChrome,sp,f*.088,0,0,0,PI/2,0);
+    for(let k=0;k<20;k++){const a=(k+.5)*PI/10;mk(new THREE.BoxGeometry(.006,.018,.032),mCarBlack,sp,f*.084,Math.cos(a)*.252,Math.sin(a)*.252,a,0,0)}
     // drilled brake disc face and hat
     for(let k=0;k<24;k++){const a=k*2*PI/24,rr=.165+(k%2)*.035;mk(new THREE.CylinderGeometry(.007,.007,.026,8),mCarBlack,sp,0,Math.cos(a)*rr,Math.sin(a)*rr,0,0,PI/2)}
     mk(new THREE.CylinderGeometry(.13,.13,.05,32),mDisc,sp,f*.01,0,0,0,0,PI/2);
     const fx=f*.074;{const fm=mk(faceG,mAlloy,sp,fx,0,0);if(f<0)fm.rotation.y=PI}mk(lipG,mCarChrome,sp,f*.09,0,0,0,0,PI/2);
-    mk(new THREE.CylinderGeometry(.07,.085,.03,32),mAlloy,sp,fx+f*.046,0,0,0,0,f*PI/2);mk(new THREE.CylinderGeometry(.04,.04,.012,24),mCarBlack,sp,fx+f*.064,0,0,0,0,PI/2);
+    mk(new THREE.CylinderGeometry(.07,.085,.03,32),mAlloy,sp,fx+f*.046,0,0,0,0,f*PI/2);{const cap=mk(new THREE.SphereGeometry(.06,32,12,0,PI*2,0,PI/2),mCarChrome,sp,fx+f*.06,0,0,0,0,-f*PI/2);cap.scale.set(1,.45,1)}mk(new THREE.CylinderGeometry(.02,.02,.012,24),mCarBlack,sp,fx+f*.09,0,0,0,0,PI/2);
     for(let k=0;k<5;k++){const a=k*2*PI/5;mk(new THREE.CylinderGeometry(.01,.01,.024,6),mCarChrome,sp,fx+f*.062,Math.cos(a)*.056,Math.sin(a)*.056,0,0,PI/2)}
     // calipers stay put while the wheel spins
     const cal=mk(sbox(.06,.1,.2,.03,A6),mCarCal,st,0,.19*WS,-.1*WS);cal.scale.setScalar(WS);cal.rotation.x=.45}
