@@ -3072,10 +3072,10 @@ function chugoCar(root,parts,wheels,bn){
           for(const y of[-.2,-.56])for(const a of[1,-1])bolt(t,a*.14,y,.33,'z',1);bx(t,mSkD,.3,.014,.012,0,-.42,.335)}
         A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.26)}
       // ---- thigh: tapered graphite core, keeled red front plate with a gap, red hip armour on the outside ----
-      {const T=wipe(bn.th[s]);PX(T,.14,.34,0,0,0);
+      {const T=wipe(bn.th[s]);
         {const h=L([[-.12,.5,.54,.06],[.06,.44,.46,.05],[.14,.34,.36,.04]],mSk,T);bx(h,mSkD,.4,.016,.016,0,.0,.235)}
         {const c=L([[-.06,.5,.54,.06],[-.5,.5,.54,.06],[-LK+.2,.42,.46,.05],[-LK+.1,.36,.4,.05]],mSk,T);
-          ventX(c,.3,.28,5,s*.255,-.7,-.04);piston(c,0,-.2,-LK+.28,-.29);bx(c,mSkD,.016,LK-.5,.016,-s*.25,-LK/2,.1)}
+          ventX(c,.3,.28,5,s*.255,-.7,-.04);bx(c,mSkD,.016,LK-.5,.016,-s*.25,-LK/2,.1)}
         {const f=L([[-.14,.44,.08,.02,.03,0,.31],[-.62,.44,.08,.02,.04,0,.31],[-LK+.32,.36,.08,.02,.03,0,.27]],mCar,T);
           bx(f,mSkD,.36,.016,.014,0,-.36,.365);for(const a of[1,-1])bolt(f,a*.15,-.24,.36,'z',1);bx(f,mJ,.14,.05,.02,0,-LK+.42,.325)}
         {const o=L([[-.5,.08,.46,.02,0,0,0,s*.31],[.08,.08,.52,.02,0,0,0,s*.29]],mCar,T);for(const z of[.16,-.16])bolt(o,s*.35,-.04,z,'x',1);led(T,.02,.32,.02,s*.355,-.26,0)}}
