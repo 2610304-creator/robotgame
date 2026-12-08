@@ -94,10 +94,10 @@ function buildHand(Hd,s,mPalm,mBack,mFing,mJoint){
     angs.forEach((a,i)=>{const j=new THREE.Object3D();j.rotation.z=-s*a;cur.add(j);const m=new THREE.Object3D();m.position.y=-lens[i]/2;j.add(m);segs.push(m);const n=new THREE.Object3D();n.position.y=-lens[i];j.add(n);cur=n});
     o.updateMatrixWorld(true);segs.forEach((m,i)=>{const k=1-.07*i,me=mk(rbox(w*k,lens[i]+.004,d*k,.016),mFing,G,0,0,0);m.matrixWorld.decompose(me.position,me.quaternion,me.scale)})};
   const FZ=[.16,.053,-.053,-.16],FL=[[.12,.095,.08],[.13,.1,.085],[.125,.095,.08],[.105,.08,.07]];
-  FZ.forEach((fz,f)=>{chain(O,[-s*.01,-.3,fz],-fz*.12,0,[.14+.07*f,.22+.06*f,.18+.05*f],FL[f],.106,f===3?.09:.1);
-    chain(Fi,[-s*.01,-.3,fz],0,0,[1.45,1.6,1.2],FL[f],.106,f===3?.09:.1)});
+  FZ.forEach((fz,f)=>{chain(O,[-s*.01,-.3,fz],-fz*.25,0,[.14+.07*f,.22+.06*f,.18+.05*f],FL[f],.085,f===3?.08:.092);
+    chain(Fi,[-s*.01,-.3,fz],0,0,[1.45,1.6,1.2],FL[f],.085,f===3?.08:.092)});
   // thumb: rooted low on the palm face beside the index, lying along it with a light inward bend; in the fist it lies across the curled fingers
-  chain(O,[-s*.08,-.25,.19],-.05,0,[.12,.12],[.1,.085],.09,.09);
+  chain(O,[-s*.07,-.17,.18],-.05,0,[.12,.12],[.17,.09],.09,.09);
   chain(Fi,[-s*.17,-.33,.22],1.5,0,[.12,.1],[.1,.085],.085,.085);
   Fi.visible=false;return{O,Fi}}
 const HIP=2.33,KEYS=[0,.08,.18,.32,.52,.74,1],NK=KEYS.length-1;
