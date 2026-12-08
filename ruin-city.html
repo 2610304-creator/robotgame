@@ -2905,13 +2905,16 @@ function chugoCar(root,parts,wheels,bn){
           const c=new THREE.Mesh(bg,m.material);c.castShadow=m.castShadow;c.receiveShadow=true;c.renderOrder=m.renderOrder;G.add(c)}
         CG.add(m)}
       p.g.add(CG);car.push(CG);p.g.add(G);G.visible=false;rob.push(G);return G};
-    for(const f of['R','L']){const dp=parts[idx('door'+f)],dG=recut(dp,[[1,1,-.4],[1,-1,.1],[2,1,-.455],[2,-1,.5]],.045,mCarbon);
+    for(const f of['R','L']){const dp=parts[idx('door'+f)],dG=recut(dp,[[1,1,-.4],[1,-1,.1],[2,1,-.455],[2,-1,.5]],.11,mCarbon);
       // the black carbon sill strip runs the full length of the door strip, exactly as under the door in car mode, with rounded ends
       {const e=dp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.455,.48,.1).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
         const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;dG.add(tb);
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);dG.add(c)}}
       {const wg=parts[idx('window'+f)].g,CG=new THREE.Group();for(const m of[...wg.children])if(m.isMesh)CG.add(m);wg.add(CG);car.push(CG)}
-      recut(parts[idx('quarter'+f)],[[1,1,-.3],[1,-1,.42],[2,1,-.5],[2,-1,.8]],.045)}}
+      // shin: the whole rear quarter exactly as on the car (glass, trim, sill strip), with the same thick panel edges as the doors
+      {const qp=parts[idx('quarter'+f)],qG=recut(qp,[[1,1,-.355],[1,-1,.54],[2,1,-.565],[2,-1,.865]],.11,mCarbon),e=qp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.95,-.525,.08).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
+        const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;qG.add(tb);
+        for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);qG.add(c)}}}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
   if(bn){const rg=parts[PIX.cabin].g,src=rg.children.filter(o=>o.isMesh&&!o.material.transparent),pl=new THREE.Group();
     pl.position.set(0,-.02,-.66);pl.rotation.x=-.1;pl.scale.set(.92,1,1.04);rg.add(pl);
@@ -2936,10 +2939,10 @@ function chugoCar(root,parts,wheels,bn){
             // front wings come off the arms entirely: they stow edge-on inside the chest block
       {const p=P('fender'+f);p.bone=bn.chest;E(p,[s*.4,.6,-.1],[0,s*PI/2,0]);p.sR.set(.8,.55,.46)}
       // doors are the forearm shields: skin facing out, front edge toward the elbow; the side glass drops inside the door
-      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.36,-.44,-.03],[-PI/2,0,0]);d.sR.set(1,1,1);
+      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.42,-.44,-.03],[-PI/2,0,0]);d.sR.set(1,1,1);
         new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.05,-.44,0)).decompose(w.pR,w.qR,w.sR)}
       // rear quarter is the lower leg: tail end up at the knee, arch facing back with the rear wheel sitting in it on the calf
-      {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
+      {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.46,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
         const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c);w.qR.copy(q.qR);w.sR.set(1,1,1)}
       // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
       {const t=P('tail'+f);t.bone=bn.chest;E(t,[s*.34,.62,-.08],[0,PI,0]);t.sR.set(.4,.45,.4)}
