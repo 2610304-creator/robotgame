@@ -264,7 +264,7 @@ function chugoCar(root,parts,wheels,bn){
   if(bn){const P=n=>parts[idx(n)],E=(p,pos,rot,ord='XYZ')=>{p.pR.set(...pos);p.qR.setFromEuler(new THREE.Euler(rot[0],rot[1],rot[2],ord))},
       basis=(p,pos,X,Z)=>{const x=new V3(...X).normalize(),z=new V3(...Z),y=new V3().crossVectors(z,x).normalize();z.crossVectors(x,y).normalize();const m=new THREE.Matrix4().makeBasis(x,y,z);m.setPosition(...pos);m.decompose(p.pR,p.qR,new V3())};
     // split bumper: each half pivots on the centre line, outer end raised and swept back, so the two halves form a V under the head
-    for(const[q,k]of[[P('nose'),1],[parts[NL],-1]])E(q,[k*.17,.66,.37],[.37,k*.3,k*.36],'ZYX');
+    for(const[q,k]of[[P('nose'),1],[parts[NL],-1]])E(q,[k*.09,.67,.37],[.37,k*.14,k*.17],'ZYX');
     // roof folds inward like the mass-production units: roof panel flat on the back, windscreen and rear section hinge in underneath it
     {const c=P('cabin');E(c,[0,.55,-.62],[-PI/2+.12,0,0]);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
       const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
