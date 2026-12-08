@@ -2020,7 +2020,7 @@ for(const k in GRUNT){const v=GRUNT[k];v.m=paint(v.col);v.md=std(v.dk,.5,.4);v.m
 // Gundam-style hand: compact palm under a bevelled back plate, four 3-joint fingers with a graded natural curl, a big opposed thumb
 function buildHand(Hd,s,mPalm,mBack,mFing,mJoint){
   mk(rbox(.17,.3,.44,.05),mPalm,Hd,0,-.15,0);mk(rbox(.05,.27,.42,.035),mBack,Hd,s*.1,-.14,0);mk(rbox(.07,.06,.44,.025),mBack,Hd,s*.075,-.285,0);
-  mk(rbox(.13,.15,.13,.04),mPalm,Hd,-s*.04,-.11,.2);
+  mk(rbox(.1,.17,.1,.035),mPalm,Hd,-s*.07,-.16,.19);
   const O=grp(Hd),Fi=grp(Hd);
   // one finger: joints nested in a scratch chain, then each phalanx is baked flat into the hand group (so the hand can still be merged)
   const chain=(G,base,rx,ry,angs,lens,w,d)=>{const o=new THREE.Object3D();o.position.set(...base);o.rotation.set(rx,ry,0);let cur=o;const segs=[];
@@ -2029,8 +2029,9 @@ function buildHand(Hd,s,mPalm,mBack,mFing,mJoint){
   const FZ=[.16,.053,-.053,-.16],FL=[[.12,.095,.08],[.13,.1,.085],[.125,.095,.08],[.105,.08,.07]];
   FZ.forEach((fz,f)=>{chain(O,[-s*.01,-.3,fz],-fz*.25,0,[.14+.07*f,.22+.06*f,.18+.05*f],FL[f],.085,f===3?.08:.092);
     chain(Fi,[-s*.01,-.3,fz],0,0,[1.45,1.6,1.2],FL[f],.085,f===3?.08:.092)});
-  chain(O,[-s*.07,-.16,.25],-.38,0,[.5,.35],[.12,.1],.1,.1);
-  chain(Fi,[-s*.1,-.2,.24],1.25,0,[.55,.35],[.12,.1],.1,.1);
+  // thumb: rooted low on the palm face beside the index, lying along it with a light inward bend; in the fist it lies across the curled fingers
+  chain(O,[-s*.1,-.24,.2],-.12,0,[.3,.22],[.1,.085],.085,.085);
+  chain(Fi,[-s*.17,-.33,.22],1.5,0,[.12,.1],[.1,.085],.085,.085);
   Fi.visible=false;return{O,Fi}}
 const HIP=2.33,KEYS=[0,.08,.18,.32,.52,.74,1],NK=KEYS.length-1;
 function polyG(pts,d,b=.04){const s=new THREE.Shape();s.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)s.lineTo(pts[i][0],pts[i][1]);s.lineTo(pts[0][0],pts[0][1]);
