@@ -276,6 +276,8 @@ function chugoCar(root,parts,wheels,bn){
         for(let t=0;t<P.count;t+=3){let poly=[0,1,2].map(k=>({p:[P.getX(t+k),P.getY(t+k),P.getZ(t+k)],n:N?[N.getX(t+k),N.getY(t+k),N.getZ(t+k)]:[0,1,0],u:U?[U.getX(t+k),U.getY(t+k)]:[0,0]}));
           for(const [ax,sg,v] of keep){if(poly.length<3)break;poly=clipTri(poly,ax,sg,v,segs)}
           for(let k=1;k+1<poly.length;k++)for(const q of[poly[0],poly[k],poly[k+1]]){op.push(...q.p);on.push(...q.n);ou.push(...q.u)}}
+        // thickness always grows into the car body: flip if this skin's normals face inward
+        if(m===paint&&op.length){let dn=0;for(let i=0;i<on.length;i+=3)dn+=on[i];if(dn*Math.sign(p.carM.elements[12])<0)T=-T}
         if(m===paint&&op.length){const n0=op.length,off=(i,j)=>op[i+j]-on[i+j]*T;
           // inner skin: same triangles pushed in by T, winding reversed, normals flipped
           for(let i=0;i<n0;i+=9)for(const k of[0,6,3]){const b=i+k;op.push(off(b,0),off(b,1),off(b,2));on.push(-on[b],-on[b+1],-on[b+2]);ou.push(0,0)}
@@ -321,10 +323,10 @@ function chugoCar(root,parts,wheels,bn){
             // front wings come off the arms entirely: they stow edge-on inside the chest block
       {const p=P('fender'+f);p.bone=bn.chest;E(p,[s*.4,.6,-.1],[0,s*PI/2,0]);p.sR.set(.8,.55,.46)}
       // doors are the forearm shields: skin facing out, front edge toward the elbow; the side glass drops inside the door
-      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.42,-.44,-.03],[-PI/2,0,0]);d.sR.set(1,1,1);
+      {const d=P('door'+f),w=P('window'+f);d.bone=w.bone=bn.el[s];E(d,[s*.38,-.44,-.15],[-PI/2,0,0]);d.sR.set(1,1,1);
         new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.05,-.44,0)).decompose(w.pR,w.qR,w.sR)}
       // rear quarter is the lower leg: tail end up at the knee, arch facing back with the rear wheel sitting in it on the calf
-      {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.46,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
+      {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
         const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c);w.qR.copy(q.qR);w.sR.set(1,1,1)}
       // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
       {const t=P('tail'+f);t.bone=bn.chest;E(t,[s*.34,.62,-.08],[0,PI,0]);t.sR.set(.4,.45,.4)}
@@ -458,11 +460,14 @@ function chugoCar(root,parts,wheels,bn){
       // ---- elbow + forearm: double hinge, pointed red elbow cap, chunky gauntlet with layered red top armour ----
       {const E=wipe(bn.el[s]);PX(E,.12,.3,0,.04,0);yoke(E,0,-.02,0,.36,.3,.2,'x');
         L([[.08,.24,.16,.03,0,.06,-.12],[-.16,.28,.2,.03,0,.12,-.14]],mCar,E);
-        {const g=L([[-.1,.34,.38,.05],[-.3,.44,.48,.06],[-FA+.2,.42,.46,.06],[-FA+.1,.36,.4,.05]],mSk,E);
-          ventX(g,.26,.18,3,-s*.23,-.34,-.06);piston(g,-s*.24,-.16,-.6,.1,.022);bx(g,mJ,.46,.03,.5,0,-FA+.09,0)}
-        {const t=L([[-.12,.36,.08,.02,.03,0,.25],[-.42,.42,.08,.02,.04,0,.3],[-FA+.2,.38,.08,.02,.03,0,.27]],mCar,E);
-          for(const y of[-.2,-.56])for(const a of[1,-1])bolt(t,a*.14,y,.32,'z',1);bx(t,mSkD,.3,.014,.012,0,-.42,.345)}
-        A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.25)}
+        // gauntlet is a squared block the size of the door: the door shield bolts flat onto its outer face, full length elbow to wrist
+        {const g=L([[-.06,.42,.4,.05],[-.18,.5,.48,.05],[-FA+.2,.5,.48,.05],[-FA+.1,.44,.42,.05]],mSk,E);
+          ventX(g,.26,.18,3,-s*.25,-.34,-.06);piston(g,-s*.26,-.16,-.6,.1,.022);bx(g,mJ,.5,.03,.52,0,-FA+.09,0);
+          // door mounts: dark clamp bars wrap from the gauntlet onto the door's front and back edges
+          for(const y of[-.16,-.7])for(const z of[.25,-.25]){bx(g,mSkD,.18,.07,.03,s*.285,y,z);bolt(g,s*.33,y,z+Math.sign(z)*.016,'z',1)}}
+        {const t=L([[-.12,.38,.08,.02,.03,0,.27],[-.42,.44,.08,.02,.04,0,.29],[-FA+.2,.42,.08,.02,.03,0,.28]],mCar,E);
+          for(const y of[-.2,-.56])for(const a of[1,-1])bolt(t,a*.14,y,.33,'z',1);bx(t,mSkD,.3,.014,.012,0,-.42,.335)}
+        A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.26)}
       // ---- thigh: tapered graphite core, keeled red front plate with a gap, red hip armour on the outside ----
       {const T=wipe(bn.th[s]);PX(T,.14,.34,0,0,0);
         {const h=L([[-.12,.5,.54,.06],[.06,.44,.46,.05],[.14,.34,.36,.04]],mSk,T);bx(h,mSkD,.4,.016,.016,0,.0,.235)}
