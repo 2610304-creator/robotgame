@@ -25,4 +25,4 @@ const MED=(()=>{
    if(x.part){const p=x.part;p._ed0={p:p.pR.clone(),q:p.qR.clone(),s:p.sR.clone()}}
    else{const o=x.obj,u=o.userData;u.ed0.p.copy(o.position);u.ed0.q.copy(o.quaternion);u.ed0.s.copy(o.scale);delete u.edT;if(r.h)u.h0=1}}catch(e){}}
  const _rhF=Object.values(ALL);
- return{tick(){for(const F of _rhF){const L=F.H._edRH;if(L&&L.size){const v=F.P.K<.5;for(const o of L)o.visible=v}}}}})();
+ return{tick(){for(const F of _rhF){const R=F.H.root.userData.rob;if(R)for(const o of R)o.visible=F.P.K>=.5;}for(const F of _rhF){const L=F.H._edRH;if(L&&L.size){const v=F.P.K<.5;for(const o of L)o.visible=v}}}}})();
