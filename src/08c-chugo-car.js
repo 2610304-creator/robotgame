@@ -264,7 +264,7 @@ function chugoCar(root,parts,wheels,bn){
   parts[PIX.rearWin].g.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.polygonOffset){const m=o.material.clone();m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-6;o.material=m}});
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
   if(bn){const rg=parts[PIX.cabin].g,src=rg.children.filter(o=>o.isMesh&&!o.material.transparent),pl=new THREE.Group();
-    pl.position.set(0,-.012,-.66);pl.rotation.x=-.06;pl.scale.set(.92,1,.9);rg.add(pl);
+    pl.position.set(0,-.02,-.66);pl.rotation.x=-.1;pl.scale.set(.92,1,1.04);rg.add(pl);
     for(const m of src){const c=new THREE.Mesh(m.geometry,m.material);c.position.copy(m.position);c.quaternion.copy(m.quaternion);c.scale.copy(m.scale);c.castShadow=true;c.receiveShadow=true;pl.add(c)}
     (root.userData.rob||(root.userData.rob=[])).push(pl);pl.visible=false}
   // the folded cockpit tucks right inside the pelvis
@@ -386,7 +386,13 @@ function chugoCar(root,parts,wheels,bn){
       {const a1=L([[.04,.5,.08,.02,.02,0,.22],[.2,.54,.08,.02,.02,0,.23]],mSk,W),a2=L([[.24,.58,.08,.02,.02,0,.23],[.42,.64,.08,.02,.02,0,.24]],mSk,W);
         bx(a1,mJ,.36,.014,.014,0,.12,.275);bx(a2,mJ,.4,.014,.014,0,.33,.285);led(W,.02,.12,.02,0,.12,.28)}
       for(const k of[1,-1]){const o=L([[.0,.12,.42,.03,0,0,0,k*.45],[.44,.16,.46,.03,0,0,0,k*.55]],mCar,W);ventX(o,.28,.16,3,k*.56,.24,0)}
-      disc(W,.4,.08,0,.0,0)}
+      disc(W,.4,.08,0,.0,0);
+      // back spine: stacked faceted graphite vertebrae (shrinking downward) with silver rings, angled rib fins and a cyan core line
+      {const V=[[.37,.3],[.25,.28],[.13,.25],[.01,.22]];
+        for(const [y,w] of V){const v=L([[y-.055,w*.9,.12,.02,0,.02,-.160],[y+.055,w,.12,.02,0,.03,-.160]],mSkD,W);
+          bx(v,mJ,w*.7,.016,.11,0,y+.064,-.170);bolt(v,0,y,-.250,'z',1);
+          for(const k of[1,-1]){bx(v,mSk,.15,.035,.07,k*(w/2+.055),y+.01,-.160,0,0,k*.38);bx(v,mJ,.03,.03,.072,k*(w/2+.125),y+.035,-.160,0,0,k*.38)}}
+        L([[-.06,.12,.08,.02],[.44,.14,.08,.02]],mSk,W,0,0,-.170);led(W,.014,.42,.012,0,.19,-.255)}}
     // ---- pelvis: one-piece T in car paint (belt bar over a keeled crotch stem), hinge housings for the thighs ----
     {const H=wipe(bn.hips);
       {const t=L([[.2,.98,.56,.05],[-.02,.98,.56,.05],[-.1,.4,.52,.04,.04],[-.46,.26,.42,.04,.07]],mCar,H);
@@ -394,6 +400,11 @@ function chugoCar(root,parts,wheels,bn){
         for(const k of[1,-1]){bolt(t,k*.42,.13,.29);bolt(t,k*.42,.03,.29)}bx(t,mSkD,.2,.012,.02,0,-.3,.3)}
       L([[.1,1.02,.6,.04],[.2,1.02,.6,.04]],mSkD,H);led(H,.02,.2,.02,0,-.22,.3);
       L([[-.02,.6,.12,.03,0,0,-.31],[.18,.8,.12,.03,0,0,-.31]],mSkD,H);
+      // spine end: two more vertebrae carry the waist spine down the pelvis back into a tail cap
+      L([[-.34,.12,.08,.02],[.26,.14,.08,.02]],mSk,H,0,0,-.3);
+      for(const [y,w] of[[.17,.24],[.04,.21],[-.09,.18]]){const v=L([[y-.055,w*.9,.13,.02,0,.04,-.33],[y+.055,w,.13,.02,0,.05,-.33]],mSkD,H);bx(v,mJ,w*.7,.016,.12,0,y+.064,-.34);bolt(v,0,y,-.45,'z',1);
+        for(const k of[1,-1]){bx(v,mSk,.14,.035,.07,k*(w/2+.05),y+.01,-.34,0,0,k*.38);bx(v,mJ,.03,.03,.072,k*(w/2+.115),y+.035,-.34,0,0,k*.38)}}
+      {const tc=L([[-.3,.08,.08,.02,0,.02,-.34],[-.15,.15,.11,.02,0,.045,-.33]],mSk,H);led(H,.014,.5,.012,0,.0,-.452)}
       // pelvis box (Metal Cardbot style): a wide graphite block the thigh tops tuck up into, red side skirts hide the hip joints; the red T crotch stays in front
       {const pb=L([[.16,.96,.5,.05,0,0,-.05],[-.06,1.34,.54,.06,0,0,-.05],[-.3,1.28,.48,.05,0,0,-.05],[-.36,1.12,.4,.04,0,0,-.05]],mSkD,H);for(const k of[1,-1]){ventZ(pb,.18,.12,3,k*.52,-.14,.23);bolt(pb,k*.64,-.04,.22,'z',1)}}
       for(const k of[1,-1]){const sk=L([[.08,.1,.6,.03,.03,0,0,k*.7],[-.44,.08,.5,.03,.03,0,-.02,k*.74]],mCar,H,0,0,0,0,0,k*-.06);bolt(sk,k*.78,-.08,.15,'x',1);bolt(sk,k*.78,-.08,-.15,'x',1);bx(sk,mSkD,.016,.3,.016,k*.8,-.2,0);}}
