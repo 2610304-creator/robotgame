@@ -1,12 +1,9 @@
 import os,sys
 D=os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(D,'head.py')).read())
-# Hero head for the sports-car robot, proportioned on the golden ratio (phi = 1.618):
-#  - top view: head length : width = 1.6 (a long helmet that sweeps back)
-#  - side view: the brow line sits at 0.618 of the head height; mouthplate height : face height = 0.6
-# An angular faceted red head (no helmet seam, ridges or brim) with deep-set pupil-less slit eyes under the brow, a crown that
-# rises towards the back and overhangs the neck, a small silver mouthplate between
-# V-shaped red cheek guards, hexagonal ears with a forward-pointing blade. No gold.
+# Hero head for the sports-car robot without a helmet shell: a compact angular dark head (head length:width and brow
+# height on golden-ratio proportions) with a dark eye slot under the brow, pupil-less slit eyes, a small silver mouthplate, and
+# hexagonal red ear modules with light slits and forward-pointing silver blades. No gold.
 from mathutils.bvhtree import BVHTree
 def surf_y(o,x,z,up=True):  # top (or bottom) surface height of o at (x,z)
     bv=BVHTree.FromObject(o,C.evaluated_depsgraph_get())
@@ -22,64 +19,52 @@ def band(pts,w):  # thin strip polygon (z,y) along a polyline, w wide
 def sec(z,w,yb,yt,ct=.62,cb=.7,ht=.07,hb=.06):
     # octagonal cross-section at depth z (half; hull mirrors): narrower top and bottom, chamfered corners
     return [(w*ct,yt,z),(w,yt-ht,z),(w,yb+hb,z),(w*cb,yb,z)]
-SEC=[sec(.2,.205,.1,.565),sec(.08,.225,.08,.655),sec(-.1,.225,.1,.7),
-     sec(-.25,.205,.2,.712),sec(-.37,.155,.36,.69,.6,.65,.06,.06),sec(-.45,.075,.5,.64,.6,.6,.03,.03)]
-helm=hull('helmet',[p for s in SEC for p in s])
-# open the face below the brow (V-shaped lower edge): cheek guards, eye band and mouthplate sit there
-boolean(helm,prism('c1',[(-.19,-.2),(.19,-.2),(.19,.442),(0,.41),(-.19,.442)],'z',.06,.6))
-# cheek guards: angular red plates from the ears down to the chin, framing the mouthplate
-for k in (1,-1):
-    ch=hull('ch',[(k*.205,.35,.15),(k*.095,.322,.205),(k*.098,.29,.21),(k*.066,.14,.195),(k*.056,.1,.175),(k*.205,.22,.11),
-                   (k*.094,.24,.222),(k*.205,.29,.152),
-                   (k*.205,.35,.04),(k*.095,.32,.1),(k*.056,.1,.06),(k*.205,.2,.02)],mirror=False)
-    boolean(helm,ch,'UNION')
-    sl=[(k*.125,.262),(k*.188,.29),(k*.19,.272),(k*.13,.24)]
-    if k<0: sl.reverse()
-    boolean(helm,prism('ck',sl,'z',.13,.4))
-# ears: hexagonal modules with a stepped outer face
 def hexp(name,r,x0,x1,y,z,rot=0):
     P=[(z+r*math.cos(rot+i*math.pi/3),y+r*math.sin(rot+i*math.pi/3)) for i in range(6)]
     return prism(name,P,'x',x0,x1)
+# ---- graphite head: compact faceted block, brow at 0.618 of the height ----
+P=[]
+for z,ring in ((.175,[(.07,.5),(.165,.462),(.168,.34),(.105,.13),(.05,.09)]),(.06,[(.12,.575),(.19,.5),(.19,.3),(.15,.12),(.085,.08)]),
+               (-.12,[(.12,.59),(.19,.5),(.19,.26),(.14,.12),(.08,.1)]),(-.22,[(.08,.53),(.15,.46),(.15,.26),(.09,.17)])):
+    P+=[(x,y,z) for x,y in ring]
+head=hull('graphite',P)
+# eye slot under the brow (dark core shows through)
+boolean(head,prism('slot',[(-.16,.335),(-.05,.335),(0,.32),(.05,.335),(.16,.335),(.17,.43),(.06,.41),(0,.395),(-.06,.41),(-.17,.43)],'z',.13,.4))
 EY,EZ=.32,-.03
+gr=head
+# ear centre plates are graphite too
 for k in (1,-1):
     xs=lambda a,b:(min(k*a,k*b),max(k*a,k*b))
-    e=hexp('ear',.09,*xs(.17,.252),EY,EZ)
-    boolean(e,hexp('es',.066,*xs(.237,.3),EY,EZ))
-    boolean(helm,e,'UNION')
-finish(helm,.004,1,30)
-# ---- graphite: ear centre plates and the cheek intake floors ----
-gr=None
+    boolean(gr,hexp('ec',.058,*xs(.17,.232),EY,EZ),'UNION')
+finish(gr,.005,2,30)
+# ---- red ear rings ----
+helm=None
 for k in (1,-1):
     xs=lambda a,b:(min(k*a,k*b),max(k*a,k*b))
-    c=hexp('ec',.06,*xs(.2,.245),EY,EZ)
-    gr=c if gr is None else (boolean(gr,c,'UNION') or gr)
+    e=hexp('ear',.085,*xs(.16,.228),EY,EZ); boolean(e,hexp('es',.06,*xs(.14,.3),EY,EZ))
+    helm=e if helm is None else (boolean(helm,e,'UNION') or helm)
+helm.name='helmet'; finish(helm,.003,1,30)
+# ---- silver: small mouthplate and the forward ear blades ----
+mask=hull('mask',[(0,.3,.19),(.085,.293,.175),(.095,.25,.175),(.06,.13,.16),(.03,.098,.155),(0,.092,.165),(0,.21,.205),
+                  (.085,.27,.09),(.05,.12,.09),(0,.1,.1)])
 for k in (1,-1):
-    sl=[(k*.125,.262),(k*.188,.29),(k*.19,.272),(k*.13,.24)]
-    if k<0: sl.reverse()
-    boolean(gr,prism('ckf',sl,'z',.1,.175),'UNION')
-gr.name='graphite'; finish(gr,.003,1,30)
-# ---- silver: mouthplate (small, centre keel) and a forward-pointing blade on each ear ----
-mask=hull('mask',[(0,.3,.222),(.088,.293,.205),(.098,.25,.205),(.062,.13,.19),(.03,.098,.185),(0,.092,.195),(0,.21,.238),
-                  (.085,.27,.12),(.05,.12,.12),(0,.1,.13)])
-for k in (1,-1):
-    bl=hull('eb',[(k*.25,.37,EZ+.065),(k*.25,.27,EZ+.065),(k*.235,.325,EZ+.19),(k*.258,.355,EZ+.07),(k*.258,.285,EZ+.07),(k*.245,.322,EZ+.17),
-                  (k*.215,.375,EZ+.065),(k*.215,.265,EZ+.065),(k*.215,.325,EZ+.19)],mirror=False)
+    bl=hull('eb',[(k*.225,.36,EZ+.06),(k*.225,.28,EZ+.06),(k*.212,.322,EZ+.18),(k*.235,.35,EZ+.065),(k*.235,.29,EZ+.065),(k*.225,.32,EZ+.16),
+                  (k*.19,.365,EZ+.06),(k*.19,.275,EZ+.06),(k*.19,.322,EZ+.18)],mirror=False)
     boolean(mask,bl,'UNION')
 finish(mask,.003,2,30)
-# ---- eyes: sharp slits deep under the brow, angled up at the outer end, no pupils; light slits in the ears ----
+# ---- eyes: pupil-less slits in the slot, angled up at the outer end; light slits in the ears ----
 eyes=None
 for k in (1,-1):
-    pts=[(.035,.362),(.15,.39),(.182,.412),(.172,.388),(.13,.365),(.045,.35)]
+    pts=[(.035,.36),(.13,.385),(.158,.41),(.15,.385),(.115,.362),(.045,.348)]
     pts=[(k*x,y) for x,y in pts]
     if k<0: pts.reverse()
-    e=prism('ey',pts,'z',.14,.178)
+    e=prism('ey',pts,'z',.12,.158)
     eyes=e if eyes is None else (boolean(eyes,e,'UNION') or eyes)
 for k in (1,-1):
     xs=lambda a,b:(min(k*a,k*b),max(k*a,k*b))
-    boolean(eyes,prism('el',[(EZ-.008,EY-.038),(EZ+.008,EY-.038),(EZ+.008,EY+.038),(EZ-.008,EY+.038)],'x',*xs(.2,.249)),'UNION')
+    boolean(eyes,prism('el',[(EZ-.008,EY-.036),(EZ+.008,EY-.036),(EZ+.008,EY+.036),(EZ-.008,EY+.036)],'x',*xs(.17,.236)),'UNION')
 eyes.name='eyes'
-# ---- core: dark head block behind everything (eye band, face gaps, under the overhang) ----
-core=hull('core',[(.12,.04,.0),(.1,.06,-.15),(.19,.44,.16),(.19,.44,-.2),(0,.55,-.1),(0,.03,-.05),(.1,.43,.168),(0,.43,.17),(0,.3,.165),(.17,.33,.15),(.08,.1,.12),(0,.08,.14),
-                  (.12,.22,-.26),(0,.2,-.28)])
-finish(core,.008,2,30)
-PARTS={'helmet':'car','graphite':'graphite','mask':'silver','eyes':'eye','core':'dark'}
+# ---- core: dark block inside (eye slot floor, gaps) ----
+core=hull('core',[(.15,.33,.145),(.15,.44,.145),(0,.44,.15),(0,.32,.15),(.12,.12,-.1),(0,.1,-.12),(.12,.5,-.1)])
+finish(core,.006,1,30)
+PARTS={'helmet':'car','graphite':'dark','mask':'silver','eyes':'eye','core':'dark'}

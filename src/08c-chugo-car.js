@@ -432,9 +432,9 @@ function chugoCar(root,parts,wheels,bn){
     // ---- neck: short, mostly hidden between the collar plates ----
     {const N=wipe(bn.neck);A(cylG(.15,.3,18),mSkD,N,0,.0,0);for(const y of[-.08,0,.08])A(cylG(.165,.025,18),mSk,N,0,y,0);
       A(cylG(.24,.06,20),mSk,N,0,-.13,0);{const c=L([[-.14,.36,.14,.03,.02],[.1,.26,.1,.02,.02]],mSk,N,0,0,.12);bolt(c,0,-.04,.07,'z',1)}}
-    // ---- head: modelled in Blender (src/08b-head-mesh.js) on golden-ratio proportions (length:width 1.6, brow line at 0.618
-    // of the height): an angular red head without helmet seam, ridges or brim, deep-set pupil-less slit eyes under the brow, a
-    // crown that rises and sweeps back over the neck, small silver mouthplate, hex ears with forward blades ----
+    // ---- head: modelled in Blender (src/08b-head-mesh.js) without a helmet shell: a compact angular dark head tapering to
+    // the chin, a dark eye slot under the brow with pupil-less slit eyes, a small silver mouthplate, red hex ear rings with
+    // light slits and forward silver blades ----
     {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.12);H0.add(H);
       const mFace=ccMat({color:0x7d848e,metalness:.85,roughness:.3,clearcoat:.5,clearcoatRoughness:.15});
       const HM={car:mCar,silver:mFace,eye:mAmb,graphite:mSk,dark:mSkD};
