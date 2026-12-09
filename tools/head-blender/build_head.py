@@ -69,7 +69,7 @@ else:
     core=env('core',-.03)
     boolean(core,prism('cf',[(-.3,-.3),(.3,-.3),(.3,BROW+.01),(-.3,BROW+.01)],'z',.155,.6))
     # under the V jaw the inner head is cut away, so the V reads against the neck instead of a dark block
-    boolean(core,prism('cv',[(-.3,-.3),(.3,-.3),(.3,.2),(.2,.2),(0,.075),(-.2,.2),(-.3,.2)],'z',-.6,.6))
+    boolean(core,prism('cv',[(-.3,-.3),(.3,-.3),(.3,.2),(.2,.2),(0,.075),(-.2,.2),(-.3,.2)],'z',-.02,.6))
     # helmet shell (main colour): .028 thick, open over the face below the V brow line
     helm=env('helmet'); boolean(helm,env('hin',-.028)); boolean(helm,prism('fc',FACECUT,'z',.0,.6))
     # V brow (silver): a chevron bar riding proud of the forehead planes
@@ -82,11 +82,8 @@ else:
         return hull(nm,P+[(0,.225,.232),(0,FACE_TOP,.215),(0,CHIN,.19)]+[(x*.9,y,z0) for x,y in MASK])
     mask=maskhull('mask')
     # jaw guard (main colour): one V piece framing the faceplate, wrapping back to the ears
-    jaw=hull('jaw',[(.212,.358,.155),(.212,.358,.0),(.2,.21,.14),(.2,.21,-.05),(.16,.18,-.05),(.09,.13,.1),(.0,.08,.2),(0,.1,.1),(.12,.345,.2),(0,.345,.214)])
+    jaw=hull('jaw',[(.212,.358,.155),(.212,.358,.0),(.2,.21,.14),(.2,.19,-.06),(.18,.11,-.08),(.15,.09,.0),(.0,.08,.2),(0,.08,.06),(.12,.345,.2),(0,.345,.214)])
     boolean(jaw,prism('jm',[(0,CHIN-.005),(.051,.158),(.103,.26),(.097,.33),(.096,.6),(-.096,.6),(-.097,.33),(-.103,.26),(-.051,.158)],'z',-.1,.5))
-    # under-jaw fill (main colour): set back behind the V so the jaw stays slim but no cavity shows below it
-    uf=env('uf',-.006); boolean(uf,prism('ufc',[(-.3,-.3),(.3,-.3),(.3,.205),(.2,.205),(0,.08),(-.2,.205),(-.3,.205)],'z',-.6,.125),'INTERSECT')
-    jaw=join('jaw',[jaw,uf])
     # ears: octagonal modules
     ears=[prism('ear',OCT(.1,EARY,EARZ),'x',*xs(k,.19,.262)) for k in (1,-1)]
     # eyes: slanted pupil-less slits deep under the brow
