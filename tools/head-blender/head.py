@@ -86,3 +86,22 @@ def finish(o,bev=.006,seg=3,ang=35,clamp=True,dec=1.0):
     m=o.modifiers.new('wn','WEIGHTED_NORMAL'); m.keep_sharp=True
     C.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=m.name)
 def mirror_pts(pts): return pts
+def chopped(name,box,planes):
+    # convex block: an axis box (game coords x0,x1,y0,y1,z0,z1) cut by planes (point, outward normal) in game coords
+    x0,x1,y0,y1,z0,z1=box; bm=bmesh.new()
+    V=[bm.verts.new(G(x,y,z)) for x in (x0,x1) for y in (y0,y1) for z in (z0,z1)]
+    bmesh.ops.convex_hull(bm,input=V)
+    for p,n in planes:
+        n=Vector(n).normalized(); co=G(*p); no=G(*n)
+        geom=list(bm.verts)+list(bm.edges)+list(bm.faces)
+        r=bmesh.ops.bisect_plane(bm,geom=geom,plane_co=co,plane_no=no,clear_outer=True)
+        cut=[e for e in r['geom_cut'] if isinstance(e,bmesh.types.BMEdge)]
+        if cut: bmesh.ops.holes_fill(bm,edges=cut,sides=0)
+    bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+    return link(name,bm)
+def symm(planes):
+    out=[]
+    for p,n in planes:
+        out.append((p,n))
+        if abs(n[0])>1e-6: out.append(((-p[0],p[1],p[2]),(-n[0],n[1],n[2])))
+    return out

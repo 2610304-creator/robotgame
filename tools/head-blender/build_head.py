@@ -1,115 +1,102 @@
 import os,sys
 D=os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(D,'head.py')).read())
-# Metal Cardbot style hero head: red helmet with a centre plate pointing down onto the brow, gold side blades, gold V brow,
-# glowing slit eyes in a dark recess (no pupils), grey V mask framed by a red V jaw guard, big round ear discs.
-HC=[ # y, half-width, front z, back z (distance behind), exponent
- (.08,.16,.06,.22,2.8),(.2,.2,.1,.27,3.0),(.3,.215,.17,.29,3.2),(.38,.222,.22,.298,3.4),(.46,.218,.235,.294,3.2),
- (.53,.2,.215,.28,3.0),(.585,.17,.17,.25,2.8),(.62,.12,.11,.2,2.5),(.64,.06,.05,.12,2.2),(.648,.01,.01,.02,2.0)]
-Y0,Y1=.08,.648
-def offl(nm,h,nr=22,nu=60,ext=.0):
-    # the helmet loft pushed out (h>0) or in (h<0) along its normals: a true offset surface
-    o=loft(nm,HC,Y0-ext,Y1,nr=nr,nu=nu)
-    if h:
-        m=o.modifiers.new('d','DISPLACE'); m.direction='NORMAL'; m.strength=h; m.mid_level=0
-        C.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=m.name)
-    return o
-def shell(h,inset=.01,nm='sh'):
-    s=offl(nm,h); boolean(s,offl(nm+'i',-inset,22,60,.04)); return s
-def raised(cutter,h):  # the part of a prism that lies on the helmet skin, raised h above it
-    s=shell(h); boolean(s,cutter,'INTERSECT'); return s
-# ---- helmet shell ----
-helm=loft('helmet',HC,Y0,Y1,nr=26,nu=72)
-# solid helmet: the dark core in front of it shows as the eye recess; no hidden inner skin
-# front opening: everything in front of the ears below the brow line goes (brow, eyes, mask, jaw guard sit there)
-boolean(helm,prism('c1',[(-.4,-.2),(.4,-.2),(.4,.41),(.2,.43),(.1,.42),(0,.4),(-.1,.42),(-.2,.43),(-.4,.41)],'z',-.02,.6))
-# centre plate: raised band over the crown, coming down the forehead to a point on the brow
-cpc=prism('cp',[(0,.352),(.07,.425),(.07,.9),(-.07,.9),(-.07,.425)],'z',-.34,.6)
-bm=bmesh.new(); tp=[(.07,.6),(.07,-.06),(.035,-.2),(0,-.27),(-.035,-.2),(-.07,-.06),(-.07,.6)]
-b0=[bm.verts.new(G(x,-.2,z)) for x,z in tp]; b1=[bm.verts.new(G(x,1.,z)) for x,z in tp]; bm.faces.new(b0); bm.faces.new(b1)
-for i in range(len(tp)):
-    j=(i+1)%len(tp); bm.faces.new((b0[i],b0[j],b1[j],b1[i]))
-bmesh.ops.recalc_face_normals(bm,faces=bm.faces); boolean(cpc,link('tp',bm),'INTERSECT')
-cp=raised(cpc,.016)
-boolean(helm,cp,'UNION')
-cpf=hull('cpf',[(0,.352,.262),(.07,.425,.252),(.07,.47,.255),(0,.47,.27),(0,.4,.25),(.06,.44,.2),(0,.36,.21)])
-boolean(helm,cpf,'UNION')
-# panel groove around the centre plate
-# ---- red jaw guard: V frame around the mask, wrapping back to the ears ----
-JG=[(0,-.005,.195),(.07,.03,.175),(.15,.12,.12),(.205,.22,.065),(.222,.33,.02),(.218,.41,-.02),(.19,.2,-.05),(.17,.1,-.12),(.13,.07,-.1),(0,.0,.05),(.12,.06,.04),(.2,.4,-.05),(.2,.42,.04),(.212,.38,.08)]
-jaw=hull('jaw',JG)
-boolean(jaw,prism('jm',[(0,.045),(.072,.082),(.142,.168),(.18,.27),(.2,.33),(.2,.6),(-.2,.6),(-.2,.33),(-.18,.27),(-.142,.168),(-.072,.082)],'z',-.02,.5))
-boolean(jaw,hull('ji',[(0,.1,.1),(.14,.2,.0),(.16,.4,-.05),(.12,.12,-.08),(0,.4,.0)]))
-boolean(helm,jaw,'UNION')
-# ---- ears: big round discs with a raised outer ring and a recessed centre ----
-def cyl(name,r,x0,x1,y,z,n=32):
-    bm=bmesh.new()
-    a=[bm.verts.new(G(x0,y+r*math.sin(2*math.pi*i/n),z+r*math.cos(2*math.pi*i/n))) for i in range(n)]
-    b=[bm.verts.new(G(x1,y+r*math.sin(2*math.pi*i/n),z+r*math.cos(2*math.pi*i/n))) for i in range(n)]
-    bm.faces.new(a);bm.faces.new(b)
-    for i in range(n):
-        j=(i+1)%n;bm.faces.new((a[i],a[j],b[j],b[i]))
-    bmesh.ops.recalc_face_normals(bm,faces=bm.faces);return link(name,bm)
-EY,EZ=.31,-.07
-for k in (1,-1):
-    xs=lambda a,b:(min(k*a,k*b),max(k*a,k*b))
-    e=cyl('ear',.112,*xs(.17,.262),EY,EZ); boolean(e,cyl('eg',.085,*xs(.25,.3),EY,EZ))   # recess the centre
-    boolean(e,cyl('eg2',.1,*xs(.255,.3),EY,EZ)); boolean(e,cyl('eg3',.092,*xs(.17,.3),EY,EZ),'UNION') if False else None
-    boolean(helm,e,'UNION')
-finish(helm,.004,1,30)
-# ---- gold: side blades along the crown, V brow, ear centres ----
-gold=None
-for k in (1,-1):
-    pts=[(.082,.29),(.155,.255),(.175,.12),(.16,-.02),(.125,-.12),(.09,-.06),(.085,.05)]
-    pts=[(k*x,z) for x,z in pts]
-    if k<0: pts.reverse()
-    # top-view outline -> prism along y
-    bm=bmesh.new(); b=[bm.verts.new(G(x,.39,z)) for x,z in pts]; t=[bm.verts.new(G(x,.9,z)) for x,z in pts]
-    bm.faces.new(b);bm.faces.new(t)
-    for i in range(len(pts)):
-        j=(i+1)%len(pts);bm.faces.new((b[i],b[j],t[j],t[i]))
-    bmesh.ops.recalc_face_normals(bm,faces=bm.faces); pr=link('gp',bm)
-    g=raised(pr,.018)
-    if gold is None: gold=g
-    else: boolean(gold,g,'UNION')
-brow=prism('brow',[(-.205,.448),(-.1,.405),(0,.375),(.1,.405),(.205,.448),(.2,.398),(.1,.352),(0,.318),(-.1,.352),(-.2,.398)],'z',.06,.3)
-boolean(brow,offl('bf',.022),'INTERSECT')
-boolean(gold,brow,'UNION')
-for k in (1,-1):
-    xs=lambda a,b:(min(k*a,k*b),max(k*a,k*b))
-    ec=cyl('ec',.086,*xs(.2,.252),EY,EZ)
-    for i in range(7):  # slanted vent slots
-        a=i/7*2*math.pi
-        s=prism('sl',[(-.004,-.03),(.004,-.03),(.004,.03),(-.004,.03)],'x',*xs(.245,.27))
-        s.rotation_euler=(a,0,0); s.location=G(0,EY+.05*math.sin(a),EZ+.05*math.cos(a)); C.view_layer.update()
-        bpy.context.view_layer.objects.active=s; bpy.ops.object.select_all(action='DESELECT'); s.select_set(True); bpy.ops.object.transform_apply(location=True,rotation=True,scale=False)
-        boolean(ec,s)
-    boolean(gold,ec,'UNION')
-gold.name='gold'
-finish(gold,.003,1,30)
-# ---- mask: grey V faceplate with a centre keel and two vertical panel lines ----
-MK=[(0,.3,.215),(.06,.305,.205),(.172,.318,.13),(.18,.27,.12),(.145,.17,.12),(.075,.085,.15),(0,.045,.175),
-    (0,.2,.232),(0,.12,.205),(.05,.25,.215),(.04,.12,.19),(.17,.31,.0),(.13,.15,.0),(.06,.07,.02),(0,.04,.05)]
-mask=hull('mask',MK)
-def fgroove(o,slab,sc=.96):
+# Original hero head for the sports-car robot (Metal Cardbot inspired, not a copy): an angular, faceted red helmet with a
+# keel crest, a sharp visor brow over a dark eye band with pupil-less glowing slits, a small silver mouthplate between
+# angular red cheek guards, and hexagonal ear modules with swept-back fins. No gold, nothing round.
+# helmet: a block cut by deliberate planes (crisp, designed facets instead of a rounded shell)
+HP=symm([((0,.46,.245),(0,.6,.8)),((0,.645,-.08),(0,.8,-.6)),((0,.08,-.2),(0,-.45,-.89)),
+         ((.13,.645,0),(.8,.6,0)),((.23,.44,0),(.94,.34,0)),((.23,.44,0),(.975,-.22,0)),((.23,0,-.16),(.8,0,-.6)),((.23,0,.1),(.85,0,.53)),
+         ((0,0,-.262),(.36,0,-.93)),
+         ((.16,.565,.14),(.5,.62,.6)),((.16,.585,-.18),(.5,.62,-.6)),((.16,.15,-.22),(.55,-.5,-.67))])
+HB=(-.23,.23,.08,.645,-.3,.245)
+def helm_off(nm,h):  # exact offset of the faceted helmet: every plane pushed out by h
+    b=(HB[0]-h,HB[1]+h,HB[2]-h,HB[3]+h,HB[4]-h,HB[5]+h)
+    return chopped(nm,b,[(tuple(p[i]+Vector(n).normalized()[i]*h for i in range(3)),n) for p,n in HP])
+def plate(cutter,h):  # armour plate: the part of the helmet skin inside cutter, raised h
+    s=helm_off('po',h); boolean(s,helm_off('pi',-.03)); boolean(s,cutter,'INTERSECT'); return s
+helm=chopped('helmet',HB,HP)
+from mathutils.bvhtree import BVHTree
+def surf_y(o,x,z):  # top surface height of o above (x,z)
+    bv=BVHTree.FromObject(o,C.evaluated_depsgraph_get()); h=bv.ray_cast(G(x,2,z),G(0,-1,0))
+    return h[0].z if h[0] else None
+def fgroove(o,slab,sc=.965):
     c=o.copy(); c.data=o.data.copy(); S.collection.objects.link(c)
     cen=sum((v.co for v in c.data.vertices),Vector())/len(c.data.vertices)
     for v in c.data.vertices: v.co=cen+(v.co-cen)*sc
     boolean(slab,c,'DIFFERENCE'); boolean(o,slab)
+def band(pts,w):  # thin strip polygon (z,y) along a polyline, w wide
+    up=[(z,y+w/2) for z,y in pts]; dn=[(z,y-w/2) for z,y in pts]; return up+dn[::-1]
+# helmet rim line: from the brow ends back along the sides, rising, then across the back
+fgroove(helm,prism('rim',band([(.3,.452),(.16,.458),(-.12,.53),(-.4,.47)],.008),'x',-.5,.5))
+# open the face below the brow: cheek guards, eye band and mouthplate sit there
+boolean(helm,prism('c1',[(-.19,-.2),(.19,-.2),(.19,.445),(0,.405),(-.19,.445)],'z',.06,.6))
+# visor brow: a sharp ledge with a shallow V, jutting over the eye band
+brow=hull('brow',[(0,.405,.262),(0,.445,.258),(.12,.43,.245),(.2,.455,.2),(.215,.465,.15),(.12,.47,.235),(0,.47,.24),
+                  (0,.43,.2),(.2,.44,.13),(.2,.47,.13),(0,.48,.2)])
+boolean(helm,brow,'UNION')
+# keel crest: a narrow raised ridge from the brow point over the crown
+pts=[]
+for i in range(17):
+    z=.245-i*.03; y=surf_y(helm,0,z)
+    if y is None or y<.47: continue
+    t=min(1,(.245-z)/.08,(z+.24)/.18)   # taper in at both ends
+    if t<=0: continue
+    pts+=[(0,y+.024*t,z),(.019*t+.004,y+.004,z),(0,y-.03,z)]
+pts+=[(0,.47,.262),(0,.44,.25)]
+crest=hull('crest',pts)
+boolean(helm,crest,'UNION')
+# cheek guards: angular red plates from the ears down to the chin, framing the mouthplate
 for k in (1,-1):
-    fgroove(mask,prism('mg',[(k*.024-.0028,.3),(k*.024+.0028,.3),(k*.02+.0028,.06),(k*.02-.0028,.06)],'z',-.5,.5))
+    ch=hull('ch',[(k*.205,.35,.15),(k*.095,.322,.205),(k*.098,.29,.21),(k*.066,.14,.195),(k*.056,.1,.175),(k*.205,.22,.11),
+                   (k*.094,.24,.222),(k*.205,.29,.152),
+                   (k*.205,.35,.04),(k*.095,.32,.1),(k*.056,.1,.06),(k*.205,.2,.02)],mirror=False)
+    boolean(helm,ch,'UNION')
+    sl=[(k*.125,.262),(k*.188,.29),(k*.19,.272),(k*.13,.24)]
+    if k<0: sl.reverse()
+    boolean(helm,prism('ck',sl,'z',.13,.4))
+# ears: hexagonal modules with a stepped outer face
+def hexp(name,r,x0,x1,y,z,rot=0):
+    P=[(z+r*math.cos(rot+i*math.pi/3),y+r*math.sin(rot+i*math.pi/3)) for i in range(6)]
+    return prism(name,P,'x',x0,x1)
+EY,EZ=.3,-.05
+for k in (1,-1):
+    xs=lambda a,b:(min(k*a,k*b),max(k*a,k*b))
+    e=hexp('ear',.095,*xs(.17,.25),EY,EZ)
+    boolean(e,hexp('es',.07,*xs(.235,.3),EY,EZ))
+    boolean(helm,e,'UNION')
+    # swept-back fin rising from the ear
+    fin=hull('fin',[(k*.2,.37,.0),(k*.238,.385,-.01),(k*.24,.39,-.15),(k*.252,.47,-.3),(k*.25,.5,-.36),(k*.2,.46,-.27),(k*.2,.38,-.15)],mirror=False)
+    boolean(helm,fin,'UNION')
+finish(helm,.004,1,30)
+# ---- graphite: ear centre plates ----
+gr=None
+for k in (1,-1):
+    xs=lambda a,b:(min(k*a,k*b),max(k*a,k*b))
+    c=hexp('ec',.064,*xs(.2,.243),EY,EZ)
+    gr=c if gr is None else (boolean(gr,c,'UNION') or gr)
+for k in (1,-1):
+    sl=[(k*.125,.262),(k*.188,.29),(k*.19,.272),(k*.13,.24)]
+    if k<0: sl.reverse()
+    boolean(gr,prism('ckf',sl,'z',.1,.175),'UNION')
+gr.name='graphite'; finish(gr,.003,1,30)
+# ---- mouthplate: small angular silver plate with a centre keel ----
+mask=hull('mask',[(0,.3,.222),(.088,.293,.205),(.098,.25,.205),(.062,.13,.19),(.03,.098,.185),(0,.092,.195),(0,.21,.238),
+                  (.085,.27,.12),(.05,.12,.12),(0,.1,.13)])
 finish(mask,.003,2,30)
-# ---- eyes: angled glowing slits (no pupils) with a short outer stroke ----
+# ---- eyes: sharp slits angled up at the outer end, no pupils ----
 eyes=None
 for k in (1,-1):
-    for poly in ([(.038,.308),(.14,.338),(.168,.362),(.158,.338),(.118,.312),(.05,.296)],[(.168,.372),(.18,.392),(.188,.388),(.176,.366)]):
-        pts=[(k*x,y) for x,y in poly]
-        if k<0: pts.reverse()
-        e=prism('ey',pts,'z',.15,.212)
-        if eyes is None: eyes=e
-        else: boolean(eyes,e,'UNION')
+    pts=[(.035,.36),(.15,.392),(.185,.418),(.175,.39),(.13,.362),(.045,.345)]
+    pts=[(k*x,y) for x,y in pts]
+    if k<0: pts.reverse()
+    e=prism('ey',pts,'z',.15,.222)
+    eyes=e if eyes is None else (boolean(eyes,e,'UNION') or eyes)
+for k in (1,-1):
+    xs=lambda a,b:(min(k*a,k*b),max(k*a,k*b))
+    boolean(eyes,prism('el',[(EZ-.008,EY-.04),(EZ+.008,EY-.04),(EZ+.008,EY+.04),(EZ-.008,EY+.04)],'x',*xs(.2,.247)),'UNION')
 eyes.name='eyes'
-# ---- core: dark head block behind everything (shows as the eye recess) ----
-core=hull('core',[(.16,.05,.0),(.16,.05,-.2),(.17,.45,.16),(.17,.45,-.24),(0,.55,-.1),(0,.03,-.05),(.1,.42,.17),(0,.32,.17),(.12,.28,.16)])
+# ---- core: dark head block behind everything (shows as the eye band and face gaps) ----
+core=hull('core',[(.12,.04,.0),(.1,.06,-.15),(.19,.44,.17),(.19,.44,-.2),(0,.55,-.1),(0,.03,-.05),(.1,.43,.2),(0,.43,.205),(0,.3,.18),(.17,.33,.16),(.08,.1,.12),(0,.08,.14)])
 finish(core,.008,2,30)
-PARTS={'helmet':'car','gold':'gold','mask':'silver','eyes':'eye','core':'dark'}
+PARTS={'helmet':'car','graphite':'graphite','mask':'silver','eyes':'eye','core':'dark'}
