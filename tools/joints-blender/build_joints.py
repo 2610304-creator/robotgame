@@ -29,14 +29,14 @@ def octz(r,zl,rot=math.pi/8,cx=0,cy=0,cz=0):  # octagonal prism along z
 if WHAT in ('all','neck'):
     # socket collar (graphite): wide where it sinks into the chest top, narrowing up to just under the head,
     # with a V notch at the front that shows the throat plates
-    co=hl(xm([(.25,-.04,.19),(.25,-.04,-.24),(.27,.06,.15),(.27,.06,-.22),(.15,.155,.09),(.15,.155,-.19),(.09,.155,.13),(.09,.155,-.23),(.23,.1,.15),(.23,.1,-.22)]))
+    co=hl(xm([(.25,-.04,.19),(.25,-.04,-.24),(.27,.06,.15),(.27,.06,-.22),(.15,.12,.09),(.15,.12,-.19),(.09,.12,.13),(.09,.12,-.23),(.24,.07,.15),(.24,.07,-.22)]))
     boolean(co,hl(xm([(.125,-.2,.07),(.125,-.2,-.17),(.125,.4,.07),(.125,.4,-.17),(.08,-.2,.11),(.08,.4,.11),(.08,-.2,-.21),(.08,.4,-.21)])))
-    boolean(co,prism('vn',[(-.2,.3),(-.1,.3),(0,.1),(.1,.3),(.2,.3)],'z',.0,.4))
+    boolean(co,prism('vn',[(-.2,.3),(-.1,.3),(0,.07),(.1,.3),(.2,.3)],'z',.0,.4))
     finish(co,.006,2); put('collar','graphite',co)
     # silver lip along the top of the collar and down the V notch
-    lp=hl(xm([(.155,.15,.095),(.155,.15,-.195),(.095,.15,.135),(.095,.15,-.235),(.16,.168,.09),(.16,.168,-.19),(.1,.168,.13),(.1,.168,-.23)]))
+    lp=hl(xm([(.155,.115,.095),(.155,.115,-.195),(.095,.115,.135),(.095,.115,-.235),(.16,.133,.09),(.16,.133,-.19),(.1,.133,.13),(.1,.133,-.23)]))
     boolean(lp,hl(xm([(.13,-.2,.07),(.13,.4,.07),(.13,-.2,-.17),(.13,.4,-.17),(.085,-.2,.115),(.085,.4,.115),(.085,-.2,-.215),(.085,.4,-.215)])))
-    boolean(lp,prism('vn',[(-.2,.32),(-.1,.32),(0,.115),(.1,.32),(.2,.32)],'z',.0,.4))
+    boolean(lp,prism('vn',[(-.2,.32),(-.1,.32),(0,.085),(.1,.32),(.2,.32)],'z',.0,.4))
     finish(lp,.003,2); put('collar','silver',lp)
     # neck column (dark core): octagonal, running from inside the chest up into the head
     core=hl(octring(.1,.095,-.12,cz=-.04)+octring(.1,.095,.32,cz=-.04)); finish(core,.004,1); put('neck','dark',core)
@@ -45,7 +45,7 @@ if WHAT in ('all','neck'):
         g=hl(octring(r-.01,r-.015,y-.016,cz=-.04)+octring(r,r-.005,y-.006,cz=-.04)+octring(r,r-.005,y+.006,cz=-.04)+octring(r-.01,r-.015,y+.016,cz=-.04))
         finish(g,.003,1); put('neck','graphite',g)
     # throat plates (silver): overlapping chevrons pointing down, each leaning out at the bottom
-    for i,(yt,w) in enumerate(((.18,.1),(.235,.09),(.29,.08))):
+    for i,(yt,w) in enumerate(((.14,.1),(.195,.09),(.25,.08))):
         yb=yt-.075; zf=.085+.006*i
         P=xm([(w,yt,zf-.012),(w*.55,yt-.035,zf+.006),(0,yb,zf+.022),(w,yt,zf-.036),(0,yb,zf-.004),(w*.55,yt-.035,zf-.022),(0,yt-.01,zf-.03),(0,yt-.01,zf+.004)])
         p=hl(P); finish(p,.003,2); put('neck','silver',p)
