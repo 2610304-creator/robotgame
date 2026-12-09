@@ -430,14 +430,14 @@ function chugoCar(root,parts,wheels,bn){
         A(cylG(.1,.26,16),mJ,C,k*.86,SHY,0,0,0,PI/2);A(cylG(.16,.05,18),mSkD,C,k*.78,SHY,0,0,0,PI/2)}
       {const b=A(rbox(.7,.44,.06,.02),mSkD,C,0,.56,-.34);for(let i=0;i<5;i++)bx(b,mJ,.58,.025,.02,0,-.14+i*.07,-.035,.5)}}
     // ---- neck: modelled in Blender: a faceted socket collar rises out of the chest top (fixed to the chest) around a column
-    // of vertebra rings, overlapping chevron throat plates and side struts (moves with the neck); the head sits on top of it ----
+    // of vertebra rings, overlapping chevron throat plates and side struts (moves with the neck); the head sits down on it with the neck tucked in ----
     const JM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),JM[JOINT_MESH[k].m]||mSk,p);m.userData.hard=1;return m};
     {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
       for(const k in JOINT_MESH){if(k.startsWith('collar_'))jm(k,vis(bn.chest)).position.copy(np);else if(k.startsWith('neck_'))jm(k,N)}}
     // ---- head: modelled in Blender in four stages (blockout, primary masses, plate split, details) from a study of Metal Cardbot
     // faces: layered armour over a dark inner head, a centre plate pointing onto a silver V brow, deep-set pupil-less eyes, a small
     // faceplate framed by a V jaw guard, turbine ears with light rings and forward blades, light lines along the crown ----
-    {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(.95);H.position.y=.04;H0.add(H);
+    {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(.95);H0.add(H);
       const mFace=ccMat({color:0x7d848e,metalness:.85,roughness:.3,clearcoat:.5,clearcoatRoughness:.15});
       const HM={car:mCar,silver:mFace,eye:mAmb,graphite:mSk,dark:mSkD};
       for(const k in HEAD_MESH){const g=headMeshGeo(k),m=mk(g,HM[HEAD_MESH[k].m]||mSk,H);m.userData.hard=1;if(HEAD_MESH[k].m==='eye')m.castShadow=false}

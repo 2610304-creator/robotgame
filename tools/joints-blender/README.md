@@ -11,7 +11,7 @@ The speed robot's neck and hands are modelled in Blender from script, then baked
 `build_joints.py` holds the model, in game coordinates (x, y up, z forward):
 - neck: a faceted socket collar with a silver lip and a front V notch rising out of the chest top (fixed to the chest), and a
   neck column with three vertebra rings, overlapping chevron throat plates, a back spine block and side struts (moves with the
-  neck bone). The head sits on top of the collar.
+  neck bone). The collar stays low so the head sits down on the chest with the neck tucked in.
 - hand (right; the game mirrors it for the left): faceted palm with a raised pad, thumb root block, keeled red back armour,
   silver knuckle guard with a cap over each knuckle, wrist stem with an octagonal hinge barrel. Fingers reuse the game's own
   joint chains for the open hand and the fist; every phalanx is a faceted segment with a keeled back, with a hinge barrel at
