@@ -359,7 +359,10 @@ function chugoCar(root,parts,wheels,bn){
         new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.05,-.44,0)).decompose(w.pR,w.qR,w.sR)}
       // rear quarter is the lower leg: tail end up at the knee, arch facing back with the rear wheel sitting in it on the calf
       {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
-        const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c);w.qR.copy(q.qR);w.sR.set(1,1,1)}
+        const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c).add(new V3(s*.2,0,0));w.qR.copy(q.qR);w.sR.set(1,1,1);
+        // wheel sits just outside the calf plate on a short axle stub, so the tyre never cuts into the plate
+        const hg=new THREE.Group();bn.kn[s].add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;
+        const hb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.22,16),ccMat({color:0x2b2f36,metalness:.85,roughness:.26}));hb.rotation.z=PI/2;hb.position.set(w.pR.x-s*.18,w.pR.y,w.pR.z);hb.castShadow=true;hg.add(hb)}
       // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
       {const t=P('tail'+f);t.bone=bn.chest;E(t,[s*.34,.62,-.08],[0,PI,0]);t.sR.set(.4,.45,.4)}
       {const r=P('floorR'+f);r.pR.y=-.6}
