@@ -43,7 +43,7 @@ def mpoly(poly,k):
 Y0,Y1=.08,.67                      # chin/neck line .. crown
 BROW=Y0+(Y1-Y0)*.618               # 0.445: brow line on the golden section
 EYE=BROW-.05                       # eye line
-FACE_TOP,CHIN=.315,.06             # faceplate: (.315-.06)/(.445-.06) = 0.66 ~ golden
+FACE_TOP,CHIN=.315,.12             # faceplate: (.315-.12)/(.445-.12) = 0.6 ~ golden
 EARY,EARZ=.32,-.05                 # ear centre
 # ---------------- helmet envelope: a block cut by planes (angular, faceted) ----------------
 HB=(-.235,.235,Y0,Y1,-.33,.25)
@@ -74,14 +74,14 @@ else:
     BRW=[(-.218,BROW+.004),(0,BROW-.042),(.218,BROW+.004),(.222,BROW+.05),(0,BROW+.0),(-.222,BROW+.05)]
     brow=prism('brow',BRW,'z',.08,.4); boolean(brow,env('bo',.016),'INTERSECT')
     # faceplate (silver): small faceted pentagon with a centre keel
-    MASK=[(0,FACE_TOP),(.092,FACE_TOP-.006),(.098,.245),(.046,.115),(0,CHIN)]
+    MASK=[(0,FACE_TOP),(.092,FACE_TOP-.006),(.098,.258),(.046,.165),(0,CHIN)]
     def maskhull(nm,g=0,z0=.1):
         P=[(x+(g if x>0 else 0),y,.198) for x,y in MASK]
-        return hull(nm,P+[(0,.2,.232),(0,FACE_TOP,.215),(0,CHIN,.19)]+[(x*.9,y,z0) for x,y in MASK])
+        return hull(nm,P+[(0,.225,.232),(0,FACE_TOP,.215),(0,CHIN,.19)]+[(x*.9,y,z0) for x,y in MASK])
     mask=maskhull('mask')
     # jaw guard (main colour): one V piece framing the faceplate, wrapping back to the ears
-    jaw=hull('jaw',[(.212,.336,.155),(.212,.336,.0),(.2,.17,.14),(.2,.15,-.06),(.18,.09,-.08),(.15,.06,.0),(.0,.012,.2),(0,.012,.06),(.12,.322,.2),(0,.322,.214)])
-    boolean(jaw,prism('jm',[(0,CHIN-.008),(.054,.104),(.105,.248),(.1,.33),(.098,.6),(-.098,.6),(-.1,.33),(-.105,.248),(-.054,.104)],'z',-.1,.5))
+    jaw=hull('jaw',[(.212,.358,.155),(.212,.358,.0),(.2,.21,.14),(.2,.19,-.06),(.18,.11,-.08),(.15,.09,.0),(.19,.11,.12),(.1,.085,.18),(.0,.08,.2),(0,.08,.06),(.12,.345,.2),(0,.345,.214)])
+    boolean(jaw,prism('jm',[(0,CHIN-.005),(.051,.158),(.103,.26),(.097,.33),(.096,.6),(-.096,.6),(-.097,.33),(-.103,.26),(-.051,.158)],'z',-.1,.5))
     # ears: octagonal modules
     ears=[prism('ear',OCT(.1,EARY,EARZ),'x',*xs(k,.19,.262)) for k in (1,-1)]
     # eyes: slanted pupil-less slits deep under the brow
@@ -106,7 +106,7 @@ else:
             boolean(st,prism('sx',[(-.5,-.2),(.5,-.2),(.5,1),(-.5,1)],'x',*xs(k,.095,.5)),'INTERSECT')
             boolean(helm,st)
         # faceplate: an inset border line following its outline
-        fgroove(mask,prism('mb',strip([(-.074,FACE_TOP-.02),(-.079,.25),(-.034,.13),(0,CHIN+.03),(.034,.13),(.079,.25),(.074,FACE_TOP-.02)],.006),'z',-1,1),.9)
+        fgroove(mask,prism('mb',strip([(-.074,FACE_TOP-.02),(-.079,.258),(-.034,.175),(0,CHIN+.025),(.034,.175),(.079,.258),(.074,FACE_TOP-.02)],.006),'z',-1,1),.9)
         # ears: stepped outer ring with a recessed face
         for i,k in enumerate((1,-1)):
             boolean(ears[i],prism('er',OCT(.074,EARY,EARZ),'x',*xs(k,.245,.3)))
