@@ -322,7 +322,7 @@ function chugoCar(root,parts,wheels,bn){
         const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;qG.add(tb);
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);qG.add(c)}}}}
   // robot mode: an angular grey bracket on the inner side of each back/shoulder wheel: a hub block on the wheel, an arm angled into the back
-  if(bn){const rob=root.userData.rob||(root.userData.rob=[]),g=new THREE.Group();bn.chest.add(g);rob.push(g);g.visible=false;
+  if(bn){const rob=root.userData.rob||(root.userData.rob=[]),g=new THREE.Group();bn.chest.add(g);rob.push(g);g.visible=false;g.userData.kin=[.84,.93];
     const mBr=mCar;
     const ad=(geo,x,y,z)=>{const m=new THREE.Mesh(geo,mBr);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
     for(const k of[1,-1]){const wx=k*.68,wy=.92,wz=-.76;
@@ -335,7 +335,7 @@ function chugoCar(root,parts,wheels,bn){
   if(bn){const rg=parts[PIX.cabin].g,src=rg.children.filter(o=>o.isMesh&&!o.material.transparent),pl=new THREE.Group();
     pl.position.set(0,-.02,-.66);pl.rotation.x=-.1;pl.scale.set(.92,1,.82);rg.add(pl);
     for(const m of src){const c=new THREE.Mesh(m.geometry,m.material);c.position.copy(m.position);c.quaternion.copy(m.quaternion);c.scale.copy(m.scale);c.castShadow=true;c.receiveShadow=true;pl.add(c)}
-    (root.userData.rob||(root.userData.rob=[])).push(pl);pl.visible=false}
+    (root.userData.rob||(root.userData.rob=[])).push(pl);pl.visible=false;pl.userData.kin=[.52,.64]}
   // the folded cockpit tucks right inside the pelvis
   parts[PIX.floorM].sR.set(.42,.55,.28);if(bn){const f=parts[PIX.floorF];f.pR.set(0,.4,0);f.sR.set(.36,.3,.24);const m=parts[PIX.floorM];m.pR.set(0,0,.08);m.sR.set(.34,.22,.19)}
   // ---- robot layout sized to this car (same formula: nose chest, bonnet collar, doors back wings, roof backpack, wheel arches on the arms, rear haunches on the legs, tail lamps as feet) ----
@@ -344,10 +344,12 @@ function chugoCar(root,parts,wheels,bn){
     // split bumper: each half hinges on the front centre edge, outer end swept back, so the two halves meet in a V crease at the front (seen from above)
     for(const[q,k]of[[P('nose'),1],[parts[NL],-1]]){E(q,[0,.66,.37],[.37,k*.14,0],'ZYX');const pv=new V3(0,-.1,.16);q.pR.add(pv.clone().applyQuaternion(new Q4().setFromEuler(new THREE.Euler(.37,0,0)))).sub(pv.clone().applyQuaternion(q.qR));if(k<0){q.pR.y-=.006;q.pR.z-=.004}}
     // roof folds inward like the mass-production units: roof panel flat on the back, windscreen and rear section hinge in underneath it
-    {const c=P('cabin');E(c,[0,.55,-.62],[-PI/2+.12,0,0]);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
-      const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
+    {const c=P('cabin');c.w0=.3;c.w1=.62;E(c,[0,.55,-.62],[-PI/2+.12,0,0]);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
+      const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;p.bump=undefined;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
         new THREE.Matrix4().copy(cM).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(cI).multiply(p.carM).decompose(p.pR,p.qR,p.sR)};
-      fold(P('rearWin'),-.6,-2.62);fold(P('trunkR'),.1,2.5);fold(P('trunkL'),.1,2.5)}
+      fold(P('rearWin'),-.6,-2.62);fold(P('trunkR'),.1,2.5);fold(P('trunkL'),.1,2.5)
+      // the roof and rear-window ride on the hips and the trunk halves on the legs (the rear of the car) until they fold onto the back, so nothing swings up into the air with the chest
+      c.host=P('rearWin').host=bn.hips;P('trunkR').host=bn.kn[1];P('trunkL').host=bn.kn[-1]}
     const comp=(pos,rot,scl=[1,1,1])=>new THREE.Matrix4().compose(new V3(...pos),new Q4().setFromEuler(new THREE.Euler(...rot)),new V3(...scl));
     for(const s of[1,-1]){const f=s>0?'R':'L';
       // bonnet halves lie flat on the chest top, flush with the bumper
@@ -361,10 +363,10 @@ function chugoCar(root,parts,wheels,bn){
       {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
         const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c).add(new V3(s*.2,0,0));w.qR.copy(q.qR);w.sR.set(1,1,1);
         // wheel sits just outside the calf plate on a short axle stub, so the tyre never cuts into the plate
-        const hg=new THREE.Group();bn.kn[s].add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;
+        const hg=new THREE.Group();bn.kn[s].add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.38,.47];
         const hb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.22,16),ccMat({color:0x2b2f36,metalness:.85,roughness:.26}));hb.rotation.z=PI/2;hb.position.set(w.pR.x-s*.18,w.pR.y,w.pR.z);hb.castShadow=true;hg.add(hb)}
       // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
-      {const t=P('tail'+f);t.bone=bn.chest;E(t,[s*.34,.62,-.08],[0,PI,0]);t.sR.set(.4,.45,.4)}
+      {const t=P('tail'+f);t.bone=bn.chest;t.host=bn.kn[s];E(t,[s*.34,.62,-.08],[0,PI,0]);t.sR.set(.4,.45,.4)}
       {const r=P('floorR'+f);r.pR.y=-.6}
       // back wheels cross over behind the opposite shoulder, so each is turned round to keep its rim facing out
       {const w=P('wheelF'+f);E(w,[s*1.12,.6,-.74],[0,PI,0])}}}
