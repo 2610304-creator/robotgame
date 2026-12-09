@@ -321,11 +321,14 @@ function chugoCar(root,parts,wheels,bn){
       {const qp=parts[idx('quarter'+f)],qG=recut(qp,[[1,1,-.355],[1,-1,.28],[2,1,-.565],[2,-1,.865]],.11,mCarbon),e=qp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.95,-.525,.08).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
         const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;qG.add(tb);
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);qG.add(c)}}}}
-  // robot mode: each back/shoulder wheel sits on top of a long red plate that runs down the back toward the waist, the two plates forming a V
+  // robot mode: an angular grey bracket on the inner side of each back/shoulder wheel: a hub block on the wheel, an arm angled into the back
   if(bn){const rob=root.userData.rob||(root.userData.rob=[]),g=new THREE.Group();bn.chest.add(g);rob.push(g);g.visible=false;
-    const ad=(geo,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mCar);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+    const mBr=ccMat({color:0x6a6f78,metalness:.55,roughness:.45,clearcoat:.2,clearcoatRoughness:.3});
+    const ad=(geo,x,y,z)=>{const m=new THREE.Mesh(geo,mBr);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
     for(const k of[1,-1]){const wx=k*.68,wy=.92,wz=-.76;
-      {const T=new V3(k*.47,1.0,-.63),B=new V3(k*.2,-.35,-.4),d=T.clone().sub(B),m=ad(new THREE.BoxGeometry(.32,d.length(),.06),(T.x+B.x)/2,(T.y+B.y)/2,(T.z+B.z)/2);m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize())}}}
+      ad(new THREE.BoxGeometry(.1,.24,.24),wx-k*.14,wy,wz);
+      const T=new V3(wx-k*.16,wy,wz),B=new V3(k*.3,wy-.12,-.56),d=T.clone().sub(B),m=ad(new THREE.BoxGeometry(.14,d.length()+.08,.16),(T.x+B.x)/2,(T.y+B.y)/2,(T.z+B.z)/2);
+      m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize())}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
   if(bn){const rg=parts[PIX.cabin].g,src=rg.children.filter(o=>o.isMesh&&!o.material.transparent),pl=new THREE.Group();
     pl.position.set(0,-.02,-.66);pl.rotation.x=-.1;pl.scale.set(.92,1,.82);rg.add(pl);
