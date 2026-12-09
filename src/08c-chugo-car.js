@@ -429,13 +429,15 @@ function chugoCar(root,parts,wheels,bn){
         L([[.82,.08,.38,.02,0,0,-.05,k*.26],[1.0,.06,.3,.02,0,0,-.08,k*.32]],mSk,C);
         A(cylG(.1,.26,16),mJ,C,k*.86,SHY,0,0,0,PI/2);A(cylG(.16,.05,18),mSkD,C,k*.78,SHY,0,0,0,PI/2)}
       {const b=A(rbox(.7,.44,.06,.02),mSkD,C,0,.56,-.34);for(let i=0;i<5;i++)bx(b,mJ,.58,.025,.02,0,-.14+i*.07,-.035,.5)}}
-    // ---- neck: short, mostly hidden between the collar plates ----
-    {const N=wipe(bn.neck);A(cylG(.15,.3,18),mSkD,N,0,.0,0);for(const y of[-.08,0,.08])A(cylG(.165,.025,18),mSk,N,0,y,0);
-      A(cylG(.24,.06,20),mSk,N,0,-.13,0);{const c=L([[-.14,.36,.14,.03,.02],[.1,.26,.1,.02,.02]],mSk,N,0,0,.12);bolt(c,0,-.04,.07,'z',1)}}
+    // ---- neck: modelled in Blender: a faceted socket collar rises out of the chest top (fixed to the chest) around a column
+    // of vertebra rings, overlapping chevron throat plates and side struts (moves with the neck); the head sits on top of it ----
+    const JM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),JM[JOINT_MESH[k].m]||mSk,p);m.userData.hard=1;return m};
+    {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
+      for(const k in JOINT_MESH){if(k.startsWith('collar_'))jm(k,vis(bn.chest)).position.copy(np);else if(k.startsWith('neck_'))jm(k,N)}}
     // ---- head: modelled in Blender in four stages (blockout, primary masses, plate split, details) from a study of Metal Cardbot
     // faces: layered armour over a dark inner head, a centre plate pointing onto a silver V brow, deep-set pupil-less eyes, a small
     // faceplate framed by a V jaw guard, turbine ears with light rings and forward blades, light lines along the crown ----
-    {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(.95);H0.add(H);
+    {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(.95);H.position.y=.04;H0.add(H);
       const mFace=ccMat({color:0x7d848e,metalness:.85,roughness:.3,clearcoat:.5,clearcoatRoughness:.15});
       const HM={car:mCar,silver:mFace,eye:mAmb,graphite:mSk,dark:mSkD};
       for(const k in HEAD_MESH){const g=headMeshGeo(k),m=mk(g,HM[HEAD_MESH[k].m]||mSk,H);m.userData.hard=1;if(HEAD_MESH[k].m==='eye')m.castShadow=false}
@@ -471,7 +473,7 @@ function chugoCar(root,parts,wheels,bn){
         L([[.08,.24,.16,.03,0,.06,-.12],[-.16,.28,.2,.03,0,.12,-.14]],mCar,E);
         // gauntlet is a squared block the size of the door: the door shield bolts flat onto its outer face, full length elbow to wrist
         {const g=L([[-.06,.42,.4,.05],[-.18,.5,.48,.05],[-FA+.2,.5,.48,.05],[-FA+.1,.44,.42,.05]],mSk,E);
-          ventX(g,.26,.18,3,-s*.25,-.34,-.06);piston(g,-s*.26,-.16,-.6,.1,.022);bx(g,mJ,.5,.03,.52,0,-FA+.09,0);
+          ventX(g,.26,.18,3,-s*.25,-.34,-.06);piston(g,-s*.26,-.16,-.6,.1,.022);bx(g,mJ,.46,.025,.44,0,-FA+.09,0);
 }
         {const t=L([[-.12,.38,.08,.02,.03,0,.27],[-.42,.44,.08,.02,.04,0,.29],[-FA+.2,.42,.08,.02,.03,0,.28]],mCar,E);
           for(const y of[-.2,-.56])for(const a of[1,-1])bolt(t,a*.14,y,.33,'z',1);bx(t,mSkD,.3,.014,.012,0,-.42,.335)}
@@ -501,6 +503,12 @@ function chugoCar(root,parts,wheels,bn){
         {const t=LZ([[.3,.6,.2,.04,.02,0,-.02],[.74,.56,.1,.03,0,0,-.06]],mCar,F);for(let i=0;i<3;i++)bx(t,mSkD,.4,.014,.02,0,.06-i*.03,.44+i*.08,-.55)}
         {const h=LZ([[-.62,.36,.1,.03,0,0,-.05],[-.42,.46,.22,.03,0,0,0]],mCar,F);bx(h,mJ,.3,.04,.02,0,-.02,-.635)}
         for(const k of[1,-1])A(rbox(.05,.2,.3,.015),mSk,F,k*.29,.06,-.02);led(F,.4,.02,.02,0,-.04,.75)}}
+    // ---- hands: modelled in Blender: faceted palm and thumb root, keeled red back armour, silver knuckle guard, wrist stem with a
+    // hinge barrel; every finger is a chain of faceted phalanges with hinge barrels at the knuckles, built on the game's own open
+    // and fist joint chains. The left hand is the mirror of the right ----
+    for(const s of[1,-1]){const Hd=wipe(bn.hand[s]),h=bn.hands[s];
+      for(const g of[h.O,h.Fi])for(const c of[...g.children])g.remove(c);
+      for(const k in JOINT_MESH){const p=k.startsWith('hb_')?Hd:k.startsWith('ho_')?h.O:k.startsWith('hf_')?h.Fi:null;if(p)jm(k,p,s<0)}}
     flushD()}
   // forearm gun: drop the round side ammo drum so the door shield sits clean against the gauntlet
   if(bn)for(const s of[1,-1])for(const g of bn.el[s].children)if(g.userData&&g.userData.spin)for(const c of[...g.children])if(c.isMesh&&Math.abs(c.position.x)>.1&&c.geometry.type==='CylinderGeometry')g.remove(c);
