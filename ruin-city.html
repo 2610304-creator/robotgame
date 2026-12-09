@@ -2943,14 +2943,11 @@ function chugoCar(root,parts,wheels,bn){
       {const qp=parts[idx('quarter'+f)],qG=recut(qp,[[1,1,-.355],[1,-1,.28],[2,1,-.565],[2,-1,.865]],.11,mCarbon),e=qp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.95,-.525,.08).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
         const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;qG.add(tb);
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);qG.add(c)}}}}
-  // robot mode: red mounting arms on the inner side of the back/shoulder wheels: an axle stub out of the hub, a tapered arm, a pad on the back
+  // robot mode: one plain red axle from each back/shoulder wheel hub into the back
   if(bn){const rob=root.userData.rob||(root.userData.rob=[]),g=new THREE.Group();bn.chest.add(g);rob.push(g);g.visible=false;
     const ad=(geo,x,y,z,rx=0,ry=0,rz=0)=>{const m=new THREE.Mesh(geo,mCar);m.position.set(x,y,z);m.rotation.set(rx,ry,rz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
     for(const k of[1,-1]){const wx=k*.68,wy=.92,wz=-.76;
-      ad(new THREE.CylinderGeometry(.075,.075,.12,24),wx-k*.11,wy,wz,0,0,PI/2);
-      ad(new THREE.CylinderGeometry(.11,.11,.03,28),wx-k*.17,wy,wz,0,0,PI/2);
-      {const L=.22,m=ad(new THREE.BoxGeometry(L,.13,.12),wx-k*(.17+L/2),wy-.04,wz+.03,0,0,k*.25)}
-      ad(new THREE.BoxGeometry(.06,.26,.24),k*.37,wy-.09,wz+.06)}}
+      ad(new THREE.CylinderGeometry(.07,.07,.36,24),k*.44,wy,wz,0,0,PI/2)}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
   if(bn){const rg=parts[PIX.cabin].g,src=rg.children.filter(o=>o.isMesh&&!o.material.transparent),pl=new THREE.Group();
     pl.position.set(0,-.02,-.66);pl.rotation.x=-.1;pl.scale.set(.92,1,.82);rg.add(pl);
