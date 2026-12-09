@@ -39,7 +39,10 @@ def loft(name,ctrl,y0,y1,nr=40,nu=96,shrink=0.0):
     for r in range(nr):
         for i in range(nu):
             j=(i+1)%nu; bm.faces.new((rings[r][i],rings[r][j],rings[r+1][j],rings[r+1][i]))
-    bm.faces.new(list(reversed(rings[0]))); bm.faces.new(rings[-1])
+    for ring,top in ((rings[0],0),(rings[-1],1)):
+        c=sum((v.co for v in ring),Vector())/len(ring); cv=bm.verts.new(c)
+        for i in range(nu):
+            j=(i+1)%nu; bm.faces.new((ring[i],ring[j],cv) if top else (ring[j],ring[i],cv))
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     return link(name,bm)
 def hull(name,pts,mirror=True):
@@ -72,6 +75,8 @@ def finish(o,bev=.006,seg=3,ang=35,clamp=True,dec=1.0):
     if bev>0:
         m=o.modifiers.new('bv','BEVEL'); m.width=bev; m.segments=seg; m.limit_method='ANGLE'; m.angle_limit=math.radians(ang); m.use_clamp_overlap=clamp; m.harden_normals=False
         C.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=m.name)
+    m=o.modifiers.new('dp','DECIMATE'); m.decimate_type='DISSOLVE'; m.angle_limit=math.radians(1.0)
+    C.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=m.name)
     if dec<1:
         m=o.modifiers.new('dc','DECIMATE'); m.ratio=dec; m.use_collapse_triangulate=True
         C.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=m.name)

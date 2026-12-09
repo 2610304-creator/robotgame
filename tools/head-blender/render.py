@@ -7,7 +7,7 @@ def mat(name,base,met,rough,coat=0,emit=None):
     if coat: b.inputs['Coat Weight'].default_value=coat; b.inputs['Coat Roughness'].default_value=.05
     if emit: b.inputs['Emission Color'].default_value=(*emit,1); b.inputs['Emission Strength'].default_value=2.5
     return m
-M={'car':mat('car',(.45,.01,.03),.5,.32,1),'silver':mat('silver',(.62,.64,.68),.95,.22),'eye':mat('eye',(.05,.5,.8),0,.3,0,(.15,.75,1)),
+M={'gold':mat('gold',(.85,.55,.12),.95,.25,.6),'car':mat('car',(.45,.01,.03),.5,.32,1),'silver':mat('silver',(.62,.64,.68),.95,.22),'eye':mat('eye',(.05,.5,.8),0,.3,0,(.15,.75,1)),
    'graphite':mat('gr',(.05,.055,.065),.8,.3),'dark':mat('dk',(.015,.015,.02),.5,.45)}
 for n,mt in PARTS.items():
     print('mat',n,mt,bpy.data.objects[n].data.materials[:] if n in bpy.data.objects else 'missing')
@@ -22,7 +22,7 @@ light('AREA',(1.2,-1.5,1.4),(math.radians(55),0,math.radians(40)),60,1.5)
 S.render.engine='CYCLES'; S.cycles.samples=24; S.cycles.use_denoising=True
 S.render.resolution_x=520; S.render.resolution_y=520; S.render.film_transparent=False
 cam=bpy.data.objects.new('cam',bpy.data.cameras.new('cam')); S.collection.objects.link(cam); S.camera=cam; cam.data.lens=85
-tgt=G(0,.36,0)
+tgt=G(0,.34,0)
 views=json.loads(sys.argv[sys.argv.index('--')+1]) if '--' in sys.argv else [[0,.4,2.2],[1.5,.5,1.5],[2.2,.4,0],[-1.2,.6,-1.7]]
 for i,(x,y,z) in enumerate(views):
     cam.location=G(x,y,z); d=(tgt-cam.location); cam.rotation_euler=d.to_track_quat('-Z','Y').to_euler()

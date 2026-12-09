@@ -432,14 +432,15 @@ function chugoCar(root,parts,wheels,bn){
     // ---- neck: short, mostly hidden between the collar plates ----
     {const N=wipe(bn.neck);A(cylG(.15,.3,18),mSkD,N,0,.0,0);for(const y of[-.08,0,.08])A(cylG(.165,.025,18),mSk,N,0,y,0);
       A(cylG(.24,.06,20),mSk,N,0,-.13,0);{const c=L([[-.14,.36,.14,.03,.02],[.1,.26,.1,.02,.02]],mSk,N,0,0,.12);bolt(c,0,-.04,.07,'z',1)}}
-    // ---- head: modelled in Blender (src/08b-head-mesh.js): rounded red helmet with a crest running from the brow over the crown
-    // to the neck guard, small swept horns, V brow, silver face with nose bridge, cheek panel lines and a pronounced chin,
-    // glowing eyes set in sockets, round ear receptors with a silver rim and a cyan light ----
+    // ---- head: modelled in Blender (src/08b-head-mesh.js), Metal Cardbot style: red helmet whose centre plate runs from the
+    // crown down to a point on the brow, gold side blades and gold V brow, glowing slit eyes in a dark recess (no pupils),
+    // grey V mask with a centre keel framed by a red V jaw guard, big round ear discs with gold vented centres ----
     {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.12);H0.add(H);
-      const mFace=ccMat({color:0x6c737d,metalness:.85,roughness:.32,clearcoat:.5,clearcoatRoughness:.15});
-      const HM={car:mCar,silver:mFace,eye:mAmb,graphite:mSk,dark:mSkD};
+      const mFace=ccMat({color:0x7d848e,metalness:.85,roughness:.3,clearcoat:.5,clearcoatRoughness:.15}),
+        mGold=ccMat({color:0xd8890c,metalness:.9,roughness:.28,clearcoat:.8,clearcoatRoughness:.08});
+      const HM={car:mCar,gold:mGold,silver:mFace,eye:mAmb,graphite:mSk,dark:mSkD};
       for(const k in HEAD_MESH){const g=headMeshGeo(k),m=mk(g,HM[HEAD_MESH[k].m]||mSk,H);m.userData.hard=1;if(HEAD_MESH[k].m==='eye')m.castShadow=false}
-      if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.09,.318,.24,.18,0x2fd0ff,.45)}
+      if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.1,.33,.24,.18,0x2fd0ff,.45)}
     // ---- waist: wider than before but still the narrow point of the V: dark core, layered ab plates, red obliques ----
     {const W=wipe(bn.waist);
       {const w=L([[-.02,.74,.44,.05],[.44,.86,.46,.05]],mSkD,W);bolt(w,0,.1,.24,'z',1)}
