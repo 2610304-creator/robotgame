@@ -80,8 +80,8 @@ else:
         return hull(nm,P+[(0,.2,.232),(0,FACE_TOP,.215),(0,CHIN,.19)]+[(x*.9,y,z0) for x,y in MASK])
     mask=maskhull('mask')
     # jaw guard (main colour): one V piece framing the faceplate, wrapping back to the ears
-    jaw=hull('jaw',[(.212,.3,.15),(.212,.3,.0),(.2,.17,.14),(.2,.15,-.06),(.18,.09,-.08),(.15,.06,.0),(.0,.012,.2),(0,.012,.06),(.12,.29,.2),(0,.29,.214)])
-    boolean(jaw,prism('jm',[(0,CHIN-.016),(.06,.1),(.112,.25),(.106,.33),(.104,.6),(-.104,.6),(-.106,.33),(-.112,.25),(-.06,.1)],'z',-.1,.5))
+    jaw=hull('jaw',[(.212,.336,.155),(.212,.336,.0),(.2,.17,.14),(.2,.15,-.06),(.18,.09,-.08),(.15,.06,.0),(.0,.012,.2),(0,.012,.06),(.12,.322,.2),(0,.322,.214)])
+    boolean(jaw,prism('jm',[(0,CHIN-.008),(.054,.104),(.105,.248),(.1,.33),(.098,.6),(-.098,.6),(-.1,.33),(-.105,.248),(-.054,.104)],'z',-.1,.5))
     # ears: octagonal modules
     ears=[prism('ear',OCT(.1,EARY,EARZ),'x',*xs(k,.19,.262)) for k in (1,-1)]
     # eyes: slanted pupil-less slits deep under the brow
