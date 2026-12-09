@@ -432,69 +432,44 @@ function chugoCar(root,parts,wheels,bn){
     // ---- neck: short, mostly hidden between the collar plates ----
     {const N=wipe(bn.neck);A(cylG(.15,.3,18),mSkD,N,0,.0,0);for(const y of[-.08,0,.08])A(cylG(.165,.025,18),mSk,N,0,y,0);
       A(cylG(.24,.06,20),mSk,N,0,-.13,0);{const c=L([[-.14,.36,.14,.03,.02],[.1,.26,.1,.02,.02]],mSk,N,0,0,.12);bolt(c,0,-.04,.07,'z',1)}}
-    // ---- head: sleek anime-hero helmet (Metal Cardbot / Tobot style): sharp faceted helmet with a pointed brow peak sweeping back
-    // to a pointed tail, silver V-fin on the forehead, narrow V-shaped silver face with a centre keel, sharp glowing eyes,
-    // red cheek guards pointing forward, swept wing fins at the temples ----
+    // ---- head: small faceted helmet, split faceplate, narrow visor eyes, swept forehead fin and ear fins ----
+    // pieces are fitted, not stacked: the helmet is open at the front so the faceplate sits inside it framed by the cheek
+    // plates, the mask is a keeled loft on the faceplate, the ears are housings sunk into the helmet sides with the fins rooted in them
     {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.06);H0.add(H);
-      const mFace=ccMat({color:0xa4abb5,metalness:.9,roughness:.22,clearcoat:.6,clearcoatRoughness:.12}),
-        mEyeC=new THREE.MeshBasicMaterial({color:0xd8fbff,toneMapped:false});
-      // sharp faceted loft: rings [y, front tip z, [w1,z1], [W,z2], [w3,z3], back tip z, x scale] -> 8-point ring, flat shaded
-      const hexG=R=>{const Rs=R.map(([y,zf,a,b,c,zb])=>[[0,zf],[a[0],a[1]],[b[0],b[1]],[c[0],c[1]],[0,zb],[-c[0],c[1]],[-b[0],b[1]],[-a[0],a[1]]].map(q=>new V3(q[0],y,q[1]))),
-          P=[],ctr=a=>a.reduce((m,v)=>m.add(v),new V3()).multiplyScalar(1/a.length),
-          tri=(a,b,c,o)=>{const n=new V3().subVectors(b,a).cross(new V3().subVectors(c,a)),m=new V3().add(a).add(b).add(c).multiplyScalar(1/3).sub(o);if(n.dot(m)<0)P.push(a,c,b);else P.push(a,b,c)};
-        for(let i=0;i<Rs.length-1;i++){const A_=Rs[i],B_=Rs[i+1],o=ctr([...A_,...B_]);for(let k=0;k<8;k++){const k1=(k+1)%8;tri(A_[k],A_[k1],B_[k1],o);tri(A_[k],B_[k1],B_[k],o)}}
-        for(const [i,j] of[[0,1],[Rs.length-1,Rs.length-2]]){const C0=ctr(Rs[i]),o=C0.clone().sub(new V3().subVectors(C0,ctr(Rs[j])));for(let k=0;k<8;k++)tri(C0,Rs[i][k],Rs[i][(k+1)%8],o)}
-        const g=new THREE.BufferGeometry(),F=new Float32Array(P.length*3);P.forEach((v,i)=>{F[i*3]=v.x;F[i*3+1]=v.y;F[i*3+2]=v.z});
-        g.setAttribute('position',new THREE.BufferAttribute(F,3));const U=new Float32Array(P.length*2);P.forEach((v,i)=>{U[i*2]=v.x*2;U[i*2+1]=v.y*2});g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.computeVertexNormals();return g};
+      const mEyeC=new THREE.MeshBasicMaterial({color:0xd8fbff,toneMapped:false});
       const sm=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=mk(geo,mat,H,x,y,z,rx,ry,rz);m.userData.hard=1;return m};
-      const sideP=(pts,w,b=.01)=>polyG(pts,w,b);// (z,y) profile, extruded along x once turned by ry -PI/2
-      // smooth superellipse loft: rings [y, width, depth, squareness, z offset, front keel, back keel]
-      const supG=(R,n=64)=>{const P=[],U=[],I=[];
-        R.forEach(([y,W,D,p=2.6,zo=0,kf=0,kb=0])=>{for(let i=0;i<n;i++){const a=i/n*2*PI,c=Math.cos(a),s=Math.sin(a);
-          P.push(Math.sign(c)*Math.pow(Math.abs(c),2/p)*W/2,y,zo+Math.sign(s)*Math.pow(Math.abs(s),2/p)*D/2+kf*Math.pow(Math.max(0,s),6)-kb*Math.pow(Math.max(0,-s),6));U.push(i/n*2,y*2)}});
-        for(let j=0;j<R.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;I.push(a,a+n,b,b,a+n,b+n)}
-        for(const [j,up] of[[0,0],[R.length-1,1]]){const c=P.length/3,o=j*n;let x=0,y=0,z=0;for(let i=0;i<n;i++){x+=P[(o+i)*3];y+=P[(o+i)*3+1];z+=P[(o+i)*3+2]}
-          P.push(x/n,y/n,z/n);U.push(.5,.5);for(let i=0;i<n;i++){const a=o+i,b=o+(i+1)%n;if(up)I.push(c,b,a);else I.push(c,a,b)}}
-        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g};
-      // dark core so nothing shows through the gaps
-      sm(rbox(.28,.32,.34,.04),mSkD,0,.22,-.04);
-      // helmet: smooth glossy shell, pointed at the brow and drawn out into a tail at the back (racing-helmet line); nape below
-      sm(supG([[.33,.4,.44,3,-.05,.06,.04],[.42,.44,.5,3,-.05,.07,.07],[.51,.43,.5,2.8,-.06,.055,.08],[.58,.37,.46,2.6,-.07,.03,.07],[.63,.27,.37,2.4,-.08,.01,.05],[.655,.14,.22,2.2,-.09,0,.02],[.665,.03,.05,2,-.09]]),mCar);
-      sm(supG([[.07,.3,.3,3,-.13,0,.02],[.2,.37,.38,3,-.1,0,.02],[.335,.4,.44,3,-.07,0,.02]]),mCar);
-      // rear ridge: a low keel from the crown down the back of the helmet
-      sm(sideP([[.04,.682],[-.12,.68],[-.25,.648],[-.35,.585],[-.415,.49],[-.41,.39],[-.36,.36],[-.35,.48],[-.3,.57],[-.2,.63],[-.08,.655],[.04,.66]],.06,.012),mCar,0,0,0,0,-PI/2,0);
-      // helmet brim: a dark seam ring where the helmet overhangs the back of the head
-      sm(supG([[.315,.395,.43,3,-.06,0,.03],[.33,.4,.44,3,-.06,0,.035]],48),mSkD);
-      // V brow under the helmet's front edge
-      sm(polyG([[-.19,.37],[.19,.37],[.19,.35],[.05,.322],[0,.316],[-.05,.322],[-.19,.35]],.05,.01),mCar,0,0,.2);
-      // forehead: red keel plate with a cyan gem, silver V-fin swept back
-      sm(sideP([[.235,.35],[.285,.42],[.268,.51],[.225,.575],[.19,.55],[.21,.45],[.2,.35]],.075,.012),mCar,0,0,0,0,-PI/2,0);
-      mk(polyG([[0,.028],[.02,0],[0,-.024],[-.02,0]],.016,.004),mAmb,H,0,.43,.285,-.15,0,0);
-      {const V=new THREE.Group();V.position.set(0,.395,.272);V.rotation.x=-.4;H.add(V);
-        for(const k of[1,-1]){const pts=[[.0,-.005],[.04,.008],[.215,.255],[.2,.262],[.0,.04]].map(q=>[k*q[0],q[1]]);if(k<0)pts.reverse();
-          const m=mk(polyG(pts,.022,.005),mFace,V,0,0,0);m.userData.hard=1}}
-      // narrow V face: centre keel down the nose and mouth, faceted cheeks, pointed chin
-      sm(hexG([[.1,.16,[.02,.15],[.04,.11],[.03,.07],.05],[.2,.205,[.05,.19],[.09,.13],[.08,.06],.04],[.28,.215,[.08,.2],[.12,.14],[.11,.06],.04],[.34,.212,[.085,.2],[.125,.14],[.115,.06],.04]]),mFace);
-      sm(polyG([[-.045,.135],[.045,.135],[.03,.09],[-.03,.09]],.06,.008),mCar,0,0,.172);
-      // mouth line and two small vents on the jaw facets
-      mk(new THREE.BoxGeometry(.014,.06,.01),dOff(mJ),H,0,.19,.206);
-      for(const k of[1,-1])for(let i=0;i<2;i++)mk(new THREE.BoxGeometry(.007,.055,.008),dOff(mSkD),H,k*(.045+i*.018),.205,.194-i*.012,0,k*.6,0);
-      // eyes: dark socket band under the brow, sharp eyes angled up at the outer end, bright core line, soft glow
-      sm(polyG([[-.15,.35],[.15,.35],[.145,.285],[.06,.262],[0,.268],[-.06,.262],[-.145,.285]],.03,.006),mSkD,0,0,.205);
-      for(const k of[1,-1]){const pts=[[.022,.3],[.06,.318],[.142,.345],[.135,.31],[.05,.284],[.026,.282]].map(q=>[k*q[0],q[1]]);if(k<0)pts.reverse();
-        mk(polyG(pts,.02,.003),mAmb,H,0,0,.218,0,k*.12,0);mk(new THREE.BoxGeometry(.08,.007,.004),mEyeC,H,k*.084,.313,.229,0,k*.12,k*.3);
-        if(typeof glow==='function')glow(H,k*.085,.313,.25,.19,0x2fd0ff,.5)}
+      const sideP=(pts,w,b=.012)=>polyG(pts,w,b);// (z,y) profile, extruded along x once turned by ry -PI/2
+      const fl=(w,h,d,mat,x,y,z,rx=0,ry=0,rz=0)=>mk(new THREE.BoxGeometry(w,h,d),dOff(mat),H,x,y,z,rx,ry,rz);// flush inlay / groove
+      // helmet: faceted crown and back, cut back below the brow so the face sits inside it
+      L([[.07,.36,.32,.05,0,.02,-.11],[.24,.48,.36,.06,0,.03,-.1],[.335,.5,.5,.06,.02,.03,-.04],[.44,.48,.48,.07,.02,.02,-.04],[.56,.3,.36,.06,.01,0,-.04]],mCar,H);
+      fl(.012,.004,.26,mSkD,.08,.5605,-.06);fl(.012,.004,.26,mSkD,-.08,.5605,-.06);
+      // brow peak over the eyes
+      sm(polyG([[-.205,.378],[.205,.378],[.205,.352],[.07,.338],[0,.331],[-.07,.338],[-.205,.352]],.07,.014),mCar,0,0,.212);
+      // faceplate: dark keeled face filling the opening, eyes set into its upper edge
+      L([[.07,.22,.16,.03,.02,0,.12],[.2,.34,.18,.04,.03,0,.12],[.33,.38,.18,.04,.02,0,.12]],mSkD,H);
+      for(const k of[1,-1]){const pts=[[.028,.29],[.142,.312],[.15,.334],[.034,.313]].map(q=>[k*q[0],q[1]]);if(k<0)pts.reverse();
+        mk(polyG(pts,.024,.004),mAmb,H,0,0,.226,0,k*.1,0);mk(new THREE.BoxGeometry(.1,.006,.004),mEyeC,H,k*.088,.312,.239,0,k*.1,k*.19);
+        if(typeof glow==='function')glow(H,k*.09,.312,.26,.2,0x2fd0ff,.5)}
+      // mouth mask: a keeled graphite loft on the faceplate, silver ㅠ inlay (bar across the top, two vertical bars)
+      L([[.06,.1,.05,.02,.02,0,.2],[.13,.2,.07,.025,.03,0,.2],[.225,.24,.06,.02,.02,0,.196]],mSk,H);
+      fl(.12,.014,.012,mJ,0,.205,.258);for(const k of[1,-1])fl(.014,.08,.012,mJ,k*.036,.15,.257,0,k*.3,0);
       for(const k of[1,-1]){
-        // cheek guards: red blades from the helmet sides pointing forward and down past the face, silver edge
-        sm(sideP([[.2,.345],[.228,.2],[.252,.115],[.2,.105],[.05,.16],[-.1,.25],[-.15,.345]],.045,.01),mCar,k*.163,0,0,0,-PI/2+k*.12,0);
-        sm(sideP([[.203,.34],[.231,.2],[.254,.117],[.236,.12],[.214,.2],[.188,.34]],.05,.004),mFace,k*.163,0,0,0,-PI/2+k*.12,0);
-        // ear: dark hexagonal side plate with a silver disc and a cyan ring, on the side of the head under the helmet
-        sm(sideP([[.06,.25],[.01,.31],[-.09,.31],[-.14,.25],[-.09,.17],[.01,.17]],.04,.01),mSk,k*.178,0,0,0,-PI/2,0);
-        sm(cylG(.045,.025,24),mFace,k*.2,.24,-.04,0,0,PI/2);mk(new THREE.TorusGeometry(.05,.005,8,32),mAmb,H,k*.205,.24,-.04,0,PI/2,0);
-        // temple: cyan slit light and a swept wing fin
-        mk(new THREE.BoxGeometry(.006,.016,.12),mAmb,H,k*.226,.4,-.02,0,0,0);
-        sm(sideP([[.08,.36],[.03,.44],[-.27,.6],[-.22,.5],[-.08,.36]],.03,.008),mCar,k*.215,0,0,0,-PI/2,k*-.12);
-        sm(sideP([[.03,.44],[-.27,.6],[-.255,.595],[.02,.425]],.036,.004),mFace,k*.215,0,0,0,-PI/2,k*-.12)}}
+        // cheek plates frame the face from the brow down to the jaw, silver front edge
+        sm(sideP([[.235,.345],[.215,.2],[.19,.07],[-.06,.07],[-.08,.345]],.06,.014),mCar,k*.235,0,0,0,-PI/2,0);
+        sm(sideP([[.237,.34],[.217,.2],[.192,.075],[.172,.075],[.196,.2],[.216,.34]],.066,.005),mJ,k*.235,0,0,0,-PI/2,0);
+        // ear: octagonal graphite housing sunk into the helmet side, silver cover with slots, cyan light strip at the front
+        sm(sideP([[.0,.2],[.0,.3],[-.04,.34],[-.18,.34],[-.22,.3],[-.22,.2],[-.18,.16],[-.04,.16]],.1,.016),mSk,k*.215,0,0,0,-PI/2,0);
+        sm(sideP([[-.035,.215],[-.035,.285],[-.06,.31],[-.16,.31],[-.185,.285],[-.185,.215],[-.16,.19],[-.06,.19]],.03,.008),mJ,k*.262,0,0,0,-PI/2,0);
+        for(let i=0;i<3;i++)fl(.006,.012,.1,mSkD,k*.278,.225+i*.025,-.11);
+        mk(new THREE.BoxGeometry(.012,.11,.014),mAmb,H,k*.266,.25,-.012);
+        // swept silver fin rising from the top of the ear housing
+        sm(polyG([[0,0],[-.22,.09],[-.3,.22],[-.06,.07]],.028,.006),mJ,k*.25,.31,-.05,0,-PI/2,0)}
+      // forehead crest: swept red blade with a silver leading edge, rooted in the helmet front
+      sm(side([[.27,.36],[.12,.74],[-.04,.71],[.07,.4]],.05),mCar,0,0,0,0,-PI/2,0);
+      sm(sideP([[.272,.37],[.124,.738],[.105,.735],[.25,.37]],.056,.004),mJ,0,0,0,0,-PI/2,0);
+      // back of the head: recessed vent with angled slats
+      for(const k of[1,-1]){const pts=[[.03,.3],[.13,.32],[.13,.22],[.03,.2]].map(q=>[k*q[0],q[1]]);if(k<0)pts.reverse();
+        sm(polyG(pts,.03,.006),mSkD,0,0,-.31);for(let i=0;i<3;i++)fl(.085,.01,.008,mJ,k*.08,.285-i*.03+.01,-.326,0,0,k*.2)}}
     // ---- waist: wider than before but still the narrow point of the V: dark core, layered ab plates, red obliques ----
     {const W=wipe(bn.waist);
       {const w=L([[-.02,.74,.44,.05],[.44,.86,.46,.05]],mSkD,W);bolt(w,0,.1,.24,'z',1)}
