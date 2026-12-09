@@ -432,9 +432,9 @@ function chugoCar(root,parts,wheels,bn){
     // ---- neck: short, mostly hidden between the collar plates ----
     {const N=wipe(bn.neck);A(cylG(.15,.3,18),mSkD,N,0,.0,0);for(const y of[-.08,0,.08])A(cylG(.165,.025,18),mSk,N,0,y,0);
       A(cylG(.24,.06,20),mSk,N,0,-.13,0);{const c=L([[-.14,.36,.14,.03,.02],[.1,.26,.1,.02,.02]],mSk,N,0,0,.12);bolt(c,0,-.04,.07,'z',1)}}
-    // ---- head: modelled in Blender (src/08b-head-mesh.js), an original hero head: an angular plane-cut red helmet with a
-    // keel crest, a sharp visor brow over a dark eye band with pupil-less glowing slits, a small silver mouthplate between
-    // V-shaped red cheek guards, and hexagonal ear modules with swept-back fins ----
+    // ---- head: modelled in Blender (src/08b-head-mesh.js) on golden-ratio proportions (length:width 1.6, visor brim at 0.618
+    // of the height): angular red helmet with a visor brim over deep-set pupil-less slit eyes, a crown that rises and sweeps
+    // back over the neck, twin top ridges ending in up-swept horns, small silver mouthplate, hex ears with forward blades ----
     {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.12);H0.add(H);
       const mFace=ccMat({color:0x7d848e,metalness:.85,roughness:.3,clearcoat:.5,clearcoatRoughness:.15});
       const HM={car:mCar,silver:mFace,eye:mAmb,graphite:mSk,dark:mSkD};
