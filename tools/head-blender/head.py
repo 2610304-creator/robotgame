@@ -97,6 +97,14 @@ def chopped(name,box,planes):
         r=bmesh.ops.bisect_plane(bm,geom=geom,plane_co=co,plane_no=no,clear_outer=True)
         cut=[e for e in r['geom_cut'] if isinstance(e,bmesh.types.BMEdge)]
         if cut: bmesh.ops.holes_fill(bm,edges=cut,sides=0)
+    # rebuild as a clean convex hull of the cut corners (bisect + fill can leave slivers)
+    P=[v.co.copy() for v in bm.verts]; bm.free(); bm=bmesh.new()
+    for p in P: bm.verts.new(p)
+    bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=1e-5)
+    bmesh.ops.convex_hull(bm,input=bm.verts)
+    keep=set(v for f in bm.faces for v in f.verts)
+    bmesh.ops.delete(bm,geom=[v for v in bm.verts if v not in keep],context='VERTS')
+    bmesh.ops.dissolve_limit(bm,angle_limit=math.radians(.5),verts=bm.verts,edges=bm.edges)
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
     return link(name,bm)
 def symm(planes):
