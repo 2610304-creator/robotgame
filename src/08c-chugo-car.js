@@ -432,21 +432,62 @@ function chugoCar(root,parts,wheels,bn){
     // ---- neck: short, mostly hidden between the collar plates ----
     {const N=wipe(bn.neck);A(cylG(.15,.3,18),mSkD,N,0,.0,0);for(const y of[-.08,0,.08])A(cylG(.165,.025,18),mSk,N,0,y,0);
       A(cylG(.24,.06,20),mSk,N,0,-.13,0);{const c=L([[-.14,.36,.14,.03,.02],[.1,.26,.1,.02,.02]],mSk,N,0,0,.12);bolt(c,0,-.04,.07,'z',1)}}
-    // ---- head: small faceted helmet, split faceplate, narrow visor eyes, swept forehead fin and ear fins ----
+    // ---- head: hero helmet (Transformers / Metal Cardbot style): smooth glossy dome with a centre crest, V brow over glowing
+    // angled eyes, silver face with a nose bridge, cheek guards and a slotted battle mask, side helmet plates framing the face,
+    // round audio receptors with a light ring and swept antennae ----
     {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.06);H0.add(H);
-      {const h=L([[.08,.4,.42,.05,.03],[.24,.5,.5,.06,.04],[.44,.48,.48,.07,.02],[.56,.3,.36,.06]],mCar,H,0,0,-.04);
-        for(const k of[1,-1]){dd(h,polyG([[0,0],[-.22,.09],[-.3,.22],[-.06,.07]],.028,.006),mJ,k*.27,.3,.0,0,-PI/2,0);bolt(h,k*.255,.29,.05,'x',1);
-          bx(h,mSkD,.012,.03,.4,k*.25,.38,-.02);bx(h,mSkD,.04,.012,.3,k*.12,.5,-.02)}
-        for(let i=0;i<3;i++)bx(h,mJ,.26,.02,.02,0,.22+i*.06,-.29,.4)}
-      A(rbox(.36,.22,.08,.02),mSkD,H,0,.2,.21);
-      {const mo=A(polyG([[-.12,.07],[.12,.07],[.1,-.04],[0,-.1],[-.1,-.04]],.06,.012),mSk,H,0,.15,.24);for(const a of[1,-1])bx(mo,mJ,.016,.08,.02,a*.035,0,.03);bx(mo,mJ,.1,.012,.02,0,.055,.03)}
-      A(rbox(.44,.06,.12,.02),mCar,H,0,.355,.21,.28);
-      for(const k of[1,-1]){mk(new THREE.BoxGeometry(.13,.03,.02),mAmb,H,k*.085,.3,.255,0,0,k*.16);
-        L([[.06,.06,.2,.02,.04,0,.1,k*.235],[.3,.07,.26,.02,.05,0,.08,k*.255]],mCar,H);
-        A(rbox(.08,.16,.2,.02),mSk,H,k*.27,.24,-.06);led(H,.02,.1,.02,k*.315,.24,-.02)}
-      A(side([[.27,.36],[.12,.74],[-.04,.71],[.07,.4]],.05),mCar,H,0,0,0,0,-PI/2,0);
-      A(rbox(.32,.2,.05,.015),mSkD,H,0,.28,-.29);
-      if(typeof glow==='function')glow(H,0,.3,.3,.45,0x2fd0ff,.55)}
+      const mFace=ccMat({color:0xb2b8c1,metalness:.9,roughness:.24,clearcoat:.6,clearcoatRoughness:.12}),
+        mGun2=ccMat({color:0x474d56,metalness:.85,roughness:.3,clearcoat:.5,clearcoatRoughness:.15}),
+        mEyeC=new THREE.MeshBasicMaterial({color:0xd8fbff,toneMapped:false});
+      // smooth superellipse loft: rings [y, width, depth, squareness, z offset, front keel]
+      const supG=(R,n=48)=>{const P=[],U=[],I=[];
+        R.forEach(([y,W,D,p=2.6,zo=0,kf=0],j)=>{for(let i=0;i<n;i++){const a=i/n*2*PI,c=Math.cos(a),s=Math.sin(a);
+          P.push(Math.sign(c)*Math.pow(Math.abs(c),2/p)*W/2,y,zo+Math.sign(s)*Math.pow(Math.abs(s),2/p)*D/2+kf*Math.pow(Math.max(0,s),8));U.push(i/n*2,y*2)}});
+        for(let j=0;j<R.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n;I.push(a,a+n,b,b,a+n,b+n)}
+        for(const [j,up] of[[0,0],[R.length-1,1]]){const c=P.length/3,o=j*n;let x=0,y=0,z=0;for(let i=0;i<n;i++){x+=P[(o+i)*3];y+=P[(o+i)*3+1];z+=P[(o+i)*3+2]}
+          P.push(x/n,y/n,z/n);U.push(.5,.5);for(let i=0;i<n;i++){const a=o+i,b=o+(i+1)%n;if(up)I.push(c,b,a);else I.push(c,a,b)}}
+        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setIndex(I);g.computeVertexNormals();return g};
+      const sm=(geo,mat,x,y,z,rx=0,ry=0,rz=0)=>{const m=mk(geo,mat,H,x,y,z,rx,ry,rz);m.userData.hard=1;return m};
+      const sideP=(pts,w,b=.012)=>polyG(pts,w,b);// (z,y) profile, extruded along x once turned by ry -PI/2
+      // skull: dark core so nothing shows through, glossy red dome on top, red back of the head down to the nape
+      sm(supG([[.06,.3,.34,2.6,-.04],[.4,.34,.38,2.6,-.04]],24),mSkD,0,0,0);
+      sm(supG([[.37,.46,.46,7,-.05],[.45,.5,.52,6.5,-.05,.012],[.54,.49,.51,6,-.06,.012],[.59,.465,.48,5.5,-.065,.008],[.618,.43,.45,5,-.07],[.634,.37,.4,4.5,-.07],[.642,.27,.31,4,-.072],[.645,.08,.1,3,-.072]],64),mCar,0,0,0);
+      sm(supG([[.07,.36,.28,6,-.13],[.12,.42,.32,6.5,-.125],[.2,.45,.36,7,-.11],[.3,.46,.38,7,-.1],[.4,.45,.38,7,-.09]],64),mCar,0,0,0);
+      // rear ridge: the crest's line carried down the back of the head to the nape
+      sm(sideP([[-.02,.648],[-.13,.652],[-.24,.63],[-.3,.56],[-.312,.42],[-.31,.26],[-.29,.14],[-.265,.085],[-.25,.12],[-.27,.26],[-.272,.42],[-.262,.55],[-.21,.615],[-.1,.636]],.08,.014),mCar,0,0,0,0,-PI/2,0);
+      mk(new THREE.BoxGeometry(.4,.014,.03),dOff(mSkD),H,0,.385,-.283);
+      // centre crest: a raised ridge from the brow over the dome, ending in a short swept tip; cyan gem on the forehead
+      sm(sideP([[.245,.41],[.268,.45],[.26,.53],[.225,.6],[.15,.655],[.04,.695],[-.06,.705],[-.03,.665],[.06,.625],[.15,.58],[.19,.52],[.2,.44],[.19,.41]],.07,.014),mCar,0,0,0,0,-PI/2,0);
+      sm(sideP([[.262,.44],[.27,.46],[.264,.52],[.236,.585],[.226,.578],[.252,.52],[.256,.46]],.075,.004),mJ,0,0,0,0,-PI/2,0);
+      mk(polyG([[0,.032],[.022,0],[0,-.026],[-.022,0]],.02,.004),mAmb,H,0,.462,.272,-.15,0,0);
+      // V brow over the eyes (centre dips: a determined frown)
+      sm(polyG([[-.235,.44],[.235,.44],[.235,.4],[.08,.362],[0,.35],[-.08,.362],[-.235,.4]],.075,.016),mCar,0,0,.208,-.12,0,0);
+      // eye band: dark recess, two angled glowing eyes with a bright core line, soft glow
+      sm(polyG([[-.19,.375],[.19,.375],[.175,.29],[.06,.282],[-.06,.282],[-.175,.29]],.05,.01),mSkD,0,0,.19);
+      for(const k of[1,-1]){const pts=[[.034,.33],[.148,.354],[.166,.34],[.15,.318],[.04,.311]].map(q=>[k*q[0],q[1]]);if(k<0)pts.reverse();
+        mk(polyG(pts,.022,.004),mAmb,H,0,0,.214);mk(new THREE.BoxGeometry(.085,.007,.004),mEyeC,H,k*.096,.334,.226,0,0,k*.2);
+        if(typeof glow==='function')glow(H,k*.1,.334,.25,.2,0x2fd0ff,.45)}
+      // silver face: jaw plate, nose bridge, cheek guards angled back, battle mask with a centre ridge and vent slots, chin
+      sm(polyG([[-.17,.292],[.17,.292],[.165,.19],[.1,.085],[-.1,.085],[-.165,.19]],.07,.012),mGun2,0,0,.158);
+      sm(polyG([[-.024,.318],[.024,.318],[.02,.232],[0,.222],[-.02,.232]],.05,.01),mFace,0,0,.198);
+      for(const k of[1,-1]){const pts=[[-.04,.052],[.036,.062],[.03,-.05],[-.022,-.072]].map(q=>[k*q[0],q[1]]);if(k<0)pts.reverse();
+        sm(polyG(pts,.045,.01),mFace,k*.128,.215,.19,0,k*.42,0)}
+      {const mo=sm(polyG([[-.088,.212],[.088,.212],[.084,.145],[.045,.1],[-.045,.1],[-.084,.145]],.05,.01),mFace,0,0,.206);
+        mk(new THREE.BoxGeometry(.016,.11,.012),dOff(mJ),H,0,.158,.233);for(const k of[1,-1])for(let i=0;i<3;i++)mk(new THREE.BoxGeometry(.011,.062-i*.008,.008),dOff(mSkD),H,k*(.026+i*.018),.165+i*.002,.233)}
+      sm(polyG([[-.06,.1],[.06,.1],[.04,.07],[-.04,.07]],.06,.01),mFace,0,0,.19);
+      // side helmet plates frame the face from the brow down past the cheeks and sweep back to the nape
+      for(const k of[1,-1]){
+        sm(sideP([[.212,.43],[.205,.3],[.165,.17],[.09,.07],[-.08,.07],[-.2,.12],[-.29,.24],[-.3,.38],[-.25,.45],[-.05,.47],[.12,.46]],.06,.014),mCar,k*.232,0,0,0,-PI/2,0);
+        sm(sideP([[.216,.428],[.209,.3],[.169,.168],[.093,.066],[.07,.066],[.148,.178],[.187,.3],[.193,.428]],.066,.005),mJ,k*.232,0,0,0,-PI/2,0);
+        mk(new THREE.BoxGeometry(.008,.012,.2),dOff(mSkD),H,k*.263,.36,-.12);mk(new THREE.BoxGeometry(.008,.17,.012),dOff(mSkD),H,k*.263,.2,-.235,-.35);
+        // audio receptor: dark drum, silver cap, cyan light ring
+        sm(cylG(.08,.06,32),mSk,k*.288,.29,-.04,0,0,PI/2);
+        sm(cylG(.058,.03,32),mJ,k*.322,.29,-.04,0,0,PI/2);
+        mk(new THREE.TorusGeometry(.066,.006,8,40),mAmb,H,k*.32,.29,-.04,0,PI/2,0);
+        sm(cylG(.022,.02,16),mSkD,k*.338,.29,-.04,0,0,PI/2);
+        // swept antenna blade rising from the receptor: red blade, silver leading edge
+        sm(sideP([[.035,.33],[-.035,.33],[-.12,.66],[-.1,.715],[-.075,.7]],.026,.006),mCar,k*.3,0,0,0,-PI/2,0);
+        sm(sideP([[.035,.33],[.012,.33],[-.08,.7],[-.075,.7]],.03,.004),mJ,k*.3,0,0,0,-PI/2,0)}}
     // ---- waist: wider than before but still the narrow point of the V: dark core, layered ab plates, red obliques ----
     {const W=wipe(bn.waist);
       {const w=L([[-.02,.74,.44,.05],[.44,.86,.46,.05]],mSkD,W);bolt(w,0,.1,.24,'z',1)}
