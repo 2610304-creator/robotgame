@@ -5,7 +5,7 @@ exec(open(os.path.join(D,'head.py')).read())
 #  - top view: head length : width = 1.6 (a long helmet that sweeps back)
 #  - side view: the visor brim sits at 0.618 of the head height; mouthplate height : face height = 0.6
 # An angular faceted red helmet with a forward visor brim over deep-set pupil-less slit eyes, a crown that rises towards the
-# back and overhangs the neck, twin ridges along the top that end in up-swept horns, a small silver mouthplate between
+# back and overhangs the neck, twin low ridges along the top, a small silver mouthplate between
 # V-shaped red cheek guards, hexagonal ears with a forward-pointing blade. No gold.
 from mathutils.bvhtree import BVHTree
 def surf_y(o,x,z,up=True):  # top (or bottom) surface height of o at (x,z)
@@ -30,15 +30,15 @@ helm=hull('helmet',[p for s in SEC for p in s])
 fgroove(helm,prism('rim',band([(.3,.455),(.17,.465),(-.15,.55),(-.5,.56)],.008),'x',-.5,.5))
 # open the face below the brim (V-shaped lower edge): cheek guards, eye band and mouthplate sit there
 boolean(helm,prism('c1',[(-.19,-.2),(.19,-.2),(.19,.442),(0,.41),(-.19,.442)],'z',.06,.6))
-# twin ridges along the top, from the forehead back, ending in up-swept horns behind the crown
+# twin ridges along the top, from the forehead back, fading out over the back of the crown
 for k in (1,-1):
     pts=[]
     for i in range(16):
-        z=.2-i*.035; y=surf_y(helm,k*.075,z)
+        z=.14-i*.035; y=surf_y(helm,k*.075,z)
         if y is None: continue
-        t=min(1,(.2-z)/.07)
-        pts+=[(k*.075,y+.026*t,z),(k*(.075+.018*t+.003),y+.004,z),(k*(.075-.018*t-.003),y+.004,z),(k*.075,y-.04,z)]
-    pts+=[(k*.08,.8,-.44),(k*.083,.77,-.44),(k*.07,.77,-.44),(k*.075,.66,-.36),(k*.095,.68,-.33),(k*.055,.68,-.33)]
+        t=min(1,(.14-z)/.12,(z+.36)/.1)
+        if t<=0: continue
+        pts+=[(k*.075,y+.02*t,z),(k*(.075+.018*t+.003),y+.004,z),(k*(.075-.018*t-.003),y+.004,z),(k*.075,y-.04,z)]
     boolean(helm,hull('rg',pts,mirror=False),'UNION')
 # cheek guards: angular red plates from the ears down to the chin, framing the mouthplate
 for k in (1,-1):

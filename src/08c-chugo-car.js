@@ -434,7 +434,7 @@ function chugoCar(root,parts,wheels,bn){
       A(cylG(.24,.06,20),mSk,N,0,-.13,0);{const c=L([[-.14,.36,.14,.03,.02],[.1,.26,.1,.02,.02]],mSk,N,0,0,.12);bolt(c,0,-.04,.07,'z',1)}}
     // ---- head: modelled in Blender (src/08b-head-mesh.js) on golden-ratio proportions (length:width 1.6, visor brim at 0.618
     // of the height): angular red helmet with a visor brim over deep-set pupil-less slit eyes, a crown that rises and sweeps
-    // back over the neck, twin top ridges ending in up-swept horns, small silver mouthplate, hex ears with forward blades ----
+    // back over the neck, twin low top ridges, small silver mouthplate, hex ears with forward blades ----
     {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(1.12);H0.add(H);
       const mFace=ccMat({color:0x7d848e,metalness:.85,roughness:.3,clearcoat:.5,clearcoatRoughness:.15});
       const HM={car:mCar,silver:mFace,eye:mAmb,graphite:mSk,dark:mSkD};
