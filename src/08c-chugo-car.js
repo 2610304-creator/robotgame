@@ -323,7 +323,7 @@ function chugoCar(root,parts,wheels,bn){
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);qG.add(c)}}}}
   // robot mode: an angular grey bracket on the inner side of each back/shoulder wheel: a hub block on the wheel, an arm angled into the back
   if(bn){const rob=root.userData.rob||(root.userData.rob=[]),g=new THREE.Group();bn.chest.add(g);rob.push(g);g.visible=false;
-    const mBr=ccMat({color:0x6a6f78,metalness:.55,roughness:.45,clearcoat:.2,clearcoatRoughness:.3});
+    const mBr=mCar;
     const ad=(geo,x,y,z)=>{const m=new THREE.Mesh(geo,mBr);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
     for(const k of[1,-1]){const wx=k*.68,wy=.92,wz=-.76;
       ad(new THREE.BoxGeometry(.1,.24,.24),wx-k*.14,wy,wz);
