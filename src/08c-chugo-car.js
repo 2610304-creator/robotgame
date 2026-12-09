@@ -321,11 +321,14 @@ function chugoCar(root,parts,wheels,bn){
       {const qp=parts[idx('quarter'+f)],qG=recut(qp,[[1,1,-.355],[1,-1,.28],[2,1,-.565],[2,-1,.865]],.11,mCarbon),e=qp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.95,-.525,.08).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
         const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;qG.add(tb);
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);qG.add(c)}}}}
-  // robot mode: a short hub mount bolts each back wheel flat onto the back plate
+  // robot mode: an angular grey bracket on the inner side of each back/shoulder wheel: a hub block on the wheel, an arm angled into the back
   if(bn){const rob=root.userData.rob||(root.userData.rob=[]),g=new THREE.Group();bn.chest.add(g);rob.push(g);g.visible=false;
-    const ad=(geo,m,x,y,z)=>{const o=new THREE.Mesh(geo,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;g.add(o);return o};
-    const mHub=ccMat({color:0x8a9099,metalness:1,roughness:.18});
-    for(const k of[1,-1]){ad(new THREE.BoxGeometry(.26,.26,.1),mCar,k*.44,.5,-.45);ad(new THREE.BoxGeometry(.16,.16,.06),mHub,k*.44,.5,-.51)}}
+    const mBr=mCar;
+    const ad=(geo,x,y,z)=>{const m=new THREE.Mesh(geo,mBr);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
+    for(const k of[1,-1]){const wx=k*.68,wy=.92,wz=-.76;
+      ad(new THREE.BoxGeometry(.1,.24,.24),wx-k*.14,wy,wz);
+      const T=new V3(wx-k*.16,wy,wz),B=new V3(k*.3,wy-.12,-.56),d=T.clone().sub(B),m=ad(new THREE.BoxGeometry(.14,d.length()+.08,.16),(T.x+B.x)/2,(T.y+B.y)/2,(T.z+B.z)/2);
+      m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize())}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
   if(bn){const rg=parts[PIX.cabin].g,src=rg.children.filter(o=>o.isMesh&&!o.material.transparent),pl=new THREE.Group();
     pl.position.set(0,-.02,-.66);pl.rotation.x=-.1;pl.scale.set(.92,1,.82);rg.add(pl);
@@ -354,12 +357,12 @@ function chugoCar(root,parts,wheels,bn){
         new THREE.Matrix4().compose(d.pR,d.qR,d.sR).multiply(new THREE.Matrix4().makeTranslation(s*.05,-.44,0)).decompose(w.pR,w.qR,w.sR)}
       // rear quarter is the lower leg: tail end up at the knee, arch facing back with the rear wheel sitting in it on the calf
       {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=comp([s*.4,-.46,-.08],[PI/2,0,0],[1,1,.82]);M.decompose(q.pR,q.qR,q.sR);
-        const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c).add(new V3(-s*.02,.02,.16));w.qR.copy(q.qR);w.sR.set(1,1,1)}
+        const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);w.pR.copy(c);w.qR.copy(q.qR);w.sR.set(1,1,1)}
       // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
       {const t=P('tail'+f);t.bone=bn.chest;E(t,[s*.34,.62,-.08],[0,PI,0]);t.sR.set(.4,.45,.4)}
       {const r=P('floorR'+f);r.pR.y=-.6}
-      // back wheels lie flat on the back plate, rims facing out behind, each on its own hub mount
-      {const w=P('wheelF'+f);w.bone=bn.chest;E(w,[s*.44,.5,-.59],[0,s*PI/2,0])}}}
+      // back wheels cross over behind the opposite shoulder, so each is turned round to keep its rim facing out
+      {const w=P('wheelF'+f);E(w,[s*1.12,.6,-.74],[0,PI,0])}}}
   // robot armour in the car's paint so panels and body read as one machine
   // ===== heroic frame: faceted, layered armour on a dark under-frame. Proportion rules used (mecha / hero figure design):
   // ~8 heads tall, V-taper torso (broad chest + shoulders, narrower waist and hips), crotch at ~54% of height,
