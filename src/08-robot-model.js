@@ -78,11 +78,11 @@ function numMat(t){if(!HAS_DOM)return std(0xeeeeee,.1,.5);const c=document.creat
   x.fillStyle='#f2b01e';x.fillRect(0,0,128,10);x.fillStyle='#16171a';x.font='bold 44px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText(t,64,38);
   const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;const m=std(0xffffff,.1,.5);m.map=tx;return m}
 const GRUNT={
-  g1:{no:'01',car:'대형 고급 세단',col:0x1a1c20,dk:0x0c0d10,kz:1.1,style:'lux'},
-  g2:{no:'02',car:'경차 해치백',col:0xe8eaec,dk:0xa9aeb4,kz:1.0,style:'mini'},
-  g3:{no:'03',car:'중형 세단',col:0xaeb3b9,dk:0x6c7279,kz:1.0,style:'mid'},
-  g4:{no:'04',car:'준중형 세단',col:0x4b5259,dk:0x2c3136,kz:.96,style:'cpt'},
-  g5:{no:'05',car:'준대형 세단',col:0x1f2c48,dk:0x141c2e,kz:1.05,style:'grand'}};
+  g1:{no:'01',car:'대형 고급 세단',col:0x1a1c20,dk:0x0c0d10,kz:1.1,rs:1,style:'lux'},
+  g2:{no:'02',car:'경차 해치백',col:0xe8eaec,dk:0xa9aeb4,kz:.9,rs:0.8,style:'mini'},
+  g3:{no:'03',car:'중형 세단',col:0xaeb3b9,dk:0x6c7279,kz:1.0,rs:1,style:'mid'},
+  g4:{no:'04',car:'준중형 세단',col:0x4b5259,dk:0x2c3136,kz:.96,rs:0.96,style:'cpt'},
+  g5:{no:'05',car:'준대형 세단',col:0x1f2c48,dk:0x141c2e,kz:1.05,rs:1,style:'grand'}};
 for(const k in GRUNT){const v=GRUNT[k];v.m=paint(v.col);v.md=std(v.dk,.5,.4);v.md.side=THREE.DoubleSide;v.num=numMat(v.no)}
 // Gundam-style hand: compact palm under a bevelled back plate, four 3-joint fingers with a graded natural curl, a big opposed thumb
 function buildHand(Hd,s,mPalm,mBack,mFing,mJoint){
@@ -707,5 +707,7 @@ setCarPose();
 for(const p of parts){if(p.parkOff)p.parkM=new THREE.Matrix4().makeTranslation(...p.parkOff).multiply(p.carM);if(p.host)p.hM=new THREE.Matrix4().copy(p.host.matrixWorld).invert().multiply(p.carM);const inv=new THREE.Matrix4().copy(p.bone.matrixWorld).invert();new THREE.Matrix4().multiplyMatrices(inv,p.carM).decompose(p.pC,p.qC,p.sC);
   if(p.parkM){p.pk={p:new V3(),q:new Q4(),s:new V3()};new THREE.Matrix4().multiplyMatrices(inv,p.parkM).decompose(p.pk.p,p.pk.q,p.pk.s)}}
 for(const p of parts)if(p.follow){const f=p.follow;p.L=new THREE.Matrix4().compose(f.pC,f.qC,f.sC).invert().multiply(new THREE.Matrix4().compose(p.pC,p.qC,p.sC))}
-return{WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
+// robot height in proportion to the car it folds out of (the mini stands shorter); 1 = Chugo's height
+const RSC=VR&&VR.rs||1;
+return{RSC,WELLS:typeof WELLS!=='undefined'?WELLS:[],DARMS:typeof DARMS!=='undefined'?DARMS:[],HIP:HIPh,type,MIX,HSC,root,rig,bn,parts,wheels,VIS,CN,FLASH,CAN,BLD,BL,AN,POSB,KR,KP,SDIR,CHUTE,keyR,keyP}}
 

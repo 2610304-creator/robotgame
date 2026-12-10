@@ -62,7 +62,7 @@ function strike(cx,cy,cz,rad,dx,dz,pow,up){let n=0;if(PHYS.ok)n+=physStrike(cx,c
   if(rad>.3){n+=breakNear(cx,cy,cz,rad,dx,dz,pow);n+=pushCarsNear(cx,cy,cz,rad,dx,dz,pow)}
   return n}
 // hurt volume: an upright capsule (lower and wider as a vehicle)
-function hitTest(T,x,y,z,r){const P=T.P,s=T.H.HSC,car=P.K<.5,h=(car?2.2:4.6)*s,rad=(car?1.5:1.0)*s;
+function hitTest(T,x,y,z,r){const P=T.P,s=T.H.HSC,car=P.K<.5,h=(car?2.2:4.6*(T.H.RSC||1))*s,rad=(car?1.5:1.0)*s;
   if(P.fall>.6&&!car){if(y<P.pos.y-.5||y>P.pos.y+1.6*s)return false;const f=fwd(T),dx=x-(P.pos.x-f.x*2*s),dz=z-(P.pos.z-f.z*2*s);return dx*dx+dz*dz<(r+2.4*s)**2}
   if(y<P.pos.y-.5||y>P.pos.y+h+.5)return false;const dx=x-P.pos.x,dz=z-P.pos.z;return dx*dx+dz*dz<(r+rad)**2}
 const LOOSE=[],_dkV=new V3(),_dkP=new V3(),_dkM=new THREE.Matrix4();
