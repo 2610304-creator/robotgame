@@ -8,7 +8,7 @@ function gruntBot(root,parts,wheels,bn,VR){
     mD=ccMat({color:0x101114,metalness:.6,roughness:.45,clearcoat:.2,clearcoatRoughness:.3}),
     mS=ccMat({color:0x9aa0a8,metalness:1,roughness:.2}),
     mE=new THREE.MeshBasicMaterial({color:0xff2233,toneMapped:false});
-  const M={graphite:mG,dark:mD,silver:mS,car:mPaint,eye:mE};
+  const HDROP=VR===GRUNT.g2?.1:VR===GRUNT.g1?.13:.17;const M={graphite:mG,dark:mD,silver:mS,car:mPaint,eye:mE};
   const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
   const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
   const bake=(T,pre,p,mir)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),M[T[k].m]||mG,p);m.userData.hard=1;if(T[k].m==='eye')m.castShadow=false}};
@@ -16,8 +16,8 @@ function gruntBot(root,parts,wheels,bn,VR){
   const jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),M[JOINT_MESH[k].m]||mG,p);m.userData.hard=1;return m};
   {const C=wipe(bn.chest);fm('chest',C);gm('g_chest',C)}
   {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
-    for(const k in JOINT_MESH){if(k.startsWith('collar_'))jm(k,vis(bn.chest)).position.copy(np);else if(k.startsWith('neck_'))jm(k,N)}}
-  {const H=wipe(bn.head);gm('g_head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.125,.335,.25,.12,0xff2233,.5)}
+    for(const k in JOINT_MESH){if(k.startsWith('collar_')){const c=jm(k,vis(bn.chest));c.position.copy(np);c.position.y-=HDROP;c.userData.collar=1}else if(k.startsWith('neck_'))jm(k,N)}}
+  {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);gm('g_head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.125,.335,.25,.12,0xff2233,.5)}
   {const W=wipe(bn.waist);fm('waist',W);gm('g_waist',W)}
   {const H=wipe(bn.hips);gm('g_hips',H)}
   // robot mode: each shoulder wheel sits on a short axle out of the back (hub flange, axle, mount block on the back plate), so it never hangs loose
