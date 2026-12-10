@@ -2610,20 +2610,20 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
     set(P('fender'+f),bn.th[s],[s*.44,-.3,0],[-PI/2,0,0],[.36,.66],'XYZ',[s*.55,.01,-.47]);P('fender'+f).host=bn.chest;
     set(P('tail'+f),bn.ft[s],[-s*.04,.12,.82],[0,PI,0],[.43,.54],'XYZ',[s*.29,.14,.2]);
     set(P('quarter'+f),bn.kn[s],[0,-.5,-.6],[-PI/2,s*PI/2,0],[.25,.44],'YXZ',[s*.06,.14,.43]);
-    WING.push(()=>{// door wings: each door turned to the same angle as its shoulder wheel and swung up like a scissor door (tip up and out), above the wheel and clear of the roof;
-     // its bottom-rear corner sits on a compact hinge right on the outer upper corner of the back, beside the roof corner; the side window slides down inside the door
+    WING.push(()=>{// door wings: each door stands upright, rear end up, swept out and back at the shoulder wheel's angle and leaned slightly back, above the wheel and clear of the roof;
+     // its inner bottom (front) corner sits on a compact hinge right on the outer upper corner of the back, beside the roof corner; the side window slides down inside the door
      const dp=P('door'+f),wp=P('window'+f),al=1.05,S=new V3(1,.9,.85);dp.bone=wp.bone=bn.chest;
      const lb=new THREE.Box3(),v=new V3();dp.g.updateMatrix();for(const o of dp.g.children){if(!o.isMesh)continue;o.updateMatrix();const Pp=o.geometry.attributes.position;for(let i=0;i<Pp.count;i++)lb.expandByPoint(v.fromBufferAttribute(Pp,i).applyMatrix4(o.matrix))}
-     const Q=new Q4().setFromEuler(_eu.set(0,s*.7,0)).multiply(new Q4().setFromEuler(_eu.set(-al,0,0))),rx=roofX(),H=new V3(s*Math.max(.8,rx+.17),1.03,-.7),cor=new V3(0,lb.min.y,lb.min.z).multiply(S).multiplyScalar(1/RS).applyQuaternion(Q);
+     const e=new V3(Math.sin(.7)*s,0,-Math.cos(.7)),Q=new Q4().setFromAxisAngle(e,-s*.26).multiply(new Q4().setFromEuler(_eu.set(0,-s*.7,0))).multiply(new Q4().setFromEuler(_eu.set(PI/2,0,0))),rx=roofX(),H=new V3(s*Math.max(.8,rx+.17),Math.max(1.03,.5+.42/RS+.13),-.7),cor=new V3(0,lb.max.y,lb.max.z).multiply(S).multiplyScalar(1/RS).applyQuaternion(Q);
      const M=new THREE.Matrix4().compose(H.clone().sub(cor),Q,S);M.decompose(dp.pR,dp.qR,dp.sR);
      dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];
      wp.pR.copy(dp.pR);wp.qR.copy(dp.qR);wp.sR.copy(dp.sR);wp.ride=dp;
      // hinge (robot only): hex post out of the top outer corner of the back (beside the roof corner, from inside the torso), a short armoured arm up and a three-knuckle barrel on the wing's pivot axis (the wheel axis direction)
      const hg=new THREE.Group();bn.chest.add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.46,.56];hg.userData.wingHinge=1;
-     const mH=ccMat({color:0x2b2f36,metalness:.85,roughness:.26}),mC=ccMat({color:0xb8bec6,metalness:1,roughness:.18}),up=new V3(0,1,0),ax=new V3(Math.cos(.7)*s,0,-Math.sin(.7));
+     const mH=ccMat({color:0x2b2f36,metalness:.85,roughness:.26}),mC=ccMat({color:0xb8bec6,metalness:1,roughness:.18}),up=new V3(0,1,0),ax=new V3(1,0,0).applyQuaternion(Q).multiplyScalar(-s);
      const rod=(A,B,r,mat,seg=12)=>{const d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),seg),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,d.normalize());m.castShadow=true;hg.add(m);return m};
      const Hb=H.clone().addScaledVector(ax,-.07);
-     const bx=s*(rx+.1),B=new V3(bx,.64,-.42),B1=new V3(bx,.66,-.58);rod(B,B1,.08,mH,6);rod(B1,Hb,.05,mH,6);rod(B1.clone().setZ(-.5),B1.clone().setZ(-.58),.06,mC,6);
+     const bx=s*(rx+.1),B=new V3(bx,RS<1?.72:.64,-.42),B1=new V3(bx,RS<1?.74:.66,RS<1?-.52:-.58);rod(B,B1,.08,mH,6);rod(B1,Hb,.05,mH,6);rod(B1.clone().setZ(-.5),B1.clone().setZ(-.58),.06,mC,6);
      for(let k=-1;k<=1;k++){const c=Hb.clone().addScaledVector(ax,k*.05);rod(c.clone().addScaledVector(ax,-.022),c.clone().addScaledVector(ax,.022),.055,k?mH:mC,10)}
      rod(Hb.clone().addScaledVector(ax,-.1),Hb.clone().addScaledVector(ax,.1),.022,mC,8)})
     {const h=P('hood'+f);h.pR.z+=(KZ-1)*.75}}
