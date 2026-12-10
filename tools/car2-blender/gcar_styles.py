@@ -1,6 +1,8 @@
 # the five mass-production cars (original designs): proportions, glass, lamps, grille, tail lamps, wheels
 U=PI
-def scaledwin(c,W): return [(a*c.k,b*c.k,t0*U,t1*U) for a,b,t0,t1 in W]
+def scaledwin(c,W):
+    # side glass (t0<.1): with the boxy greenhouse section the glass must start right at the belt and run up to the roof rail
+    return [(a*c.k,b*c.k,(.001 if t0<.1 else t0)*U,(.15 if t0<.1 else t1)*U) for a,b,t0,t1 in W]
 STY={
  'g1':dict(name='large luxury sedan',k=1.1,zF=2.36,zR=-2.36,W=.99,yc=.78,n=4.8,rfA=.1,rrA=.09,rfH=.12,rrH=.08,flF=.02,flR=.03,
     H=[(-2.36,1.0),(-1.9,1.05),(-1.1,1.06),(.6,1.04),(1.6,1.01),(2.36,.98)],crown=.02,yl=.72,dl=.008,dent=.01,
