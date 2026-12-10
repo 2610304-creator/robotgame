@@ -22,7 +22,7 @@ if want('g_head'):
     # from the temples, a sunken keel face with wide-set slanted red eyes, jutting cheekbones and a battle mask over the lower face.
     hm=chopped('hm',(-.21,.21,.17,.66,-.26,.24),symm([((0,.66,.0),(0,1,.8)),((0,.66,-.08),(0,1,-.9)),((.21,.38,0),(1,.5,0)),((0,.66,0),(.5,1,0)),
         ((.21,.38,.12),(1,0,1)),((.21,.38,-.16),(1,0,-1)),((.21,.2,0),(1,-.5,0))]))
-    fo=chopped('fo',(-.175,.175,-.1,.44,-.03,.4),symm([((0,.33,0),(-.55,1,0))]))
+    fo=chopped('fo',(-.185,.185,-.1,.42,-.03,.4),[])
     boolean(hm,fo)
     # the helmet's front below the brow line (round the eyes) is graphite, the rest stays in the paint
     hf=hm.copy(); hf.data=hm.data.copy(); S.collection.objects.link(hf)
@@ -31,7 +31,9 @@ if want('g_head'):
     done(g,'car',hm,.005); done(g,'graphite',hf,.005)
     # crest blade from the widow's peak back over the crown
     fin(g,'car',[(0,.5,.2),(0,.74,-.1),(0,.7,-.3),(0,.56,-.16)],.022)
-    # nose ridge between the eyes
+    # heavy brow: two sharp plates meeting in a V point between the eyes, then a nose ridge running down
+    for k in (1,-1):
+        br=hl([(k*x,y,z) for (x,y,z) in ((.0,.33,.29),(.0,.37,.27),(.185,.425,.2),(.19,.455,.17),(.0,.36,.22),(.185,.45,.13))]); done(g,'graphite',br,.003)
     nr=hl(sym([(.03,.34,.24),(0,.35,.285),(0,.24,.275),(.018,.24,.24),(.03,.34,.2),(.018,.24,.2)])); done(g,'graphite',nr,.003)
     # face mask: graphite, keel-shaped, tapering jaw and a V chin
     def kz(x): return .27-abs(x)/2
