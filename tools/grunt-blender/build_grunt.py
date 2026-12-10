@@ -24,9 +24,9 @@ if want('g_head'):
         ((.21,.38,.12),(1,0,1)),((.21,.38,-.16),(1,0,-1)),((.21,.2,0),(1,-.5,0))]))
     fo=chopped('fo',(-.175,.175,-.1,.44,-.03,.4),symm([((0,.33,0),(-.55,1,0))]))
     boolean(hm,fo)
-    # the helmet's front below the brow line (round the eyes) is graphite, the rest stays in the paint
+    # the helmet's front and sides round the eyes (up to the forehead) are graphite, the rest stays in the paint
     hf=hm.copy(); hf.data=hm.data.copy(); S.collection.objects.link(hf)
-    cl=chopped('cl',(-.25,.25,.1,.5,-.03,.3),symm([((0,.33,0),(-.55,1,0))]))
+    cl=chopped('cl',(-.25,.25,.1,.5,-.15,.3),symm([((0,.48,0),(0,1,0))]))
     boolean(hm,cl,keep=True); boolean(hf,cl,'INTERSECT')
     done(g,'car',hm,.005); done(g,'graphite',hf,.005)
     # crest blade from the widow's peak back over the crown
