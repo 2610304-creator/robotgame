@@ -19,7 +19,7 @@ def done(g,m,o,bev=.006): finish(o,bev,1); put(g,m,o); return o
 if want('g_head'):
     g='g_head'
     # Larger head in an original Decepticon-like manner: a tall faceted helmet with a widow's-peak brow, horns swept back
-    # from the temples, a sunken keel face with wide-set slanted red eyes, jutting cheekbones and split mandibles round a fanged mouth.
+    # from the temples, a sunken keel face with wide-set slanted red eyes, jutting cheekbones and a battle mask over the lower face.
     hm=chopped('hm',(-.21,.21,.17,.66,-.26,.24),symm([((0,.66,.0),(0,1,.8)),((0,.66,-.08),(0,1,-.9)),((.21,.38,0),(1,.5,0)),((0,.66,0),(.5,1,0)),
         ((.21,.38,.12),(1,0,1)),((.21,.38,-.16),(1,0,-1)),((.21,.2,0),(1,-.5,0))]))
     fo=chopped('fo',(-.175,.175,-.1,.44,-.03,.4),symm([((0,.33,0),(-.55,1,0))]))
@@ -28,33 +28,30 @@ if want('g_head'):
     fin(g,'car',[(0,.5,.2),(0,.74,-.1),(0,.7,-.3),(0,.56,-.16)],.022)
     # heavy brow: two sharp plates meeting in a V point between the eyes, then a nose ridge running down
     for k in (1,-1):
-        br=hl([(k*x,y,z) for (x,y,z) in ((.0,.33,.29),(.0,.37,.27),(.185,.425,.2),(.19,.455,.17),(.0,.36,.22),(.185,.45,.13))]); done(g,'car',br,.003)
-    nr=hl(sym([(.03,.34,.24),(0,.35,.285),(0,.24,.275),(.018,.24,.24),(.03,.34,.2),(.018,.24,.2)])); done(g,'car',nr,.003)
+        br=hl([(k*x,y,z) for (x,y,z) in ((.0,.33,.29),(.0,.37,.27),(.185,.425,.2),(.19,.455,.17),(.0,.36,.22),(.185,.45,.13))]); done(g,'graphite',br,.003)
+    nr=hl(sym([(.03,.34,.24),(0,.35,.285),(0,.24,.275),(.018,.24,.24),(.03,.34,.2),(.018,.24,.2)])); done(g,'graphite',nr,.003)
     # face mask: graphite, keel-shaped, tapering jaw and a V chin
     def kz(x): return .27-abs(x)/2
     mk_=chopped('mk',(-.175,.175,.08,.4,-.1,.27),symm([((0,.2,.27),(1,0,2)),((0,.08,.17),(0,-1,.85)),((.175,.16,0),(1,-.7,0)),((0,.08,0),(.6,-1,0))]))
-    boolean(mk_,box(-.055,.055,.1,.205,.17,.35)); done(g,'graphite',mk_,.004)
-    # mouth: dark recess with silver fangs (upper row down, lower row up)
-    put(g,'dark',box(-.055,.055,.1,.205,.16,.18))
-    for i in range(5):
-        x=-.04+i*.02; z=.19
-        put(g,'silver',hl([(x-.009,.205,z),(x+.009,.205,z),(x,.155,z),(x-.009,.205,z+.02),(x+.009,.205,z+.02),(x,.155,z+.016)]))
-    for i in range(4):
-        x=-.03+i*.02; z=.19
-        put(g,'silver',hl([(x-.008,.1,z),(x+.008,.1,z),(x,.14,z),(x-.008,.1,z+.02),(x+.008,.1,z+.02),(x,.14,z+.016)]))
+    done(g,'graphite',mk_,.004)
+    # battle mask over the lower face: a raised keel plate with angled vent slits, no mouth
+    fp=chopped('fp',(-.13,.13,.09,.25,.12,.285),symm([((0,.2,.285),(1,0,2)),((0,.09,0),(.6,-1,0)),((.13,.15,0),(1,-.7,0)),((0,.25,.2),(0,1,.6))]))
+    done(g,'graphite',fp,.004)
+    def pz(x): return .285-abs(x)/2+.002
+    for k in (1,-1):
+        for i in range(3):
+            y=.205-i*.032; x0=.03; x1=.1-i*.012
+            sl=[(k*x0,y,pz(x0)),(k*x1,y+.012,pz(x1)),(k*x1,y+.022,pz(x1)),(k*x0,y+.01,pz(x0))]
+            put(g,'dark',hl(sl+[(x,yy,z-.006) for x,yy,z in sl]))
     # wide-set visor slots (dark) and sharp slanted red eyes, inner corners low
     for k in (1,-1):
         band=[(k*.07,.29,kz(.07)+.004),(k*.178,.345,kz(.178)+.004),(k*.178,.392,kz(.178)+.004),(k*.07,.34,kz(.07)+.004)]
-        put(g,'dark',hl(band+[(x-k*.012,y,z-.014) for x,y,z in band]))
+        put(g,'graphite',hl(band+[(x-k*.012,y,z-.014) for x,y,z in band]))
         ey=[(k*.085,.302,kz(.085)+.009),(k*.125,.318,kz(.125)+.009),(k*.165,.348,kz(.165)+.009),(k*.162,.368,kz(.162)+.009),(k*.122,.342,kz(.122)+.009),(k*.088,.322,kz(.088)+.009)]
         put(g,'eye',hl(ey+[(x-k*.006,y,z-.012) for x,y,z in ey]))
     # jutting cheekbones in the paint, raked back to the jaw
     for k in (1,-1):
         ch=hl([(k*x,y,z) for (x,y,z) in ((.14,.282,.21),(.205,.3,.12),(.215,.17,-.02),(.17,.15,.1),(.125,.21,.21),(.2,.16,-.08))]); done(g,'car',ch,.004)
-    # split mandibles: angled silver plates either side of the mouth, closing to the V chin
-    for k in (1,-1):
-        md=hl([(k*x,y,z) for (x,y,z) in ((.06,.215,.255),(.115,.235,.225),(.14,.15,.16),(.07,.088,.225),(.058,.12,.25),
-            (.06,.215,.22),(.115,.235,.19),(.14,.15,.13),(.07,.088,.19))]); done(g,'silver',md,.003)
     # horns swept back and up from the temples
     for k in (1,-1):
         fin(g,'car',[(k*.2,.42,.06),(k*.25,.76,-.34),(k*.235,.7,-.34),(k*.205,.36,-.08)],.016)
