@@ -673,17 +673,25 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
     set(P('fender'+f),bn.th[s],[s*.44,-.3,0],[-PI/2,0,0],[.36,.66],'XYZ',[s*.55,.01,-.47]);P('fender'+f).host=bn.chest;
     set(P('tail'+f),bn.ft[s],[-s*.04,.12,.82],[0,PI,0],[.43,.54],'XYZ',[s*.29,.14,.2]);
     set(P('quarter'+f),bn.kn[s],[0,-.5,-.6],[-PI/2,s*PI/2,0],[.25,.44],'YXZ',[s*.06,.14,.43]);
-    {// door wings: fanned up and out behind the shoulders, outer face forward, rooted on a hinge block on the upper back (they move with the torso, never float off the arm);
-     // the side window slides down inside the door
-     const dp=P('door'+f),wp=P('window'+f),th=.86,ca=Math.cos(th),sa=Math.sin(th),R=new V3(s*.5,1.0,-.74),L=.52;dp.bone=wp.bone=bn.chest;
-     const M=new THREE.Matrix4().makeBasis(new V3(0,0,s),new V3(s*sa,-ca,0),new V3(s*ca,sa,0));M.setPosition(R.x+s*ca*L+s*sa*.12,R.y+sa*L-ca*.12,R.z-.06);M.scale(new V3(1,.9,.85));
+    {// door wings: fanned up and out behind the shoulders, outer face forward, clear of the roof, the shoulder wheels and each other;
+     // each hangs off a hinge at the outer end of the upper back (they move with the torso, never float off the arm); the side window slides down inside the door
+     const dp=P('door'+f),wp=P('window'+f),th=1.05,ca=Math.cos(th),sa=Math.sin(th),d=new V3(s*ca,sa,0),n=new V3(s*sa,-ca,0),C=new V3(s*1.06,1.86,-.96);dp.bone=wp.bone=bn.chest;
+     const M=new THREE.Matrix4().makeBasis(new V3(0,0,s),n,d);M.setPosition(C);M.scale(new V3(1,.9,.85));
      M.decompose(dp.pR,dp.qR,dp.sR);dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];
      M.multiply(new THREE.Matrix4().makeTranslation(0,-.62,0)).decompose(wp.pR,wp.qR,wp.sR);wp.ride=dp;
-     // hinge: block on the back plate, a pin along the wing root and a knuckle at the wing
+     // hinge (robot only): hex mount on the back corner, twin link plates out to a three-knuckle hinge barrel on the wing's root corner, and a hydraulic strut up the outer edge
      const hg=new THREE.Group();bn.chest.add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.46,.56];
-     const mH=ccMat({color:0x2b2f36,metalness:.85,roughness:.26}),q=new Q4().setFromUnitVectors(new V3(0,1,0),new V3(s*ca,sa,0));
-     {const m=new THREE.Mesh(new THREE.BoxGeometry(.34,.3,.3),mH);m.position.set(R.x,R.y,R.z+.12);m.quaternion.copy(q);m.castShadow=true;hg.add(m)}
-     {const m=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.5,12),mH);m.position.set(R.x+s*ca*.2,R.y+sa*.2,R.z-.06);m.quaternion.copy(q);m.castShadow=true;hg.add(m)}}
+     const mH=ccMat({color:0x2b2f36,metalness:.85,roughness:.26}),mC=ccMat({color:0xb8bec6,metalness:1,roughness:.18}),mK=ccMat({color:0x15171a,metalness:.6,roughness:.4}),up=new V3(0,1,0);
+     const rod=(A,B,r0,r1,mat,seg=12)=>{const v=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,v.length(),seg),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,v.normalize());m.castShadow=true;hg.add(m);return m};
+     const box=(P0,w,h,l,dir,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat);m.position.copy(P0);m.quaternion.setFromUnitVectors(new V3(0,0,1),dir.clone().normalize());m.castShadow=true;hg.add(m);return m};
+     const K=C.clone().addScaledVector(d,-.5).addScaledVector(n,.28);K.z=-.92;// hinge barrel on the wing's lower outer corner
+     const B0=new V3(s*.9,1.04,-.7);// mount on the back's outer upper corner (outside the roof)
+     rod(B0.clone().setZ(-.62),B0.clone().setZ(-.84),.11,.11,mH,6);rod(B0.clone().setZ(-.84),B0.clone().setZ(-.88),.07,.07,mC,6);
+     for(const o of[-.05,.05]){const a=B0.clone().setZ(B0.z-.14+o*0),b=K.clone();a.x+=0;const off=new V3(0,0,o);box(a.clone().add(b).multiplyScalar(.5).add(off),.06,.035,a.distanceTo(b)+.12,b.clone().sub(a),mH)}
+     for(let k=-1;k<=1;k++){const c=K.clone().addScaledVector(n,k*.09);rod(c.clone().addScaledVector(n,-.04),c.clone().addScaledVector(n,.04),.065,.065,k?mH:mC,10)}
+     rod(K.clone().addScaledVector(n,-.17),K.clone().addScaledVector(n,.17),.025,.025,mC,8);
+     {const S0=new V3(s*1.02,1.08,-.78),S1=C.clone().addScaledVector(n,.3).addScaledVector(d,.05);S1.z=-.88;const m1=S0.clone().lerp(S1,.55);
+      rod(S0,m1,.045,.045,mK,10);rod(m1.clone().lerp(S0,.06),S1,.024,.024,mC,8);rod(S0.clone().lerp(S1,-.04),S0.clone().lerp(S1,.04),.06,.06,mH,8);rod(S1.clone().lerp(S0,.05),S1.clone().lerp(S0,-.03),.05,.05,mH,8)}}
     {const h=P('hood'+f);h.pR.z+=(KZ-1)*.75}}
   {// movie-style drone layout: roof hunched on the back, bonnet halves flat on the chest top, front wheels behind the shoulders, rear wheels on the outer calves
    P('nose').pR.y-=.18;
