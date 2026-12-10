@@ -17,7 +17,7 @@ function gruntBot(root,parts,wheels,bn,VR){
   {const C=wipe(bn.chest);fm('chest',C);gm('g_chest',C)}
   {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
     for(const k in JOINT_MESH){if(k.startsWith('collar_'))jm(k,vis(bn.chest)).position.copy(np);else if(k.startsWith('neck_'))jm(k,N)}}
-  {const H=wipe(bn.head);gm('g_head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.09,.272,.19,.12,0xff2233,.5)}
+  {const H=wipe(bn.head);gm('g_head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.125,.335,.25,.12,0xff2233,.5)}
   {const W=wipe(bn.waist);fm('waist',W);gm('g_waist',W)}
   {const H=wipe(bn.hips);gm('g_hips',H)}
   // robot mode: each shoulder wheel sits on a short axle out of the back (hub flange, axle, mount block on the back plate), so it never hangs loose
