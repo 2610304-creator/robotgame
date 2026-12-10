@@ -166,37 +166,24 @@ function chugoCar(root,parts,wheels,bn){
     // rear parcel shelf
     add(new THREE.BoxGeometry(1.4,.02,.8),mCarCab,0,.955,-1.4)}
   CCR='body';
-  // --- bonnet: shut lines and a recessed vent between the crests ---
+  // --- Blender-made detail parts (src/08b5-car-mesh.js), added in car space before the car is cut into its panels ---
+  const CMT={black:mCarBlack,trim:mCarTrim,chrome:mCarChrome,lens:mCarLens,tail:mCarTail,drl:mCarDRL,light:mLight,carbon:mCarbon,piano:mPiano,paint:mCar};
+  const carMesh=pre=>{for(const k in CAR_MESH)if(k.startsWith(pre+'_')){const m=add(bakedMeshGeo(CAR_MESH,k),CMT[CAR_MESH[k].m]||mCarBlack);m.userData.hard=1}};
+  // --- bonnet: shut lines and a louvred vent between the crests ---
   for(const s of[1,-1]){const pts=[];for(const z of ccZs(.66,2.1,.06))pts.push([s*.79,ccY(z,s*.79)+.002,z]);add(ccTube(pts,.004,30,5),mCarTrim)}
   {const pts=[];for(let k=0;k<=16;k++){const x=-.79+1.58*k/16;pts.push([x,ccY(.66,x)+.003,.66])}add(ccTube(pts,.004,20,5),mCarTrim)}
-  for(let k=0;k<5;k++){const z=1.15+k*.07;add(sbox(.36,.012,.035,.005,A6),mCarBlack,0,ccY(z,0)+.002,z)}
-  // --- nose: full-width black grille band, four projector lamps, LED strips, splitter ---
-  {const zf=CC.zF+.004;
-    add(sbox(1.5,.17,.05,.03,{px:1,nx:1,py:1,ny:1,pz:1}),mCarBlack,0,.665,zf-.01);
-    add(new THREE.PlaneGeometry(.66,.11),mCarGrille,0,.665,zf+.017);
-    for(const s of[1,-1]){for(const x of[.5,.65]){add(new THREE.TorusGeometry(.058,.01,8,28),mCarChrome,s*x,.665,zf+.02);add(new THREE.CircleGeometry(.055,28),mCarChrome,s*x,.665,zf+.012);
-        add(new THREE.CircleGeometry(.024,20),mLight,s*x,.665,zf+.016);add(new THREE.SphereGeometry(.055,20,10,0,PI*2,0,PI/2),mCarLens,s*x,.665,zf+.012,PI/2);glow(C,s*x,.665,zf+.07,.3,0xe2f0ff,.45)}
-      add(sbox(.26,.014,.02,.006,A6),mCarDRL,s*.575,.6,zf+.02);for(const x of[.5,.65])add(new THREE.TorusGeometry(.05,.0045,6,32),mCarDRL,s*x,.665,zf+.03)}
-    add(new THREE.CircleGeometry(.03,6),mCarChrome,0,.665,zf+.02);
-    add(sbox(1.3,.1,.05,.02,{px:1,nx:1,py:1,ny:1,pz:1}),mCarBlack,0,.43,zf-.005);
-    add(new THREE.PlaneGeometry(1.2,.06),mCarGrille,0,.43,zf+.022);
-    add(sbox(1.62,.025,.16,.01,A6),mCarbon,0,.315,zf-.03);add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.53,zf+.008)}
-  // --- tail: full-width light bar, lamp ends, diffuser with quad exhausts ---
-  {const zr=CC.zR-.004;
-    add(sbox(1.56,.07,.04,.02,{px:1,nx:1,py:1,ny:1,nz:1}),mCarBlack,0,.8,zr+.005);add(sbox(1.5,.025,.02,.008,A6),mCarTail,0,.8,zr-.016);
-    for(const s of[1,-1]){add(sbox(.26,.085,.02,.01,A6),mPiano,s*.64,.8,zr-.012);for(let k=0;k<6;k++)add(sbox(.03,.06,.01,.004,A6),mCarTail,s*(.53+k*.044),.8,zr-.024);
-      add(sbox(.26,.085,.03,.012,A6),mCarLens,s*.64,.8,zr-.03)}
-    add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.6,zr-.005);
-    add(sbox(1.4,.16,.12,.03,{px:1,nx:1,py:1,ny:1,nz:1}),mCarbon,0,.36,zr+.03);
-    for(let k=-3;k<=3;k++)add(new THREE.BoxGeometry(.012,.14,.16),mCarbon,k*.12,.35,zr+.01);
-    for(const s of[1,-1])for(const x of[.42,.54]){add(new THREE.CylinderGeometry(.042,.042,.2,20,1,true),mCarChrome,s*x,.36,zr-.02,PI/2);add(new THREE.TorusGeometry(.042,.006,6,20),mCarChrome,s*x,.36,zr-.12);add(new THREE.CircleGeometry(.04,16),mCarTrim,s*x,.36,zr+.02,0,PI,0)}}
-  // --- sides: door shut lines, flush handles, mirrors, wing gills ---
+  carMesh('hood');
+  // --- nose: lamp band with four projector lamps and a honeycomb bay, lower honeycomb intake, carbon splitter ---
+  {const zf=CC.zF+.004;carMesh('front');
+    for(const s of[1,-1])for(const x of[.5,.65])glow(C,s*x,.665,zf+.07,.3,0xe2f0ff,.45);
+    add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.53,zf+.008)}
+  // --- tail: LED light bar, chevron lamp clusters under smoked lenses, finned diffuser with quad double-wall exhausts ---
+  {const zr=CC.zR-.004;carMesh('rear');add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.6,zr-.005)}
+  // --- sides: door shut lines, flush handles; aero mirrors and wing gills come with the side parts ---
   for(const s of[1,-1]){
     for(const z of[.48,-.52]){const pts=[];for(let k=0;k<=14;k++){const y=.34+(ccH(z)-.08-.34)*k/14;pts.push([s*(ccX(z,y)+.0015),y,z])}add(ccTube(pts,.004,14,5),mCarTrim)}
-    add(sbox(.015,.025,.14,.008,A6),mCarChrome,s*(ccX(-.36,.84)+.004),.84,-.36);
-    {const z=.4,y=ccH(.4)+.03,x=ccX(z,ccH(z)-.06)-.03;add(ccTube([[s*(x-.04),y-.03,z],[s*(x+.03),y,z],[s*(x+.06),y+.01,z]],.012,6),mCarBlack);
-      add(sbox(.13,.075,.07,.03,A6),mCar,s*(x+.11),y+.02,z);add(new THREE.PlaneGeometry(.11,.06),mCarChrome,s*(x+.11),y+.02,z-.037,0,PI,0)}
-    for(let k=0;k<3;k++){const z=.84+k*.07;add(sbox(.012,.12,.035,.005,A6),mCarBlack,s*(ccX(z,.66)+.002),.66,z)}}
+    add(sbox(.015,.025,.14,.008,A6),mCarChrome,s*(ccX(-.36,.84)+.004),.84,-.36)}
+  carMesh('side');
   // --- wheels: black treaded tyres, one-piece cast 10-spoke alloy with a polished lip, dark discs, red calipers ---
   // tyre: real tread geometry (directional lateral blocks, two circumferential grooves and a centre rib) cut into a dense lathe
   const tyre=(()=>{const P=[[.29,-.096],[.305,-.104],[.34,-.112],[.375,-.114],[.395,-.108],[.408,-.1]];for(let k=0;k<=24;k++){const y=-.096+.192*k/24;P.push([.426-1.1*y*y,y])}
@@ -207,40 +194,27 @@ function chugoCar(root,parts,wheels,bn){
       if(fr<.2&&ay>.012)d=.009;if(Math.abs(ay-.042)<.007)d=.011;if(ay<.004)d=.006;if(d){const k=(r-d)/r;pa.setX(i,x*k);pa.setZ(i,z*k)}}
     g.computeVertexNormals();return g})();
   const sideRing=new THREE.TorusGeometry(.355,.0045,6,96);
-  const faceG=(()=>{const sh=new THREE.Shape();sh.absarc(0,0,.292,0,PI*2,false);
-    for(let i=0;i<10;i++){const a=(i+.5)*PI/5,g=r=>PI/10-.024/r,h=new THREE.Path(),r0=.108,r1=.262,n=8;
-      for(let k=0;k<=n;k++){const t=a-g(r1)+2*g(r1)*k/n;k?h.lineTo(Math.cos(t)*r1,Math.sin(t)*r1):h.moveTo(Math.cos(t)*r1,Math.sin(t)*r1)}
-      for(let k=0;k<=n;k++){const t=a+g(r0)-2*g(r0)*k/n;h.lineTo(Math.cos(t)*r0,Math.sin(t)*r0)}h.closePath();sh.holes.push(h)}
-    const g=new THREE.ExtrudeGeometry(sh,{depth:.02,bevelEnabled:true,bevelThickness:.008,bevelSize:.006,bevelSegments:3,curveSegments:96});g.translate(0,0,-.01);g.rotateY(PI/2);
-    // concave dish: the spokes sweep out from the lip to the hub
-    const pa=g.attributes.position;for(let i=0;i<pa.count;i++){const r=Math.hypot(pa.getY(i),pa.getZ(i));pa.setX(i,pa.getX(i)+.034*Math.pow(Math.max(0,1-r/.29),1.3))}
-    g.computeVertexNormals();return g})();
   const lipG=new THREE.LatheGeometry([[.284,-.012],[.3,-.012],[.307,-.004],[.307,.004],[.3,.012],[.284,.012]].map(q=>new THREE.Vector2(q[0],q[1])),64);
   // satin silver styled-steel look (classic muscle-car wheel): brushed silver face, polished chrome trim ring and cap, graphite recesses
   const mAlloy=ccMat({color:0xaeb3ba,metalness:1,roughness:.32,clearcoat:.5,clearcoatRoughness:.25,envMapIntensity:1.2});
   const mWRec=ccMat({color:0x2a2d32,metalness:.7,roughness:.5,envMapIntensity:.6});
   const mBarrel=ccMat({color:0x3a3d42,metalness:.85,roughness:.42,side:THREE.DoubleSide,envMapIntensity:.6});
   const mDisc=ccMat({color:0x4b4e54,metalness:1,roughness:.42,envMapIntensity:.6});
-  const WS=CC_WS;
+  const WS=CC_WS,WMT={alloy:mAlloy,rec:mWRec,chrome:mCarChrome,black:mCarBlack,disc:mDisc},WGC={},WHG=(k,m)=>WGC[k+m]||(WGC[k+m]=bakedMeshGeo(CAR_MESH,k,m));
   for(const W of wheels){const sp0=W.w.sp,st=W.w.st;while(sp0.children.length)sp0.remove(sp0.children[0]);const sp=new THREE.Group();sp.scale.setScalar(WS);sp0.add(sp);
     const wp=parts.find(p=>p.g===W.w.g);if(wp)wp.carM.elements[13]-=.426*(1-WS);const f=wp?Math.sign(new THREE.Vector3().setFromMatrixPosition(wp.carM).x)||1:1;
     mk(tyre,mCarTyre,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.29,.29,.19,48,1,true),mBarrel,sp,0,0,0,0,0,PI/2);
     mk(new THREE.CircleGeometry(.29,48),mBarrel,sp,-f*.05,0,0,0,-f*PI/2,0);
-    mk(new THREE.CylinderGeometry(.24,.24,.022,40),mDisc,sp,0,0,0,0,0,PI/2);mk(new THREE.CylinderGeometry(.11,.11,.03,24),mBarrel,sp,0,0,0,0,0,PI/2);
+    mk(new THREE.CylinderGeometry(.11,.11,.03,24),mBarrel,sp,0,0,0,0,0,PI/2);
     for(const k of[1,-1])mk(sideRing,mCarTyre,sp,k*.112,0,0,0,PI/2,0);
     // inner wheel: rolled inner rim lip, barrel bead rings, recessed graphite backing behind the spokes, chrome trim ring with a slotted inner band
     mk(lipG,mAlloy,sp,-f*.09,0,0,0,0,PI/2);for(const x of[-.05,.04])mk(new THREE.TorusGeometry(.291,.004,6,64),mAlloy,sp,x,0,0,0,PI/2,0);
     mk(new THREE.RingGeometry(.11,.285,64),mWRec,sp,f*.045,0,0,0,f*PI/2,0);
     mk(new THREE.TorusGeometry(.278,.009,8,72),mCarChrome,sp,f*.088,0,0,0,PI/2,0);
-    for(let k=0;k<20;k++){const a=(k+.5)*PI/10;mk(new THREE.BoxGeometry(.006,.018,.032),mCarBlack,sp,f*.084,Math.cos(a)*.252,Math.sin(a)*.252,a,0,0)}
-    // drilled brake disc face and hat
-    for(let k=0;k<24;k++){const a=k*2*PI/24,rr=.165+(k%2)*.035;mk(new THREE.CylinderGeometry(.007,.007,.026,8),mCarBlack,sp,0,Math.cos(a)*rr,Math.sin(a)*rr,0,0,PI/2)}
-    mk(new THREE.CylinderGeometry(.13,.13,.05,32),mDisc,sp,f*.01,0,0,0,0,PI/2);
-    const fx=f*.074;{const fm=mk(faceG,mAlloy,sp,fx,0,0);if(f<0)fm.rotation.y=PI}mk(lipG,mCarChrome,sp,f*.09,0,0,0,0,PI/2);
-    mk(new THREE.CylinderGeometry(.07,.085,.03,32),mAlloy,sp,fx+f*.046,0,0,0,0,f*PI/2);{const cap=mk(new THREE.SphereGeometry(.06,32,12,0,PI*2,0,PI/2),mCarChrome,sp,fx+f*.06,0,0,0,0,-f*PI/2);cap.scale.set(1,.45,1)}mk(new THREE.CylinderGeometry(.02,.02,.012,24),mCarBlack,sp,fx+f*.09,0,0,0,0,PI/2);
-    for(let k=0;k<5;k++){const a=k*2*PI/5;mk(new THREE.CylinderGeometry(.01,.01,.024,6),mCarChrome,sp,fx+f*.062,Math.cos(a)*.056,Math.sin(a)*.056,0,0,PI/2)}
+    // Blender wheel: sculpted 10-spoke face with grooved spokes, polished lip, hub boss, cap and lug nuts, cross-drilled disc
+    for(const k in CAR_MESH)if(k.startsWith('wh_')){const m=mk(WHG(k,f<0),WMT[CAR_MESH[k].m]||mCarBlack,sp,0,0,0);m.userData.hard=1}
     // calipers stay put while the wheel spins
-    const cal=mk(sbox(.06,.1,.2,.03,A6),mCarCal,st,0,.19*WS,-.1*WS);cal.scale.setScalar(WS);cal.rotation.x=.45}
+    for(const k in CAR_MESH)if(k.startsWith('wc_')){const m=mk(WHG(k,f<0),k.endsWith('cal')?mCarCal:mCarBlack,st,0,0,0);m.scale.setScalar(WS);m.userData.hard=1}}
   // ---- cut the finished car into the original transforming panels (same split as the first robot) ----
   // parts order (08-robot-model): nose, floorF, cabin, rearWin, floorM, then R/L: hood, fender, wheelF, door, window, quarter, trunk, floorR, wheelR, tail
   const wg=new Set(wheels.map(w=>w.w.g));for(const p of parts)if(!wg.has(p.g)){const g=p.g;while(g.children.length)g.remove(g.children[0])}
