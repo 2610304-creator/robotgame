@@ -100,13 +100,17 @@ const mCarTail=new THREE.MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),mC
 const mCarShadow=(()=>{const m=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.7,depthWrite:false});if(HAS_DOM){const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,128,256);x.filter='blur(16px)';x.fillStyle='#fff';x.fillRect(30,30,68,196);m.alphaMap=new THREE.CanvasTexture(c)}return m})();
 function chugoCar(root,parts,wheels,bn){
   const C=new THREE.Group();root.add(C);let CCR='body';const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=mk(geo,mat,C,x,y,z,rx,ry,rz);m.userData.cr=CCR;return m};const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};
+  // Blender-built skin (src/08b8-car2-mesh.js): same surface as the loft below, plus pressed shut-line grooves, rolled arch lips and
+  // sealed window openings (grooves are unlit near-black: there is no ambient occlusion, so a lit groove would catch the sky). Both halves are added under their region tag, so the cut below splits them into the panels as before.
+  const C2=typeof CAR2_MESH!=='undefined'&&CAR2_MESH.cb_skin,C2M={paint:mCar,trim:new THREE.MeshBasicMaterial({color:0x060607,side:THREE.DoubleSide}),seal:ccMat({color:0x0b0b0d,metalness:0,roughness:.8,envMapIntensity:.12,side:THREE.DoubleSide}),cab:mCarCab,glass:mCarGlass},
+    car2=pre=>{for(const k in CAR2_MESH)if(k.startsWith(pre))for(const mir of[false,true]){const GS=car2Geos(CAR2_MESH,k,mir);for(const l in GS){const [reg,mt]=l.split('|'),sv=CCR;CCR=reg;const m=add(GS[l],C2M[mt]||mCar);CCR=sv;if(mt==='glass')m.castShadow=false}}};
   // --- body loft with wheel-arch openings, end caps ---
   const ex=[];for(const ac of[1.45,-1.45])ex.push(ac-CC_AR,ac+CC_AR,ac-CC_AR-.003,ac+CC_AR+.003);
   const zs=ccZs(CC.zR,CC.zF,.03,ex),cols=zs.map(z=>ccSec(z,ccLo(z))),rows=[];for(let j=0;j<cols[0].length;j++)rows.push(cols.map(c=>c[j]));
   const cabHole=(j,i)=>{const a=rows[j][i],b=rows[j+1][i],c=rows[j][i+1],d=rows[j+1][i+1],z=(a[2]+c[2])/2;if(z<-1.78||z>.6)return false;
     const wb=ccX(z,ccH(z)-.045)-.035;return[a,b,c,d].every(q=>Math.abs(q[0])<wb&&q[1]>ccH(z)-.08)};
-  add(ccGrid(rows,false,cabHole),mCar);
-  for(const z of[CC.zF,CC.zR]){const s=ccSec(z,CC.sill),sh=new THREE.Shape();sh.moveTo(s[0][0],s[0][1]);for(const q of s.slice(1))sh.lineTo(q[0],q[1]);const g=new THREE.ShapeGeometry(sh,4);g.translate(0,0,z);add(g,mCar)}
+  if(C2)car2('cb_');else{add(ccGrid(rows,false,cabHole),mCar);
+  for(const z of[CC.zF,CC.zR]){const s=ccSec(z,CC.sill),sh=new THREE.Shape();sh.moveTo(s[0][0],s[0][1]);for(const q of s.slice(1))sh.lineTo(q[0],q[1]);const g=new THREE.ShapeGeometry(sh,4);g.translate(0,0,z);add(g,mCar)}}
   // under tray, sill skirts, wheel wells, rolled arch lips
   add(sbox(1.66,.08,4.3,.03,{px:1,nx:1,pz:1,nz:1}),mCarWell,0,.27,0);
   for(const s of[1,-1]){const pts=[];for(const z of ccZs(-.95,.96,.1))pts.push([s*(ccX(z,.33)-.005),.315,z]);add(ccTube(pts,.035,24),mCarbon)}
@@ -117,12 +121,12 @@ function chugoCar(root,parts,wheels,bn){
   CCR='gh';
   {const WIN=[[.12,.62,.155*PI,.845*PI],[-1.7,-1.02,.155*PI,.845*PI],[-.48,.48,.012*PI,.14*PI],[-.48,.48,.86*PI,.988*PI],[-1.34,-.56,.012*PI,.13*PI],[-1.34,-.56,.87*PI,.988*PI]];
     const zz=ccZs(-1.8,.62,.025),N=44,R=[];for(let j=0;j<=N;j++){const th=j/N*PI;R.push(zz.map(z=>ccGh(z,th)))}
-    add(ccGrid(R,true,(j,i)=>{const th=(j+.5)/N*PI,z=(zz[i]+zz[i+1])/2;return WIN.some(w=>z>w[0]+.01&&z<w[1]-.01&&th>w[2]+.01&&th<w[3]-.01)}),mCar);
+    if(C2)car2('cg_');else{add(ccGrid(R,true,(j,i)=>{const th=(j+.5)/N*PI,z=(zz[i]+zz[i+1])/2;return WIN.some(w=>z>w[0]+.01&&z<w[1]-.01&&th>w[2]+.01&&th<w[3]-.01)}),mCar);
     {const R2=[];for(let j=0;j<=N;j++){const th=j/N*PI;R2.push(zz.map(z=>ccGh(z,th,-.022)))}
       add(ccGrid(R2,false,(j,i)=>{const th=(j+.5)/N*PI,z=(zz[i]+zz[i+1])/2;return WIN.some(w=>z>w[0]-.02&&z<w[1]+.02&&th>w[2]-.03&&th<w[3]+.03)}),mCarCab)}
     const glass=(z0,z1,t0,t1)=>{const z2=ccZs(z0,z1,.025),M=14,G=[];for(let j=0;j<=M;j++){const th=t0+(t1-t0)*j/M;G.push(z2.map(z=>ccGh(z,th,.006)))}const m=add(ccGrid(G,true),mCarGlass);m.castShadow=false;return m};
     glass(.12,.62,.155*PI,.845*PI);glass(-1.7,-1.02,.155*PI,.845*PI);
-    for(const [t0,t1] of[[.012*PI,.14*PI],[.86*PI,.988*PI]]){glass(-.48,.48,t0,t1);glass(-1.34,-.56,t0<.5?t0:t0+.01*PI,t0<.5?t1-.01*PI:t1)}
+    for(const [t0,t1] of[[.012*PI,.14*PI],[.86*PI,.988*PI]]){glass(-.48,.48,t0,t1);glass(-1.34,-.56,t0<.5?t0:t0+.01*PI,t0<.5?t1-.01*PI:t1)}}
     for(const s of[1,-1]){const pts=[];for(const z of ccZs(-1.15,.5,.05))pts.push(ccGh(z,s>0?.147*PI:.853*PI,.009));add(ccTube(pts,.007,48),mCarChrome)}
     // cabin: seats, dash, steering wheel, rear shelf (seen through the glass)
     CCR='in';
@@ -170,8 +174,8 @@ function chugoCar(root,parts,wheels,bn){
   const CMT={black:mCarBlack,trim:mCarTrim,chrome:mCarChrome,lens:mCarLens,tail:mCarTail,drl:mCarDRL,light:mLight,carbon:mCarbon,piano:mPiano,paint:mCar};
   const carMesh=pre=>{for(const k in CAR_MESH)if(k.startsWith(pre+'_')){const m=add(bakedMeshGeo(CAR_MESH,k),CMT[CAR_MESH[k].m]||mCarBlack);m.userData.hard=1}};
   // --- bonnet: shut lines and a louvred vent between the crests ---
-  for(const s of[1,-1]){const pts=[];for(const z of ccZs(.66,2.1,.06))pts.push([s*.79,ccY(z,s*.79)+.002,z]);add(ccTube(pts,.004,30,5),mCarTrim)}
-  {const pts=[];for(let k=0;k<=16;k++){const x=-.79+1.58*k/16;pts.push([x,ccY(.66,x)+.003,.66])}add(ccTube(pts,.004,20,5),mCarTrim)}
+  if(!C2)for(const s of[1,-1]){const pts=[];for(const z of ccZs(.66,2.1,.06))pts.push([s*.79,ccY(z,s*.79)+.002,z]);add(ccTube(pts,.004,30,5),mCarTrim)}
+  if(!C2){const pts=[];for(let k=0;k<=16;k++){const x=-.79+1.58*k/16;pts.push([x,ccY(.66,x)+.003,.66])}add(ccTube(pts,.004,20,5),mCarTrim)}
   carMesh('hood');
   // --- nose: lamp band with four projector lamps and a honeycomb bay, lower honeycomb intake, carbon splitter ---
   {const zf=CC.zF+.004;carMesh('front');
@@ -181,7 +185,7 @@ function chugoCar(root,parts,wheels,bn){
   {const zr=CC.zR-.004;carMesh('rear');add(new THREE.BoxGeometry(.36,.1,.01),mPlate,0,.6,zr-.005)}
   // --- sides: door shut lines, flush handles; aero mirrors and wing gills come with the side parts ---
   for(const s of[1,-1]){
-    for(const z of[.48,-.52]){const pts=[];for(let k=0;k<=14;k++){const y=.34+(ccH(z)-.08-.34)*k/14;pts.push([s*(ccX(z,y)+.0015),y,z])}add(ccTube(pts,.004,14,5),mCarTrim)}
+    if(!C2)for(const z of[.48,-.52]){const pts=[];for(let k=0;k<=14;k++){const y=.34+(ccH(z)-.08-.34)*k/14;pts.push([s*(ccX(z,y)+.0015),y,z])}add(ccTube(pts,.004,14,5),mCarTrim)}
     add(sbox(.015,.025,.14,.008,A6),mCarChrome,s*(ccX(-.36,.84)+.004),.84,-.36)}
   carMesh('side');
   // --- wheels: black treaded tyres, one-piece cast 10-spoke alloy with a polished lip, dark discs, red calipers ---
