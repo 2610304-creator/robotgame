@@ -18,31 +18,49 @@ def done(g,m,o,bev=.006): finish(o,bev,1); put(g,m,o); return o
 # ============================ HEAD ============================
 if want('g_head'):
     g='g_head'
-    sk=hl(sym([(.12,.0,-.12),(.12,.0,.1),(.16,.25,-.2),(.16,.25,.16),(.1,.44,-.16),(.1,.44,.06),(0,.47,-.05)])); done(g,'dark',sk)
-    # muzzle faceplate pointing forward and down, mouth slot cut in
-    fp=hl(sym([(.11,.3,.17),(.12,.17,.19),(.05,.03,.225),(0,.015,.245),(0,.31,.205),(.11,.3,.05),(.12,.17,.06),(.05,.03,.1)]))
-    boolean(fp,box(-.05,.05,.065,.145,.15,.4)); done(g,'graphite',fp,.004)
-    put(g,'dark',box(-.05,.05,.065,.145,.19,.205))
-    for i in range(7):
-        x=-.039+i*.013; put(g,'silver',hl([(x-.004,.145,.21),(x+.004,.145,.21),(x,.085,.215),(x-.004,.145,.2),(x+.004,.145,.2),(x,.085,.205)]))
-    # mandibles: jaw shards either side of the muzzle
+    # helmet in the unit's paint: faceted, tapering to the crown, face opening cut with a scowling V brow (low in the middle)
+    hm=chopped('hm',(-.165,.165,.17,.52,-.21,.205),symm([((0,.52,.0),(0,1,.75)),((0,.52,-.06),(0,1,-.9)),((.165,.3,0),(1,.55,0)),((0,.52,0),(.55,1,0)),
+        ((.165,.3,.13),(1,0,1)),((.165,.3,-.15),(1,0,-1)),((.165,.17,.0),(1,-.5,0))]))
+    fo=chopped('fo',(-.142,.142,-.1,.4,-.03,.32),symm([((0,.245,0),(-.6,1,0))]))
+    boolean(hm,fo); done(g,'car',hm,.005)
+    # low centre crest running back over the crown
+    fin(g,'car',[(0,.47,.12),(0,.6,-.16),(0,.56,-.24),(0,.48,-.12)],.018)
+    # brow ridge: a sharp V plate jutting over the eyes
     for k in (1,-1):
-        md=hl([(k*.13,.24,.12),(k*.155,.16,.14),(k*.09,.0,.22),(k*.065,-.025,.2),(k*.12,.2,.04),(k*.1,.0,.12),(k*.15,.1,.06)]); done(g,'graphite',md,.004)
-        put(g,'silver',hl([(k*.07,-.02,.205),(k*.09,.0,.222),(k*.08,.03,.215),(k*.055,-.045,.21),(k*.065,-.03,.19)]))
-    # brow visor: a V plate in the unit's paint, low over the eyes
-    bv=hl(sym([(0,.36,.245),(.175,.43,.1),(.165,.335,.12),(0,.3,.23),(0,.38,.2),(.17,.45,.06)])); done(g,'car',bv,.004)
-    # eyes: two slanted main slits, two small lower eyes, recessed in a dark socket band
-    put(g,'dark',hl(sym([(.12,.33,.19),(.12,.27,.2),(.03,.29,.215),(.03,.33,.21),(.12,.33,.14),(.12,.27,.15)])))
+        br=hl([(k*x,y,z) for (x,y,z) in ((.0,.252,.25),(.0,.276,.236),(.15,.316,.19),(.155,.34,.17),(.0,.266,.2),(.15,.335,.14))]); done(g,'car',br,.003)
+    # side vents: three slanted dark louvres on each side of the helmet
     for k in (1,-1):
-        e=box(-.034,.034,-.0065,.0065,-.006,.006,TRS(k*.07,.304,.212,0,k*-.25,k*-.32)); put(g,'eye',e)
-        put(g,'eye',box(-.011,.011,-.006,.006,-.005,.005,TRS(k*.11,.262,.2,0,k*-.45,0)))
-    # crest blade and two swept horns, cheek fins
-    fin(g,'car',[(0,.44,.06),(0,.66,-.3),(0,.47,-.24),(0,.42,-.05)],.014)
+        for i in range(3):
+            y=.31+i*.035; xo=lambda yy:.165-.55*(yy-.3)+.002
+            put(g,'dark',hl([(k*xo(y),y,-.04-i*.01),(k*xo(y+.016),y+.016,-.05-i*.01),(k*xo(y+.05),y+.05,-.16-i*.01),(k*xo(y+.034),y+.034,-.15-i*.01),
+                (k*(xo(y)-.02),y,-.04-i*.01),(k*(xo(y+.05)-.02),y+.05,-.16-i*.01)]))
+    # face mask: graphite, keel-shaped (pointed down the middle), tapering jaw and an angled chin
+    mk_=chopped('mk',(-.14,.14,.075,.33,-.09,.232),symm([((0,.2,.232),(1,0,1.25)),((0,.075,.15),(0,-1,.85)),((.14,.13,0),(1,-.7,0)),((0,.075,0),(.6,-1,0))]))
+    boolean(mk_,box(-.045,.045,.095,.17,.16,.3)); done(g,'graphite',mk_,.004)
+    # mouth grille: dark recess with silver vertical bars following the keel
+    put(g,'dark',box(-.045,.045,.095,.17,.15,.17))
+    for i in range(5):
+        x=-.03+i*.015; zf=.232-abs(x)/1.25-.006
+        put(g,'silver',hl([(x-.005,.168,zf),(x+.005,.168,zf),(x-.005,.1,zf-.02),(x+.005,.1,zf-.02),(x-.005,.168,.165),(x+.005,.168,.165),(x-.005,.1,.165),(x+.005,.1,.165)]))
+    # visor band (dark) and two sharp slanted eye lenses (inner corners low: a scowl), set into the keel face
+    def kz(x): return .232-abs(x)/1.25
     for k in (1,-1):
-        h=hl([(k*x,y,z) for (x,y,z) in ((.09,.4,.02),(.12,.43,-.04),(.25,.6,-.32),(.21,.55,-.33),(.11,.36,-.14),(.08,.38,-.06))]); done(g,'car',h,.004)
-        cf=hl([(k*x,y,z) for (x,y,z) in ((.155,.28,.06),(.175,.3,.0),(.29,.22,-.2),(.27,.19,-.21),(.17,.14,-.04),(.15,.18,.02))]); done(g,'graphite',cf,.004)
-    # cables at the back of the skull
-    for x in (-.06,0,.06): put(g,'dark',cyl_x(.022,-.022,.022,0,0) if False else hl([(x+.02*math.cos(a),.12+.0*a,-.15+.02*math.sin(a)) for a in [i*math.pi/4 for i in range(8)]]+[(x+.02*math.cos(a),-.08,-.2+.02*math.sin(a)) for a in [i*math.pi/4 for i in range(8)]]))
+        band=[(k*.03,.222,kz(.03)+.004),(k*.138,.266,kz(.138)+.004),(k*.138,.322,kz(.138)+.004),(k*.03,.266,kz(.03)+.004)]
+        put(g,'dark',hl(band+[(x-k*.01,y,z-.012) for x,y,z in band]))
+        ey=[(k*.045,.236,kz(.045)+.009),(k*.095,.256,kz(.095)+.009),(k*.134,.286,kz(.134)+.009),(k*.128,.306,kz(.128)+.009),(k*.083,.274,kz(.083)+.009),(k*.048,.258,kz(.048)+.009)]
+        put(g,'eye',hl(ey+[(x-k*.006,y,z-.01) for x,y,z in ey]))
+    # cheek guards in the paint, raked back along the jaw
+    for k in (1,-1):
+        ch=hl([(k*x,y,z) for (x,y,z) in ((.118,.215,.15),(.155,.2,.08),(.165,.1,-.02),(.13,.09,.07),(.1,.12,.15),(.125,.215,.02),(.15,.09,-.06))]); done(g,'car',ch,.004)
+    # ear pods: octagonal graphite drums with a silver rim, a slim antenna blade swept back from each
+    for k in (1,-1):
+        put(g,'graphite',hl([(k*x,y,z) for (x,y,z) in octx(.055,.16,.205,.28,-.06)]))
+        put(g,'silver',hl([(k*x,y,z) for (x,y,z) in octx(.038,.205,.217,.28,-.06)]))
+        put(g,'dark',hl([(k*x,y,z) for (x,y,z) in octx(.022,.216,.22,.28,-.06)]))
+        fin(g,'car',[(k*.21,.31,-.03),(k*.22,.44,-.36),(k*.215,.4,-.34),(k*.21,.26,-.1)],.01)
+    # cables at the back of the skull into the neck
+    for x in (-.06,0,.06):
+        put(g,'dark',hl([(x+.02*math.cos(a),.14,-.14+.02*math.sin(a)) for a in [i*math.pi/4 for i in range(8)]]+[(x+.02*math.cos(a),.03,-.17+.02*math.sin(a)) for a in [i*math.pi/4 for i in range(8)]]))
 
 # ============================ CHEST (under the car's nose and bonnet) ============================
 if want('g_chest'):
