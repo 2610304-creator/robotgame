@@ -33,7 +33,7 @@ function gruntBot(root,parts,wheels,bn,VR){
     const core=(bone,kin,boxes)=>{const g=new THREE.Group();bone.add(g);g.visible=false;g.userData.kin=kin;rob.push(g);
       for(const [w,h,d,x,y,z,mat] of boxes){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m)}};
     core(bn.chest,[.5,.64],[[1.5,.76,.78,0,.38,-.06,mPaint],[1.1,.1,.6,0,-.02,-.06,mG]]);
-    core(bn.hips,[.45,.6],[[1.08,.5,.6,0,-.08,.02,mPaint],[.5,.3,.5,0,-.4,.04,mG],[1.0,.08,.5,0,.2,.02,mG]])}
+    core(bn.hips,[.45,.6],[[.66,.3,.42,0,.02,0,mPaint],[.26,.16,.3,0,-.18,.02,mG],[.72,.06,.4,0,.19,0,mG]])}
   for(const s of[1,-1]){const m=s<0;
     {const S=wipe(bn.sh[s]);fm('sh',S,m);gm('g_sh',S,m)}
     {const E=wipe(bn.el[s]);fm('el',E,m);gm('g_el',E,m)}
