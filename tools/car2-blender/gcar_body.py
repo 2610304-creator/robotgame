@@ -26,7 +26,7 @@ class Car:
         s.Hf=pchip([(z*k,h) for z,h in P['H']])
         s.zA=P['zA']*k; s.zC=P['zC']*k; s.zB=-.6*k; s.zN=2.05*k; s.zT=-2.05*k; s.zD0=.62*k; s.zD1=-.72*k
         s.zM=P.get('bp',-.04)*k        # B-pillar / rear-door line
-        rl=[(z*k,h) for z,h in P['RL'][1:-1]]
+        rl=[(z*k,h if h<=1.2 else 1.2+(h-1.2)*P.get('rlk',.72)) for z,h in P['RL'][1:-1]]   # lower, flatter roof
         s.RLf=pchip([(s.zA,s.H(s.zA)-.045)]+rl+[(s.zC,s.H(s.zC)-.045)])
         s.wt=P.get('wt',.62)
     def A(s,z):
@@ -67,7 +67,7 @@ class Car:
         return s.sill
     def RL(s,z): return s.RLf(z)
     def gh(s,z,th,off=0):
-        hb=s.H(z)-.045; h=max(0,s.RL(z)-hb)+off; c=math.cos(th); sn=math.sin(th); n=3.2
+        hb=s.H(z)-.045; h=max(0,s.RL(z)-hb)+off; c=math.cos(th); sn=math.sin(th); n=s.P.get('ghn',5.5)   # boxy section: upright glass, flat roof
         ex=math.copysign(abs(c)**(2/n),c); ey=abs(sn)**(2/n); wb=s.X(z,hb); w=wb+(s.wt-wb)*ey+off
         return (w*ex,hb+h*ey,z)
     # ---- surface projections for details ----
