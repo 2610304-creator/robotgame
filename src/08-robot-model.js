@@ -681,18 +681,20 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
      // its inner bottom (front) corner sits on a compact hinge right on the outer upper corner of the back, beside the roof corner; the side window slides down inside the door
      const dp=P('door'+f),wp=P('window'+f),al=1.05,S=new V3(1,.9,.85);dp.bone=wp.bone=bn.chest;
      const lb=new THREE.Box3(),v=new V3();dp.g.updateMatrix();for(const o of dp.g.children){if(!o.isMesh)continue;o.updateMatrix();const Pp=o.geometry.attributes.position;for(let i=0;i<Pp.count;i++)lb.expandByPoint(v.fromBufferAttribute(Pp,i).applyMatrix4(o.matrix))}
-     const e=new V3(Math.sin(.7)*s,0,-Math.cos(.7)),Q=new Q4().setFromAxisAngle(e,-s*.26).multiply(new Q4().setFromEuler(_eu.set(0,-s*.7,0))).multiply(new Q4().setFromEuler(_eu.set(PI/2,0,0))),rx=roofX(),H=new V3(s*Math.max(.8,rx+.17),Math.max(1.03,.5+.42/RS+.13),-.7),cor=new V3(0,lb.max.y,lb.max.z).multiply(S).multiplyScalar(1/RS).applyQuaternion(Q);
+     const e=new V3(Math.sin(.7)*s,0,-Math.cos(.7)),Q=new Q4().setFromAxisAngle(e,-s*.26).multiply(new Q4().setFromEuler(_eu.set(0,-s*.7,0))).multiply(new Q4().setFromEuler(_eu.set(PI/2,0,0))),rx=roofX(),H=new V3(s*(rx+.1),Math.max(1.03,.5+.42/RS+.13),-.62),cor=new V3(0,lb.max.y,lb.max.z).multiply(S).multiplyScalar(1/RS).applyQuaternion(Q);
      const M=new THREE.Matrix4().compose(H.clone().sub(cor),Q,S);M.decompose(dp.pR,dp.qR,dp.sR);
      dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];
      wp.pR.copy(dp.pR);wp.qR.copy(dp.qR);wp.sR.copy(dp.sR);wp.ride=dp;
-     // hinge (robot only): hex post out of the top outer corner of the back (beside the roof corner, from inside the torso), a short armoured arm up and a three-knuckle barrel on the wing's pivot axis (the wheel axis direction)
+     // the side glass is wound down into the door for good in robot mode (no loose window frame beside the wing)
+     {const wg=new THREE.Group();for(const c of[...wp.g.children])wg.add(c);wp.g.add(wg);(root.userData.carOnly||(root.userData.carOnly=[])).push(wg)}
+     // hinge (robot only): pylon out of the top outer corner of the back (beside the roof corner) and a three-knuckle barrel on the wing's pivot axis (the wheel axis direction)
      const hg=new THREE.Group();bn.chest.add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.46,.56];hg.userData.wingHinge=1;
      const mH=ccMat({color:0x2b2f36,metalness:.85,roughness:.26}),mC=ccMat({color:0xb8bec6,metalness:1,roughness:.18}),up=new V3(0,1,0),ax=new V3(1,0,0).applyQuaternion(Q).multiplyScalar(-s);
      const rod=(A,B,r,mat,seg=12)=>{const d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),seg),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,d.normalize());m.castShadow=true;hg.add(m);return m};
-     const Hb=H.clone().addScaledVector(ax,-.07);
-     const bx=s*(rx+.1),B=new V3(bx,RS<1?.72:.64,-.42),B1=new V3(bx,RS<1?.74:.66,RS<1?-.52:-.58);rod(B,B1,.08,mH,6);rod(B1,Hb,.05,mH,6);rod(B1.clone().setZ(-.5),B1.clone().setZ(-.58),.06,mC,6);
-     for(let k=-1;k<=1;k++){const c=Hb.clone().addScaledVector(ax,k*.05);rod(c.clone().addScaledVector(ax,-.022),c.clone().addScaledVector(ax,.022),.055,k?mH:mC,10)}
-     rod(Hb.clone().addScaledVector(ax,-.1),Hb.clone().addScaledVector(ax,.1),.022,mC,8)})
+     // a short tapered pylon grows out of the back corner (front face set into the torso) and carries the hinge barrel the wing corner sits on
+     const yb=RS<1?.68:.6,ph=H.y-.05-yb;{const m=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,ph,4),mH);m.rotation.y=PI/4;m.position.set(H.x,yb+ph/2,-.52);m.castShadow=true;hg.add(m)}
+     for(let k=-1;k<=1;k++){const c=H.clone().addScaledVector(ax,k*.05);rod(c.clone().addScaledVector(ax,-.022),c.clone().addScaledVector(ax,.022),.055,k?mH:mC,10)}
+     rod(H.clone().addScaledVector(ax,-.1),H.clone().addScaledVector(ax,.1),.022,mC,8)})
     {const h=P('hood'+f);h.pR.z+=(KZ-1)*.75}}
   {// movie-style drone layout: roof hunched on the back, bonnet halves flat on the chest top, front wheels behind the shoulders, rear wheels on the outer calves
    P('nose').pR.y-=.18;
@@ -709,12 +711,12 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
    for(const s of[1,-1]){const f=s>0?'R':'L';
     {const h=P('hood'+f);h.sR.set(1,1,.45);h.pR.set(s*.46,.88,.12)}
     {const w=P('wheelF'+f);set(w,bn.chest,[s*1.0,.5,-.72],[0,s*.7,0],[0,.12]);w.host=bn.chest}
-    // rear quarter is the outer calf plate (as on Chugo): tail end up at the knee, arch facing back, the rear wheel in the arch on a stub
+    // rear quarter is the outer calf plate (as on Chugo): tail end up at the knee, arch facing back; the rear wheel sits flat on the back of the calf (tread out, nothing sticking out sideways) on a stub
     {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=new THREE.Matrix4().compose(new V3(s*.36,-.5,-.1),new Q4().setFromEuler(_eu.set(PI/2,0,0)),new V3(1,1,.8));M.decompose(q.pR,q.qR,q.sR);
-     const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);set(w,bn.kn[s],[c.x+s*.16,c.y,c.z],[PI/2,0,0],[0,.12]);w.host=bn.kn[s]
-     // short axle stub from the calf plate into the hub (as on Chugo), so the wheel never floats beside the leg
+     const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);const cx=Math.max(.06,.42/RS-.38);set(w,bn.kn[s],[s*cx,c.y+.1,c.z-.3],[PI/2,s*PI/2,0],[0,.12],'YXZ');w.host=bn.kn[s]
+     // short axle stub from the back of the calf into the hub, so the wheel never floats behind the leg
      {const hg=new THREE.Group();bn.kn[s].add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.38,.47];
-      const hb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.24,16),ccMat({color:0x2b2f36,metalness:.85,roughness:.26}));hb.rotation.z=PI/2;hb.position.set(w.pR.x-s*.12,w.pR.y,w.pR.z);hb.castShadow=true;hg.add(hb)}}
+      const hb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.3,16),ccMat({color:0x2b2f36,metalness:.85,roughness:.26}));hb.rotation.x=PI/2;hb.position.set(w.pR.x,w.pR.y,w.pR.z+.17);hb.castShadow=true;hg.add(hb)}}
     {const t=P('trunk'+f);t.sR.set(.62,1,.85)}
     // rear bumper halves slide into the pelvis and the rear floor folds inside the shin, so the legs stay lean
     {const t=P('tail'+f);t.bone=bn.hips;t.host=bn.kn[s];t.pR.set(s*.16,.02,-.04);t.qR.set(0,0,0,1);t.sR.set(.3,.3,.3)}
