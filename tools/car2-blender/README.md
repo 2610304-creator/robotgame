@@ -30,7 +30,7 @@ cd ../.. && python3 build.py
 
 - `src/08c-chugo-car.js` (Chugo) loads the `cb_` and `cg_` pieces into its car, then cuts it into panels.
 - `src/08d0-grunt-car.js` (`gruntCar`) puts each `gN_` piece straight onto its panel part.
-  - The cabin interior and wheel tubs are shown in car mode only.
+  - The cabin interior, wheel tubs and door mirrors are shown in car mode only.
   - It builds the wheels from a lathe tyre plus the `gwN_` rim pieces.
 
 ## Format and materials

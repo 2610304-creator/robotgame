@@ -79,7 +79,7 @@ function numMat(t){if(!HAS_DOM)return std(0xeeeeee,.1,.5);const c=document.creat
   const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;const m=std(0xffffff,.1,.5);m.map=tx;return m}
 const GRUNT={
   g1:{no:'01',car:'대형 고급 세단',col:0x1a1c20,dk:0x0c0d10,kz:1.1,style:'lux'},
-  g2:{no:'02',car:'경차 해치백',col:0xe8eaec,dk:0xa9aeb4,kz:.9,style:'mini'},
+  g2:{no:'02',car:'경차 해치백',col:0xe8eaec,dk:0xa9aeb4,kz:1.0,style:'mini'},
   g3:{no:'03',car:'중형 세단',col:0xaeb3b9,dk:0x6c7279,kz:1.0,style:'mid'},
   g4:{no:'04',car:'준중형 세단',col:0x4b5259,dk:0x2c3136,kz:.96,style:'cpt'},
   g5:{no:'05',car:'준대형 세단',col:0x1f2c48,dk:0x141c2e,kz:1.05,style:'grand'}};
@@ -659,7 +659,7 @@ for(const p of parts){mergeMeshes(p.g);if(p.g.userData.inr)mergeMeshes(p.g.userD
 for(const s of[1,-1]){mergeMeshes(bn.hands[s].O);mergeMeshes(bn.hands[s].Fi)}
 for(const w of wheels){mergeMeshes(w.w.sp);mergeMeshes(w.w.st)}
 if(!MIX)for(const s of[1,-1])mergeMeshes(CN[s]);
-if(VR){// mass-production layout: hood chest plate, doors on the arms, all four wheels on the arms, nose on the lower back, fenders on the thighs, quarters on the calves
+if(VR){// mass-production layout: hood chest plate, doors on the forearms, all four wheels on the arms, nose on the lower back, fenders on the thighs, quarters on the calves
   const PN=['nose','floorF','cabin','rearWin','floorM'];for(const s of['R','L'])for(const n of['hood','fender','wheelF','door','window','quarter','trunk','floorR','wheelR','tail'])PN.push(n+s);
   const P=n=>parts[PN.indexOf(n)];
   const set=(p,bone,pos,rot,win,ord='XYZ',bump)=>{p.bone=bone;p.pR.set(...pos);p.qR.setFromEuler(_eu.set(rot[0],rot[1],rot[2],ord));p.w0=win[0];p.w1=win[1];delete p.park;delete p.parkM;delete p.pk;p.bump=bump?new V3(...bump):undefined};
@@ -673,16 +673,20 @@ if(VR){// mass-production layout: hood chest plate, doors on the arms, all four 
     set(P('fender'+f),bn.th[s],[s*.44,-.3,0],[-PI/2,0,0],[.36,.66],'XYZ',[s*.55,.01,-.47]);P('fender'+f).host=bn.chest;
     set(P('tail'+f),bn.ft[s],[-s*.04,.12,.82],[0,PI,0],[.43,.54],'XYZ',[s*.29,.14,.2]);
     set(P('quarter'+f),bn.kn[s],[0,-.5,-.6],[-PI/2,s*PI/2,0],[.25,.44],'YXZ',[s*.06,.14,.43]);
-    {// door wings: raised up and out behind the shoulders, outer face forward; the side window slides down inside the door
-     const dp=P('door'+f),wp=P('window'+f),a=.68,b=.73;dp.bone=wp.bone=bn.sh[s];
-     const M=new THREE.Matrix4().makeBasis(new V3(0,0,s),new V3(s*b,-a,0),new V3(s*a,b,0));M.setPosition(s*.46,.74,-.4);M.scale(new V3(1,1,.9));
-     M.decompose(dp.pR,dp.qR,dp.sR);dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];
-     M.multiply(new THREE.Matrix4().makeTranslation(0,-.62,0)).decompose(wp.pR,wp.qR,wp.sR);wp.ride=dp}
+    {// doors are the forearm shields (as on Chugo): skin facing out, front edge toward the elbow, shortened to the forearm; the side glass slides down inside the door
+     const dp=P('door'+f),wp=P('window'+f);dp.bone=wp.bone=bn.el[s];
+     dp.pR.set(s*.3,-.42,-.1);dp.qR.setFromEuler(_eu.set(-PI/2,0,0));dp.sR.set(1,1,.7);wp.pR.copy(dp.pR);wp.qR.copy(dp.qR);wp.sR.copy(dp.sR);
+     dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];wp.ride=dp}
     {const h=P('hood'+f);h.pR.z+=(KZ-1)*.75}}
   {// movie-style drone layout: roof hunched on the back, bonnet halves flat on the chest top, front wheels behind the shoulders, rear wheels on the outer calves
    P('nose').pR.y-=.18;
-   const c=P('cabin'),r=P('rearWin');c.pR.set(0,.42,-.62);c.qR.setFromEuler(_eu.set(-PI/2+.32,0,0));c.sR.set(.74,.82,.82);
-   new THREE.Matrix4().compose(c.pR,c.qR,c.sR).multiply(new THREE.Matrix4().compose(new V3(0,.4,-.3),new Q4().setFromAxisAngle(new V3(1,0,0),.74),new V3(1,1,1))).decompose(r.pR,r.qR,r.sR);
+   // roof lies flat on the back: pressed into a slim plate with its skin right on the back plate, windscreen end tucked in behind the neck;
+   // the rear glass and C-pillars hinge at the rear roof edge and fold in under the roof (nothing hangs off the back)
+   const c=P('cabin'),r=P('rearWin');{let top=.37,hy=0;const zB=-.6*KZ,v=new V3();for(const o of c.g.children){if(!o.isMesh)continue;const Pp=o.geometry.attributes.position;o.updateMatrix();
+      for(let i=0;i<Pp.count;i++){v.fromBufferAttribute(Pp,i).applyMatrix4(o.matrix);if(Math.abs(v.x)<.3){top=Math.max(top,v.y);if(Math.abs(v.z-zB)<.04)hy=Math.max(hy,v.y)}}}
+    const th=-.12,sy=.45;c.qR.setFromEuler(_eu.set(-PI/2+th,0,0));c.sR.set(.86,sy,.9);c.pR.set(0,.26,-.6+Math.cos(th)*top*sy);
+    const h=new V3(0,hy||top,zB);new THREE.Matrix4().compose(c.pR,c.qR,c.sR).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(-2.75))
+      .multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(new THREE.Matrix4().copy(c.carM).invert()).multiply(r.carM).decompose(r.pR,r.qR,r.sR)}
    // the roof rides on the hips (the middle of the car) until it folds onto the back, so it never hangs in the air above the rising body
    c.host=r.host=bn.hips;
    for(const s of[1,-1]){const f=s>0?'R':'L';

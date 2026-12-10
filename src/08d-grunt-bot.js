@@ -20,6 +20,14 @@ function gruntBot(root,parts,wheels,bn,VR){
   {const H=wipe(bn.head);gm('g_head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.07,.3,.24,.14,0xff2233,.5)}
   {const W=wipe(bn.waist);fm('waist',W);gm('g_waist',W)}
   {const H=wipe(bn.hips);gm('g_hips',H)}
+  // robot mode: each shoulder wheel sits on a short axle out of the back (hub flange, axle, mount block on the back plate), so it never hangs loose
+  {const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.5,.64];(root.userData.rob||(root.userData.rob=[])).push(g);
+    const add=(geo,mat,x,y,z,q)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(q)m.quaternion.copy(q);m.castShadow=true;m.receiveShadow=true;m.userData.hard=1;g.add(m);return m};
+    for(const k of[1,-1]){const a=new V3(Math.cos(.7)*k,0,-Math.sin(.7)),c=new V3(k*1.0,.5,-.72),q=new Q4().setFromUnitVectors(new V3(0,1,0),a),
+        at=d=>c.clone().addScaledVector(a,d);
+      {const p=at(-.13);add(new THREE.CylinderGeometry(.16,.16,.05,24),mD,p.x,p.y,p.z,q)}
+      {const p=at(-.32);add(new THREE.CylinderGeometry(.075,.085,.34,16),mS,p.x,p.y,p.z,q)}
+      {const p=at(-.5);add(new THREE.CylinderGeometry(.12,.12,.12,6),mG,p.x,p.y,p.z,q)}}}
   for(const s of[1,-1]){const m=s<0;
     {const S=wipe(bn.sh[s]);fm('sh',S,m);gm('g_sh',S,m)}
     {const E=wipe(bn.el[s]);fm('el',E,m);gm('g_el',E,m)}
