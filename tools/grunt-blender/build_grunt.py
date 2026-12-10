@@ -24,17 +24,15 @@ if want('g_head'):
         ((.21,.38,.12),(1,0,1)),((.21,.38,-.16),(1,0,-1)),((.21,.2,0),(1,-.5,0))]))
     fo=chopped('fo',(-.175,.175,-.1,.44,-.03,.4),symm([((0,.33,0),(-.55,1,0))]))
     boolean(hm,fo)
-    # the helmet's front and sides round the eyes (up to the forehead) are graphite, the rest stays in the paint
+    # the helmet's front below the brow line (round the eyes) is graphite, the rest stays in the paint
     hf=hm.copy(); hf.data=hm.data.copy(); S.collection.objects.link(hf)
-    cl=chopped('cl',(-.25,.25,.1,.5,-.15,.3),symm([((0,.48,0),(0,1,0))]))
+    cl=chopped('cl',(-.25,.25,.1,.5,-.03,.3),symm([((0,.33,0),(-.55,1,0))]))
     boolean(hm,cl,keep=True); boolean(hf,cl,'INTERSECT')
-    done(g,'car',hm,.005); done(g,'matte',hf,.005)
+    done(g,'car',hm,.005); done(g,'graphite',hf,.005)
     # crest blade from the widow's peak back over the crown
     fin(g,'car',[(0,.5,.2),(0,.74,-.1),(0,.7,-.3),(0,.56,-.16)],.022)
-    # heavy brow: two sharp plates meeting in a V point between the eyes, then a nose ridge running down
-    for k in (1,-1):
-        br=hl([(k*x,y,z) for (x,y,z) in ((.0,.33,.29),(.0,.37,.27),(.185,.425,.2),(.19,.455,.17),(.0,.36,.22),(.185,.45,.13))]); done(g,'matte',br,.003)
-    nr=hl(sym([(.03,.34,.24),(0,.35,.285),(0,.24,.275),(.018,.24,.24),(.03,.34,.2),(.018,.24,.2)])); done(g,'matte',nr,.003)
+    # nose ridge between the eyes
+    nr=hl(sym([(.03,.34,.24),(0,.35,.285),(0,.24,.275),(.018,.24,.24),(.03,.34,.2),(.018,.24,.2)])); done(g,'graphite',nr,.003)
     # face mask: graphite, keel-shaped, tapering jaw and a V chin
     def kz(x): return .27-abs(x)/2
     mk_=chopped('mk',(-.175,.175,.08,.4,-.1,.27),symm([((0,.2,.27),(1,0,2)),((0,.08,.17),(0,-1,.85)),((.175,.16,0),(1,-.7,0)),((0,.08,0),(.6,-1,0))]))
@@ -50,10 +48,10 @@ if want('g_head'):
             put(g,'dark',hl(sl+[(x,yy,z-.006) for x,yy,z in sl]))
     # wide-set visor slots (dark) and sharp slanted red eyes, inner corners low
     for k in (1,-1):
-        band=[(0,.254,kz(0)+.004),(k*.178,.345,kz(.178)+.004),(k*.178,.392,kz(.178)+.004),(0,.304,kz(0)+.004)]
-        put(g,'matte',hl(band+[(x-k*.012,y,z-.014) for x,y,z in band]))
-        ey=[(k*.09,.305,kz(.09)+.009),(k*.165,.345,kz(.165)+.009),(k*.165,.368,kz(.165)+.009),(k*.09,.326,kz(.09)+.009)]
-        put(g,'eye',hl(ey+[(x,y,z-.012) for x,y,z in ey]))
+        band=[(k*.07,.29,kz(.07)+.004),(k*.178,.345,kz(.178)+.004),(k*.178,.392,kz(.178)+.004),(k*.07,.34,kz(.07)+.004)]
+        put(g,'graphite',hl(band+[(x-k*.012,y,z-.014) for x,y,z in band]))
+        ey=[(k*.085,.302,kz(.085)+.009),(k*.125,.318,kz(.125)+.009),(k*.165,.348,kz(.165)+.009),(k*.162,.368,kz(.162)+.009),(k*.122,.342,kz(.122)+.009),(k*.088,.322,kz(.088)+.009)]
+        put(g,'eye',hl(ey+[(x-k*.006,y,z-.012) for x,y,z in ey]))
     # jutting cheekbones in the paint, raked back to the jaw
     for k in (1,-1):
         ch=hl([(k*x,y,z) for (x,y,z) in ((.14,.282,.21),(.205,.3,.12),(.215,.17,-.02),(.17,.15,.1),(.125,.21,.21),(.2,.16,-.08))]); done(g,'car',ch,.004)
