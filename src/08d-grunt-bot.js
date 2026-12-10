@@ -8,7 +8,7 @@ function gruntBot(root,parts,wheels,bn,VR){
     mD=ccMat({color:0x101114,metalness:.6,roughness:.45,clearcoat:.2,clearcoatRoughness:.3}),
     mS=ccMat({color:0x9aa0a8,metalness:1,roughness:.2}),
     mE=new THREE.MeshBasicMaterial({color:0xff2233,toneMapped:false});
-  const M={graphite:mG,dark:mD,silver:mS,car:mPaint,eye:mE};
+  const M={graphite:mG,dark:mD,silver:mS,car:mPaint,eye:mE,matte:ccMat({color:0x2e3035,metalness:.5,roughness:.6})};
   const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
   const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
   const bake=(T,pre,p,mir)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),M[T[k].m]||mG,p);m.userData.hard=1;if(T[k].m==='eye')m.castShadow=false}};
