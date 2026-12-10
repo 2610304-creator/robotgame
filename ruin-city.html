@@ -3061,7 +3061,9 @@ function chugoCar(root,parts,wheels,bn){
     for(const m of src){const c=new THREE.Mesh(m.geometry,m.material);c.position.copy(m.position);c.quaternion.copy(m.quaternion);c.scale.copy(m.scale);c.castShadow=true;c.receiveShadow=true;pl.add(c)}
     (root.userData.rob||(root.userData.rob=[])).push(pl);pl.visible=false;pl.userData.kin=[.52,.64]}
   // the folded cockpit tucks right inside the pelvis
-  parts[PIX.floorM].sR.set(.42,.55,.28);if(bn){const f=parts[PIX.floorF];f.pR.set(0,.4,0);f.sR.set(.36,.3,.24);const m=parts[PIX.floorM];m.pR.set(0,0,.08);m.sR.set(.34,.22,.19)}
+  parts[PIX.floorM].sR.set(.42,.55,.28);if(bn){const f=parts[PIX.floorF];f.pR.set(0,.4,0);f.sR.set(.36,.3,.24);const m=parts[PIX.floorM];m.pR.set(0,0,.08);m.sR.set(.34,.22,.19);
+    // the black under-floor folds away early, before the body opens up, so it never fans out mid-transform
+    f.w0=m.w0=.28;f.w1=m.w1=.44}
   // ---- robot layout sized to this car (same formula: nose chest, bonnet collar, doors back wings, roof backpack, wheel arches on the arms, rear haunches on the legs, tail lamps as feet) ----
   if(bn){const P=n=>parts[idx(n)],E=(p,pos,rot,ord='XYZ')=>{p.pR.set(...pos);p.qR.setFromEuler(new THREE.Euler(rot[0],rot[1],rot[2],ord))},
       basis=(p,pos,X,Z)=>{const x=new V3(...X).normalize(),z=new V3(...Z),y=new V3().crossVectors(z,x).normalize();z.crossVectors(x,y).normalize();const m=new THREE.Matrix4().makeBasis(x,y,z);m.setPosition(...pos);m.decompose(p.pR,p.qR,new V3())};
@@ -3090,8 +3092,9 @@ function chugoCar(root,parts,wheels,bn){
         const hg=new THREE.Group();bn.kn[s].add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.38,.47];
         const hb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.22,16),ccMat({color:0x2b2f36,metalness:.85,roughness:.26}));hb.rotation.z=PI/2;hb.position.set(w.pR.x-s*.18,w.pR.y,w.pR.z);hb.castShadow=true;hg.add(hb)}
       // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
-      {const t=P('tail'+f);t.bone=bn.chest;t.host=bn.kn[s];E(t,[s*.34,.62,-.08],[0,PI,0]);t.sR.set(.4,.45,.4)}
-      {const r=P('floorR'+f);r.pR.y=-.6}
+      // rear bumper halves stay visible: they become the rear plates on the back of the pelvis, lamps facing back
+      {const t=P('tail'+f);t.bone=bn.hips;t.host=bn.kn[s];E(t,[s*.25,.05,-.5],[0,0,0]);t.sR.set(.5,.5,.5)}
+      {const r=P('floorR'+f);r.pR.y=-.6;r.w0=.3;r.w1=.42}
       // back wheels cross over behind the opposite shoulder, so each is turned round to keep its rim facing out
       {const w=P('wheelF'+f);E(w,[s*1.12,.6,-.74],[0,PI,0])}}}
   // robot armour in the car's paint so panels and body read as one machine
