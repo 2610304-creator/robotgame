@@ -1,0 +1,31 @@
+// ---------- mass-production units: robot body rebuilt in the same way as Chugo's ----------
+// Same skeleton and height as Chugo. Under the car panels: Chugo's Blender inner frame and joints in dark gunmetal, and the
+// grunt kit (GRUNT_MESH): sharp layered shard plates in the unit's own paint, spikes and fins sweeping back, talon feet and a
+// predatory head with a red eye cluster. Hands use the Blender hand set with the paint on the back armour.
+function gruntBot(root,parts,wheels,bn,VR){
+  const mPaint=VR.m,
+    mG=ccMat({color:0x34373d,metalness:.9,roughness:.34,clearcoat:.4,clearcoatRoughness:.2}),
+    mD=ccMat({color:0x101114,metalness:.6,roughness:.45,clearcoat:.2,clearcoatRoughness:.3}),
+    mS=ccMat({color:0x9aa0a8,metalness:1,roughness:.2}),
+    mE=new THREE.MeshBasicMaterial({color:0xff2233,toneMapped:false});
+  const M={graphite:mG,dark:mD,silver:mS,car:mPaint,eye:mE};
+  const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
+  const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
+  const bake=(T,pre,p,mir)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),M[T[k].m]||mG,p);m.userData.hard=1;if(T[k].m==='eye')m.castShadow=false}};
+  const fm=(pre,p,mir)=>bake(FRAME_MESH,pre,p,mir),gm=(pre,p,mir)=>bake(GRUNT_MESH,pre,p,mir);
+  const jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),M[JOINT_MESH[k].m]||mG,p);m.userData.hard=1;return m};
+  {const C=wipe(bn.chest);fm('chest',C);gm('g_chest',C)}
+  {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
+    for(const k in JOINT_MESH){if(k.startsWith('collar_'))jm(k,vis(bn.chest)).position.copy(np);else if(k.startsWith('neck_'))jm(k,N)}}
+  {const H=wipe(bn.head);gm('g_head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.07,.3,.24,.14,0xff2233,.5)}
+  {const W=wipe(bn.waist);fm('waist',W);gm('g_waist',W)}
+  {const H=wipe(bn.hips);gm('g_hips',H)}
+  for(const s of[1,-1]){const m=s<0;
+    {const S=wipe(bn.sh[s]);fm('sh',S,m);gm('g_sh',S,m)}
+    {const E=wipe(bn.el[s]);fm('el',E,m);gm('g_el',E,m)}
+    {const T=wipe(bn.th[s]);fm('th',T,m);gm('g_th',T,m)}
+    {const K=wipe(bn.kn[s]);fm('kn',K,m);gm('g_kn',K,m);fm('sn',K,m);gm('g_sn',K,m)}
+    {const F=wipe(bn.ft[s]);fm('ft',F,m);gm('g_ft',F,m)}
+    {const Hd=wipe(bn.hand[s]),h=bn.hands[s];for(const g of[h.O,h.Fi])for(const c of[...g.children])g.remove(c);
+      for(const k in JOINT_MESH){const p=k.startsWith('hb_')?Hd:k.startsWith('ho_')?h.O:k.startsWith('hf_')?h.Fi:null;if(p)jm(k,p,m)}}}
+}

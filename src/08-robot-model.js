@@ -227,15 +227,15 @@ function bodyCap(P,sides,z,cp){const sh=new THREE.Shape(),yb=bodyYb(z,P),xb=body
 // ---------- hero factory: builds one transforming robot (skeleton, body, vehicle shell) ----------
 function makeHero(type){
 const VR=GRUNT[type]||null,KZ=VR?VR.kz:1,mRed=VR?VR.m:mRed0,mRedD=VR?VR.md:mRedD0,mFrame=VR?mFrameG:mFrame0,TRASH=new THREE.Group();
-const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},HIPh=MIX?2.71:VR?2.33:3.08,LK=MIX?1.2:VR?1.0:1.3,LF=MIX?1.22:VR?1.04:1.49,SPD=!MIX&&!VR;
+const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},HIPh=MIX?2.71:3.08,LK=MIX?1.2:1.3,LF=MIX?1.22:1.49,SPD=!MIX&&!VR,SK=!MIX;// mass-production units share Chugo's skeleton (same height and proportions)
 // speed hero proportions (heroic mecha rules): ~8 heads tall, crotch at ~54% of height, shin longer than thigh,
 // forearm longer than upper arm (fingertips at mid-thigh), head sunk between the collar plates, shoulders ~half the height
 const root=new THREE.Group();scene.add(root);
 const rig=grp(root);
 const bn={};
-bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,SPD?.85:1.02,SPD?-.02:-.06);bn.head=grp(bn.neck,0,SPD?.1:.14,0);
+bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,SK?.85:1.02,SK?-.02:-.06);bn.head=grp(bn.neck,0,SK?.1:.14,0);
 bn.sh={},bn.el={},bn.hand={},bn.th={},bn.kn={},bn.ft={},bn.hands={};
-for(const s of[1,-1]){bn.sh[s]=grp(bn.chest,s*(SPD?1.02:1.24),SPD?.72:.74,0);bn.el[s]=grp(bn.sh[s],0,SPD?-.8:-.74,0);bn.hand[s]=grp(bn.el[s],0,SPD?-.88:-.76,0);
+for(const s of[1,-1]){bn.sh[s]=grp(bn.chest,s*(SK?1.02:1.24),SK?.72:.74,0);bn.el[s]=grp(bn.sh[s],0,SK?-.8:-.74,0);bn.hand[s]=grp(bn.el[s],0,SK?-.88:-.76,0);
   bn.th[s]=grp(bn.hips,s*.4,-.16,0);bn.kn[s]=grp(bn.th[s],0,-LK,0);bn.ft[s]=grp(bn.kn[s],0,-LF,0)}
 if(!MIX){
 // pelvis: tapers into a crotch block between the thighs
@@ -418,7 +418,7 @@ KP[2].set(bn.hips,new V3(0,.72,.26));
 KP[3].set(bn.hips,new V3(0,.9,.3));
 KR[4].set(bn.hips,[2.07,0,0]);KR[4].set(bn.neck,[-1.0,0,0]);KP[4].set(bn.hips,new V3(0,2.0,.6));
 KR[5].set(bn.hips,[.9,0,0]);KR[5].set(bn.waist,[.35,0,0]);KR[5].set(bn.chest,[.25,0,0]);KR[5].set(bn.neck,[-.9,0,0]);KP[5].set(bn.hips,new V3(0,1.3,.75));
-const SDIR={};if(MIX){KP[4].set(bn.hips,new V3(0,2.3,.6));KP[5].set(bn.hips,new V3(0,1.55,.75))}else if(!VR){KP[4].set(bn.hips,new V3(0,2.55,.7));KP[5].set(bn.hips,new V3(0,1.72,.85))}
+const SDIR={};if(MIX){KP[4].set(bn.hips,new V3(0,2.3,.6));KP[5].set(bn.hips,new V3(0,1.55,.75))}else{KP[4].set(bn.hips,new V3(0,2.55,.7));KP[5].set(bn.hips,new V3(0,1.72,.85))}
 for(const s of[1,-1]){
   KR[0].set(bn.ft[s],[PI/2,0,0]);
   KP[0].set(bn.sh[s],new V3(s*.66,-.33,0));KP[0].set(bn.el[s],new V3(0,-.6,0));KP[0].set(bn.hand[s],new V3(0,-.5,0));
@@ -647,6 +647,7 @@ for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
 if(!VR&&!MIX&&typeof chugoCar==='function')chugoCar(root,parts,wheels,bn);
+if(VR&&typeof gruntBot==='function')gruntBot(root,parts,wheels,bn,VR);
 // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)
 {const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass||o.userData.hard)return;
   const d=g.type==='BoxGeometry'?[g.parameters.width,g.parameters.height,g.parameters.depth]:g.userData.rb;if(!d)return;const mn=Math.min(...d);if(mn<.04)return;
@@ -677,8 +678,24 @@ if(VR){// mass-production layout: hood chest plate, doors on the arms, all four 
      M.decompose(dp.pR,dp.qR,dp.sR);dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];
      M.multiply(new THREE.Matrix4().makeTranslation(0,-.62,0)).decompose(wp.pR,wp.qR,wp.sR);wp.ride=dp}
     {const h=P('hood'+f);h.pR.z+=(KZ-1)*.75}}
+  {// movie-style drone layout: roof hunched on the back, bonnet halves flat on the chest top, front wheels behind the shoulders, rear wheels on the outer calves
+   P('nose').pR.y-=.18;
+   const c=P('cabin'),r=P('rearWin');c.pR.set(0,.42,-.62);c.qR.setFromEuler(_eu.set(-PI/2+.32,0,0));c.sR.set(.74,.82,.82);
+   new THREE.Matrix4().compose(c.pR,c.qR,c.sR).multiply(new THREE.Matrix4().compose(new V3(0,.4,-.3),new Q4().setFromAxisAngle(new V3(1,0,0),.74),new V3(1,1,1))).decompose(r.pR,r.qR,r.sR);
+   // the roof rides on the hips (the middle of the car) until it folds onto the back, so it never hangs in the air above the rising body
+   c.host=r.host=bn.hips;
+   for(const s of[1,-1]){const f=s>0?'R':'L';
+    {const h=P('hood'+f);h.sR.set(1,1,.45);h.pR.set(s*.46,.88,.12)}
+    {const w=P('wheelF'+f);set(w,bn.chest,[s*1.0,.5,-.72],[0,s*.7,0],[0,.12]);w.host=bn.chest}
+    // rear quarter is the outer calf plate (as on Chugo): tail end up at the knee, arch facing back, the rear wheel in the arch on a stub
+    {const q=P('quarter'+f),w=P('wheelR'+f);q.bone=w.bone=bn.kn[s];const M=new THREE.Matrix4().compose(new V3(s*.36,-.5,-.1),new Q4().setFromEuler(_eu.set(PI/2,0,0)),new V3(1,1,.8));M.decompose(q.pR,q.qR,q.sR);
+     const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);set(w,bn.kn[s],[c.x+s*.16,c.y,c.z],[PI/2,0,0],[0,.12]);w.host=bn.kn[s]}
+    {const t=P('trunk'+f);t.sR.set(.62,1,.85)}
+    // rear bumper halves slide into the pelvis and the rear floor folds inside the shin, so the legs stay lean
+    {const t=P('tail'+f);t.bone=bn.hips;t.host=bn.kn[s];t.pR.set(s*.16,.02,-.04);t.qR.set(0,0,0,1);t.sR.set(.3,.3,.3)}
+    {const r=P('floorR'+f);r.pR.set(0,-.55,-.02);r.sR.set(.25,.4,.25)}}}
   {// timing tuned so no visible panel passes through another
-   const T={"hood":[0.39,0.69,[0,0.35,0.3]],"fender":[0.37,0.65,[0.3,0.01,-0.3]],"wheelF":[0.11,0.36,[0.3,0.3,0.35]],"wheelR":[0,0.08,[0.3,0.05,-0.28]],"door":[0.41,0.58,[0.18,0.3,-0.3]],"window":[0.41,0.58,[0.18,0.3,-0.3]],"nose":[0.17,0.27,[0.05,0.27,0.25]],"cabin":[0.63,0.88,[0.11,0.3,-0.3]],"rearWin":[0.63,0.88,[0.11,0.3,-0.3]],"tail":[0.43,0.51,[0.29,0.0,0.2]],"quarter":[0.12,0.42,[0.2,-0.03,0.3]],"trunk":[0.44,0.62,[0.2,0.3,0.3]]};PN.forEach((n,i)=>{const v=T[n.replace(/[RL]$/,'')]||T[n];if(!v)return;const p=parts[i],sg=Math.sign(p.pR.x)||1;p.w0=v[0];p.w1=v[1];p.bump=new V3(sg*v[2][0],v[2][1],v[2][2])})}
+   const T={"hood":[0.39,0.69,[0,0.35,0.3]],"fender":[0.37,0.65,[0.3,0.01,-0.3]],"wheelF":[0.11,0.36,[0.3,0.3,0.35]],"wheelR":[0.12,0.42,[0.2,-0.03,0.3]],"door":[0.41,0.58,[0.18,0.3,-0.3]],"window":[0.41,0.58,[0.18,0.3,-0.3]],"nose":[0.17,0.27,[0.05,0.27,0.25]],"cabin":[0.48,0.76,[0.11,0.3,-0.3]],"rearWin":[0.48,0.76,[0.11,0.3,-0.3]],"tail":[0.43,0.51,[0.29,0.0,0.2]],"quarter":[0.12,0.42,[0.2,-0.03,0.3]],"trunk":[0.44,0.62,[0.2,0.3,0.3]]};PN.forEach((n,i)=>{const v=T[n.replace(/[RL]$/,'')]||T[n];if(!v)return;const p=parts[i],sg=Math.sign(p.pR.x)||1;p.w0=v[0];p.w1=v[1];p.bump=new V3(sg*v[2][0],v[2][1],v[2][2])})}
 }
 for(const p of parts)if(p.parkM&&KZ!==1)p.parkM.elements[14]*=KZ;
 setCarPose();
