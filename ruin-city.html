@@ -3092,8 +3092,8 @@ function chugoCar(root,parts,wheels,bn){
         const hg=new THREE.Group();bn.kn[s].add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.38,.47];
         const hb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.22,16),ccMat({color:0x2b2f36,metalness:.85,roughness:.26}));hb.rotation.z=PI/2;hb.position.set(w.pR.x-s*.18,w.pR.y,w.pR.z);hb.castShadow=true;hg.add(hb)}
       // tail lamps stow inside the chest block, nothing hangs off the backside; the feet are pure robot
-      // rear bumper halves stay visible: they become the rear plates on the back of the pelvis, lamps facing back
-      {const t=P('tail'+f);t.bone=bn.hips;t.host=bn.kn[s];E(t,[s*.25,.05,-.5],[0,0,0]);t.sR.set(.5,.5,.5)}
+      // rear bumper halves ride the legs, split apart and slide forward into the pelvis, closing up as they go, so they vanish behind the pelvis plates
+      {const t=P('tail'+f);t.bone=bn.hips;t.host=bn.kn[s];E(t,[s*.16,.02,-.04],[0,0,0]);t.sR.set(.3,.3,.3)}
       {const r=P('floorR'+f);r.pR.y=-.6;r.w0=.3;r.w1=.42}
       // back wheels cross over behind the opposite shoulder, so each is turned round to keep its rim facing out
       {const w=P('wheelF'+f);E(w,[s*1.12,.6,-.74],[0,PI,0])}}}
