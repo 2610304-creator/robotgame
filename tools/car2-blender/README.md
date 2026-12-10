@@ -1,0 +1,40 @@
+# car2-blender: Blender-built car bodies
+
+Every car is built in Blender (bpy) in the game's car space, with x across, y up, z forward and the ground at y=0. Each one is a right half, and the game mirrors it for the left side.
+
+Every piece carries one or more `panel|material` labels. The panel name (nose, hood, fender, door, window, quarter, trunk, tail, cabin, rearWin, floorF/M/R) says which transforming part the piece rides on.
+
+## Files
+
+| file | what it does |
+|---|---|
+| `kit.py` | Shared kit: grid pieces (points plus one label byte per cell), mesh pieces, preview materials, `build_objects`, and `export` to json. |
+| `chugo_body.py`, `run_chugo.py` | Chugo's body skin with pressed shut lines, rolled arch lips, and the sealed greenhouse. Pieces are `cb_*` and `cg_*`. |
+| `gcar_body.py` | The mass-production car generator. A `Car` holds the plan, side and roof profiles. `build_body` makes the skin (labelled into panels, with grooves), wells, floors, greenhouse, glass and seals. It also provides lamp, grille, mirror, handle, rocker and interior builders. |
+| `gcar_styles.py` | The five original designs `g1`..`g5`: proportions, window graphic, front and rear lamp and grille sets, and wheel styles `gw1`..`gw5`. |
+| `run_g.py`, `run_gx.py` | Builds the cars (`ONLY=g1,g3`) and exports `gcars.json`. Set `SAVE=1` to also write `grunt-cars.blend`. |
+| `rg.py`, `render_scene.py`, `rall.sh` | Cycles previews: wheels placed at the four corners, with a plain tyre. |
+| `mkjs.py` | Converts json to `src/08b8-car2-mesh.js` (`CAR2_MESH` plus the `car2Geos` loader). |
+
+## Rebuild
+
+```
+BPY=/path/to/python-with-bpy
+$BPY run_chugo.py                                   # -> chugo.json
+ONLY=g1,g2,g3,g4,g5 SAVE=1 $BPY run_gx.py           # -> gcars.json, grunt-cars.blend
+python3 mkjs.py chugo.json gcars.json               # -> src/08b8-car2-mesh.js
+cd ../.. && python3 build.py
+```
+
+## In the game
+
+- `src/08c-chugo-car.js` (Chugo) loads the `cb_` and `cg_` pieces into its car, then cuts it into panels.
+- `src/08d0-grunt-car.js` (`gruntCar`) puts each `gN_` piece straight onto its panel part.
+  - The cabin interior and wheel tubs are shown in car mode only.
+  - It builds the wheels from a lathe tyre plus the `gwN_` rim pieces.
+
+## Format and materials
+
+- Grids store only their points. The game triangulates them and computes smooth normals.
+- A grid with `r`/`o` is an offset copy of another grid: the roof liner is the roof moved along its normals.
+- Grooves (`trim`) are unlit near-black. There is no ambient occlusion in the game, so a lit groove would catch the sky.

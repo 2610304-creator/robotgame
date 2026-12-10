@@ -66,6 +66,9 @@ class Mesh:
             if q not in out: out.append(q)
         if len(out)>=3: s.F.append(out)
     def grid(s,rows,flip=False,skip=None):
+        # plain surface patches are stored as compact grids (points only); meshes with modifiers keep real faces
+        if not s.mods and not skip:
+            g=Grid(s.key+'_g%d'%len(PIECES),rows,flip); lb=s.label; g.label(lambda j,i,c: lb); return
         for j in range(len(rows)-1):
             for i in range(len(rows[0])-1):
                 if skip and skip(j,i): continue
@@ -78,9 +81,7 @@ class Mesh:
             a=pts[max(0,k-1)]; b=pts[min(len(pts)-1,k+1)]; t=norm(sub(b,a))
             up=(0,1,0) if abs(t[1])<.9 else (1,0,0); u=norm(cross(t,up)); w=cross(t,u)
             rings.append([add(add(p,u,r*math.cos(2*PI*i/seg)),w,r*math.sin(2*PI*i/seg)) for i in range(seg)])
-        for A,B in zip(rings,rings[1:]):
-            for i in range(seg):
-                j=(i+1)%seg; s.f([A[i],A[j],B[j],B[i]])
+        s.grid([r+[r[0]] for r in rings])
         if closed_ends:
             s.f(list(reversed(rings[0]))); s.f(rings[-1])
     def box(s,c,ax,ay,az):
@@ -99,9 +100,7 @@ class Mesh:
                 else: p=(axis_o[0]+r*ca,axis_o[1]+r*sa,axis_o[2]+h)
                 ring.append(p)
             R.append(ring)
-        for A,B in zip(R,R[1:]):
-            for i in range(m if closed else m-1):
-                j=(i+1)%m; s.f([A[i],A[j],B[j],B[i]])
+        s.grid([r+[r[0]] for r in R] if closed else R)
         return R
 # ---------------- Blender objects (for the .blend, renders, and baking modifiers into meshes) ----------------
 MATS={}
@@ -120,11 +119,11 @@ def matfor(lbl):
        'cab':((.03,.03,.03),0,.9,0),'chrome':((.9,.91,.93),1,.06,0),'black':((.01,.01,.012),.3,.35,.6),'well':((.006,.006,.007),0,1,0),
        'lens':((.85,.88,.9),0,.02,0),'smoke':((.05,.03,.03),.2,.05,0),'alloy':((.68,.7,.74),1,.28,0),'rec':((.08,.085,.09),.7,.5,0),
        'disc':((.3,.31,.33),1,.4,0),'cal':((.5,.02,.03),.2,.35,1),'plate':((.85,.85,.82),0,.5,0),'seat':((.04,.04,.045),0,.55,0),
-       'gun':((.1,.105,.115),.9,.3,0)}
+       'gun':((.1,.105,.115),.9,.3,0),'piano':((.008,.008,.01),.2,.08,1)}
     E={'tail':(1,.08,.06),'drl':(.95,.97,1),'light':(.85,.92,1),'amber':(1,.45,.05)}
     if mt in E: return bmat(mt,E[mt],0,.3,0,6)
     c,me,r,co=T.get(mt,((.5,.5,.5),0,.5,0))
-    return bmat(mt,c,me,r,co,0,.35 if mt in('glass','lens','smoke') else 1)
+    return bmat(mt,c,me,r,co,0,.7 if mt=='glass' else .35 if mt in('lens','smoke') else 1)
 def build_objects(mirror=True):
     objs=[]
     for P in PIECES:
@@ -151,7 +150,7 @@ def build_objects(mirror=True):
             for f in P.F:
                 try: bm.faces.new([vs[q] for q in f])
                 except ValueError: pass
-            o=link(P.key,bm,P.label,mirror,P.smooth,P.mods); P.obj=o; objs.append(o)
+            o=link(P.key,bm,P.label,mirror and not P.key.startswith('gw'),P.smooth,P.mods); P.obj=o; objs.append(o)
     return objs
 def link(name,bm,lbl,mirror,smooth,mods):
     me=bpy.data.meshes.new(name); bm.to_mesh(me); bm.free(); o=bpy.data.objects.new(name,me); bpy.context.scene.collection.objects.link(o)
@@ -185,6 +184,8 @@ def export(prefix,path,s=4):
             if not L: continue
             pts=np.array([p for r in P.rows for p in r],dtype=np.float64).reshape(-1)
             out[prefix+P.key]={'k':'g','nu':P.nu,'nv':P.nv,'f':1 if P.flip else 0,'s':s,'p':b64(q16(pts,s)),'c':b64(code),'L':L}
+            if getattr(P,'ref',None):   # an offset copy of another grid (same points moved along its normals in the game)
+                del out[prefix+P.key]['p']; out[prefix+P.key]['r']=prefix+P.ref[0]; out[prefix+P.key]['o']=P.ref[1]
         else:
             o=P.obj; mods=[m for m in o.modifiers if m.type=='MIRROR']
             for m in mods: m.show_viewport=False

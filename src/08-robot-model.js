@@ -647,6 +647,7 @@ for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
 if(!VR&&!MIX&&typeof chugoCar==='function')chugoCar(root,parts,wheels,bn);
+if(VR&&typeof gruntCar==='function')gruntCar(root,parts,wheels,VR,type);
 if(VR&&typeof gruntBot==='function')gruntBot(root,parts,wheels,bn,VR);
 // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)
 {const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};root.traverse(o=>{if(!o.isMesh)return;const g=o.geometry,m=o.material;if(!m||m.type==='MeshBasicMaterial'||m.transparent||m===mGlass||o.userData.hard)return;
