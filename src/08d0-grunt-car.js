@@ -31,8 +31,8 @@ function gruntCar(root,parts,wheels,VR,type){
   for(const k in CAR2_MESH)if(k.startsWith(type+'_'))for(const mir of[false,true]){const GS=car2Geos(CAR2_MESH,k,mir);
     // wheel wells ride with the floor (like Chugo's), so in robot mode no black tub hangs off the fender / quarter panels
     for(const l in GS){let [pt,mt]=l.split('|');if(mt==='well'&&(pt==='fender'||pt==='quarter'))pt=pt==='fender'?'floorF':'floorM';const p=parts[GCAR_PN.indexOf(GCAR_SIDE.has(pt)?pt+(mir?'L':'R'):pt)];if(!p)continue;const e=p.carM.elements,mat=MT[mt]||MT.paint;
-      // the cabin (seats, dash, tub), the wheel tubs and the door mirrors only exist in car mode: in robot mode they would hang off the back / stick out of the forearm shields
-      const inner=/_(int|dash|tub|well_fender|well_quarter|mir_pod|mir_base|mir_gl)(_g\d+)?$/.test(k);let host=p.g;
+      // the cabin (seats, dash, tub), the wheel tubs, the door mirrors and the floor pans only exist in car mode: in robot mode they would hang off the back / stick out of the forearm shields
+      const inner=/_(int|dash|tub|well_fender|well_quarter|mir_pod|mir_base|mir_gl)(_g\d+)?$/.test(k)||pt==='floorM'||pt==='floorF';let host=p.g;
       if(inner){host=p.g.userData.gcIn;if(!host){host=p.g.userData.gcIn=new THREE.Group();p.g.add(host);(root.userData.carOnly||(root.userData.carOnly=[])).push(host)}}
       const m=mk(GS[l],mat,host,-e[12],-e[13],-e[14]);m.userData.hard=1;if(mat.transparent){m.castShadow=false;m.renderOrder=2;m.userData.keep=1}}}
   // wheels: plain lathe tyre (tread bump map) + the car's own Blender rim, disc and hub; calipers ride on the steering group

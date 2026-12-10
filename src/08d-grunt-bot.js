@@ -28,6 +28,12 @@ function gruntBot(root,parts,wheels,bn,VR){
       {const p=at(-.13);add(new THREE.CylinderGeometry(.16,.16,.05,24),mD,p.x,p.y,p.z,q)}
       {const p=at(-.32);add(new THREE.CylinderGeometry(.075,.085,.34,16),mS,p.x,p.y,p.z,q)}
       {const p=at(-.5);add(new THREE.CylinderGeometry(.12,.12,.12,6),mG,p.x,p.y,p.z,q)}}}
+  // robot mode: solid chest and pelvis cores in the paint (as on Chugo), so the chest is not hollow between grille and roof and the pelvis is not just plates in the air
+  {const rob=root.userData.rob||(root.userData.rob=[]);
+    const core=(bone,kin,boxes)=>{const g=new THREE.Group();bone.add(g);g.visible=false;g.userData.kin=kin;rob.push(g);
+      for(const [w,h,d,x,y,z,mat] of boxes){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;g.add(m)}};
+    core(bn.chest,[.5,.64],[[1.5,.76,.78,0,.38,-.06,mPaint],[1.1,.1,.6,0,-.02,-.06,mG]]);
+    core(bn.hips,[.45,.6],[[1.08,.5,.6,0,-.08,.02,mPaint],[.5,.3,.5,0,-.4,.04,mG],[1.0,.08,.5,0,.2,.02,mG]])}
   for(const s of[1,-1]){const m=s<0;
     {const S=wipe(bn.sh[s]);fm('sh',S,m);gm('g_sh',S,m)}
     {const E=wipe(bn.el[s]);fm('el',E,m);gm('g_el',E,m)}

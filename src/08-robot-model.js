@@ -659,7 +659,7 @@ for(const p of parts){mergeMeshes(p.g);if(p.g.userData.inr)mergeMeshes(p.g.userD
 for(const s of[1,-1]){mergeMeshes(bn.hands[s].O);mergeMeshes(bn.hands[s].Fi)}
 for(const w of wheels){mergeMeshes(w.w.sp);mergeMeshes(w.w.st)}
 if(!MIX)for(const s of[1,-1])mergeMeshes(CN[s]);
-if(VR){// mass-production layout: hood chest plate, doors on the forearms, all four wheels on the arms, nose on the lower back, fenders on the thighs, quarters on the calves
+if(VR){// mass-production layout: hood chest plate, door wings on the back, all four wheels on the arms, nose on the lower back, fenders on the thighs, quarters on the calves
   const PN=['nose','floorF','cabin','rearWin','floorM'];for(const s of['R','L'])for(const n of['hood','fender','wheelF','door','window','quarter','trunk','floorR','wheelR','tail'])PN.push(n+s);
   const P=n=>parts[PN.indexOf(n)];
   const set=(p,bone,pos,rot,win,ord='XYZ',bump)=>{p.bone=bone;p.pR.set(...pos);p.qR.setFromEuler(_eu.set(rot[0],rot[1],rot[2],ord));p.w0=win[0];p.w1=win[1];delete p.park;delete p.parkM;delete p.pk;p.bump=bump?new V3(...bump):undefined};
@@ -673,10 +673,17 @@ if(VR){// mass-production layout: hood chest plate, doors on the forearms, all f
     set(P('fender'+f),bn.th[s],[s*.44,-.3,0],[-PI/2,0,0],[.36,.66],'XYZ',[s*.55,.01,-.47]);P('fender'+f).host=bn.chest;
     set(P('tail'+f),bn.ft[s],[-s*.04,.12,.82],[0,PI,0],[.43,.54],'XYZ',[s*.29,.14,.2]);
     set(P('quarter'+f),bn.kn[s],[0,-.5,-.6],[-PI/2,s*PI/2,0],[.25,.44],'YXZ',[s*.06,.14,.43]);
-    {// doors are the forearm shields (as on Chugo): skin facing out, front edge toward the elbow, shortened to the forearm; the side glass slides down inside the door
-     const dp=P('door'+f),wp=P('window'+f);dp.bone=wp.bone=bn.el[s];
-     dp.pR.set(s*.3,-.42,-.1);dp.qR.setFromEuler(_eu.set(-PI/2,0,0));dp.sR.set(1,1,.7);wp.pR.copy(dp.pR);wp.qR.copy(dp.qR);wp.sR.copy(dp.sR);
-     dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];wp.ride=dp}
+    {// door wings: fanned up and out behind the shoulders, outer face forward, rooted on a hinge block on the upper back (they move with the torso, never float off the arm);
+     // the side window slides down inside the door
+     const dp=P('door'+f),wp=P('window'+f),th=.86,ca=Math.cos(th),sa=Math.sin(th),R=new V3(s*.5,1.0,-.74),L=.52;dp.bone=wp.bone=bn.chest;
+     const M=new THREE.Matrix4().makeBasis(new V3(0,0,s),new V3(s*sa,-ca,0),new V3(s*ca,sa,0));M.setPosition(R.x+s*ca*L+s*sa*.12,R.y+sa*L-ca*.12,R.z-.06);M.scale(new V3(1,.9,.85));
+     M.decompose(dp.pR,dp.qR,dp.sR);dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];
+     M.multiply(new THREE.Matrix4().makeTranslation(0,-.62,0)).decompose(wp.pR,wp.qR,wp.sR);wp.ride=dp;
+     // hinge: block on the back plate, a pin along the wing root and a knuckle at the wing
+     const hg=new THREE.Group();bn.chest.add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.46,.56];
+     const mH=ccMat({color:0x2b2f36,metalness:.85,roughness:.26}),q=new Q4().setFromUnitVectors(new V3(0,1,0),new V3(s*ca,sa,0));
+     {const m=new THREE.Mesh(new THREE.BoxGeometry(.34,.3,.3),mH);m.position.set(R.x,R.y,R.z+.12);m.quaternion.copy(q);m.castShadow=true;hg.add(m)}
+     {const m=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.5,12),mH);m.position.set(R.x+s*ca*.2,R.y+sa*.2,R.z-.06);m.quaternion.copy(q);m.castShadow=true;hg.add(m)}}
     {const h=P('hood'+f);h.pR.z+=(KZ-1)*.75}}
   {// movie-style drone layout: roof hunched on the back, bonnet halves flat on the chest top, front wheels behind the shoulders, rear wheels on the outer calves
    P('nose').pR.y-=.18;
