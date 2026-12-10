@@ -159,7 +159,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s]){CN[s].position.y=-.38-.6*ss(.35,1,c);CN[s].visible=c>.02}
     if(FLASH[s]){const f=FLASH[s];f.material.opacity=Math.max(0,f.material.opacity-dt*9)}}
   const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot',cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
-    if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);root.scale.setScalar(s*(H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1));
+    if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
   {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
   root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
@@ -182,6 +182,8 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     else if(p.follow){_fm.multiplyMatrices(p.follow.off,p.L).decompose(_fp,_fq,_fs);pp.lerpVectors(_fp,pR,e);pq.copy(_fq).slerp(qR,e);ps.lerpVectors(_fs,p.sR,e)}
     else{pp.lerpVectors(p.pC,pR,e);if(p.bump)pp.addScaledVector(p.bump,Math.sin(e*PI));pq.copy(p.qC).slerp(qR,e);ps.lerpVectors(p.sC,p.sR,e)}
     offM.compose(pp,pq,ps);(p.off||(p.off=new THREE.Matrix4())).copy(offM);p.g.matrix.multiplyMatrices(invR,p.bone.matrixWorld).multiply(offM);p.g.matrixWorldNeedsUpdate=true}
+  // smaller robot body, same car: the panels keep their real car size on the robot (only the frame under them is scaled)
+  if(rf!==1){_hC.makeScale(1/rf,1/rf,1/rf);for(const p of parts)if(!p.rig&&!p.skip)p.g.matrix.multiply(_hC)}
   // rigid riders (slabshot): carried by another part or a bone with their exact truck-mode relation, optionally swinging on a hinge
   for(let pass=0;pass<2;pass++)for(const p of parts)if(p.rig){const r=p.rig;if(r.part)_hA.copy(r.part.g.matrix);else if(i+1===NK&&p.name&&p.name.startsWith('frameA')){const o=r.bone,r0=H.keyR(o,i);_aq.setFromEuler(_e0.set(r0[0],r0[1],r0[2])).slerp(_q2.set(0,0,0,1),t);_shM.compose(o.position,_aq,o.scale);_hA.multiplyMatrices(invR,o.parent.matrixWorld).multiply(_shM).premultiply(_shT.makeTranslation(0,.012*t,.025*t))}else _hA.multiplyMatrices(invR,r.bone.matrixWorld);
     if(r.t){const u=ss(r.t.a,r.t.b,K);_hA.multiply(_hB.makeTranslation(r.t.v.x*u,r.t.v.y*u,r.t.v.z*u))}

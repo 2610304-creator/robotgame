@@ -79,7 +79,7 @@ function numMat(t){if(!HAS_DOM)return std(0xeeeeee,.1,.5);const c=document.creat
   const tx=new THREE.CanvasTexture(c);tx.encoding=THREE.sRGBEncoding;const m=std(0xffffff,.1,.5);m.map=tx;return m}
 const GRUNT={
   g1:{no:'01',car:'대형 고급 세단',col:0x1a1c20,dk:0x0c0d10,kz:1.1,rs:1,style:'lux'},
-  g2:{no:'02',car:'경차 해치백',col:0xe8eaec,dk:0xa9aeb4,kz:.9,rs:0.8,style:'mini'},
+  g2:{no:'02',car:'경차 해치백',col:0xe8eaec,dk:0xa9aeb4,kz:.9,rs:.9,style:'mini'},
   g3:{no:'03',car:'중형 세단',col:0xaeb3b9,dk:0x6c7279,kz:1.0,rs:1,style:'mid'},
   g4:{no:'04',car:'준중형 세단',col:0x4b5259,dk:0x2c3136,kz:.96,rs:0.96,style:'cpt'},
   g5:{no:'05',car:'준대형 세단',col:0x1f2c48,dk:0x141c2e,kz:1.05,rs:1,style:'grand'}};
