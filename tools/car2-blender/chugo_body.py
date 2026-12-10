@@ -73,6 +73,7 @@ def hole(j,i):
     return all(abs(p[0])<wb and p[1]>ccH(z)-.08 for p in q)
 def zline(z):
     for z0,kind in ZL:
+        if kind=='all': continue   # nose / tail seam: no pressed groove (the panel split stays, only the dark line is gone)
         if abs(z-z0)<1e-4: return kind
 def onz(j,kind):
     return kind=='all' or (kind=='side' and True) or (kind=='in' and j>=JF)
@@ -99,6 +100,7 @@ def lab(j,i,c):
     if hole(j,i): return None
     z=c[2]
     for z0,k in ZL:
+        if k=='all': continue
         if z0-GW-1e-4<=z<=z0+GW+1e-4:
             if (k=='side' and j<=NV+2) or k=='all' or (k=='in' and j>=JF): return 'body|trim'
     if (JF-1<=j<=JF) and ((.66<=z<=1.96) or (-2.2<=z<=-1.82)): return 'body|trim'
