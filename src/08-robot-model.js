@@ -667,31 +667,32 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
   {const c=P('cabin'),r=P('rearWin');c.w0=r.w0=.35;c.w1=r.w1=.65;c.bump=r.bump=new V3(.08,.25,-.35)}
   {const n=P('nose');n.w0=.11;n.w1=.2;n.bump=new V3(.05,.27,.25)}
   for(const s of[1,-1]){const f=s>0?'R':'L';const h=P('hood'+f);h.w0=.39;h.w1=.63;h.bump=new V3(s*.24,.31,.41);const t=P('trunk'+f);t.w0=.41;t.w1=.51}
+  const WING=[],RS=VR&&VR.rs||1;
+  // roof half-width in chest space once it lies on the back (car parts keep their real size, so their extent is divided by the unit's robot scale)
+  const roofX=()=>{let m=0;const v=new V3();for(const n of['cabin','rearWin']){const p=P(n),M=new THREE.Matrix4().compose(p.pR,p.qR,p.sR.clone().multiplyScalar(1/RS));for(const o of p.g.children){if(!o.isMesh)continue;o.updateMatrix();const Pp=o.geometry.attributes.position;
+      for(let i=0;i<Pp.count;i++){v.fromBufferAttribute(Pp,i).applyMatrix4(o.matrix).applyMatrix4(M);if(v.y>.55)m=Math.max(m,Math.abs(v.x))}}}return m};
   for(const s of[1,-1]){const f=s>0?'R':'L';
     set(P('wheelF'+f),bn.sh[s],[s*0.5,-.05,.18],[0,0,0],[0,.12],'XYZ',[s*.5,-.4,0]);P('wheelF'+f).host=bn.chest;
     set(P('wheelR'+f),bn.el[s],[s*0.58,-.52,0],[0,0,0],[0,.12],'XYZ',[s*.44,.25,.36]);P('wheelR'+f).host=bn.kn[s];
     set(P('fender'+f),bn.th[s],[s*.44,-.3,0],[-PI/2,0,0],[.36,.66],'XYZ',[s*.55,.01,-.47]);P('fender'+f).host=bn.chest;
     set(P('tail'+f),bn.ft[s],[-s*.04,.12,.82],[0,PI,0],[.43,.54],'XYZ',[s*.29,.14,.2]);
     set(P('quarter'+f),bn.kn[s],[0,-.5,-.6],[-PI/2,s*PI/2,0],[.25,.44],'YXZ',[s*.06,.14,.43]);
-    {// door wings: fanned up and out behind the shoulders, outer face forward, clear of the roof, the shoulder wheels and each other;
-     // each hangs off a hinge at the outer end of the upper back (they move with the torso, never float off the arm); the side window slides down inside the door
-     const dp=P('door'+f),wp=P('window'+f),th=1.05,ca=Math.cos(th),sa=Math.sin(th),d=new V3(s*ca,sa,0),n=new V3(s*sa,-ca,0),C=new V3(s*1.06,1.86,-.96);dp.bone=wp.bone=bn.chest;
-     const M=new THREE.Matrix4().makeBasis(new V3(0,0,s),n,d);M.setPosition(C);M.scale(new V3(1,.9,.85));
-     M.decompose(dp.pR,dp.qR,dp.sR);dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];
-     M.multiply(new THREE.Matrix4().makeTranslation(0,-.62,0)).decompose(wp.pR,wp.qR,wp.sR);wp.ride=dp;
-     // hinge (robot only): hex mount on the back corner, twin link plates out to a three-knuckle hinge barrel on the wing's root corner, and a hydraulic strut up the outer edge
-     const hg=new THREE.Group();bn.chest.add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.46,.56];
-     const mH=ccMat({color:0x2b2f36,metalness:.85,roughness:.26}),mC=ccMat({color:0xb8bec6,metalness:1,roughness:.18}),mK=ccMat({color:0x15171a,metalness:.6,roughness:.4}),up=new V3(0,1,0);
-     const rod=(A,B,r0,r1,mat,seg=12)=>{const v=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r1,r0,v.length(),seg),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,v.normalize());m.castShadow=true;hg.add(m);return m};
-     const box=(P0,w,h,l,dir,mat)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat);m.position.copy(P0);m.quaternion.setFromUnitVectors(new V3(0,0,1),dir.clone().normalize());m.castShadow=true;hg.add(m);return m};
-     const K=C.clone().addScaledVector(d,-.5).addScaledVector(n,.28);K.z=-.92;// hinge barrel on the wing's lower outer corner
-     const B0=new V3(s*.9,1.04,-.7);// mount on the back's outer upper corner (outside the roof)
-     rod(B0.clone().setZ(-.62),B0.clone().setZ(-.84),.11,.11,mH,6);rod(B0.clone().setZ(-.84),B0.clone().setZ(-.88),.07,.07,mC,6);
-     for(const o of[-.05,.05]){const a=B0.clone().setZ(B0.z-.14+o*0),b=K.clone();a.x+=0;const off=new V3(0,0,o);box(a.clone().add(b).multiplyScalar(.5).add(off),.06,.035,a.distanceTo(b)+.12,b.clone().sub(a),mH)}
-     for(let k=-1;k<=1;k++){const c=K.clone().addScaledVector(n,k*.09);rod(c.clone().addScaledVector(n,-.04),c.clone().addScaledVector(n,.04),.065,.065,k?mH:mC,10)}
-     rod(K.clone().addScaledVector(n,-.17),K.clone().addScaledVector(n,.17),.025,.025,mC,8);
-     {const S0=new V3(s*1.02,1.08,-.78),S1=C.clone().addScaledVector(n,.3).addScaledVector(d,.05);S1.z=-.88;const m1=S0.clone().lerp(S1,.55);
-      rod(S0,m1,.045,.045,mK,10);rod(m1.clone().lerp(S0,.06),S1,.024,.024,mC,8);rod(S0.clone().lerp(S1,-.04),S0.clone().lerp(S1,.04),.06,.06,mH,8);rod(S1.clone().lerp(S0,.05),S1.clone().lerp(S0,-.03),.05,.05,mH,8)}}
+    WING.push(()=>{// door wings: each door turned to the same angle as its shoulder wheel and swung up like a scissor door (tip up and out), above the wheel and clear of the roof;
+     // its bottom-rear corner sits on a compact hinge right on the outer upper corner of the back, beside the roof corner; the side window slides down inside the door
+     const dp=P('door'+f),wp=P('window'+f),al=1.05,S=new V3(1,.9,.85);dp.bone=wp.bone=bn.chest;
+     const lb=new THREE.Box3(),v=new V3();dp.g.updateMatrix();for(const o of dp.g.children){if(!o.isMesh)continue;o.updateMatrix();const Pp=o.geometry.attributes.position;for(let i=0;i<Pp.count;i++)lb.expandByPoint(v.fromBufferAttribute(Pp,i).applyMatrix4(o.matrix))}
+     const Q=new Q4().setFromEuler(_eu.set(0,s*.7,0)).multiply(new Q4().setFromEuler(_eu.set(-al,0,0))),rx=roofX(),H=new V3(s*Math.max(.8,rx+.17),1.03,-.7),cor=new V3(0,lb.min.y,lb.min.z).multiply(S).multiplyScalar(1/RS).applyQuaternion(Q);
+     const M=new THREE.Matrix4().compose(H.clone().sub(cor),Q,S);M.decompose(dp.pR,dp.qR,dp.sR);
+     dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];
+     wp.pR.copy(dp.pR);wp.qR.copy(dp.qR);wp.sR.copy(dp.sR);wp.ride=dp;
+     // hinge (robot only): hex post out of the top outer corner of the back (beside the roof corner, from inside the torso), a short armoured arm up and a three-knuckle barrel on the wing's pivot axis (the wheel axis direction)
+     const hg=new THREE.Group();bn.chest.add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.46,.56];hg.userData.wingHinge=1;
+     const mH=ccMat({color:0x2b2f36,metalness:.85,roughness:.26}),mC=ccMat({color:0xb8bec6,metalness:1,roughness:.18}),up=new V3(0,1,0),ax=new V3(Math.cos(.7)*s,0,-Math.sin(.7));
+     const rod=(A,B,r,mat,seg=12)=>{const d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),seg),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,d.normalize());m.castShadow=true;hg.add(m);return m};
+     const Hb=H.clone().addScaledVector(ax,-.07);
+     const bx=s*(rx+.1),B=new V3(bx,.64,-.42),B1=new V3(bx,.66,-.58);rod(B,B1,.08,mH,6);rod(B1,Hb,.05,mH,6);rod(B1.clone().setZ(-.5),B1.clone().setZ(-.58),.06,mC,6);
+     for(let k=-1;k<=1;k++){const c=Hb.clone().addScaledVector(ax,k*.05);rod(c.clone().addScaledVector(ax,-.022),c.clone().addScaledVector(ax,.022),.055,k?mH:mC,10)}
+     rod(Hb.clone().addScaledVector(ax,-.1),Hb.clone().addScaledVector(ax,.1),.022,mC,8)})
     {const h=P('hood'+f);h.pR.z+=(KZ-1)*.75}}
   {// movie-style drone layout: roof hunched on the back, bonnet halves flat on the chest top, front wheels behind the shoulders, rear wheels on the outer calves
    P('nose').pR.y-=.18;
@@ -704,6 +705,7 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
       .multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(new THREE.Matrix4().copy(c.carM).invert()).multiply(r.carM).decompose(r.pR,r.qR,r.sR)}
    // the roof rides on the hips (the middle of the car) until it folds onto the back, so it never hangs in the air above the rising body
    c.host=r.host=bn.hips;
+   for(const w of WING)w();
    for(const s of[1,-1]){const f=s>0?'R':'L';
     {const h=P('hood'+f);h.sR.set(1,1,.45);h.pR.set(s*.46,.88,.12)}
     {const w=P('wheelF'+f);set(w,bn.chest,[s*1.0,.5,-.72],[0,s*.7,0],[0,.12]);w.host=bn.chest}
