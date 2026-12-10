@@ -32,7 +32,7 @@ const CC_RL=(()=>{const c=new THREE.SplineCurve([[.66,.915],[.52,1.0],[.4,1.08],
   return z=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(z<=a.x&&z>=b.x){const t=(z-a.x)/(b.x-a.x||1);return a.y+(b.y-a.y)*t}}return .97}})();
 // greenhouse grows out of the shoulder: its foot sits on the body skin, sides lean in (tumblehome), soft roof edges
 function ccGh(z,th,off=0){const hb=ccH(z)-.045,h=Math.max(0,CC_RL(z)-hb)+off,c=Math.cos(th),s=Math.sin(th),n=3.4,ex=Math.sign(c)*Math.pow(Math.abs(c),2/n),ey=Math.pow(Math.abs(s),2/n);
-  const wb=ccX(z,hb),wt=.6,w=wb+(wt-wb)*ey+off;return[w*ex,hb+h*ey,z]}
+  const wb=ccX(z,hb),wt=.6*(1-.17*Math.exp(-(((z+1.1)/.5)**2))),w=wb+(wt-wb)*ey+off;return[w*ex,hb+h*ey,z]}
 function ccTube(pts,r,seg=24,rs=8){return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),seg,r,rs,false)}
 // wrap-around sweep at height y: runs from the arch edge (zEnd) along one flank, across the nose / tail and back down
 // the other flank. prof = [[out,up],...] relative to the body skin; the outward bulge tapers to nothing at both ends
@@ -102,7 +102,7 @@ function chugoCar(root,parts,wheels,bn){
   const C=new THREE.Group();root.add(C);let CCR='body';const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=mk(geo,mat,C,x,y,z,rx,ry,rz);m.userData.cr=CCR;return m};const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};
   // Blender-built skin (src/08b8-car2-mesh.js): same surface as the loft below, plus pressed shut-line grooves, rolled arch lips and
   // sealed window openings (grooves are unlit near-black: there is no ambient occlusion, so a lit groove would catch the sky). Both halves are added under their region tag, so the cut below splits them into the panels as before.
-  const C2=typeof CAR2_MESH!=='undefined'&&CAR2_MESH.cb_skin,C2M={paint:mCar,trim:new THREE.MeshBasicMaterial({color:mCar.color.clone().multiplyScalar(.42),side:THREE.DoubleSide}),seal:ccMat({color:0x0b0b0d,metalness:0,roughness:.8,envMapIntensity:.12,side:THREE.DoubleSide}),cab:mCarCab,glass:mCarGlass},
+  const C2=typeof CAR2_MESH!=='undefined'&&CAR2_MESH.cb_skin,C2M={paint:mCar,trim:new THREE.MeshBasicMaterial({color:mCar.color.clone().multiplyScalar(.42),side:THREE.DoubleSide}),seal:ccMat({color:0x0b0b0d,metalness:0,roughness:.8,envMapIntensity:.12,side:THREE.DoubleSide}),cab:mCarCab,glass:mCarGlass,piano:mPiano},
     car2=pre=>{for(const k in CAR2_MESH)if(k.startsWith(pre))for(const mir of[false,true]){const GS=car2Geos(CAR2_MESH,k,mir);for(const l in GS){const [reg,mt]=l.split('|'),sv=CCR;CCR=reg;const m=add(GS[l],C2M[mt]||mCar);CCR=sv;if(mt==='glass')m.castShadow=false}}};
   // --- body loft with wheel-arch openings, end caps ---
   const ex=[];for(const ac of[1.45,-1.45])ex.push(ac-CC_AR,ac+CC_AR,ac-CC_AR-.003,ac+CC_AR+.003);

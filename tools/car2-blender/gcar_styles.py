@@ -2,14 +2,19 @@
 U=PI
 def scaledwin(c,W):
     # side glass (t0<.1): with the boxy greenhouse section the glass must start right at the belt and run up to the roof rail
-    return [(a*c.k,b*c.k,(.001 if t0<.1 else t0)*U,(.15 if t0<.1 else t1)*U) for a,b,t0,t1 in W]
+    bk=c.bk; out=[]
+    for a,b,t0,t1 in W:
+        if a<0 and t0>=.1: a-=bk; b-=bk*min(1,max(0,(-.6-b)/.6))   # rear glass follows the longer roof
+        elif a<-.6 and t0<.1: a-=bk*.6                            # rear quarter glass runs further into the sail
+        out.append((a*c.k,b*c.k,(.001 if t0<.1 else t0)*U,(.15 if t0<.1 else t1)*U))
+    return out
 STY={
  'g1':dict(name='large luxury sedan',k=1.1,zF=2.36,zR=-2.36,W=.99,yc=.78,n=4.8,rfA=.1,rrA=.09,rfH=.12,rrH=.08,flF=.02,flR=.03,
     H=[(-2.36,1.0),(-1.9,1.05),(-1.1,1.06),(.6,1.04),(1.6,1.01),(2.36,.98)],crown=.02,yl=.72,dl=.008,dent=.01,
     zA=.68,zC=-1.16,RL=[None,(.45,1.25),(.18,1.5),(-.05,1.62),(-.55,1.64),(-.82,1.62),(-1.0,1.42),None],wt=.74,bp=-.06,
     win=[(.08,.66,.165,.5),(-1.14,-.86,.165,.5),(-.01,.52,.018,.14),(-.58/1.1,-.11,.018,.14),(-.98,-.66,.025,.125)],pill=[(-.11,-.01)],
     dlo='chrome',belt='chrome',handle='chrome',rocker='black',wheel=dict(kind='multi',n=20,rr=.32,w=.018,face='chrome',lip='chrome',cal='gun')),
- 'g2':dict(name='kei hatchback',k=.9,zF=2.15,zR=-2.12,W=.93,yc=.8,n=3.8,rfA=.2,rrA=.1,rfH=.3,rrH=.1,flF=.02,flR=.02,
+ 'g2':dict(name='kei hatchback',back=0,duck=0,k=.9,zF=2.15,zR=-2.12,W=.93,yc=.8,n=3.8,rfA=.2,rrA=.1,rfH=.3,rrH=.1,flF=.02,flR=.02,
     H=[(-2.12,1.12),(-1.7,1.14),(.4,1.12),(1.2,1.0),(2.15,.9)],crown=.02,yl=.76,dl=.01,dent=.015,
     zA=.78,zC=-1.86,RL=[None,(.5,1.3),(.2,1.6),(-.05,1.71),(-.9,1.73),(-1.45,1.71),(-1.66,1.56),None],wt=.74,bp=-.1,
     win=[(.3,.76,.165,.5),(-1.84,-1.5,.165,.5),(-.05,.6,.018,.14),(-.58/.9,-.15,.018,.14),(-1.4,-.7,.02,.13)],pill=[(-.15,-.05)],

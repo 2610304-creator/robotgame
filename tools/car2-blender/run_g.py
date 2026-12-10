@@ -12,7 +12,9 @@ def make(key):
     mirror_pod(c,key+'_mir',c.zA-.16*c.k,'paint')
     for z in (.3*c.k,-.38*c.k): handle(c,key+'_hd%d'%int(z*100),z,c.yc-.035,'door',P['handle'])
     fr,rr=FR[key]; fr(c,proj(c,c.front,(0,0,1)),key+'_f'); rr(c,proj(c,c.rear,(0,0,-1)),key+'_r')
-    lean(c,P.get('lean',.4),P.get('leanR',.12))
+    Pf=proj(c,c.front,(0,0,1)); bumper_lip(c,Pf,'nose',key+'_fl',c.A(c.zF-.1)*.78)
+    Pr=proj(c,c.rear,(0,0,-1)); bumper_lip(c,Pr,'tail',key+'_rl',c.A(c.zR+.1)*.7,.3,.322,.02)
+    endshape(c)
     return c
 CARS={k:make(k) for k in ONLY}
 for k in ONLY: wheel_parts('gw'+k[1]+'_',STY[k]['wheel'])

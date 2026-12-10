@@ -43,8 +43,8 @@ def ccLo(z):
     return SILL
 RL=spline_lookup([(.66,.915),(.52,1.0),(.4,1.08),(.16,1.23),(.02,1.285),(-.2,1.3),(-.55,1.302),(-.9,1.295),(-1.12,1.255),(-1.38,1.15),(-1.62,1.04),(-1.8,.985)])
 def ccGh(z,th,off=0):
-    hb=ccH(z)-.045; h=max(0,RL(z)-hb)+off; c=math.cos(th); s=math.sin(th); n=3.4
-    ex=math.copysign(abs(c)**(2/n),c); ey=abs(s)**(2/n); wb=ccX(z,hb); wt=.6; w=wb+(wt-wb)*ey+off
+    hb=ccH(z)-.045; h=max(0,RL(z)-hb)+off; c=0.0 if abs(th-PI/2)<1e-4 else math.cos(th); s=math.sin(th); n=3.4
+    ex=math.copysign(abs(c)**(2/n),c); ey=abs(s)**(2/n); wb=ccX(z,hb); wt=.6*(1-.17*gs(z,-1.1,.5)); w=wb+(wt-wb)*ey+off   # roof narrows toward the rear glass (plan taper)
     return (w*ex,hb+h*ey,z)
 # ---------------- body skin ----------------
 GW,GD=.004,.004          # groove half-width and depth
@@ -142,4 +142,4 @@ for j in range(NJ):
                 (a,b)=e; seal.f([P0[a[0]][a[1]],P0[b[0]][b[1]],P1[b[0]][b[1]],P1[a[0]][a[1]]])
 for k,w in enumerate(WIN):
     zz=[z for z in GZ if w[0]-1e-6<=z<=w[1]+1e-6]; tt=[t for t in TH if w[2]-1e-6<=t<=w[3]+1e-6]
-    Grid('cg_glass%d'%k,[[ccGh(z,t,-.009) for z in zz] for t in tt],flip=True).label(lambda j,i,c:'gh|glass')
+    round_glass('cg_glass%d'%k,ccGh,w,'gh|glass','gh|piano',r=.06 if w[2]<.1 else .14)   # rounded glass in a black frit band

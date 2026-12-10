@@ -24,9 +24,9 @@ class Car:
         s.zF=P['zF']*k; s.zR=P['zR']*k; s.W=P['W']; s.yc=P['yc']; s.n=P['n']; s.tuck=P.get('tuck',.05); s.sill=.3
         s.wz=1.45*k; s.AC=.42; s.AR=.47
         s.Hf=pchip([(z*k,h) for z,h in P['H']])
-        s.zA=P['zA']*k; s.zC=P['zC']*k; s.zB=-.6*k; s.zN=2.05*k; s.zT=-2.05*k; s.zD0=.62*k; s.zD1=-.72*k
+        s.bk=P.get('back',.2); s.zA=P['zA']*k; s.zC=(P['zC']-s.bk)*k; s.zB=-.6*k; s.zN=2.05*k; s.zT=-2.05*k; s.zD0=.62*k; s.zD1=-.72*k
         s.zM=P.get('bp',-.04)*k        # B-pillar / rear-door line
-        rl=[(z*k,h if h<=1.2 else 1.2+(h-1.2)*P.get('rlk',.72)) for z,h in P['RL'][1:-1]]   # lower, flatter roof
+        rl=[((z-s.bk*clamp((-.6-z)/.6,0,1))*k,h if h<=1.2 else 1.2+(h-1.2)*P.get('rlk',.72)) for z,h in P['RL'][1:-1]]   # lower, flatter roof; long raked rear glass (C-pillar base over the rear wheel)
         s.RLf=pchip([(s.zA,s.H(s.zA)-.045)]+rl+[(s.zC,s.H(s.zC)-.045)])
         s.wt=P.get('wt',.62)
     def A(s,z):
@@ -37,7 +37,7 @@ class Car:
         if er>0: a-=rr-math.sqrt(max(0,rr*rr-er*er))
         return a
     def H(s,z):
-        P=s.P; h=s.Hf(z)
+        P=s.P; h=s.Hf(z)+P.get('duck',.022)*ss(s.zR+.6,s.zR+.1,z)   # trunk lid kicks up into an integrated lip
         rf=P.get('rfH',.14); ef=z-(s.zF-rf)
         if ef>0: h-=rf-math.sqrt(max(0,rf*rf-ef*ef))
         rr=P.get('rrH',.1); er=(s.zR+rr)-z
@@ -66,9 +66,15 @@ class Car:
             if d<=s.AR: return s.AC+math.sqrt(s.AR*s.AR-d*d)
         return s.sill
     def RL(s,z): return s.RLf(z)
+    def foot(s,z):
+        # greenhouse foot: a little inboard of the body side, well inboard at the C-pillar (sail sits on the rear shoulder)
+        P=s.P; xb=s.X(z,s.H(z)-.045)-P.get('gin',.02)-P.get('ginR',.09)*ss(s.zB+.15,s.zC+.25,z)
+        return xb,min(s.Y(z,xb),s.H(z))-.006
+    def wtop(s,z):   # roof width in plan: narrows toward the rear glass and a little toward the windscreen
+        P=s.P; return s.wt*(1-P.get('tapR',.18)*ss(s.zB+.3,s.zB-.3,z)*(1-.65*ss(s.zC+.5,s.zC,z))-P.get('tapF',.05)*ss(s.zB+.8,s.zA,z))   # narrowest at the top of the rear glass, wide again at its base
     def gh(s,z,th,off=0):
-        hb=s.H(z)-.045; h=max(0,s.RL(z)-hb)+off; c=math.cos(th); sn=math.sin(th); n=s.P.get('ghn',5.5)   # boxy section: upright glass, flat roof
-        ex=math.copysign(abs(c)**(2/n),c); ey=abs(sn)**(2/n); wb=s.X(z,hb); w=wb+(s.wt-wb)*ey+off
+        wf,hb=s.foot(z); h=max(0,s.RL(z)-hb)+off; c=0.0 if abs(th-PI/2)<1e-4 else math.cos(th); sn=math.sin(th); n=s.P.get('ghn',5.5)   # exact centre line (no gap between the halves)   # boxy section: upright glass, flat roof
+        ex=math.copysign(abs(c)**(2/n),c); ey=abs(sn)**(2/n); wb=wf; w=wb+(s.wtop(z)-wb)*ey+off
         return (w*ex,hb+h*ey,z)
     # ---- surface projections for details ----
     def inside(s,x,y,z): return s.lo(z)-.005<=y and x<=s.X(z,y) and y<=s.Y(z,x)
@@ -188,7 +194,8 @@ def lamp(car,P,lbl,name,outline,ctr,elems,lens='lens',bezel='chrome',house='blac
 def grille(car,P,part,name,outline,ctr,kind,pitch=.05,frame='chrome',bars='chrome',back='black',fw=.014,lift=.004):
     if min(q[0] for q in outline)<.001: ctr=(0,ctr[1])   # centred grille: no frame strip down the middle
     Mb=Mesh(name+'_bg',part+'|'+back,smooth=40); rpatch(Mb,P,ctr,outline,lift,nr=4)
-    Mf=Mesh(name+'_fr',part+'|'+frame,smooth=40); rpatch(Mf,P,ctr,outline,lift+.012,nr=1,r0=1-fw/.25,r1=1.0); wall(Mf,P,ctr,outline,0,lift+.012,1.0)
+    fh=lift+(.03 if part=='nose' else .022)   # the surround stands well proud: a real 3D frame
+    Mf=Mesh(name+'_fr',part+'|'+frame,smooth=40); rpatch(Mf,P,ctr,outline,fh,nr=1,r0=1-fw/.25,r1=1.0); wall(Mf,P,ctr,outline,0,fh,1.0); wall(Mf,P,ctr,outline,lift,fh,1-fw/.25)
     Ms=Mesh(name+'_br',part+'|'+bars,smooth=30)
     xs=[q[0] for q in outline]; ys=[q[1] for q in outline]
     if kind=='v':
@@ -258,7 +265,7 @@ def build_body(c,windows,pillar='black',dlo=None,belt=None):
         if j<NV: return False
         q=[rows[j][i],rows[j][i+1],rows[j+1][i],rows[j+1][i+1]]; z=(q[0][2]+q[1][2])/2
         if not (c.zC<z<c.zA): return False
-        wb=c.X(z,c.H(z)-.045)-.03
+        wb=c.foot(z)[0]-.025
         return all(abs(p[0])<wb for p in q)
     def gline(z,j):
         for z0,kd in ZL:
@@ -308,8 +315,10 @@ def build_body(c,windows,pillar='black',dlo=None,belt=None):
     g.label(lab2)
     # caps
     for z,pt in ((c.zF,'nose'),(c.zR,'tail')):
-        s=sec(z); cen=(0,(s[0][1]+s[-1][1])/2,z); ring=s+[(0,s[0][1],z),s[0]]; M=Mesh(c.key+'cap_'+pt,pt+'|paint',smooth=False)
-        for a_,b_ in zip(ring,ring[1:]): M.f([cen,a_,b_] if z>0 else [cen,b_,a_])
+        # end face as a real surface (rows = the section's own heights, so it meets the skin exactly); endshape() later
+        # bends it into a sculpted bumper face
+        s=sec(z); NU=12; g_=Grid(c.key+'cap_'+pt,[[(q[0]*u/NU,q[1],z) for u in range(NU+1)] for q in s],flip=z<0)
+        g_.label(lambda j,i,cn,pt=pt: pt+'|paint')
     # arch lips and wells
     for ac,pt in ((c.wz,'fender'),(-c.wz,'quarter')):
         L=Mesh(c.key+'lip_'+pt,pt+'|paint',smooth=40); R=[]
@@ -353,10 +362,9 @@ def build_body(c,windows,pillar='black',dlo=None,belt=None):
                     (a_,b_)=e; pt=gpart((GZ[a_[1]]+GZ[b_[1]])/2,(TH[a_[0]]+TH[b_[0]])/2)
                     M=seals.get(pt) or seals.setdefault(pt,Mesh(c.key+'seal_'+pt,pt+'|seal',smooth=40))
                     M.f([P0[a_[0]][a_[1]],P0[b_[0]][b_[1]],P1[b_[0]][b_[1]],P1[a_[0]][a_[1]]])
-    for q,w in enumerate(WIN):
-        zz=[z for z in GZ if w[0]-1e-6<=z<=w[1]+1e-6]; tt=[t for t in TH if w[2]-1e-6<=t<=w[3]+1e-6]
-        def gl(j,i,cn,zz=zz,tt=tt): return gpart((zz[i]+zz[i+1])/2,(tt[j]+tt[j+1])/2)+'|glass'
-        Grid(c.key+'glass%d'%q,[[c.gh(z,t,-.009) for z in zz] for t in tt],flip=True).label(gl)
+    for q,w in enumerate(WIN):   # glass with rounded corners inside a black frit band
+        pt=gpart((w[0]+w[1])/2,(w[2]+min(w[3],PI/2))/2)
+        round_glass(c.key+'glass%d'%q,c.gh,w,pt+'|glass',pt+'|piano',r=.06 if w[2]<.1 else .12)
     # chrome / black window surround (DLO) and beltline
     if dlo:
         for w in WIN:
@@ -389,14 +397,26 @@ def interior(c,seat='seat'):
     F_=Mesh(c.key+'tub','floorM|cab',smooth=False); x1=c.A(0)-.12
     F_.f([(0,.5,c.zD1),(0,.5,c.zA-.15),(x1,.5,c.zA-.15),(x1,.5,c.zD1)])
 
-def lean(c,Lf=.4,Lr=.2):
+def endshape(c):
+    """sculpt the nose and tail: the last LZ of the car is bent so the end faces curve back at the corners (plan),
+    the bumper stands proud with a crisp shoulder, the face above leans back under the bonnet / boot lip and the
+    bottom tucks under. Applied to every piece of the car, so lamps and grilles follow the surface."""
+    P=c.P; LZ=.6; W=c.W
+    def rf(x,y):   # front: how far the face is pulled back at (x,y)
+        return (P.get('pf',.14)*(x/W)**2+P.get('lf',.36)*max(0,y-.5)**1.5+.02*ss(.5,.54,y)
+                +2.2*max(0,.4-y)**1.5)
+    def rr(x,y):   # rear: lip at the top stays out, lamp band recessed, bumper shoulder, diffuser tucked
+        return (P.get('pr',.12)*(x/W)**2+.045*gs(y,.7,.13)+.016*ss(.52,.56,y)*(1-ss(.8,.9,y))+2.0*max(0,.4-y)**1.5)
     def f(p):
         x,y,z=p
-        if z>c.zF-.7: z-=Lf*max(0,y-.36)**1.5*ss(c.zF-.7,c.zF,z)
-        elif z<c.zR+.7: z+=Lr*max(0,y-.36)**1.5*ss(c.zR+.7,c.zR,z)
+        if z>c.zF-LZ: t_=(z-(c.zF-LZ))/LZ; z-=rf(abs(x),y)*t_*t_
+        elif z<c.zR+LZ: t_=((c.zR+LZ)-z)/LZ; z+=rr(abs(x),y)*t_*t_
         return (x,y,z)
-    for P in PIECES:
-        if not P.key.startswith(c.key): continue
-        if P.kind=='grid': P.rows=[[f(q) for q in r] for r in P.rows]
-        else:
-            P.V=[f(q) for q in P.V]
+    for Q in PIECES:
+        if not Q.key.startswith(c.key): continue
+        if Q.kind=='grid': Q.rows=[[f(q) for q in r] for r in Q.rows]
+        else: Q.V=[f(q) for q in Q.V]
+def bumper_lip(c,P,part,K,w,y0=.305,y1=.335,d=.035,mat='black'):
+    """a solid lip / splitter along the bottom of the bumper (stands d proud, with side walls)"""
+    o=roundpoly([(0,y0),(w,y0),(w+.03,(y0+y1)/2),(w,y1),(0,y1)],.012)
+    M=Mesh(K+'lip',part+'|'+mat,smooth=40); rpatch(M,P,(0,(y0+y1)/2),o,d,nr=1); wall(M,P,(0,(y0+y1)/2),o,0,d)

@@ -208,3 +208,34 @@ def export(prefix,path,s=4):
 def clear_scene():
     for o in list(bpy.data.objects): bpy.data.objects.remove(o,do_unlink=True)
     PIECES.clear()
+# ---------------- rounded glass ----------------
+def rrect_path(ru,rv,half,ns=5,nl=4):
+    """rounded square in normalised (u,v) in [-1,1]^2 (corner radii ru,rv), CCW from (1,0); half = only v<=0 (mirror line at v=0)"""
+    P=[]
+    def line(a,b,k):
+        for i in range(k): P.append((a[0]+(b[0]-a[0])*i/k,a[1]+(b[1]-a[1])*i/k))
+    def arc(cx,cy,a0,a1):
+        for i in range(ns): a=a0+(a1-a0)*i/ns; P.append((cx+ru*math.cos(a),cy+rv*math.sin(a)))
+    line((1,0),(1,-1+rv),max(1,nl//2)); arc(1-ru,-1+rv,0,-PI/2)
+    line((1-ru,-1),(-1+ru,-1),nl*2); arc(-1+ru,-1+rv,-PI/2,-PI)
+    if half: line((-1,-1+rv),(-1,0),max(1,nl//2)); P.append((-1,0)); return P
+    line((-1,-1+rv),(-1,1-rv),nl*2); arc(-1+ru,1-rv,PI,PI/2)
+    line((-1+ru,1),(1-ru,1),nl*2); arc(1-ru,1-rv,PI/2,0); line((1,1-rv),(1,0),max(1,nl//2))
+    return P
+def round_glass(key,F,w,lbl_glass,lbl_frit,r=.07,off=-.009,nr=4):
+    """window w=(z0,z1,t0,t1) on surface F(z,t,off): glass with rounded corners + a black ceramic band (frit) out to the
+    square opening. t1 = pi/2 means the window runs over the mirror line (only the t0 side has corners)."""
+    z0,z1,t0,t1=w; half=t1>=PI/2-1e-6
+    zc=(z0+z1)/2; hz=(z1-z0)/2
+    if half: tc=PI/2; ht=tc-t0
+    else: tc=(t0+t1)/2; ht=(t1-t0)/2
+    e=1e-3; tm=tc-ht*.5; a_=F(zc,tm+e,0); b_=F(zc,tm-e,0); Lt=math.sqrt(sum((a_[k]-b_[k])**2 for k in range(3)))/(2*e)
+    ru=min(.45,r/max(1e-3,hz)); rv=min(.45,r/max(1e-3,ht*Lt))
+    path=rrect_path(ru,rv,half)
+    if not half: path=path+[path[0]]
+    pt=lambda u,v,o: F(zc+u*hz,tc+v*ht,o)
+    G=[[pt(u*s,v*s,off) for u,v in path] for s in [k/nr for k in range(nr+1)]]
+    g=Grid(key,G,flip=True); g.label(lambda j,i,cn: lbl_glass)
+    sq=[(u/max(abs(u),abs(v),1e-6),v/max(abs(u),abs(v),1e-6)) for u,v in path]
+    Fr=[[pt(u+(U-u)*s,v+(V-v)*s,off) for (u,v),(U,V) in zip(path,sq)] for s in (0,.5,1)]
+    f=Grid(key+'f',Fr,flip=True); f.label(lambda j,i,cn: lbl_frit)
