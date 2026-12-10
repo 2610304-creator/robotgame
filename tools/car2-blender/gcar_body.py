@@ -236,14 +236,14 @@ def handle(car,name,z,y,part='door',mat='chrome',L=.15):
     Mr=Mesh(name+'r',part+'|black',smooth=False); rpatch(Mr,P,(z,y-.004),roundpoly([(z-L/2-.01,y-.03),(z+L/2+.01,y-.03),(z+L/2+.01,y+.022),(z-L/2-.01,y+.022)],.02),.0015,nr=2)
 def build_body(c,windows,pillar='black',dlo=None,belt=None):
     """skin + greenhouse + floors + wells, labelled into the panels"""
-    k=c.k; GW,GD=.0055,.0045
+    k=c.k; GW,GD=.004,.0035
     ZL=[(c.zN,'all'),(c.zT,'all'),(c.zD0,'side'),(c.zD1,'side'),(c.zM,'side'),(c.zA+.03,'in'),(c.zC-.03,'in')]
     ex=[]
     for ac in (c.wz,-c.wz): ex+=[ac-c.AR,ac+c.AR,ac-c.AR-.003,ac+c.AR+.003]
     for z0,_ in ZL: ex+=[z0-GW,z0,z0+GW]
     ex+=[c.zA,c.zC]
     ZS=zs(c.zR,c.zF,.05,ex); NV=10
-    FT=[.92,.88,.84,.806,.8,.794,.74,.64,.52,.38,.24,.12,0]
+    FT=[.92,.88,.84,.8035,.8,.7965,.74,.64,.52,.38,.24,.12,0]
     def sec(z):
         lo=c.lo(z); yb=c.H(z)-.05; r=[]
         for q in range(NV+1):

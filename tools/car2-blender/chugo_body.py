@@ -47,9 +47,9 @@ def ccGh(z,th,off=0):
     ex=math.copysign(abs(c)**(2/n),c); ey=abs(s)**(2/n); wb=ccX(z,hb); wt=.6; w=wb+(wt-wb)*ey+off
     return (w*ex,hb+h*ey,z)
 # ---------------- body skin ----------------
-GW,GD=.0065,.0055          # groove half-width and depth
+GW,GD=.004,.004          # groove half-width and depth
 NV=16
-FT=[.905,.87,.835,.807,.8,.793,.76,.72,.67,.61,.54,.46,.38,.3,.22,.14,.07,0]
+FT=[.905,.87,.835,.804,.8,.796,.76,.72,.67,.61,.54,.46,.38,.3,.22,.14,.07,0]
 ZL=[(.48,'side'),(-.52,'side'),(1.96,'all'),(-1.96,'all'),(.66,'in'),(-1.82,'in')]   # vertical shut lines
 ex=[]
 for ac in (1.45,-1.45): ex+=[ac-AR,ac+AR,ac-AR-.003,ac+AR+.003]
@@ -91,7 +91,7 @@ for i,z in enumerate(ZS):
         for j in range(NR):
             if (k=='side' and (j<=NV+3)) or k=='all' or (k=='in' and j>=JF):
                 if not (j>=NV and hole(min(j,NR-2),min(i,NZ-2)) and hole(max(j-1,0),min(i,NZ-2))): moves[(j,i)]=1
-    if (.66<=z<=1.96) or (-2.2<=z<=-1.82): moves[(JF,i)]=1
+    if (.66<=z<=2.27) or (-2.26<=z<=-1.82): moves[(JF,i)]=1
 NRM={k:gnorm(rows,*k) for k in moves}
 for (j,i),_ in moves.items():
     n=NRM[(j,i)]; rows[j][i]=add(rows[j][i],n,-GD)
@@ -103,7 +103,7 @@ def lab(j,i,c):
         if k=='all': continue
         if z0-GW-1e-4<=z<=z0+GW+1e-4:
             if (k=='side' and j<=NV+2) or k=='all' or (k=='in' and j>=JF): return 'body|trim'
-    if (JF-1<=j<=JF) and ((.66<=z<=1.96) or (-2.2<=z<=-1.82)): return 'body|trim'
+    if (JF-1<=j<=JF) and ((.66<=z<=2.27) or (-2.26<=z<=-1.82)): return 'body|trim'
     return 'body|paint'
 body.label(lab)
 # end caps (flat, as before)

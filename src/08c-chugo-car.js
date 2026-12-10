@@ -102,7 +102,7 @@ function chugoCar(root,parts,wheels,bn){
   const C=new THREE.Group();root.add(C);let CCR='body';const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=mk(geo,mat,C,x,y,z,rx,ry,rz);m.userData.cr=CCR;return m};const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};
   // Blender-built skin (src/08b8-car2-mesh.js): same surface as the loft below, plus pressed shut-line grooves, rolled arch lips and
   // sealed window openings (grooves are unlit near-black: there is no ambient occlusion, so a lit groove would catch the sky). Both halves are added under their region tag, so the cut below splits them into the panels as before.
-  const C2=typeof CAR2_MESH!=='undefined'&&CAR2_MESH.cb_skin,C2M={paint:mCar,trim:new THREE.MeshBasicMaterial({color:0x060607,side:THREE.DoubleSide}),seal:ccMat({color:0x0b0b0d,metalness:0,roughness:.8,envMapIntensity:.12,side:THREE.DoubleSide}),cab:mCarCab,glass:mCarGlass},
+  const C2=typeof CAR2_MESH!=='undefined'&&CAR2_MESH.cb_skin,C2M={paint:mCar,trim:new THREE.MeshBasicMaterial({color:mCar.color.clone().multiplyScalar(.42),side:THREE.DoubleSide}),seal:ccMat({color:0x0b0b0d,metalness:0,roughness:.8,envMapIntensity:.12,side:THREE.DoubleSide}),cab:mCarCab,glass:mCarGlass},
     car2=pre=>{for(const k in CAR2_MESH)if(k.startsWith(pre))for(const mir of[false,true]){const GS=car2Geos(CAR2_MESH,k,mir);for(const l in GS){const [reg,mt]=l.split('|'),sv=CCR;CCR=reg;const m=add(GS[l],C2M[mt]||mCar);CCR=sv;if(mt==='glass')m.castShadow=false}}};
   // --- body loft with wheel-arch openings, end caps ---
   const ex=[];for(const ac of[1.45,-1.45])ex.push(ac-CC_AR,ac+CC_AR,ac-CC_AR-.003,ac+CC_AR+.003);
