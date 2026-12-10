@@ -23,7 +23,12 @@ if want('g_head'):
     hm=chopped('hm',(-.21,.21,.17,.66,-.26,.24),symm([((0,.66,.0),(0,1,.8)),((0,.66,-.08),(0,1,-.9)),((.21,.38,0),(1,.5,0)),((0,.66,0),(.5,1,0)),
         ((.21,.38,.12),(1,0,1)),((.21,.38,-.16),(1,0,-1)),((.21,.2,0),(1,-.5,0))]))
     fo=chopped('fo',(-.175,.175,-.1,.44,-.03,.4),symm([((0,.33,0),(-.55,1,0))]))
-    boolean(hm,fo); done(g,'car',hm,.005)
+    boolean(hm,fo)
+    # the helmet's front below the brow line (round the eyes) is graphite, the rest stays in the paint
+    hf=hm.copy(); hf.data=hm.data.copy(); S.collection.objects.link(hf)
+    cl=chopped('cl',(-.25,.25,.1,.5,-.03,.3),symm([((0,.33,0),(-.55,1,0))]))
+    boolean(hm,cl,keep=True); boolean(hf,cl,'INTERSECT')
+    done(g,'car',hm,.005); done(g,'graphite',hf,.005)
     # crest blade from the widow's peak back over the crown
     fin(g,'car',[(0,.5,.2),(0,.74,-.1),(0,.7,-.3),(0,.56,-.16)],.022)
     # heavy brow: two sharp plates meeting in a V point between the eyes, then a nose ridge running down
@@ -35,12 +40,12 @@ if want('g_head'):
     mk_=chopped('mk',(-.175,.175,.08,.4,-.1,.27),symm([((0,.2,.27),(1,0,2)),((0,.08,.17),(0,-1,.85)),((.175,.16,0),(1,-.7,0)),((0,.08,0),(.6,-1,0))]))
     done(g,'graphite',mk_,.004)
     # battle mask over the lower face: a raised keel plate with angled vent slits, no mouth
-    fp=chopped('fp',(-.13,.13,.09,.25,.12,.285),symm([((0,.2,.285),(1,0,2)),((0,.09,0),(.6,-1,0)),((.13,.15,0),(1,-.7,0)),((0,.25,.2),(0,1,.6))]))
+    fp=chopped('fp',(-.13,.13,.09,.28,.12,.285),symm([((0,.2,.285),(1,0,2)),((0,.09,0),(.6,-1,0)),((.13,.15,0),(1,-.7,0)),((0,.28,.2),(0,1,.6))]))
     done(g,'graphite',fp,.004)
     def pz(x): return .285-abs(x)/2+.002
     for k in (1,-1):
         for i in range(3):
-            y=.205-i*.032; x0=.03; x1=.1-i*.012
+            y=.225-i*.034; x0=.03; x1=.1-i*.012
             sl=[(k*x0,y,pz(x0)),(k*x1,y+.012,pz(x1)),(k*x1,y+.022,pz(x1)),(k*x0,y+.01,pz(x0))]
             put(g,'dark',hl(sl+[(x,yy,z-.006) for x,yy,z in sl]))
     # wide-set visor slots (dark) and sharp slanted red eyes, inner corners low
