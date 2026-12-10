@@ -61,7 +61,7 @@ const glowTex=HAS_DOM&&THREE.Sprite?(()=>{const c=document.createElement('canvas
 function glow(p,x,y,z,size,color,op=.75){if(!glowTex)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));s.position.set(x,y,z);s.scale.set(size,size,size);p.add(s)}
 
 // mixer palette: blue cab, white drum, black fenders, hazard stripes
-const mxBlue=THREE.MeshPhysicalMaterial?new THREE.MeshPhysicalMaterial({color:0x6a4fd0,metalness:.35,roughness:.33,clearcoat:1,clearcoatRoughness:.1}):std(0x6a4fd0,.35,.35);
+const mxBlue=THREE.MeshPhysicalMaterial?new THREE.MeshPhysicalMaterial({color:0x4b2c8f,metalness:.45,roughness:.3,clearcoat:1,clearcoatRoughness:.08}):std(0x4b2c8f,.45,.32);
 const mxWhite=std(0xe6e4ec,.12,.42),mxBlack=std(0x1c1d20,.15,.8),mxFrame=std(0x3b4048,.65,.45);
 const mxHaz=std(0xffffff,.2,.5);
 if(HAS_DOM){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.fillStyle='#f0b40a';x.fillRect(0,0,64,64);x.fillStyle='#16171a';
@@ -581,6 +581,7 @@ for(const s of[1,-1]){
       part(g,[s*.55,.85,-3.08],bn.ft[s],[0,.12,-.55],[0,PI,0],[1,1,1],[.5,.62]).bump=new V3(0,-.4,-.4)}
   }
 }
+if(MIX&&typeof mixerTruck==="function")mixerTruck(parts,wheels);
 root.traverse(o=>{if(o.isMesh){o.castShadow=true}});
 function setCarPose(){POSB.forEach(o=>{o.rotation.set(...KR[0].get(o));o.position.copy(KP[0].get(o))});for(const s of[1,-1])bn.sh[s].quaternion.setFromUnitVectors(DOWN,SDIR[s][0]);root.position.set(0,0,0);root.rotation.set(0,0,0);root.updateMatrixWorld(true)}
 // ---------- car body detail pass (every panel is a car part, visible in both modes) ----------
