@@ -194,7 +194,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   for(const p of parts)if(p.slide){const S=p.slide,a=ss(HT.o0,HT.o1,K)-ss(HT.c1,HT.c2,K),b=ss(HT.o1,HT.o2,K)-ss(HT.c0,HT.c1,K);
     S.g.position.set(S.dn.x*a+S.out.x*b,S.dn.y*a+S.out.y*b,S.dn.z*a+S.out.z*b)}
   // drum arms: hinge on the upper back -> knuckle above the shoulder -> drum top
-  if(H.DARMS.length){const vis=K>.9;for(const a of H.DARMS){const s=a.s,dp=parts.find(p=>p.def&&Math.sign(p.def.p.x)===s);
+  if(H.DARMS.length){const vis=K>.9&&(P.dfa||0)>.05;for(const a of H.DARMS){const s=a.s,dp=parts.find(p=>p.def&&Math.sign(p.def.p.x)===s);
     const A0=_t0.set(s*.62,.98,-.72).applyMatrix4(bn.chest.matrixWorld).applyMatrix4(invR);
     const B0=_t1.set(s*.35,0,1.15).applyMatrix4(dp.g.matrixWorld).applyMatrix4(invR);
     const d=ss(0,1,P.dfa||0),M0=_t2.set(s*(1.0+.55*d),1.35+.95*d,-.95+.75*d).applyMatrix4(bn.chest.matrixWorld).applyMatrix4(invR);

@@ -121,19 +121,19 @@ if want('truck'):
         r=box(s*.48,s*.62,.72,.98,-3.1,1.9) if s>0 else box(-.62,-.48,.72,.98,-3.1,1.9); done(g,'frame',r,.006)
         for y in (.72,.95): put(g,'gun',box(min(s*.48,s*.7),max(s*.48,s*.7),y,y+.03,-3.1,1.9))
     for k in range(6): put(g,'gun',box(-.5,.5,.76,.92,-2.9+k*.95,-2.8+k*.95))
-    dk=box(-.82,.82,1.0,1.06,-2.38,.42); done(g,'gun',dk,.008)
-    for k in range(9): put(g,'dark',box(-.8,.8,1.06,1.07,-2.3+k*.3,-2.2+k*.3))
+    dk=box(-.6,.6,1.0,1.06,-2.38,.42); done(g,'gun',dk,.008)
+    for k in range(9): put(g,'dark',box(-.58,.58,1.06,1.07,-2.3+k*.3,-2.2+k*.3))
     # front pedestal + reducer that carries the drum
     pd=chopped('pd',(-.74,.74,1.06,2.32,1.28,1.6),symm([((.74,2.32,0),(1,.8,0))])); done(g,'paint',pd,.01)
     put(g,'gun',box(-.5,.5,1.5,2.1,1.22,1.28))
     put(g,'frame',cyl('z',(0,2.3),.34,.95,1.3,16)); put(g,'gun',cyl('z',(0,2.3),.24,.82,.95,16))
     for a in range(8): put(g,'chrome',cyl('z',(.27*math.cos(a*math.pi/4),2.3+.27*math.sin(a*math.pi/4)),.025,.93,.97,6))
-    # side under-run guards and air tanks
-    for s in (1,-1):
-        for y in (.44,.66): put(g,'black',box(min(s*.98,s*1.02),max(s*.98,s*1.02),y,y+.08,-.3,1.8))
-        for z in (-.2,.75,1.7): put(g,'gun',box(min(s*.62,s*.98),max(s*.62,s*.98),.42,.76,z-.03,z+.03))
-        put(g,'chrome',cyl('z',(s*.8,.58),.12,-.7,-.2,14))
-        for z in (-.62,-.28): put(g,'black',cyl('z',(s*.8,.58),.125,z-.02,z+.02,14))
+    # side under-run guards and air tanks (front section only, under the cab back)
+    for s_ in (1,-1):
+        for y in (.44,.66): put(g,'black',box(min(s_*.86,s_*.9),max(s_*.86,s_*.9),y,y+.08,.58,1.38))
+        for z in (.75,1.3): put(g,'gun',box(min(s_*.62,s_*.86),max(s_*.62,s_*.86),.42,.76,z-.03,z+.03))
+        put(g,'chrome',cyl('z',(s_*.76,.58),.09,.6,1.1,14))
+        for z in (.7,1.0): put(g,'black',cyl('z',(s_*.76,.58),.095,z-.02,z+.02,14))
     # ---------------- drum halves: white with the purple spiral band, roller track, drive flange ----------------
     for side in ('drumR',):
         g='t_'+side
@@ -198,7 +198,7 @@ if want('truck'):
     fd=box(.95,1.1,.5,1.19,1.26,2.78); boolean(fd,cyl('x',(.5,1.95),.6,.9,1.2,28)); done(g,'black',fd,.008)
     lp=cyl('x',(.5,1.95),.66,1.06,1.12,28); boolean(lp,cyl('x',(.5,1.95),.6,1.0,1.2,28)); boolean(lp,box(1.0,1.2,-.3,.5,0,3)); done(g,'black',lp,.006)
     put(g,'amber',box(1.09,1.11,.95,1.0,2.55,2.7))
-    for y in (.58,.86): put(g,'chrome',box(1.0,1.12,y,y+.04,1.27,1.45))
+    for y in (.58,.86): put(g,'chrome',box(1.0,1.12,y,y+.04,1.27,1.39))
     # ---------------- side tanks: water tank (right), fuel tank (left) -> thigh armour ----------------
     g='t_tankR'
     tk=cyl('z',(.78,1.15),.32,-.02,.86,24); done(g,'paint',tk,.012)
@@ -212,8 +212,10 @@ if want('truck'):
     # ---------------- rear mudguards: ribbed covers over the tandem wheels ----------------
     for gn,cz,front in (('t_covFR',-1.45,True),('t_covRR',-2.5,False)):
         g=gn
-        cv=hl([(x,y,z) for x in (.64,1.16) for (y,z) in ((1.08,cz-.52),(1.12,cz-.5),(1.12,cz+.5),(1.08,cz+.52),(.96,cz+.62 if front else cz+.52),(.96,cz-.52 if front else cz-.62))])
-        done(g,'black',cv,.01)
+        # flat guard over the tyre with thin sloped end flaps (clear of the tread)
+        done(g,'black',hl([(x,y,z) for x in (.64,1.16) for (y,z) in ((1.08,cz-.5),(1.12,cz-.5),(1.12,cz+.5),(1.08,cz+.5))]),.01)
+        for e in ((1,.62 if front else .52),(-1,.52 if front else .62)):
+            sg,L=e; done(g,'black',hl([(x,y,cz+sg*z) for x in (.64,1.16) for (y,z) in ((1.08,.5),(1.12,.5),(1.0,L),(.96,L-.03))]),.006)
         for k in range(5): put(g,'gun',box(.66,1.14,1.12,1.13,cz-.4+k*.2,cz-.34+k*.2))
         put(g,'chrome',box(1.16,1.18,1.06,1.1,cz-.5,cz+.5))
         if front: put(g,'amber',box(1.16,1.18,1.0,1.04,cz+.4,cz+.52))
@@ -244,6 +246,119 @@ if want('truck'):
     for k in range(8):
         a=2*math.pi*(k+.5)/8; y,z=.175*math.cos(a),.175*math.sin(a)
         put(g,'dark',cyl('x',(y,z),.03,-.07,.07,10))
+
+
+# =====================================================================================================================
+# ROBOT body (bone-local; limbs right side, mirrored in the game). Car parts ride on it per layout_m.py.
+# =====================================================================================================================
+def sph(r,cx=0,cy=0,cz=0,n=10):
+    P=[(cx,cy+r,cz),(cx,cy-r,cz)]
+    for i in range(1,n//2):
+        t=math.pi*i/(n//2); rr=r*math.sin(t); y=r*math.cos(t)
+        for k in range(n): a=2*math.pi*k/n; P.append((cx+rr*math.cos(a),cy+y,cz+rr*math.sin(a)))
+    return hl(P)
+HEAD_SC=1.3
+if want('robot'):
+    # ---------------- hips: pelvis block, crotch, codpiece, hip sockets ----------------
+    g='r_hips'
+    done(g,'gun',cbox(-.62,.62,.06,.2,-.28,.36,.03))
+    done(g,'frame',chopped('cr',(-.08,.08,-.36,.07,-.28,.34),[((0,-.36,.34),(0,-1,1)),((0,-.36,-.28),(0,-1,-1))]))
+    done(g,'paint',chopped('cp',(-.19,.19,-.3,.22,.35,.43),[((0,-.3,.43),(0,-1,.8)),((.19,.22,.43),(1,0,.6)),((-.19,.22,.43),(-1,0,.6))]))
+    put(g,'yellow',box(-.12,.12,.08,.13,.43,.44)); put(g,'dark',box(-.12,.12,.13,.15,.43,.44))
+    for s in (1,-1):
+        done(g,'frame',cbox(min(s*.61,s*.7),max(s*.61,s*.7),-.3,.2,-.22,.22,.02))
+        put(g,'gun',hl(octx(.09,min(s*.7,s*.74),max(s*.7,s*.74),-.12,0)))
+        done(g,'paint',chopped('hp',(min(s*.38,s*.62),max(s*.38,s*.62),.06,.2,.36,.42),[((s*.62,.06,.42),(s*1,-.6,.6))]))
+    # ---------------- waist: abdomen drum with ribs ----------------
+    g='r_waist'
+    done(g,'gun',hl(octy(.36,.0,.31,0,-.01,.28)))
+    for k in range(3): put(g,'frame',hl(octy(.4,.03+k*.1,.08+k*.1,0,-.01,.3)))
+    done(g,'paint',chopped('ab',(-.24,.24,.02,.29,.2,.31),[((0,.02,.31),(0,-1,.5))]))
+    # ---------------- chest: built around the chassis front section (rails, crossmembers, guards, air tanks) ----------------
+    g='r_chest'
+    done(g,'frame',cbox(-.84,.84,-.12,1.0,-.48,-.28,.03))          # back wall behind the rails
+    done(g,'gun',cbox(-.46,.46,.02,.83,-.28,.28,.02))              # centre between rails and crossmembers
+    done(g,'gun',cbox(-.46,.46,-.12,.02,-.02,.28,.02))
+    done(g,'frame',cbox(-.88,.88,.97,1.0,-.48,.28,.02))             # top deck over the frame
+    for s in (1,-1):
+        X=lambda a,b_:(min(s*a,s*b_),max(s*a,s*b_))
+        done(g,'gun',cbox(*X(.72,.88),.62,.95,-.28,.28,.02))
+        put(g,'gun',hl(octx(.17,*X(.9,1.0),.74,0)))
+        # trapezius armour rising round the sunk head
+        done(g,'paint',chopped('tz',(*X(.6,.92),1.0,1.4,-.46,.24),[((s*.6,1.4,.24),(0,1,.9)),((s*.92,1.18,0),(s*1,1.5,0)),((s*.6,1.4,-.46),(0,1,-1.2))]))
+        put(g,'gun',box(*X(.62,.88),1.0,1.06,.24,.27))
+        # door hinge arm: from the chest side round the back plates to the wing hinge post
+        done(g,'gun',cbox(*X(.82,1.14),.52,.64,-.48,-.36,.015))
+        done(g,'gun',cbox(*X(1.07,1.14),.52,.64,-.96,-.36,.015))
+        done(g,'frame',cbox(*X(1.07,1.14),.15,1.3,-.97,-.79,.02))
+        for y in (.3,.75,1.15): put(g,'chrome',hl(octy(.045,y,y+.1,s*1.105,-.88)))
+    # chute turret on the right shoulder blade
+    done(g,'gun',cbox(.62,1.02,1.04,1.47,-.71,-.49,.02)); put(g,'frame',hl(octy(.15,1.4,1.47,.82,-.6)))
+    # ---------------- neck ----------------
+    g='r_neck'
+    put(g,'gun',hl(octy(.13,0,.05,0,0))); put(g,'dark',hl(octy(.1,.05,.07,0,0)))
+    # ---------------- head: crested helmet, heavy V brow, slit eyes, battle mask, swept horns ----------------
+    g='r_head'
+    hm=chopped('hm',(-.3,.3,.1,.5,-.3,.18),symm([((.3,.5,0),(1,1.1,0)),((0,.5,.18),(0,1,.7)),((.3,.3,.18),(1,0,.9)),((0,.1,-.3),(0,-.4,-1))]))
+    done(g,'paint',hm,.012)
+    done(g,'paint',chopped('cr',(-.035,.035,.38,.64,-.28,.22),[((0,.64,-.2),(0,1,.35)),((0,.5,.22),(0,.6,1)),((0,.38,-.28),(0,-1,-1))]),.006)
+    done(g,'gun',chopped('fc',(-.2,.2,-.03,.26,-.12,.22),symm([((.2,-.03,.22),(1,-.6,.6)),((0,-.03,.22),(0,-1,.5))])),.006)
+    done(g,'dark',chopped('mk',(-.17,.17,-.02,.18,.2,.25),symm([((.17,-.02,.25),(1,-.4,.8)),((0,-.02,.25),(0,-1,.4))])),.004)
+    for k in range(-2,3): put(g,'gun',box(k*.05-.012,k*.05+.012,.0,.12,.245,.262))
+    for s in (1,-1):
+        # heavy brow, angry slanted eye slits (lower at the centre)
+        done(g,'gun',chopped('br',(min(s*.015,s*.31),max(s*.015,s*.31),.27,.38,.06,.28),[((s*.015,.29,0),(-s*.55,1,0)),((0,.27,.28),(0,-.5,1)),((s*.31,.38,.28),(s*1,0,.7))]),.006)
+        put(g,'eye',hl([(s*x,y,z) for x,y in ((.045,.2),(.19,.235),(.19,.265),(.045,.235)) for z in (.2,.235)]))
+        put(g,'dark',hl([(s*x,y,z) for x,y in ((.035,.19),(.2,.225),(.2,.275),(.035,.245)) for z in (.19,.215)]))
+        done(g,'paint',chopped('ck',(min(s*.2,s*.31),max(s*.2,s*.31),-.02,.3,-.16,.2),[((s*.31,-.02,.2),(s*1,-.5,.7)),((s*.31,.3,.2),(s*1,0,.5))]),.006)
+        done(g,'gun',chopped('hn',(min(s*.28,s*.37),max(s*.28,s*.37),.18,.62,-.34,.02),[((s*.37,.62,-.34),(0,1,-1.1)),((s*.37,.18,.02),(0,-1,.9)),((s*.37,.4,0),(s*1,0,.4))]),.006)
+        put(g,'eye',box(min(s*.355,s*.37),max(s*.355,s*.37),.33,.36,-.12,-.04))
+    # ---------------- shoulder (sh): ball, pauldron top, upper arm, elbow clevis, wheel axle ----------------
+    g='r_sh'
+    put(g,'gun',sph(.2))
+    done(g,'frame',cbox(-.15,.4,.2,.66,-.3,.3,.03)); done(g,'frame',cbox(.4,.64,.55,.66,-.3,.3,.02))
+    done(g,'paint',chopped('pd',(-.17,.63,.66,.74,-.34,.34),[((.63,.74,.34),(1,1,0)),((0,.74,.34),(0,1,1.2)),((0,.74,-.34),(0,1,-1.2))]),.01)
+    put(g,'yellow',box(-.1,.5,.68,.7,.3,.33)); put(g,'dark',box(-.1,.5,.7,.72,.3,.33))
+    done(g,'frame',cbox(-.25,.25,-.54,-.24,-.28,.28,.03))
+    done(g,'paint',cbox(-.2,.2,-.52,-.26,.28,.32,.015))
+    for s in (1,-1): done(g,'gun',cbox(min(s*.21,s*.25),max(s*.21,s*.25),-.86,-.5,-.15,.15,.02))
+    put(g,'gun',hl(octx(.06,.18,.4,.02,0))); put(g,'chrome',hl(octx(.035,.17,.41,.02,0)))
+    # ---------------- forearm (el): elbow barrel, massive gauntlet, wrist cuff, wheel axle ----------------
+    g='r_el'
+    put(g,'gun',hl(octx(.17,-.2,.2,0,0))); put(g,'chrome',hl(octx(.07,-.205,.205,0,0)))
+    done(g,'frame',chopped('fa',(-.3,.3,-.88,-.2,-.32,.3),[((.3,-.88,.3),(1,-.3,.5)),((-.3,-.88,.3),(-1,-.3,.5)),((0,-.2,.3),(0,1,.6))]),.02)
+    done(g,'paint',chopped('fp',(-.26,.26,-.8,-.28,.3,.38),[((0,-.28,.38),(0,1,.6)),((.26,-.8,.38),(1,-.2,.6)),((-.26,-.8,.38),(-1,-.2,.6))]),.01)
+    for k in range(3): put(g,'dark',box(-.18,.18,-.72+k*.1,-.69+k*.1,.37,.39))
+    done(g,'paint',chopped('fi',(-.34,-.3,-.82,-.3,-.25,.25),[((-.34,-.82,.25),(-1,0,.8)),((-.34,-.82,-.25),(-1,0,-.8))]),.006)
+    done(g,'gun',cbox(-.26,.26,-.9,-.84,-.28,.28,.015))
+    put(g,'gun',hl(octx(.07,.3,.4,-.45,0))); put(g,'chrome',hl(octx(.04,.29,.41,-.45,0)))
+    # ---------------- thigh (th): hip ball, heavy thigh armour, knee clevis ----------------
+    g='r_th'
+    put(g,'gun',sph(.19))
+    done(g,'frame',chopped('tg',(-.28,.28,-1.0,-.2,-.3,.3),[((.28,-.2,0),(1,1,0)),((-.28,-.2,0),(-1,1,0))]),.02)
+    done(g,'paint',chopped('tf',(-.24,.24,-.95,-.32,.3,.37),[((0,-.32,.37),(0,1,.8)),((.24,-.95,.37),(1,-.4,.4)),((-.24,-.95,.37),(-1,-.4,.4))]),.01)
+    done(g,'paint',chopped('to',(.28,.36,-.9,-.3,-.24,.26),[((.36,-.3,.26),(1,.5,.4)),((.36,-.9,.26),(1,-.5,.4))]),.01)
+    for k in range(4): put(g,'dark',box(.355,.365,-.78+k*.1,-.74+k*.1,-.14,.14))
+    for s in (1,-1): done(g,'gun',cbox(min(s*.23,s*.3),max(s*.23,s*.3),-1.32,-.95,-.16,.16,.02))
+    # ---------------- knee + shin (kn): barrel, lamp mount, flared shin, wheel axle ----------------
+    g='r_kn'
+    put(g,'gun',hl(octx(.18,-.22,.22,0,0))); put(g,'chrome',hl(octx(.07,-.225,.225,0,0)))
+    done(g,'gun',cbox(-.22,.22,-.42,.1,.2,.29,.02))
+    done(g,'frame',chopped('sn',(-.34,.34,-1.06,-.22,-.32,.28),[((.34,-.22,0),(1,.25,0)),((-.34,-.22,0),(-1,.25,0)),((0,-.22,.28),(0,.6,1))]),.02)
+    done(g,'paint',chopped('sf',(-.28,.28,-.92,-.52,.28,.36),[((0,-.52,.36),(0,1,.5)),((.28,-.92,.36),(1,0,.7)),((-.28,-.92,.36),(-1,0,.7))]),.01)
+    for k in range(3): put(g,'dark',box(-.14,.14,-.86+k*.1,-.83+k*.1,.35,.37))
+    put(g,'gun',hl(octx(.07,.3,.39,-.55,.2))); put(g,'chrome',hl(octx(.04,.29,.4,-.55,.2)))
+    # ---------------- foot (ft): sole, armoured toe, low heel, ankle guards ----------------
+    g='r_ft'
+    done(g,'gun',cbox(-.4,.4,-.09,.04,-.66,.92,.02))
+    done(g,'paint',chopped('toe',(-.4,.4,.04,.26,.4,.92),[((0,.26,.5),(0,1,.55)),((.4,.04,.92),(1,0,.7)),((-.4,.04,.92),(-1,0,.7))]),.012)
+    done(g,'frame',cbox(-.36,.36,.04,.05,-.66,.4,.01))
+    for k in range(4): put(g,'dark',box(-.38+k*.2,-.3+k*.2,-.09,-.08,-.6,.86))
+    # bigger, more imposing head: scale the whole head group about the head joint
+    for (g_,m_),objs in BUCKET.items():
+        if g_=='r_head':
+            for o in objs:
+                for v in o.data.vertices: v.co*=HEAD_SC
 
 # =====================================================================================================================
 PARTS={}

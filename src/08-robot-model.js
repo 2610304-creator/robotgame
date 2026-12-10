@@ -235,7 +235,7 @@ const rig=grp(root);
 const bn={};
 bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,SK?.85:1.02,SK?-.02:-.06);bn.head=grp(bn.neck,0,SK?.1:.14,0);
 bn.sh={},bn.el={},bn.hand={},bn.th={},bn.kn={},bn.ft={},bn.hands={};
-for(const s of[1,-1]){bn.sh[s]=grp(bn.chest,s*(SK?1.02:1.24),SK?.72:.74,0);bn.el[s]=grp(bn.sh[s],0,SK?-.8:-.74,0);bn.hand[s]=grp(bn.el[s],0,SK?-.88:-.76,0);
+for(const s of[1,-1]){bn.sh[s]=grp(bn.chest,s*(SK?1.02:1.24),SK?.72:.74,0);bn.el[s]=grp(bn.sh[s],0,SK?-.8:-.74,0);bn.hand[s]=grp(bn.el[s],0,SK?-.88:-.95,0);
   bn.th[s]=grp(bn.hips,s*.4,-.16,0);bn.kn[s]=grp(bn.th[s],0,-LK,0);bn.ft[s]=grp(bn.kn[s],0,-LF,0)}
 if(!MIX){
 // pelvis: tapers into a crotch block between the thighs
@@ -342,46 +342,13 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
     mk(new THREE.BoxGeometry(.64,.02,.02),mDark,F,0,.04,.42);mk(rbox(.5,.16,.3,.03),mRed,F,0,.14,.18);mk(rbox(.3,.06,.12,.02),mSil,F,0,.11,.74)}
 }
 }else{
-  // ===== mixer robot body: white/blue industrial frame, hard-hat head, three-finger claws =====
-  {const hp=bn.hips,W=bn.waist,C=bn.chest,H=bn.head;
-  mk(rbox(1.12,.42,.9,.06),mxFrame,hp);mk(rbox(.74,.28,.08,.03),mxHaz,hp,0,.02,.5);mk(rbox(1.0,.3,.08,.03),mGun,hp,0,0,-.5);
-  mk(cylG(.12,.06,10),mChrome,hp,0,.02,.55,PI/2);
-  mk(cylG(.26,.5,16),mGun,W,0,.22,0);mk(cylG(.32,.08,16),mxFrame,W,0,0,0);mk(cylG(.32,.08,16),mxFrame,W,0,.45,0);mk(rbox(.38,.3,.1,.03),mxWhite,W,0,.24,.28);for(let k=0;k<3;k++)mk(cylG(.275,.025,16),mDark,W,0,.1+k*.12,0);
-  for(const s of[1,-1])for(const z of[1,-1])piston(W,[s*.2,-.02,z*.18],[s*.2,.46,z*.18],.03);
-  mk(rbox(1.86,.72,.9,.07),mxFrame,C,0,.62,0);for(const s of[1,-1]){mk(rbox(.12,.5,.7,.03),mxWhite,C,s*.95,.62,0);slats(C,3,s*1.02,.48,0,.02,.04,.5,.1,mGun);bolts(C,[[s*.7,.95,.46],[s*.4,.95,.46]])}mk(rbox(1.5,.32,.8,.06),mGun,C,0,.15,0);mk(rbox(1.0,.16,.5,.04),mxBlue,C,0,1.0,-.1);
-  for(const s of[1,-1]){slats(C,4,s*.95,.35,-.1,.05,.05,.5,.1,mGun);piston(C,[s*.55,.95,.25],[s*1.0,.85,.25],.035)}
-  mk(cylG(.17,.28,10),mDark,bn.neck,0,.08,0);for(let k=0;k<2;k++)mk(cylG(.2,.04,12),mGun,bn.neck,0,.02+k*.1,0);
-  // helmet head: crest fin, swept ear fins, V visor, slotted mouth plate
-  mk(rbox(.5,.42,.48,.07),mxFrame,H,0,.22,0);mk(rbox(.6,.24,.56,.08),mxBlue,H,0,.46,-.02);
-  mk(rbox(.08,.26,.5,.03),mxWhite,H,0,.62,-.04,-.15,0,0);mk(rbox(.52,.1,.08,.03),mxWhite,H,0,.45,.27,.25,0,0);
-  mk(new THREE.BoxGeometry(.48,.15,.03),mDark,H,0,.31,.245);
-  for(const s of[1,-1]){mk(new THREE.BoxGeometry(.21,.055,.03),mEye,H,s*.105,.31,.262,0,0,-s*.2);glow(H,s*.1,.31,.3,.36,0x66ccff,.6);
-    mk(rbox(.07,.34,.28,.02),mxWhite,H,s*.32,.42,-.04,0,0,-s*.25);mk(rbox(.07,.22,.2,.02),mxBlue,H,s*.25,.14,.15);
-    mk(cylG(.012,.34,6),mSil,H,s*.2,.72,-.22,-.3,0,-s*.15)}
-  mk(polyG([[-.17,.08],[.17,.08],[.1,-.1],[-.1,-.1]],.06,.015),mSil,H,0,.13,.245);for(let k=-1;k<=1;k++)mk(new THREE.BoxGeometry(.02,.1,.02),mDark,H,k*.06,.12,.28);
-  mk(cylG(.06,.08,10),mAmber,H,0,.62,-.3,PI/2);glow(H,0,.62,-.36,.35,0xffa020,.5);}
-  // drum mounts: hinge arms from the upper back to the top of each drum half
-  for(const s of[1,-1]){const C=bn.chest;mk(rbox(.36,.4,.3,.05),mGun,C,s*.62,.95,-.55);mk(cylG(.14,.42,12),mxFrame,C,s*.62,.95,-.75,0,0,PI/2);
-    // telescoping drum arm: two segments (hinge -> over the shoulder -> drum), driven every frame
-    const arm={s,segs:[]};for(let k=0;k<2;k++){const o=new THREE.Mesh(cylG(.075,1,10),mxFrame),i2=new THREE.Mesh(cylG(.05,1,8),mChrome),j=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),mGun);
+  // ===== mixer robot body: Blender-built heavy armour on the skeleton (MIXER_MESH r_<bone>), three-finger claws =====
+  if(typeof mixerRobot==="function")mixerRobot(bn);
+  // drum arms (guard only): telescoping arm from the upper back to each drum half when it swings out as a shield, driven every frame
+  for(const s of[1,-1]){const arm={s,segs:[]};for(let k=0;k<2;k++){const o=new THREE.Mesh(cylG(.075,1,10),mxFrame),i2=new THREE.Mesh(cylG(.05,1,8),mChrome),j=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),mGun);
       o.castShadow=i2.castShadow=j.castShadow=true;root.add(o);root.add(i2);root.add(j);arm.segs.push({o,i:i2,j})}
     const cl=new THREE.Mesh(rbox(.42,.2,.36,.05),mGun);cl.castShadow=true;root.add(cl);arm.clamp=cl;DARMS.push(arm)}
-  // brackets holding the leg mudguards behind the wheels
-  for(const s of[1,-1])for(const [bone,cy] of[[bn.kn[s],-.62],[bn.th[s],-.36]])for(const dy of[-.52,.52]){mk(rbox(.12,.09,.38,.02),mGun,bone,s*.4,cy+dy,-.53);mk(cylG(.05,.14,8),mChrome,bone,s*.4,cy+dy,-.36,0,0,PI/2)}
-  for(const s of[1,-1]){
-    const S=bn.sh[s],E=bn.el[s],Hd=bn.hand[s],T=bn.th[s],Kn=bn.kn[s],F=bn.ft[s];
-    mk(cylG(.33,.46,16),mGun,S,0,0,0,0,0,PI/2);mk(cylG(.2,.54,12),mxFrame,S,0,0,0,0,0,PI/2);
-    mk(rbox(.38,.6,.38,.06),mxFrame,S,0,-.38,0);mk(rbox(.34,.4,.06,.02),mxWhite,S,0,-.38,.22);
-    piston(S,[-s*.14,-.06,.14],[-s*.14,-.66,.14],.04);piston(S,[-s*.14,-.06,-.14],[-s*.14,-.66,-.14],.04);
-    mk(cylG(.2,.46,14),mGun,E,0,0,0,0,0,PI/2);mk(rbox(.62,.72,.64,.08),mxWhite,E,0,-.42,0);mk(rbox(.64,.12,.66,.02),mxHaz,E,0,-.68,0);
-    mk(rbox(.4,.3,.06,.02),mxBlue,E,0,-.36,.33);bolts(E,[[-.22,-.14,.33],[.22,-.14,.33],[-.22,-.6,.33],[.22,-.6,.33]]);slats(E,3,-s*.32,-.55,0,.02,.04,.4,.1,mGun);
-    bn.hands[s]=buildHand(Hd,s,mxFrame,mxWhite,mDark,mGun);
-    mk(cylG(.26,.5,14),mGun,T,0,0,0,0,0,PI/2);mk(rbox(.6,1.1,.66,.08),mxFrame,T,0,-.6,0);mk(rbox(.48,.74,.1,.03),mxWhite,T,0,-.56,.35);slats(T,4,s*.31,-.9,0,.02,.04,.4,.1,mGun);bolts(T,[[-.18,-.22,.41],[.18,-.22,.41],[-.18,-.9,.41],[.18,-.9,.41]]);
-    piston(T,[s*.18,-.12,-.33],[s*.18,-1.06,-.33],.04);piston(T,[-s*.18,-.12,-.33],[-s*.18,-1.06,-.33],.04);
-    mk(rbox(.52,.42,.26,.08),mxBlack,Kn,0,.02,.34);mk(cylG(.17,.56,14),mGun,Kn,0,0,0,0,0,PI/2);
-    mk(rbox(.7,1.14,.72,.08),mxFrame,Kn,0,-.62,0);mk(rbox(.56,.8,.08,.03),mxWhite,Kn,0,-.58,.39);mk(rbox(.72,.12,.74,.02),mxHaz,Kn,0,-1.1,0);piston(Kn,[0,-.15,-.4],[0,-1.0,-.4],.045);slats(Kn,4,-s*.36,-.85,0,.02,.04,.42,.1,mGun);mk(rbox(.3,.12,.06,.02),mxBlue,Kn,0,-.2,.43);
-    mk(cylG(.18,.56,12),mGun,F,0,0,0,0,0,PI/2);mk(rbox(.84,.28,1.24,.08),mxFrame,F,0,-.03,.16);mk(rbox(.82,.2,.34,.05),mxBlue,F,0,.06,.66);
-    for(let k=0;k<6;k++)mk(new THREE.BoxGeometry(.86,.06,.1),mxBlack,F,0,-.17,-.36+k*.2)}
+  for(const s of[1,-1])bn.hands[s]=buildHand(bn.hand[s],s,mxFrame,mxWhite,mDark,mGun);
 }
 // arm cannons: stowed inside the forearms, the hands tuck up and the barrels slide out
 const CAN={c:0},CN={},FLASH={},BLD={c:0},BL={};
@@ -582,6 +549,7 @@ for(const s of[1,-1]){
   }
 }
 if(MIX&&typeof mixerTruck==="function")mixerTruck(parts,wheels);
+if(MIX&&typeof mixerLayout==="function"){mixerLayout(parts,bn);if(CHUTE.p)CHUTE.p.alt=null}
 root.traverse(o=>{if(o.isMesh){o.castShadow=true}});
 function setCarPose(){POSB.forEach(o=>{o.rotation.set(...KR[0].get(o));o.position.copy(KP[0].get(o))});for(const s of[1,-1])bn.sh[s].quaternion.setFromUnitVectors(DOWN,SDIR[s][0]);root.position.set(0,0,0);root.rotation.set(0,0,0);root.updateMatrixWorld(true)}
 // ---------- car body detail pass (every panel is a car part, visible in both modes) ----------

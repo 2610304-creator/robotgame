@@ -14,5 +14,16 @@ function mixerTruck(parts,wheels){
     for(const c of[...p.g.children])p.g.remove(c);
     for(const k in MIXER_MESH)if(k.startsWith('t_'+src+'_')){const m=new THREE.Mesh(bakedMeshGeo(MIXER_MESH,k,mir),M[MIXER_MESH[k].m]||mGun);m.castShadow=true;m.receiveShadow=true;p.g.add(m)}});
   // truck wheels: lugged tyre and steel disc rim in place of the car wheel's spokes
-  if(wheels&&has('w_truck'))for(const w of wheels){const sp=w.w.sp;for(const c of[...sp.children])sp.remove(c);
-    for(const k in MIXER_MESH)if(k.startsWith('w_truck_')){const m=new THREE.Mesh(bakedMeshGeo(MIXER_MESH,k,false),M[MIXER_MESH[k].m]||mGun);m.castShadow=true;sp.add(m)}}}
+  // (left-hand wheels mirrored so every hub faces outward)
+  if(wheels&&has('w_truck'))for(const w of wheels){const sp=w.w.sp,pt=parts.find(p=>p.g===w.w.g),mir=!!pt&&pt.carM.elements[12]<0;for(const c of[...sp.children])sp.remove(c);
+    for(const k in MIXER_MESH)if(k.startsWith('w_truck_')){const m=new THREE.Mesh(bakedMeshGeo(MIXER_MESH,k,mir),M[MIXER_MESH[k].m]||mGun);m.castShadow=true;sp.add(m)}}}
+// robot body: r_<bone>_<material> meshes on the skeleton (limb meshes are the right side; the left side is mirrored)
+function mixerBone(bn,b){const m=/^(sh|el|hand|th|kn|ft)([RL])$/.exec(b);return m?bn[m[1]][m[2]==='R'?1:-1]:bn[b]}
+function mixerRobot(bn){
+  if(typeof MIXER_MESH==='undefined')return;const M=mixMats();
+  for(const k in MIXER_MESH){const m=/^r_([a-z]+)_/.exec(k);if(!m)continue;const b=m[1],sides=bn[b]&&bn[b].isObject3D?[[bn[b],false]]:[[bn[b][1],false],[bn[b][-1],true]];
+    for(const [o,mir] of sides){const me=new THREE.Mesh(bakedMeshGeo(MIXER_MESH,k,mir),M[MIXER_MESH[k].m]||mGun);me.castShadow=true;me.receiveShadow=true;o.add(me)}}}
+// robot mode layout: each truck part's bone and bone-local place (MIXER_LAYOUT, checked overlap-free in tools/mixer-blender/check_m.py)
+function mixerLayout(parts,bn){
+  if(typeof MIXER_LAYOUT==='undefined')return;
+  parts.forEach((p,i)=>{const L=MIXER_LAYOUT[MIX_PN[i]];if(!L)return;p.bone=mixerBone(bn,L.b);p.pR.set(...L.p);p.qR.set(...L.q);p.sR.set(1,1,1)})}
