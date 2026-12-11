@@ -10,6 +10,7 @@ function mixMats(){if(MIX_MAT)return MIX_MAT;
   return MIX_MAT={paint:cc({color:0x4b2c8f,metalness:.6,roughness:.3,clearcoat:1,clearcoatRoughness:.04,normalMap:fl,normalScale:new THREE.Vector2(.04,.04),side:D2,envMapIntensity:1.1}),
     white:cc({color:0xe6e4ec,metalness:.15,roughness:.26,clearcoat:1,clearcoatRoughness:.04,side:D2,envMapIntensity:1}),
     black:cc({color:0x141518,metalness:.3,roughness:.4,clearcoat:.6,clearcoatRoughness:.12,side:D2}),
+    silver:cc({color:0xb3b8bf,metalness:.85,roughness:.28,clearcoat:.5,clearcoatRoughness:.1}),
     frame:mxFrame,gun:cc({color:0x2e3136,metalness:.85,roughness:.32,clearcoat:.4,clearcoatRoughness:.2,side:D2}),
     chrome:typeof mCarChrome!=='undefined'?mCarChrome:mChrome,glass:typeof mCarGlass!=='undefined'?mCarGlass:mGlass,dark:mDark,light:mLight,amber:mAmber,tail:mTail,plate:mPlate,
     yellow:std(0xf0b40a,.2,.5),rubber:mRubber,eye:new THREE.MeshBasicMaterial({color:0xff2233,toneMapped:false})}}

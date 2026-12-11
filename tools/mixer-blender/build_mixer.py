@@ -5,7 +5,7 @@ exec(open(os.path.join(D,'frame_kit.py')).read())
 # TRUCK: one group per transforming part ('t_<part>'), authored in truck space (x across, y up, z forward, ground y=0);
 #   the export moves each group to its part's car-mode origin (CP). Right-side parts only where the left is a mirror.
 # ROBOT: one group per bone ('r_<bone>'), bone-local coordinates, right side for limbs (mirrored in the game).
-# Materials: paint (purple), white (drum), black, frame, gun, chrome, glass, dark, light, amber, tail, plate, yellow, rubber, eye.
+# Materials: paint (purple), white (drum), black, frame, gun, silver, chrome, glass, dark, light, amber, tail, plate, yellow, rubber, eye.
 CP={'cab':(0,1.15,2.72),'lampR':(.82,.85,2.72),'wind':(0,2.2,2.72),'roof':(0,2.72,2.0),'backU':(0,2.2,1.26),'backL':(0,1.2,1.28),
     'chassis':(0,.85,-.6),'drumR':(0,2.15,-.95),'chute':(0,0,0),'aframe':(0,1.8,-2.95),'doorR':(1.01,1.925,2.02),'fenderR':(1.04,.874,2.0),
     'tankR':(.78,1.15,.42),'tankL':(-.78,1.15,.42),'covFR':(.9,1.1,-1.45),'covRR':(.9,1.1,-2.5),'lbarR':(.55,.85,-3.08)}
@@ -330,7 +330,7 @@ def sph(r,cx=0,cy=0,cz=0,n=10):
         t=math.pi*i/(n//2); rr=r*math.sin(t); y=r*math.cos(t)
         for k in range(n): a=2*math.pi*k/n; P.append((cx+rr*math.cos(a),cy+y,cz+rr*math.sin(a)))
     return hl(P)
-HEAD_SC=1.3
+HEAD_SC=1.12
 if want('robot'):
     # ---------------- hips: pelvis block, crotch, codpiece, hip sockets ----------------
     g='r_hips'
@@ -369,23 +369,30 @@ if want('robot'):
     done(g,'gun',cbox(.62,1.02,1.04,1.47,-.71,-.49,.02)); put(g,'frame',hl(octy(.15,1.4,1.47,.82,-.6)))
     # ---------------- neck ----------------
     g='r_neck'
-    put(g,'gun',hl(octy(.13,0,.05,0,0))); put(g,'dark',hl(octy(.1,.05,.07,0,0)))
-    # ---------------- head: crested helmet, heavy V brow, slit eyes, battle mask, swept horns ----------------
+    put(g,'gun',hl(octy(.13,0,.05,0,0))); put(g,'dark',hl(octy(.1,.05,.07,0,0))); put(g,'gun',hl(octy(.075,.07,.126,0,.02)))
+    # ---------------- head: compact rounded helmet with a centre crest, V brow, slanted red eyes, silver face,
+    #                  small ribbed mouthplate, cheek guards, swept side fins ----------------
     g='r_head'
-    hm=chopped('hm',(-.3,.3,.1,.5,-.3,.18),symm([((.3,.5,0),(1,1.1,0)),((0,.5,.18),(0,1,.7)),((.3,.3,.18),(1,0,.9)),((0,.1,-.3),(0,-.4,-1))]))
-    done(g,'paint',hm,.012)
-    done(g,'paint',chopped('cr',(-.035,.035,.38,.64,-.28,.22),[((0,.64,-.2),(0,1,.35)),((0,.5,.22),(0,.6,1)),((0,.38,-.28),(0,-1,-1))]),.006)
-    done(g,'gun',chopped('fc',(-.2,.2,-.03,.26,-.12,.22),symm([((.2,-.03,.22),(1,-.6,.6)),((0,-.03,.22),(0,-1,.5))])),.006)
-    done(g,'dark',chopped('mk',(-.17,.17,-.02,.18,.2,.25),symm([((.17,-.02,.25),(1,-.4,.8)),((0,-.02,.25),(0,-1,.4))])),.004)
-    for k in range(-2,3): put(g,'gun',box(k*.05-.012,k*.05+.012,.0,.12,.245,.262))
+    hm=chopped('hm',(-.27,.27,.12,.5,-.27,.15),symm([((.27,.5,0),(1,1.1,0)),((0,.5,.15),(0,1,.8)),((0,.5,-.27),(0,1,-.6)),((.27,.3,.15),(1,0,.9)),((0,.12,-.27),(0,-.5,-1))]))
+    rnd(hm,.05,5); done(g,'paint',hm,.006)
+    done(g,'gun',chopped('cr',(-.03,.03,.33,.57,-.22,.19),[((0,.57,-.12),(0,1,.3)),((0,.5,.19),(0,.7,1)),((0,.33,.19),(0,-1,.4))]),.012,3)
+    fc=chopped('fc',(-.17,.17,-.01,.3,-.05,.2),symm([((.17,.12,.2),(1,-.65,.3)),((0,-.01,.2),(0,-1,.7)),((.17,.3,.2),(1,0,.35))]))
+    rnd(fc,.02,3); done(g,'silver',fc,.004)
+    mp=chopped('mp',(-.11,.11,.02,.15,.17,.235),symm([((.11,.15,.235),(1,-.45,.5)),((0,.02,.235),(0,-1,.6))]))
+    rnd(mp,.012,3); done(g,'gun',mp,.003)
+    for k in range(3): put(g,'dark',box(-.06,.06,.05+k*.032,.058+k*.032,.222,.236))
+    put(g,'silver',hl([(x,y,z) for x in (-.022,.022) for y,z in ((.16,.2),(.3,.2),(.16,.214),(.285,.21))]))   # nose ridge
     for s in (1,-1):
-        # heavy brow, angry slanted eye slits (lower at the centre)
-        done(g,'gun',chopped('br',(min(s*.015,s*.31),max(s*.015,s*.31),.27,.38,.06,.28),[((s*.015,.29,0),(-s*.55,1,0)),((0,.27,.28),(0,-.5,1)),((s*.31,.38,.28),(s*1,0,.7))]),.006)
-        put(g,'eye',hl([(s*x,y,z) for x,y in ((.045,.2),(.19,.235),(.19,.265),(.045,.235)) for z in (.2,.235)]))
-        put(g,'dark',hl([(s*x,y,z) for x,y in ((.035,.19),(.2,.225),(.2,.275),(.035,.245)) for z in (.19,.215)]))
-        done(g,'paint',chopped('ck',(min(s*.2,s*.31),max(s*.2,s*.31),-.02,.3,-.16,.2),[((s*.31,-.02,.2),(s*1,-.5,.7)),((s*.31,.3,.2),(s*1,0,.5))]),.006)
-        done(g,'gun',chopped('hn',(min(s*.28,s*.37),max(s*.28,s*.37),.18,.62,-.34,.02),[((s*.37,.62,-.34),(0,1,-1.1)),((s*.37,.18,.02),(0,-1,.9)),((s*.37,.4,0),(s*1,0,.4))]),.006)
-        put(g,'eye',box(min(s*.355,s*.37),max(s*.355,s*.37),.33,.36,-.12,-.04))
+        X=lambda a,b_:(min(s*a,s*b_),max(s*a,s*b_))
+        br=chopped('br',(*X(.02,.26),.27,.38,.08,.215),[((s*.02,.29,0),(s*.25,-1,0)),((s*.02,.35,0),(-s*.2,1,0)),((0,.29,.215),(0,-.3,1)),((s*.26,.33,.215),(s*1,0,.6))])
+        rnd(br,.01,3); done(g,'gun',br,.003)
+        put(g,'dark',hl([(s*x,y,z) for x,y in ((.035,.24),(.175,.278),(.175,.31),(.04,.27)) for z in (.196,.204)]))
+        put(g,'eye',hl([(s*x,y,z) for x,y in ((.045,.25),(.165,.284),(.165,.302),(.05,.266)) for z in (.2,.212)]))
+        ck=chopped('ck',(*X(.16,.27),0,.3,-.15,.17),[((s*.27,0,.17),(s*1,-.6,.8)),((s*.27,.3,.17),(s*1,0,.5)),((s*.16,0,.17),(0,-1,.45))])
+        rnd(ck,.015,3); done(g,'paint',ck,.004)
+        for k in range(2): put(g,'dark',box(*X(.268,.276),.07+k*.05,.1+k*.05,-.1,.06))
+        done(g,'gun',chopped('hn',(*X(.25,.34),.26,.52,-.28,-.04),[((0,.52,-.28),(0,1,.9)),((s*.31,.26,-.04),(0,-1,.9)),((s*.31,.3,0),(s*1,-.3,0))]),.008,3)
+        put(g,'eye',box(*X(.305,.318),.32,.36,-.19,-.13))
     # ---------------- shoulder (sh): ball, pauldron top, long upper arm, elbow clevis, wheel axle ----------------
     g='r_sh'
     put(g,'gun',sph(.2))
