@@ -8,7 +8,8 @@ exec(open(os.path.join(D,'frame_kit.py')).read())
 # Materials: paint (purple), white (drum), black, frame, gun, silver, chrome, glass, dark, light, amber, tail, plate, yellow, rubber, eye.
 CP={'cab':(0,1.15,2.72),'lampR':(.82,.85,2.72),'wind':(0,2.2,2.72),'roof':(0,2.72,2.0),'backU':(0,2.2,1.26),'backL':(0,1.2,1.28),
     'chassis':(0,.85,-.6),'drumR':(0,2.15,-.95),'chute':(0,0,0),'aframe':(0,1.8,-2.95),'doorR':(1.01,1.925,2.02),'fenderR':(1.04,.874,2.0),
-    'tankR':(.78,1.15,.42),'tankL':(-.78,1.15,.42),'covFR':(.9,1.1,-1.45),'covRR':(.9,1.1,-2.5),'lbarR':(.55,.85,-3.08)}
+    'tankR':(.78,1.15,.42),'tankL':(-.78,1.15,.42),'covFR':(.9,1.1,-1.45),'covRR':(.9,1.1,-2.5),'lbarR':(.55,.85,-3.08),
+    'cabSR':(.82,1.15,2.7945),'doorFR':(1.01,1.925,2.02)}
 def sym(pts): return pts+[(-x,y,z) for x,y,z in pts if abs(x)>1e-6]
 def done(g,m,o,bev=.006,seg=1): finish(o,bev,seg); put(g,m,o); return o
 def rnd(o,w,seg=4,ang=30):
@@ -77,7 +78,15 @@ if want('truck'):
     boolean(f,box(-.3,.3,1.5,1.6,2.885,3.0))
     boolean(f,box(-1.2,1.2,1.615,1.627,2.893,3.0))                       # tilt-cab seam under the windscreen
     for s in (1,-1): boolean(f,box(min(s*.79,s*.802),max(s*.79,s*.802),.78,1.6,2.893,3.0))   # seams beside the grille
-    done(g,'paint',f,.014)
+    # outer strips (outside the grille seams) fold 180 deg on a vertical hinge into a pocket behind the cab face (robot mode):
+    # the strip is a thin skin (front + corner), the centre keeps its face and gets the pocket, open at the side and back
+    sk=f.copy(); sk.data=f.data.copy(); [c.objects.link(sk) for c in f.users_collection]
+    boolean(sk,box(.82,1.3,.3,2.0,2.76,3.1),'INTERSECT')
+    boolean(sk,chopped('sc',(.7,1.026,.3,2.0,2.4,2.845),[((1.0365,1,2.754),(1,0,1.1))]))
+    for s_ in (1,-1):
+        boolean(f,box(min(s_*.82,s_*1.3),max(s_*.82,s_*1.3),.3,2.0,2.4,3.1))
+        boolean(f,box(min(s_*.575,s_*.83),max(s_*.575,s_*.83),.4,1.85,2.5,2.83))
+    done(g,'paint',f,.014); done('t_cabSR','paint',sk,.008)
     put(g,'dark',box(-.66,.66,.8,1.4,2.835,2.85))
     # chrome grille surround (follows the grille's flare) and heavy louvres
     sr=chopped('gs',(-.72,.72,.75,1.45,2.885,2.915),symm([((.72,1.45,0),(1,-.18,0))]))
@@ -342,6 +351,7 @@ if want('robot'):
         done(g,'frame',cbox(min(s*.61,s*.7),max(s*.61,s*.7),-.3,.2,-.22,.22,.02))
         put(g,'gun',hl(octx(.09,min(s*.7,s*.74),max(s*.7,s*.74),-.12,0)))
         done(g,'paint',chopped('hp',(min(s*.38,s*.62),max(s*.38,s*.62),.06,.2,.36,.42),[((s*.62,.06,.42),(s*1,-.6,.6))]))
+        done(g,'gun',cbox(min(s*.22,s*.36),max(s*.22,s*.36),0,.19,.3,.4395,.01))           # belly lamp mount
     # ---------------- waist: abdomen drum with ribs ----------------
     g='r_waist'
     done(g,'gun',hl(octy(.36,-.12,.31,0,-.01,.28)))
@@ -447,6 +457,26 @@ if want('robot'):
             for o in objs:
                 for v in o.data.vertices: v.co*=HEAD_SC
 
+def split_bucket(src,dst,co,no):
+    # move the part of every src object on the side n.(p-co)>0 into group dst (cut faces filled)
+    Gco=Vector(G(*co)); Gno=Vector(G(*no))
+    for (g_,m_),objs in list(BUCKET.items()):
+        if g_!=src: continue
+        keep=[]
+        for o in objs:
+            ds=[Gno.dot(v.co-Gco) for v in o.data.vertices]
+            if min(ds)>=-1e-6: put(dst,m_,o); continue
+            if max(ds)<=1e-6: keep.append(o); continue
+            o2=o.copy(); o2.data=o.data.copy(); [c.objects.link(o2) for c in o.users_collection]
+            for ob,ci in ((o,False),(o2,True)):
+                bm=bmesh.new(); bm.from_mesh(ob.data)
+                bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=Gco,plane_no=Gno,clear_inner=ci,clear_outer=not ci)
+                bmesh.ops.holes_fill(bm,edges=[e for e in bm.edges if e.is_boundary])
+                bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+            keep.append(o); put(dst,m_,o2)
+        if keep: BUCKET[(g_,m_)]=keep
+        else: del BUCKET[(g_,m_)]
+if any(k[0]=='t_doorR' for k in BUCKET): split_bucket('t_doorR','t_doorFR',(0,0,2.02),(0,0,-1))
 # =====================================================================================================================
 PARTS={}
 for (g,m_),objs in BUCKET.items():

@@ -547,6 +547,10 @@ for(const s of[1,-1]){
       const g=new THREE.Group();mk(new THREE.BoxGeometry(.9,.3,.12),mxBlue,g);mk(new THREE.BoxGeometry(.3,.12,.03),mTail,g,s*.2,0,-.07);mk(new THREE.BoxGeometry(.12,.12,.03),mAmber,g,-s*.15,0,-.07);
       part(g,[s*.55,.85,-3.08],bn.ft[s],[0,.12,-.55],[0,PI,0],[1,1,1],[.5,.62]).bump=new V3(0,-.4,-.4)}
   }
+  // cab corner skins: fold 180 deg on the grille seams into pockets behind the cab face (narrower chest)
+  for(const s of[1,-1])part(new THREE.Group(),[s*.82,1.15,2.7945],bn.chest,[s*.82,.43,.68],[0,PI,0],[1,1,1],[.36,.5]);
+  // door rear halves: fold round the front of the thighs
+  for(const s of[1,-1])part(new THREE.Group(),[s*1.01,1.925,2.02],bn.th[s],[s*.47,-.9,.42],[PI,-s*PI/2,0],[1,1,1],[.18,.32]);
 }
 if(MIX&&typeof mixerTruck==="function")mixerTruck(parts,wheels);
 if(MIX&&typeof mixerLayout==="function"){mixerLayout(parts,bn);if(CHUTE.p)CHUTE.p.alt=null}
