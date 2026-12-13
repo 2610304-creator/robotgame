@@ -369,30 +369,50 @@ if want('robot'):
     done(g,'gun',cbox(.62,1.02,1.04,1.47,-.71,-.49,.02)); put(g,'frame',hl(octy(.15,1.4,1.47,.82,-.6)))
     # ---------------- neck ----------------
     g='r_neck'
-    put(g,'gun',hl(octy(.13,0,.05,0,0))); put(g,'dark',hl(octy(.1,.05,.07,0,0))); put(g,'gun',hl(octy(.075,.07,.126,0,.02)))
-    # ---------------- head: compact rounded helmet with a centre crest, V brow, slanted red eyes, silver face,
-    #                  small ribbed mouthplate, cheek guards, swept side fins ----------------
+    put(g,'gun',hl(octy(.13,0,.05,0,0))); put(g,'dark',hl(octy(.1,.05,.07,0,0)))
+    # ---------------- head (anime super-robot style): faceted helmet with a V-wing crest and gold chevron emblem,
+    #                  twin exhaust stacks, big expressive eyes (socket, iris, pupil, highlights) under an angular brim,
+    #                  mouthless white faceplate with a pointed chin, silver nose ridge and chin guard, cheek guards, ear blocks
     g='r_head'
-    hm=chopped('hm',(-.27,.27,.12,.5,-.27,.15),symm([((.27,.5,0),(1,1.1,0)),((0,.5,.15),(0,1,.8)),((0,.5,-.27),(0,1,-.6)),((.27,.3,.15),(1,0,.9)),((0,.12,-.27),(0,-.5,-1))]))
-    rnd(hm,.05,5); done(g,'paint',hm,.006)
-    done(g,'gun',chopped('cr',(-.03,.03,.33,.57,-.22,.19),[((0,.57,-.12),(0,1,.3)),((0,.5,.19),(0,.7,1)),((0,.33,.19),(0,-1,.4))]),.012,3)
-    fc=chopped('fc',(-.17,.17,-.01,.3,-.05,.2),symm([((.17,.12,.2),(1,-.65,.3)),((0,-.01,.2),(0,-1,.7)),((.17,.3,.2),(1,0,.35))]))
-    rnd(fc,.02,3); done(g,'silver',fc,.004)
-    mp=chopped('mp',(-.11,.11,.02,.15,.17,.235),symm([((.11,.15,.235),(1,-.45,.5)),((0,.02,.235),(0,-1,.6))]))
-    rnd(mp,.012,3); done(g,'gun',mp,.003)
-    for k in range(3): put(g,'dark',box(-.06,.06,.05+k*.032,.058+k*.032,.222,.236))
-    put(g,'silver',hl([(x,y,z) for x in (-.022,.022) for y,z in ((.16,.2),(.3,.2),(.16,.214),(.285,.21))]))   # nose ridge
+    zs=lambda x,o=0: .215-.35*abs(x)+o            # front facet of the faceplate (shallow V in plan)
+    hm=chopped('hm',(-.27,.27,.1,.52,-.28,.14),symm([((.27,.52,0),(1,1.2,0)),((0,.52,.14),(0,1,.9)),((0,.52,-.28),(0,1,-.7)),((.27,.3,.14),(1,0,1.0)),((0,.1,-.28),(0,-.6,-1))]))
+    rnd(hm,.02,3); done(g,'paint',hm,.004)
+    done(g,'gun',cbox(-.1,.1,-.0615,.12,-.15,-.03,.01),.004)                     # neck socket under the helmet
+    fc=chopped('fc',(-.22,.22,-.06,.3,-.04,.215),symm([((0,-.06,0),(1.07,-1,0)),((0,0,.215),(.35,0,1)),((.22,.3,.1),(1,0,.6))]))
+    rnd(fc,.008,3); done(g,'white',fc,.003)
+    done(g,'silver',chopped('ns',(-.022,.022,.1,.27,.15,.232),[((0,.1,.232),(0,-.6,1)),((.022,.2,.232),(1,0,.5)),((-.022,.2,.232),(-1,0,.5))]),.004,2)
+    cg=chopped('cg',(-.12,.12,-.06,.06,0,.228),symm([((0,-.06,0),(1.07,-1,0)),((0,0,.228),(.35,0,1)),((0,.06,.228),(0,1,.7))]))
+    rnd(cg,.006,2); done(g,'silver',cg,.002)
+    crest=lambda P,o0,o1:hl([(x,y,.238-.26*(y-.25)+o) for x,y in P for o in (o0,o1)])
     for s in (1,-1):
         X=lambda a,b_:(min(s*a,s*b_),max(s*a,s*b_))
-        br=chopped('br',(*X(.02,.26),.27,.38,.08,.215),[((s*.02,.29,0),(s*.25,-1,0)),((s*.02,.35,0),(-s*.2,1,0)),((0,.29,.215),(0,-.3,1)),((s*.26,.33,.215),(s*1,0,.6))])
-        rnd(br,.01,3); done(g,'gun',br,.003)
-        put(g,'dark',hl([(s*x,y,z) for x,y in ((.035,.24),(.175,.278),(.175,.31),(.04,.27)) for z in (.196,.204)]))
-        put(g,'eye',hl([(s*x,y,z) for x,y in ((.045,.25),(.165,.284),(.165,.302),(.05,.266)) for z in (.2,.212)]))
-        ck=chopped('ck',(*X(.16,.27),0,.3,-.15,.17),[((s*.27,0,.17),(s*1,-.6,.8)),((s*.27,.3,.17),(s*1,0,.5)),((s*.16,0,.17),(0,-1,.45))])
-        rnd(ck,.015,3); done(g,'paint',ck,.004)
-        for k in range(2): put(g,'dark',box(*X(.268,.276),.07+k*.05,.1+k*.05,-.1,.06))
-        done(g,'gun',chopped('hn',(*X(.25,.34),.26,.52,-.28,-.04),[((0,.52,-.28),(0,1,.9)),((s*.31,.26,-.04),(0,-1,.9)),((s*.31,.3,0),(s*1,-.3,0))]),.008,3)
-        put(g,'eye',box(*X(.305,.318),.32,.36,-.19,-.13))
+        # angular brim over the eye, dipping to the crest at the centre
+        br=chopped('br',(*X(0,.27),.27,.37,.02,.235),[((s*0,.275,0),(s*.3,-1,0)),((s*0,.35,0),(-s*.15,1,0)),((0,.3,.235),(s*.35,0,1)),((s*.27,.33,.2),(s*1,0,.5))])
+        rnd(br,.006,2); done(g,'paint',br,.003)
+        # eye: dark socket set into the facet, blue iris, navy pupil, two highlights
+        E=[(.035,.24),(.06,.287),(.19,.327),(.228,.318),(.192,.252),(.09,.212)]
+        put(g,'dark',hl([(s*x,y,zs(x,o)) for x,y in E for o in (-.004,.006)]))
+        cx=sum(p[0] for p in E)/6; cy=sum(p[1] for p in E)/6
+        I=[(cx+(x-cx)*.8,cy+(y-cy)*.74) for x,y in E]
+        put(g,'iris',hl([(s*x,y,zs(x,o)) for x,y in I for o in (.005,.009)]))
+        put(g,'pupil',hl([(s*x,y,zs(x,o)) for x,y in ((.098,.245),(.126,.25),(.133,.302),(.105,.296)) for o in (.008,.011)]))
+        put(g,'hilite',hl([(s*x,y,zs(x,o)) for x,y in ((.072,.276),(.09,.281),(.086,.292),(.07,.288)) for o in (.009,.0125)]))
+        put(g,'hilite',hl([(s*x,y,zs(x,o)) for x,y in ((.16,.274),(.172,.278),(.17,.284),(.158,.28)) for o in (.009,.0125)]))
+        # V-wing crest plate (tilted back) with a gold chevron emblem
+        done(g,'paint',crest([(0,.25),(s*.08,.34),(s*.2,.52),(s*.15,.63),(0,.67)],-.04,0),.004,2)
+        done(g,'paint',crest([(s*.2,.52),(s*.28,.76),(s*.15,.63)],-.04,0),.004,2)
+        put(g,'yellow',crest([(0,.36),(s*.11,.48),(s*.11,.53),(0,.415)],-.01,.006))
+        put(g,'yellow',crest([(0,.47),(s*.09,.565),(s*.09,.605),(0,.515)],-.01,.006))
+        put(g,'yellow',crest([(s*.19,.56),(s*.245,.72),(s*.205,.67)],-.01,.006))
+        # cheek guards framing the faceplate
+        ck=chopped('ck',(*X(.19,.29),0,.31,-.18,.16),[((s*.29,.1,.16),(s*1,0,.8)),((s*.19,0,.16),(s*.5,-1,0)),((s*.19,.31,.16),(s*.4,0,1))])
+        rnd(ck,.008,2); done(g,'paint',ck,.003)
+        # ear blocks with amber lights and swept fins; exhaust stacks behind the crest
+        done(g,'gun',chopped('ea',(*X(.26,.33),.12,.42,-.2,.05),[((s*.33,.42,.05),(s*1,1,.6)),((s*.33,.12,.05),(s*1,-1,.6))]),.006,2)
+        put(g,'amber',box(*X(.325,.338),.22,.3,-.08,0))
+        done(g,'paint',chopped('fn',(*X(.27,.33),.3,.62,-.34,-.06),[((0,.62,-.34),(0,1,.9)),((s*.33,.3,-.06),(0,-1,.9))]),.006,2)
+        put(g,'gun',cyl('y',(s*.13,-.1),.045,.35,.82,16)); put(g,'chrome',cyl('y',(s*.13,-.1),.052,.82,.85,16)); put(g,'dark',cyl('y',(s*.13,-.1),.03,.85,.853,12))
+        put(g,'chrome',cyl('y',(s*.13,-.1),.05,.6,.63,16))
     # ---------------- shoulder (sh): ball, pauldron top, long upper arm, elbow clevis, wheel axle ----------------
     g='r_sh'
     put(g,'gun',sph(.2))
