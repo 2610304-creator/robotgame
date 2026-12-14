@@ -67,16 +67,21 @@ function shFinish(K,ox,oz){const g=new THREE.Group();g.position.set(ox,0,oz);con
 // Vertical triangles are sampled every .4 m onto a 1 m grid (per cell: lowest and highest point between .5 m and 16 m), cells inside an existing
 // collider are dropped, and the rest is merged into as few boxes as possible (same height band -> greedy rectangles).
 function shAutoCol(g,own){const C=new Map(),_a=new V3(),_b=new V3(),_c=new V3(),_n=new V3(),ox=g.position.x,oz=g.position.z;
-  const inOwn=(x,z)=>own.some(c=>c.r?Math.hypot(x-c.cx,z-c.cz)<c.r+.3:x>c.x0-.3&&x<c.x1+.3&&z>c.z0-.3&&z<c.z1+.3);
+  // a cell counts as covered only when a hand-placed collider holds it over its whole height (a collider that is too low or too thin still gets filled in)
+  const inOwn=(x,z,lo,hi)=>own.some(c=>(c.r?Math.hypot(x-c.cx,z-c.cz)<c.r+.3:x>c.x0-.3&&x<c.x1+.3&&z>c.z0-.3&&z<c.z1+.3)&&(c.h??1.8)>=hi-.3&&(c.y0||0)<=Math.max(lo,0)+.3);
+  const put=(x,z,y)=>{const ix=Math.floor(x),iz=Math.floor(z),k=ix+':'+iz;let e=C.get(k);if(!e)C.set(k,e={ix,iz,lo:y,hi:y});else{if(y<e.lo)e.lo=y;if(y>e.hi)e.hi=y}};
   for(const me of g.children){if(!me.userData.st)continue;const P=me.geometry.attributes.position.array;
-    for(let i=0;i<P.length;i+=9){_a.fromArray(P,i);_b.fromArray(P,i+3);_c.fromArray(P,i+6);const y0=Math.min(_a.y,_b.y,_c.y),y1=Math.max(_a.y,_b.y,_c.y);if(y1<1.1||y0>16)continue;
-      _n.subVectors(_b,_a).cross(_c.clone().sub(_a));const nl=_n.length();if(nl<1e-9||Math.abs(_n.y)/nl>.7)continue;
-      // a wall-like triangle projects onto (almost) a line on the ground, so its three edges cover its footprint and its height range
+    for(let i=0;i<P.length;i+=9){_a.fromArray(P,i);_b.fromArray(P,i+3);_c.fromArray(P,i+6);const y0=Math.min(_a.y,_b.y,_c.y),y1=Math.max(_a.y,_b.y,_c.y);if(y1<1.1||y0>40)continue;
+      _n.subVectors(_b,_a).cross(_c.clone().sub(_a));const nl=_n.length();if(nl<1e-9)continue;
+      // edges: a wall-like triangle projects onto (almost) a line on the ground, so its edges cover its footprint and height range
       for(const [p,q] of[[_a,_b],[_b,_c],[_c,_a]]){const n=Math.min(400,Math.ceil(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)/.4));
-        for(let t=0;t<=n;t++){const x=p.x+(q.x-p.x)*t/n+ox,y=p.y+(q.y-p.y)*t/n,z=p.z+(q.z-p.z)*t/n+oz;
-          const ix=Math.floor(x),iz=Math.floor(z),k=ix+':'+iz;let e=C.get(k);if(!e)C.set(k,e={ix,iz,lo:y,hi:y});else{if(y<e.lo)e.lo=y;if(y>e.hi)e.hi=y}}}}}
+        for(let t=0;t<=n;t++)put(p.x+(q.x-p.x)*t/n+ox,p.z+(q.z-p.z)*t/n+oz,p.y+(q.y-p.y)*t/n)}
+      // roofs, cones and slopes: every 1 m cell under the triangle gets the surface height there
+      if(Math.abs(_n.y)/nl>.2){const ax=_a.x+ox,az=_a.z+oz,bx=_b.x+ox,bz=_b.z+oz,cx=_c.x+ox,cz=_c.z+oz,d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(d)<1e-9)continue;
+        for(let ix=Math.floor(Math.min(ax,bx,cx));ix<=Math.floor(Math.max(ax,bx,cx));ix++)for(let iz=Math.floor(Math.min(az,bz,cz));iz<=Math.floor(Math.max(az,bz,cz));iz++){
+          const x=ix+.5,z=iz+.5,l1=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,l2=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,l3=1-l1-l2;if(l1<-.02||l2<-.02||l3<-.02)continue;put(x,z,l1*_a.y+l2*_b.y+l3*_c.y)}}}}
   // band: grounded (anything reaching below 1.5 m starts at the floor) or hanging; height rounded up to the metre
-  const B=new Map();for(const e of C.values()){if(e.hi<1.1||e.lo>16||inOwn(e.ix+.5,e.iz+.5))continue;const y0=e.lo<1.5?0:Math.floor(e.lo),h=Math.ceil(Math.min(e.hi,40)+.2),bk=y0+'/'+h;let m=B.get(bk);if(!m)B.set(bk,m=new Set());m.add(e.ix+':'+e.iz)}
+  const B=new Map();for(const e of C.values()){if(e.hi<1.1||e.lo>40||inOwn(e.ix+.5,e.iz+.5,e.lo,e.hi))continue;const y0=e.lo<1.5?0:Math.floor(e.lo),h=Math.ceil((Math.min(e.hi,60)+.05)*4)/4,bk=y0+'/'+h;let m=B.get(bk);if(!m)B.set(bk,m=new Set());m.add(e.ix+':'+e.iz)}
   const out=[];for(const [bk,S] of B){const [y0,h]=bk.split('/').map(Number);
     for(const k of [...S]){if(!S.has(k))continue;const [x,z]=k.split(':').map(Number);let x1=x;while(S.has((x1+1)+':'+z))x1++;let z1=z;
       for(;;){let ok=true;for(let q=x;q<=x1;q++)if(!S.has(q+':'+(z1+1))){ok=false;break}if(!ok)break;z1++}

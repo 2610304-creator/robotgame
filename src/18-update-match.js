@@ -127,7 +127,9 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   {const f=fwd(F),cv=P.mode==='car'?P.carSpd||0:0;kickSmall(P.pos.x,P.pos.z,P.mode==='car'?f.x*cv:P.vel.x,P.mode==='car'?f.z*cv:P.vel.z,(P.mode==='car'?1.5:1.1)*s)}
   const pushed=bodyPush(P.pos.x,P.pos.z,P.vel.x,P.vel.z,(P.mode==='car'?1.5:1.1)*s,P.mode==='car'?1.05:.8);
   if(pushed&&P.mode==='car'&&Math.abs(P.carSpd)>9){P.carSpd*=.85;sfx.crash();if(F.isPlayer)shake=Math.max(shake,.3)}
-  const hit=(()=>{const r=(P.mode==='car'?1.5:1.1)*s,st=P.wasAir?0:.65,bh=(P.mode==='car'?1.6:3.6)*s,h1=collide(P.pos,r,st,bh),h2=collide(P.pos,r,st,bh);
+  // the robot's real standing height (measured once), so nothing hanging can pass through its head
+  if(P.mode==='robot'&&P.K>.99&&(!F.H._bh||F.H._bhS!==F.H.HSC)&&P.state!=='down'){const B=new THREE.Box3().setFromObject(F.H.root);F.H._bh=clamp(B.max.y-P.pos.y,2,20);F.H._bhS=F.H.HSC}
+  const hit=(()=>{const r=(P.mode==='car'?1.5:1.1)*s,st=P.wasAir?0:.65,bh=P.mode==='car'?1.6*s:(F.H._bh||3.6*s),h1=collide(P.pos,r,st,bh),h2=collide(P.pos,r,st,bh);
     for(const h of[h1,h2])if(h){const vn=P.vel.x*h.x+P.vel.z*h.z;if(vn<0){P.vel.x-=vn*h.x;P.vel.z-=vn*h.z}}return h1||h2})();
   // robot pushing into anything climbs up it (low ledges in a hop, walls and buildings hand over hand); over the top it walks on
   {const inp=F.inp,m=inp.mag||0;P.climb=false;if(P.mode==='robot'&&P.hp>0&&m>.3&&!pushed&&(P.state==='move'||P.state==='air'||P.state==='jump'||P.state===undefined)){
