@@ -1,6 +1,6 @@
 // ---------- layout / fullscreen ----------
 let portrait=false;
-function layout(){const rp=!FROT.on?innerHeight>innerWidth:innerWidth>innerHeight,pl=document.body.classList.contains('playing'),want=rp&&pl;
+function layout(){const rp=!FROT.on?innerHeight>innerWidth:innerWidth>innerHeight,want=rp;
   if(want!==FROT.on){FROT.on=want;document.documentElement.classList.toggle('frot',want)}
   portrait=false;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.add('hide')}
 addEventListener('resize',layout);layout();new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -8,13 +8,11 @@ const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 // fullscreen is only offered where the page may use it (an embedding frame without allow=fullscreen refuses it)
 const canFs=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&(document.fullscreenEnabled!==false||document.webkitFullscreenEnabled===true);
 const lockLand=()=>{try{const o=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(o&&o.catch)o.catch(()=>{})}catch(_){}};
-// leaving a match: back to the free (portrait) orientation and out of fullscreen
-function exitFull(){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}try{if(fsEl()){const x=document.exitFullscreen||document.webkitExitFullscreen;if(x){const r=x.call(document);if(r&&r.catch)r.catch(()=>{})}}}catch(_){}setTimeout(layout,200)}
 function goFull(){if(fsEl()){lockLand();return}const el=document.documentElement,f=el.requestFullscreen||el.webkitRequestFullscreen;if(!f)return;
   try{const r=f.call(el);const lk=()=>{try{const o=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(o&&o.catch)o.catch(()=>{})}catch(_){}};if(r&&r.then)r.then(lk).catch(()=>{});else lk()}catch(_){}}
 function fsState(){document.body.classList.toggle('isfs',!!fsEl());document.body.classList.toggle('nofs',!canFs);setTimeout(layout,150)}
 document.addEventListener('fullscreenchange',fsState);document.addEventListener('webkitfullscreenchange',fsState);fsState();
-let fsTry=0;['pointerup','click','keydown'].forEach(t=>document.addEventListener(t,()=>{if(!document.body.classList.contains('playing')||fsEl()||!canFs||fsTry>=4)return;fsTry++;goFull()},true));
+let fsTry=0;['pointerup','click','keydown'].forEach(t=>document.addEventListener(t,()=>{if(fsEl()||!canFs||fsTry>=4)return;fsTry++;goFull()},true));
 $('fs').addEventListener('pointerdown',e=>{e.stopPropagation();goFull()});
 let pick='speed';
 /*pick handled by menu*/
@@ -137,7 +135,7 @@ document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',(
   goFull();PREV=null;assign(true);menuPos();started=true;$('start').classList.add('hide');document.body.classList.add('playing');G.squadBattle=false;if(b.dataset.play==='free')startFree()}));
 {let at=0;const xb=$('exitBtn');xb.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-at<2200){at=0;xb.classList.remove('arm');xb.textContent='나가기';$('menuBtn').dispatchEvent(new Event('click'))}else{at=performance.now();xb.classList.add('arm');xb.textContent='한 번 더 누르면 나가요';setTimeout(()=>{if(performance.now()-at>=2150){xb.classList.remove('arm');xb.textContent='나가기'}},2200)}})}
 $('again').addEventListener('click',()=>{if(G.squadBattle){assignSquad(battleEnemyCount);started=true;startSquadBattle()}else startMatch()});
-$('menuBtn').addEventListener('click',()=>{exitFull();restoreMenuRoster();$('result').classList.add('hide');$('start').classList.remove('hide');showM('mMain');document.body.classList.remove('playing');started=false;G.state='menu';G.squadBattle=false;banner('')});
+$('menuBtn').addEventListener('click',()=>{restoreMenuRoster();$('result').classList.add('hide');$('start').classList.remove('hide');showM('mMain');document.body.classList.remove('playing');started=false;G.state='menu';G.squadBattle=false;banner('')});
 
 // ---------- map: minimap (top-left, free mode) + full map with zoom / pan and a checkpoint ----------
 const MAPO=(()=>{const M={open:false,tick(){}};
