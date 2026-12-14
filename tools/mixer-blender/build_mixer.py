@@ -340,7 +340,7 @@ def sph(r,cx=0,cy=0,cz=0,n=10):
         for k in range(n): a=2*math.pi*k/n; P.append((cx+rr*math.cos(a),cy+y,cz+rr*math.sin(a)))
     return hl(P)
 HEAD_SC=1.12
-WB,WT,NB,AK,AKS,CH=[float(v) for v in os.environ.get('JT','-.168,.323,-.01,.148,.1,1.539').split(',')]
+WB,WT,NB,AK,AKS,CH=[float(v) for v in os.environ.get('JT','-.158,.312,-.01,.148,.1,1.539').split(',')]
 if want('robot'):
     # ---------------- hips: pelvis block, crotch, codpiece, hip sockets ----------------
     g='r_hips'
