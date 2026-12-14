@@ -6475,7 +6475,8 @@ function layout(){const rp=!FROT.on?innerHeight>innerWidth:innerWidth>innerHeigh
   portrait=false;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.add('hide')}
 addEventListener('resize',layout);layout();new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
-const canFs=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
+// fullscreen is only offered where the page may use it (an embedding frame without allow=fullscreen refuses it)
+const canFs=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen)&&(document.fullscreenEnabled!==false||document.webkitFullscreenEnabled===true);
 const lockLand=()=>{try{const o=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');if(o&&o.catch)o.catch(()=>{})}catch(_){}};
 // leaving a match: back to the free (portrait) orientation and out of fullscreen
 function exitFull(){try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(_){}try{if(fsEl()){const x=document.exitFullscreen||document.webkitExitFullscreen;if(x){const r=x.call(document);if(r&&r.catch)r.catch(()=>{})}}}catch(_){}setTimeout(layout,200)}
