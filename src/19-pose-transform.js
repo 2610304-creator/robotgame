@@ -140,6 +140,8 @@ const _q2=new Q4(),_shM=new THREE.Matrix4(),_shT=new THREE.Matrix4();
 // the body turns with a short spring instead of snapping to a new heading (robot mode only; cars steer directly)
 function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.K<.9||F.vf==null||dt>.25||F.wreck){F.vf=P.face;F.vfV=0;return P.face}
   const om=26,e=Math.exp(-om*dt),d=angD(P.face,F.vf),v=F.vfV||0,cc=v+om*d,nd=(d+cc*dt)*e;F.vfV=(v-om*cc*dt)*e;F.vf=P.face+nd;return F.vf}
+const REVK=[.012,.03,.05,.07,.09,.12,.15,.19,.24,.3,.36,.42];
+function revAt(c,K){if(!c||K>=REVK[REVK.length-1])return 1;if(K<=REVK[0])return c[0];let i=0;while(K>REVK[i+1])i++;const t=(K-REVK[i])/(REVK[i+1]-REVK[i]),v=c[i]+(c[i+1]-c[i])*t;return v>.999?1:Math.max(.001,v)}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
@@ -154,6 +156,10 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     o.position.lerpVectors(p0,p1,t)}
   // head hatch: g-type heads duck a little while the roof panel swings over them
   if(H.hatch&&K<1&&H.type!=='speed')bn.head.position.y-=HT.dip*(ss(HT.d0,HT.d1,K)-ss(HT.d2,HT.d3,K));
+  // robot pieces poking out of the closed car grow out of their joint instead (curves per robot type: REVEAL)
+  if(H.REV){const C=H.REVC||(typeof REVEAL!=='undefined'&&REVEAL[H.type]);if(C)for(const e of H.REV){const s=revAt(C[e.k],K);if(s===e.cur)continue;
+    if(e.cur===1)e.b0={p:e.o.position.clone(),s:e.o.scale.clone()};e.cur=s;const o=e.o,b=e.b0;
+    if(s===1){o.position.copy(b.p);o.scale.copy(b.s);e.b0=null}else{o.position.copy(b.p).multiplyScalar(s);o.scale.copy(b.s).multiplyScalar(s)}}}
   if(H.hatch&&K<1){const r=HT.ld*(ss(HT.e0,HT.e1,K)-ss(HT.e2,HT.e3,K));if(r>.001){const v=_h1.set(0,-1,0).transformDirection(_hA.copy(bn.neck.matrixWorld).invert());bn.head.position.x+=v.x*r;bn.head.position.y+=v.y*r;bn.head.position.z+=v.z*r}}
   for(const s of[1,-1]){const g=BL[s];if(g){const c=H.BLD.c;g.visible=c>.02;g.scale.set(1,Math.max(.001,ss(.05,1,c)),1)}}
   for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s]){CN[s].position.y=-.38-.6*ss(.35,1,c);CN[s].visible=c>.02}
