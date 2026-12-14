@@ -155,7 +155,9 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   else if(kind==='conc'){P.state='stun';P.st=0;P.conc=toPl?.45:3;P.vel.set(0,0,0);P.can=false;P.blade=false;T.crust.visible=true;if(T.isPlayer)$('bB').classList.remove('on2')}
   else if(kind==='down'||P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.faceTo=Math.atan2(-dir.x,-dir.z);P.react=react||null;P.spinV=0;
     if(react==='launch'){P.vy=17;P.vel.multiplyScalar(.4)}else if(react==='crush'){P.vy=2;P.vel.multiplyScalar(.25)}else if(react==='sweep'){P.vy=6;P.vel.multiplyScalar(.3)}else if(react==='push'){P.vy=6;P.vel.multiplyScalar(1.5)}if(toPl){P.vel.multiplyScalar(.35);P.vy=Math.min(P.vy,4.5)}if(A.isPlayer&&!T.isPlayer)P.vel.multiplyScalar(1.3);if(P.legLost>1){P.vy=Math.min(P.vy,2.5);P.vel.multiplyScalar(.6)}}
-  else{P.state='hurt';P.st=0;P.react=react||null;P.reactS=Math.random()<.5?-1:1;P.hurtT=react==='body'?.5:react==='side'?.42:kind==='heavy'?.45:.3;P.vel.copy(dir).multiplyScalar(kind==='heavy'?11:6);if(toPl){P.hurtT*=.3;P.vel.multiplyScalar(.35)}if(A.isPlayer&&!T.isPlayer){P.vel.multiplyScalar(P.legLost>1?.8:2.1);P.kb=1}}
+  else{const wasH=P.state==='hurt'&&P.st<P.hurtT,hT=(react==='body'?.5:react==='side'?.42:kind==='heavy'?.45:.3)*(toPl?.3:1);P.state='hurt';
+    // repeated hits (gunfire) while already reeling: keep the same reaction going instead of restarting it and flipping sides every shot
+    if(wasH){P.hurtT=Math.max(P.hurtT,P.st+hT*.6)}else{P.st=0;P.react=react||null;P.reactS=Math.random()<.5?-1:1;P.hurtT=hT}P.vel.copy(dir).multiplyScalar(kind==='heavy'?11:6);if(toPl){P.vel.multiplyScalar(.35)}if(A.isPlayer&&!T.isPlayer){P.vel.multiplyScalar(P.legLost>1?.8:2.1);P.kb=1}}
   if(!armor&&P.state!=='atkA')P.queued=false;
   const lt=kind==='light'||kind==='chip';burst(hx,hy,hz,lt?8:16,lt?8:12,lt?.9:1.3);sfx.hit();if(!lt)sfx.slam();
   if(kind!=='chip')hitstop=Math.max(hitstop,lt?.05:.09);shake=Math.max(shake,kind==='chip'?.08:lt?.18:.4);
