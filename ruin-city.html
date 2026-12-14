@@ -4543,13 +4543,14 @@ function shFinish(K,ox,oz){const g=new THREE.Group();g.position.set(ox,0,oz);con
 function shAutoCol(g,own){const C=new Map(),_a=new V3(),_b=new V3(),_c=new V3(),_n=new V3(),ox=g.position.x,oz=g.position.z;
   const inOwn=(x,z)=>own.some(c=>c.r?Math.hypot(x-c.cx,z-c.cz)<c.r+.3:x>c.x0-.3&&x<c.x1+.3&&z>c.z0-.3&&z<c.z1+.3);
   for(const me of g.children){if(!me.userData.st)continue;const P=me.geometry.attributes.position.array;
-    for(let i=0;i<P.length;i+=9){_a.fromArray(P,i);_b.fromArray(P,i+3);_c.fromArray(P,i+6);const y0=Math.min(_a.y,_b.y,_c.y),y1=Math.max(_a.y,_b.y,_c.y);if(y1<.5||y0>16)continue;
+    for(let i=0;i<P.length;i+=9){_a.fromArray(P,i);_b.fromArray(P,i+3);_c.fromArray(P,i+6);const y0=Math.min(_a.y,_b.y,_c.y),y1=Math.max(_a.y,_b.y,_c.y);if(y1<1.1||y0>16)continue;
       _n.subVectors(_b,_a).cross(_c.clone().sub(_a));const nl=_n.length();if(nl<1e-9||Math.abs(_n.y)/nl>.7)continue;
-      const n=Math.min(200,Math.ceil(Math.max(_a.distanceTo(_b),_b.distanceTo(_c),_c.distanceTo(_a))/.4));
-      for(let u=0;u<=n;u++)for(let v=0;v<=n-u;v++){const w=n-u-v,x=(_a.x*u+_b.x*v+_c.x*w)/n+ox,y=(_a.y*u+_b.y*v+_c.y*w)/n,z=(_a.z*u+_b.z*v+_c.z*w)/n+oz;if(y<.5||y>16)continue;
-        const ix=Math.floor(x),iz=Math.floor(z),k=ix+':'+iz;let e=C.get(k);if(!e)C.set(k,e={ix,iz,lo:y,hi:y});else{if(y<e.lo)e.lo=y;if(y>e.hi)e.hi=y}}}}
+      // a wall-like triangle projects onto (almost) a line on the ground, so its three edges cover its footprint and its height range
+      for(const [p,q] of[[_a,_b],[_b,_c],[_c,_a]]){const n=Math.min(400,Math.ceil(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)/.4));
+        for(let t=0;t<=n;t++){const x=p.x+(q.x-p.x)*t/n+ox,y=p.y+(q.y-p.y)*t/n,z=p.z+(q.z-p.z)*t/n+oz;
+          const ix=Math.floor(x),iz=Math.floor(z),k=ix+':'+iz;let e=C.get(k);if(!e)C.set(k,e={ix,iz,lo:y,hi:y});else{if(y<e.lo)e.lo=y;if(y>e.hi)e.hi=y}}}}}
   // band: grounded (anything reaching below 1.5 m starts at the floor) or hanging; height rounded up to the metre
-  const B=new Map();for(const e of C.values()){if(e.hi<1.1||inOwn(e.ix+.5,e.iz+.5))continue;const y0=e.lo<1.5?0:Math.floor(e.lo),h=Math.ceil(e.hi+.2),bk=y0+'/'+h;let m=B.get(bk);if(!m)B.set(bk,m=new Set());m.add(e.ix+':'+e.iz)}
+  const B=new Map();for(const e of C.values()){if(e.hi<1.1||e.lo>16||inOwn(e.ix+.5,e.iz+.5))continue;const y0=e.lo<1.5?0:Math.floor(e.lo),h=Math.ceil(Math.min(e.hi,40)+.2),bk=y0+'/'+h;let m=B.get(bk);if(!m)B.set(bk,m=new Set());m.add(e.ix+':'+e.iz)}
   const out=[];for(const [bk,S] of B){const [y0,h]=bk.split('/').map(Number);
     for(const k of [...S]){if(!S.has(k))continue;const [x,z]=k.split(':').map(Number);let x1=x;while(S.has((x1+1)+':'+z))x1++;let z1=z;
       for(;;){let ok=true;for(let q=x;q<=x1;q++)if(!S.has(q+':'+(z1+1))){ok=false;break}if(!ok)break;z1++}
