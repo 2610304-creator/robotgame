@@ -1,6 +1,8 @@
 // ---------- layout / fullscreen ----------
 let portrait=false;
-function layout(){portrait=innerHeight>innerWidth;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.toggle('hide',!(portrait&&document.body.classList.contains('playing')))}
+function layout(){const rp=!FROT.on?innerHeight>innerWidth:innerWidth>innerHeight,pl=document.body.classList.contains('playing'),want=rp&&pl;
+  if(want!==FROT.on){FROT.on=want;document.documentElement.classList.toggle('frot',want)}
+  portrait=false;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.add('hide')}
 addEventListener('resize',layout);layout();new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const canFs=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);

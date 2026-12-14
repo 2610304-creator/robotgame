@@ -12,6 +12,7 @@
    COLOUR and TYPE: 먼지빛 주황 하늘, 붉은 로봇 / Black Han Sans + Noto Sans KR
    LAYOUT: 가로 화면, 왼쪽 조이스틱, 오른쪽 버튼 4개 */
 *{box-sizing:border-box}
+html.frot{position:fixed;top:0;left:100vw;width:100vh;height:100vw;transform-origin:0 0;transform:rotate(90deg)}
 html,body{margin:0;height:100%;overflow:hidden;background:#1a1714;color:#fff;font-family:'Noto Sans KR',system-ui,sans-serif;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #game{position:fixed;inset:0}
 #game canvas{display:block}
@@ -217,6 +218,21 @@ const DOWN=new V3(0,-1,0);
 function slerpV(a,b,t,out){const d=clamp(a.dot(b),-1,1),om=Math.acos(d);if(om<1e-5)return out.copy(a);const so=Math.sin(om);return out.copy(a).multiplyScalar(Math.sin((1-t)*om)/so).addScaledVector(b,Math.sin(t*om)/so)}
 
 // ---------- renderer / scene ----------
+// ---------- portrait fallback: when the phone can't be locked to landscape (rotation locked, iframe without fullscreen, iOS),
+// the page is turned 90deg while playing; window size and pointer coordinates are remapped so the game sees a landscape screen ----------
+const FROT={on:false};
+(()=>{const rw=Object.getOwnPropertyDescriptor(window,'innerWidth'),rh=Object.getOwnPropertyDescriptor(window,'innerHeight');
+  const gw=()=>rw&&rw.get?rw.get.call(window):window.innerWidth;const gh=()=>rh&&rh.get?rh.get.call(window):window.innerHeight;
+  const W0=Object.getOwnPropertyDescriptor(window,'innerWidth'),H0=Object.getOwnPropertyDescriptor(window,'innerHeight');
+  const vw=()=>document.documentElement.clientWidth||gw(),vh=()=>window.visualViewport?window.visualViewport.height:gh();
+  FROT.rw=()=>W0&&W0.get?W0.get.call(window):0;
+  try{Object.defineProperty(window,'innerWidth',{configurable:true,get:()=>FROT.on?(H0&&H0.get?H0.get.call(window):0):(W0&&W0.get?W0.get.call(window):0)});
+    Object.defineProperty(window,'innerHeight',{configurable:true,get:()=>FROT.on?(W0&&W0.get?W0.get.call(window):0):(H0&&H0.get?H0.get.call(window):0)})}catch(_){}
+  const realW=()=>W0&&W0.get?W0.get.call(window):0;
+  const remap=(P,kx,ky)=>{const dx=Object.getOwnPropertyDescriptor(P,kx),dy=Object.getOwnPropertyDescriptor(P,ky);if(!dx||!dy||!dx.get)return;
+    Object.defineProperty(P,kx,{configurable:true,get(){return FROT.on?dy.get.call(this):dx.get.call(this)}});
+    Object.defineProperty(P,ky,{configurable:true,get(){return FROT.on?realW()-dx.get.call(this):dy.get.call(this)}})};
+  for(const [P,a,b] of[[MouseEvent.prototype,'clientX','clientY'],[MouseEvent.prototype,'pageX','pageY'],[MouseEvent.prototype,'screenX','screenY'],[typeof Touch!=='undefined'?Touch.prototype:null,'clientX','clientY'],[typeof Touch!=='undefined'?Touch.prototype:null,'pageX','pageY']])if(P)remap(P,a,b)})();
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
@@ -6454,7 +6470,9 @@ function scrapRobot(H){if(H._scrapU)return;const uK={value:0},u1=uK;H._scrapU=uK
   H.root.traverse(o=>{if(!o.isMesh)return;for(const m of[].concat(o.material))scrapMat(m,car.has(m)?uK:u1,!car.has(m))})}
 // ---------- layout / fullscreen ----------
 let portrait=false;
-function layout(){portrait=innerHeight>innerWidth;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.toggle('hide',!(portrait&&document.body.classList.contains('playing')))}
+function layout(){const rp=!FROT.on?innerHeight>innerWidth:innerWidth>innerHeight,pl=document.body.classList.contains('playing'),want=rp&&pl;
+  if(want!==FROT.on){FROT.on=want;document.documentElement.classList.toggle('frot',want)}
+  portrait=false;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.add('hide')}
 addEventListener('resize',layout);layout();new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
 const canFs=!!(document.documentElement.requestFullscreen||document.documentElement.webkitRequestFullscreen);
