@@ -87,8 +87,8 @@ GAITS = {
 }
 HEAVY = {  # slabshot: bigger, slower, wider; arms held out over the drums
     'walk':   dict(S=4.0, duty=.64, lift=.26, h0=.07, bob=.07, yaw=.05, lst=.035, sway=.07, cc=.08, arm=.22, ab=.24, lean=.06),
-    'run':    dict(S=8.0, duty=.36, lift=.4, h0=.3, bob=.1, yaw=.03, lst=.03, sway=.04, cc=.05, arm=.45, ab=.26, lean=.14, tmax=.75, tland=.5, kmax=1.05),
-    'sprint': dict(S=10.6, duty=.27, lift=.5, h0=.38, bob=.12, yaw=.03, lst=.03, sway=.03, cc=.06, arm=.7, ab=.26, lean=.24, tmax=.85, tland=.55, kmax=1.1),
+    'run':    dict(S=8.0, duty=.36, lift=.4, h0=.3, bob=.1, yaw=.03, lst=.03, sway=.04, cc=.05, arm=.45, ab=.26, lean=.14, tmax=.75, tland=.5, kmax=1.05, fx=.14),
+    'sprint': dict(S=10.6, duty=.27, lift=.5, h0=.38, bob=.12, yaw=.03, lst=.03, sway=.03, cc=.06, arm=.7, ab=.26, lean=.24, tmax=.68, tland=.5, kmax=1.05, fx=.14),
 }
 
 
@@ -109,9 +109,9 @@ def loco(kind, heavy, k, legL=2.79):
             if a < .12: p = g['phs'] * (1 - smooth(a / .12))
             elif a < .62: p = 0
             else: p = g['pto'] * smooth((a - .62) / .38)
-            return foot(-.03, z, p)
+            return foot(-.03 + g.get('fx', 0), z, p)
         s = (u - beta) / (1 - beta)
-        f0 = foot(-.03, zto, g['pto']); f1 = foot(-.03, zc, g['phs'])
+        f0 = foot(-.03 + g.get('fx', 0), zto, g['pto']); f1 = foot(-.03 + g.get('fx', 0), zc, g['phs'])
         if kind == 'walk':
             zz = f0[2] + (f1[2] - f0[2]) * smooth(min(1, s * 1.08)); yy = g['lift'] * math.sin(PI * s) ** 1.3
             p = g['pto'] * (1 - smooth(min(1, s * 2.5))) - .1 * math.sin(PI * s) + g['phs'] * smooth(s)
@@ -127,7 +127,7 @@ def loco(kind, heavy, k, legL=2.79):
             yy = max(0, A[1] + (1 - w) * (f0[1] - A0[1]) + w * (f1[1] - A1[1])) - (f0[1] + (f1[1] - f0[1]) * s)
             p = g['pto'] * (1 - smooth(min(1, s * 1.6))) + .25 * math.sin(PI * s) + g['phs'] * smooth(s)
         y0 = f0[1] + (f1[1] - f0[1]) * s
-        xo = -.03 + .04 * math.sin(PI * s)
+        xo = -.03 + g.get('fx', 0) + .04 * math.sin(PI * s)
         return (xo, y0 + yy, zz, p, 0)
 
     for i in range(N):
