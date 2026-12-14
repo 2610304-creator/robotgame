@@ -1,5 +1,9 @@
 // ---------- pose / transform ----------
 const BN=['hips','waist','chest','neck','head'];
+// guard arms and drum shields (drum: x out from the centre line, y/z in chest space)
+const GUARD={base:{sh:[-.55,.15,.22],el:-2.05,dx:1.0,dy:.18,dz:1.15,th:[-.4,.2,.12],kn:[.65,.45],ch:.12}};
+// slabshot: arms lower and less bent and drums further out, so the arm wheels, drums and shoulder wheels stay clear of each other
+GUARD.mixer={...GUARD.base,sh:[-.51,.07,.11],el:-1.01,dx:1.08,dy:.39,dz:1.54,th:[-.25,-.13,.23],kn:[.67,.56],ch:.1};
 const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=0,y=0,z=0)=>{T[b]=[x,y,z]};
   for(const b of BN)setT(b);for(const s of[1,-1]){setT('sh'+s,0,0,s*.2);setT('el'+s,-.35);setT('th'+s);setT('kn'+s);setT('ft'+s)}
@@ -22,9 +26,9 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   else if(P.state==='getup'){rate=9;for(const s of[1,-1]){setT('sh'+s,-.7+(s>0?-.4:0),0,s*.55);setT('el'+s,-.25);setT('th'+s,-1.45,0,s*.2);setT('kn'+s,2.0);setT('ft'+s,.4)}setT('chest',.55);setT('waist',.3);setT('neck',-.3);hy=HIP-1.0}
   else if(P.state==='guard'){rate=16;const gs=Math.hypot(P.vel.x,P.vel.z),wk=clamp(gs/2,0,1);if(wk>.05)P.ph+=dt*6*(F.back?-1:1);const sp=Math.sin(P.ph),cp=Math.cos(P.ph);
     {const st=Math.sign(sp);if(wk>.3&&st!==F.lastStep){F.lastStep=st;sfx.step(true)}}
-    for(const s of[1,-1]){setT('sh'+s,-.55,-s*.15,s*.22);setT('el'+s,-2.05);const ph=s*sp*wk,c=Math.max(0,s*cp)*wk;
-      setT('th'+s,(s>0?-.4:.2)*(1-wk)-ph*.55-.15*wk,0,s*.12);setT('kn'+s,(s>0?.65:.45)*(1-wk)+(.35+.8*c)*wk);setT('ft'+s,-.15-.2*c)}
-    setT('chest',.12);setT('neck',.1);hy=HIP-.28+Math.abs(cp)*.08*wk}
+    const GD=GUARD[F.H.type]||GUARD.base;for(const s of[1,-1]){setT('sh'+s,GD.sh[0],-s*GD.sh[1],s*GD.sh[2]);setT('el'+s,GD.el);const ph=s*sp*wk,c=Math.max(0,s*cp)*wk;
+      setT('th'+s,(s>0?GD.th[0]:GD.th[1])*(1-wk)-ph*.55-.15*wk,0,s*GD.th[2]);setT('kn'+s,(s>0?GD.kn[0]:GD.kn[1])*(1-wk)+(.35+.8*c)*wk);setT('ft'+s,-.15-.2*c)}
+    setT('chest',GD.ch);setT('neck',.1);hy=HIP-.28+Math.abs(cp)*.08*wk}
   else if(P.state==='stun'){rate=30;for(const s of[1,-1]){setT('sh'+s,-1.0,0,s*.3);setT('el'+s,-1.6);setT('th'+s,-.3);setT('kn'+s,.5)}setT('chest',.15);hy=HIP-.15}
   else if(P.state==='dash'){rate=24;setT('chest',.45);setT('waist',.2);setT('sh1',-1.3,0,.1);setT('el1',-1.7);setT('sh-1',.4,0,-.3);setT('el-1',-.5);setT('th1',-1.0);setT('kn1',.9);setT('th-1',.5);setT('kn-1',.6);hy=HIP-.25}
   else if(P.state==='ult'&&heavy){rate=14;for(const s of[1,-1]){setT('th'+s,-.35,0,s*.14);setT('kn'+s,.6);setT('ft'+s,-.25)}setT('chest',.1);setT('sh-1',-1.35,0,-.05);setT('el-1',-.15);setT('sh1',-.4,0,.3);setT('el1',-1.4);hy=HIP-.22}
@@ -71,7 +75,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     rate=11+7*rn;const swing=(.5+.75*rn)*Math.min(1,a*1.6+.25)*(heavy?.85:1);
     for(const q of[1,-1]){const ph=q*sp,c=q*cp,fw=Math.max(0,c),bkw=Math.max(0,-c);// fw: this leg is swinging forward
       setT('th'+q,-ph*swing-rn*.12-fw*rn*.25,0,q*(.04+.05*hv));
-      setT('kn'+q,.12+wk*(.15+1.05*fw*fw)+rn*(.25+1.55*Math.pow(fw,1.4)+.2*bkw)+hv*.1);
+      setT('kn'+q,.12+wk*(.15+(heavy?.7:1.05)*fw*fw)+rn*(.25+1.55*Math.pow(fw,1.4)+.2*bkw)+hv*.1);
       setT('ft'+q,-fw*(.25+.25*rn)+Math.max(0,-ph)*(.15+.3*rn));
       const as=ph*(.38+.85*rn)*(heavy?.8:1);setT('sh'+q,-as-.05,0,q*(.14+.06*wk+.08*hv));setT('el'+q,-(.35+.25*Math.max(0,as))*wk-(1.35+.25*Math.max(0,as))*rn)}
     const lean=(.05+.32*rn)*a*bk;setT('waist',lean*.6,0,0);setT('chest',lean*.7+.03*Math.abs(sp),sp*(.12+.16*rn)*a,0);
@@ -185,8 +189,12 @@ function gcParts(H,K){for(const p of H.parts){if(p.rig||p.skip||p.ride||!p.g.vis
 // ankles: a foot near the ground turns at the ankle so its sole lies flat on the ground (foot planting); a lifted foot keeps its
 // swing angle. The body rises by the amount a planted sole would sink, so soles rest on the ground instead of in it.
 const _fpR=new Q4(),_fpQ=new Q4(),_fpP=new Q4(),_fpU=new V3(),_fpV=new V3(),_fpW=new V3(),_fpS=new V3(),_fpM=new THREE.Matrix4();
+// ankle limits: how far each robot's foot may tilt before it cuts into its shin (measured: foot points inside the shin, tools/reveal)
+const ANKLIM={base:{x:[-.45,.5],z:.12},mixer:{x:[-.3,.1],z:.1}};const _akE=new THREE.Euler();
+function ankClamp(H){const L=ANKLIM[H.type]||ANKLIM.base;for(const s of[1,-1]){const ft=H.bn.ft[s];if(!ft)continue;_akE.setFromQuaternion(ft.quaternion,'XYZ');
+    const x=clamp(_akE.x,L.x[0],L.x[1]),z=clamp(_akE.z,-L.z,L.z);if(x!==_akE.x||z!==_akE.z){_akE.x=x;_akE.z=z;ft.quaternion.setFromEuler(_akE);ft.updateMatrixWorld(true)}}}
 function footPlant(F,invR,w0){const P=F.P,H=F.H,bn=H.bn;if(!bn.ft[1])return;
-  if(P.state==='down'||P.state==='getup'||P.climbW>0||P.pos.y>(P.gy||0)+.05||F.wreck)return;
+  if(P.state==='down'||P.state==='getup'||P.climbW>0||P.pos.y>(P.gy||0)+.05||F.wreck){ankClamp(H);return}
   if(H._ankH==null){H._ankH={};for(const s of[1,-1]){const L=gcList(bn.ft[s]);let m=0;for(const e of L){const r=e.rel.elements,a=e.pts;for(let i=0;i<a.length;i+=3)m=Math.min(m,r[1]*a[i]+r[5]*a[i+1]+r[9]*a[i+2]+r[13])}H._ankH[s]=-m}}
   // flat-sole height of each foot (sole height if the foot were turned flat at its ankle)
   const lift={};let sink;
@@ -201,7 +209,12 @@ function footPlant(F,invR,w0){const P=F.P,H=F.H,bn=H.bn;if(!bn.ft[1])return;
     let w=w0*(1-.45*ss(0,.06,lift[s]));
     if(w<w0&&low(w)<-.002){let lo=w,hi=w0;for(let it=0;it<7;it++){const m=(lo+hi)/2;if(low(m)<0)lo=m;else hi=m}w=hi}
     if(w<.002)continue;_fpQ.slerp(_fpP,w);
-    _fpM.multiplyMatrices(invR,ft.parent.matrixWorld).decompose(_fpV,_fpP,_fpS);ft.quaternion.copy(_fpP.invert().multiply(_fpQ));ft.updateMatrixWorld(true)}}
+    _fpM.multiplyMatrices(invR,ft.parent.matrixWorld).decompose(_fpV,_fpP,_fpS);ft.quaternion.copy(_fpP.invert().multiply(_fpQ));ft.updateMatrixWorld(true)}
+  ankClamp(H);
+  // a foot held back by its ankle limit may dig in with its toe or heel: lift the body by that much
+  {let m=1e9;for(const s of[1,-1]){const Ls=Lc[s];m=Math.min(m,gcLow(Ls,null,invR,null))}
+    if(m<-.002&&m>-.5){_fpW.setFromMatrixPosition(bn.hips.matrixWorld);_fpM.copy(invR).invert();_fpV.set(0,-m,0).applyMatrix4(_fpM).sub(_fpU.setFromMatrixPosition(_fpM));_fpW.add(_fpV);
+      bn.hips.position.copy(bn.hips.parent.worldToLocal(_fpW));bn.hips.updateMatrixWorld(true)}}}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
@@ -246,7 +259,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     let pR=p.pR,qR=p.qR;if(p.alt){pR=_ap.lerpVectors(p.pR,p.alt.p,P.ca);qR=_aq.copy(p.qR).slerp(p.alt.q,ss(0,1,P.ca))}
     if(p.def&&P.dfa>.001){const d=ss(0,1,P.dfa),sd=Math.sign(p.def.p.x);
       _fm.copy(bn.chest.matrixWorld).invert();_dv2.set(0,-.38,.12).applyMatrix4(bn.el[sd].matrixWorld).applyMatrix4(_fm);
-      _dv2.x=sd*1.0;_dv2.y+=.18;_dv2.z=1.15;pR=_dp.lerpVectors(pR,_dv2,d);const bz=Math.sin(PI*d),bm=d<.5?Math.pow(bz,.5):bz;_dp.x+=sd*1.8*bm;_dp.y+=1.6*bm;_dp.z+=1.2*bz;qR=_dq.copy(qR).slerp(p.def.q,d)}
+      const GD=GUARD[H.type]||GUARD.base;_dv2.x=sd*GD.dx;_dv2.y+=GD.dy;_dv2.z=GD.dz;pR=_dp.lerpVectors(pR,_dv2,d);const bz=Math.sin(PI*d),bm=d<.5?Math.pow(bz,.5):bz;_dp.x+=sd*1.8*bm;_dp.y+=1.6*bm;_dp.z+=1.2*bz;qR=_dq.copy(qR).slerp(p.def.q,d)}
     if(p.pk){const a=ss(p.park[0],p.park[1],K);
       if(K<p.park[1]){pp.lerpVectors(p.pC,p.pk.p,a);if(p.bumpA)pp.addScaledVector(p.bumpA,Math.sin(a*PI));pq.copy(p.qC).slerp(p.pk.q,a);ps.lerpVectors(p.sC,p.pk.s,a)}
       else{pp.lerpVectors(p.pk.p,pR,e);if(p.bump)pp.addScaledVector(p.bump,Math.sin(e*PI));pq.copy(p.pk.q).slerp(qR,e);ps.lerpVectors(p.pk.s,p.sR,e)}}
