@@ -80,9 +80,9 @@ GAITS = {
     # hip drop and bob, pelvis yaw / list / sway, chest counter-turn, forward lean, arm swing, elbow bend, shoulder abduction
     'walk':   dict(S=3.8, duty=.6, zc=.9, lift=.3, pto=.5, phs=-.22, h0=.07, bob=.05, yaw=.07, lst=.025, sway=.04, cc=.11, lean=.04, dmin=.86,
                    arm=.34, el=(.28, .22), ab=.2, knee=.15),
-    'run':    dict(S=8.6, duty=.25, zc=.75, lift=.72, pto=.62, phs=-.05, h0=.14, bob=.06, yaw=.07, lst=.03, sway=.02, cc=.14, lean=.3, tmax=1.1, tland=.6, kmax=1.25,
+    'run':    dict(S=7.4, duty=.25, zc=.75, lift=.72, pto=.62, phs=-.05, h0=.14, bob=.06, yaw=.07, lst=.03, sway=.02, cc=.14, lean=.3, tmax=1.1, tland=.6, kmax=1.25,
                    arm=.62, el=(1.4, .15), ab=.22, knee=.3),
-    'sprint': dict(S=12.0, duty=.2, zc=.8, lift=.92, pto=.72, phs=-.02, h0=.24, bob=.08, yaw=.08, lst=.03, sway=.015, cc=.16, lean=.32, tmax=.9, tland=.55, kmax=1.2,
+    'sprint': dict(S=10.2, duty=.2, zc=.8, lift=.92, pto=.72, phs=-.02, h0=.24, bob=.08, yaw=.08, lst=.03, sway=.015, cc=.16, lean=.32, tmax=.9, tland=.55, kmax=1.2,
                    arm=.95, el=(1.55, .1), ab=.22, knee=.38),
 }
 HEAVY = {  # slabshot: bigger, slower, wider; arms held out over the drums
@@ -168,10 +168,10 @@ def loco(kind, heavy, k, legL=2.79):
         if kind != 'walk' and not heavy:  # run/sprint legs keyed as joint angles (runner key poses), hips set so the stance foot stays on the ground
             fk = run_legs(kind, c)
             for sd in 'RL':
-                v = fk.pop('arm' + sd); sw = g['arm'] * (v - .1) / .65
+                v = fk.pop('arm' + sd); sw = .55 * g['arm'] * (v - .1) / .65
                 pose['sh' + sd] = (-.06 - sw * (1.15 if sw > 0 else .8), 0, g['ab']); pose['el' + sd] = -(g['el'][0] + g['el'][1] * max(0, sw))
             pose.update(fk); pose['hips'] = (0, pose['hips'][1], pose['hips'][2])
-            pose['waist'] = (g['lean'] * .45, pose['waist'][1], pose['waist'][2])
+            pose['waist'] = (g['lean'] * .8, pose['waist'][1], pose['waist'][2]); pose['chest'] = (g['lean'] * .7, pose['chest'][1], pose['chest'][2])
         keys.append((t, pose, 'B'))
     if kind != 'walk' and not heavy:  # smooth the hip height around the loop (no per-frame jumps)
         ys = [k_[1]['hp'][1] for k_ in keys]; n_ = len(ys)
@@ -182,8 +182,8 @@ def loco(kind, heavy, k, legL=2.79):
 
 
 RUNK = {  # stance share, thigh forward at contact / back at toe-off, swing thigh peak, swing knee peak, stance knee give, flight bounce
-    'run':    dict(beta=.36, tc=.5, tt=.42, tmax=1.0, kmax=1.7, kst=.38, bump=.07),
-    'sprint': dict(beta=.3, tc=.55, tt=.48, tmax=1.15, kmax=1.8, kst=.42, bump=.09),
+    'run':    dict(beta=.36, tc=.42, tt=.42, tmax=.8, kmax=1.7, kst=.3, bump=.07),
+    'sprint': dict(beta=.3, tc=.45, tt=.48, tmax=.95, kmax=1.8, kst=.34, bump=.09),
 }
 
 
@@ -213,7 +213,7 @@ def run_legs(kind, c, a=1.395, b=1.395, legL=2.79):
     out = {}; hs = []
     for S, u in (('R', c % 1), ('L', (c - .5) % 1)):
         phi, kn, ft, on, push = run_leg(r, u)
-        out['th' + S] = (-phi, 0, .05); out['kn' + S] = kn; out['ft' + S] = ft; out['ik' + S] = 0
+        out['th' + S] = (-phi, 0, -.02); out['kn' + S] = kn; out['ft' + S] = ft; out['ik' + S] = 0
         if on: hs.append(height(phi, kn, push))
     if hs: hy = min(hs)
     else:  # flight: arc from the toe-off height to the next strike height
