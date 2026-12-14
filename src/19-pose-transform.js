@@ -8,31 +8,32 @@ const ss=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=0,y=0,z=0)=>{T[b]=[x,y,z]};
   for(const b of BN)setT(b);for(const s of[1,-1]){setT('sh'+s,0,0,s*.2);setT('el'+s,-.35);setT('th'+s);setT('kn'+s);setT('ft'+s)}
   let hy=HIP,rate=12;const spd=Math.hypot(P.vel.x,P.vel.z),air=P.pos.y>(P.gy||0)+.05,heavy=F.kit==='mixer';
-  if(P.state==='atkS'){rate=32;hy=swordPose(F,setT)}
-  else if(P.state==='atkH'){rate=30;hy=heroPose(F,setT)}
+  let hx=0,hz=0,clipOn=false;
+  // Blender clips (08i): sample, write all joint targets and the hips offset; false if this body has no such clip
+  const use=(n,t,m)=>{const c=mclip(F,n);if(!c)return false;msample(c,t,m,_mA);mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=c.rate;clipOn=n;return true};
+  if(P.state==='atkS'){const M=SMV[P.mv]||SMV.slashR;rate=32;
+    if(!(M.air?use(P.hitDone?'airSlamB':'airSlamA',P.hitDone?P.st-(P.slamT||0):P.st,false):use(P.mv==='slashR'?'slashL':P.mv,P.st,M.s<0)))hy=swordPose(F,setT)}
+  else if(P.state==='atkH'){const M=HMV[P.mv]||HMV.jab;rate=30;if(!use(P.mv,P.st,M.s<0))hy=heroPose(F,setT)}
   else if(P.state==='atkA'){rate=heavy?20:26;const A=F.ATK[P.step],u=P.st,s=A.arm,o=-s,wind=u<A.a;
     setT('sh'+o,-.9,0,o*.15);setT('el'+o,-1.9);setT('th'+s,.15);setT('kn'+s,.35);setT('th'+o,-.45);setT('kn'+o,.4);hy=HIP-.12;
     if(P.step<2){if(wind){setT('chest',0,s*.3);setT('sh'+s,-.5,0,s*.1);setT('el'+s,-1.8)}else if(u<A.b+.08){setT('chest',0,-s*.55);setT('waist',.1,-s*.2);setT('sh'+s,-1.62,0,s*.05);setT('el'+s,-.05)}else{setT('chest',0,-s*.2);setT('sh'+s,-1,0,s*.1);setT('el'+s,-1.2)}}
     else if(heavy){// overhead hammer
       if(wind){setT('chest',-.25);setT('sh1',-2.8,0,.2);setT('sh-1',-2.8,0,-.2);setT('el1',-.6);setT('el-1',-.6)}else{setT('chest',.6);setT('waist',.25);setT('sh1',-1.1,0,.1);setT('sh-1',-1.1,0,-.1);setT('el1',-.2);setT('el-1',-.2);hy=HIP-.4}}
     else{if(wind){setT('chest',.05,s*.75);setT('sh'+s,-.2,0,s*.95);setT('el'+s,-1.3);setT('waist',0,s*.25)}else if(u<A.b+.12){setT('chest',.15,-s*.95);setT('waist',.15,-s*.35);setT('sh'+s,-1.45,0,s*.25);setT('el'+s,-.5)}else{setT('chest',.1,-s*.5);setT('sh'+s,-1.1,0,s*.2);setT('el'+s,-1)}}}
-  else if(P.state==='hurt'){rate=22;const rs=P.reactS||1;
-    if(P.react==='head'){rate=30;setT('chest',-.5);setT('waist',-.2);setT('neck',-.75,rs*.2);for(const s of[1,-1]){setT('sh'+s,.55,0,s*.65);setT('el'+s,-.35);setT('th'+s,s===rs?.3:-.1);setT('kn'+s,.3)}hy=HIP-.05}
-    else if(P.react==='body'){rate=26;setT('chest',.75);setT('waist',.35);setT('neck',.25);for(const s of[1,-1]){setT('sh'+s,-.75,0,s*.05);setT('el'+s,-2.0);setT('th'+s,-.4);setT('kn'+s,.75)}hy=HIP-.35}
-    else if(P.react==='side'){rate=26;setT('chest',-.1,rs*.8,rs*.25);setT('waist',0,rs*.3);setT('neck',-.2,rs*.6);for(const s of[1,-1]){setT('sh'+s,.25,0,s*.85);setT('el'+s,-.3);setT('th'+s,s===rs?-.35:.2,0,s*.15);setT('kn'+s,.4)}hy=HIP-.12}
-    else{setT('chest',-.35);setT('waist',-.15);setT('neck',-.25);for(const s of[1,-1]){setT('sh'+s,.3,0,s*.5);setT('el'+s,-.6);setT('th'+s,-.15);setT('kn'+s,.35)}hy=HIP-.1}}
-  else if(P.state==='down'){rate=P.st<.35?18:9;if(P.st<.35){for(const s of[1,-1]){setT('sh'+s,-2.3,0,s*.6);setT('el'+s,-.5);setT('th'+s,-.7,0,s*.15);setT('kn'+s,1.0);setT('ft'+s,.3)}setT('chest',-.35);setT('neck',-.45);setT('waist',-.2)}
-    else{for(const s of[1,-1]){setT('sh'+s,-.35,0,s*1.35);setT('el'+s,-.2);setT('th'+s,-.25,0,s*.3);setT('kn'+s,.4+(s>0?.3:0));setT('ft'+s,.2)}setT('neck',.3);setT('chest',-.05);setT('waist',0,.15)}}
-  else if(P.state==='getup'){rate=9;for(const s of[1,-1]){setT('sh'+s,-.7+(s>0?-.4:0),0,s*.55);setT('el'+s,-.25);setT('th'+s,-1.45,0,s*.2);setT('kn'+s,2.0);setT('ft'+s,.4)}setT('chest',.55);setT('waist',.3);setT('neck',-.3);hy=HIP-1.0}
-  else if(P.state==='guard'){rate=16;const gs=Math.hypot(P.vel.x,P.vel.z),wk=clamp(gs/2,0,1);if(wk>.05)P.ph+=dt*6*(F.back?-1:1);const sp=Math.sin(P.ph),cp=Math.cos(P.ph);
+  else if(P.state==='hurt'){rate=22;const rs=P.reactS||1;// recoil -> overlap -> recover, stretched over the hit stun
+    use(P.react==='head'?'hurt_head':P.react==='body'?'hurt_body':P.react==='side'?'hurt_side':'hurt',P.st/Math.max(.15,P.hurtT||.3)*.4,rs<0)}
+  else if(P.state==='down'){rate=18;use(P.st<.5&&(P.react==='sweep'||P.react==='launch'||P.react==='push')?'down_'+P.react:'down',P.st,false)}
+  else if(P.state==='getup'){rate=9;use('getup',1-clamp(P.fall/1.45,0,1),false)}
+  else if(P.state==='guard'){rate=16;const gs=Math.hypot(P.vel.x,P.vel.z),wk=clamp(gs/2,0,1),cg=mclip(F,'guardWalk'),sc=F.H.root.scale.x||1;
+    if(wk>.05){P.gcyc=(((P.gcyc||0)+gs*dt/(cg.stride*sc)*(F.back?-1:1))%1+1)%1;P.ph=P.gcyc*2*PI}const sp=Math.sin(P.ph);
     {const st=Math.sign(sp);if(wk>.3&&st!==F.lastStep){F.lastStep=st;sfx.step(true)}}
-    const GD=GUARD[F.H.type]||GUARD.base;for(const s of[1,-1]){setT('sh'+s,GD.sh[0],-s*GD.sh[1],s*GD.sh[2]);setT('el'+s,GD.el);const ph=s*sp*wk,c=Math.max(0,s*cp)*wk;
-      setT('th'+s,(s>0?GD.th[0]:GD.th[1])*(1-wk)-ph*.55-.15*wk,0,s*GD.th[2]);setT('kn'+s,(s>0?GD.kn[0]:GD.kn[1])*(1-wk)+(.35+.8*c)*wk);setT('ft'+s,-.15-.2*c)}
-    setT('chest',GD.ch);setT('neck',.1);hy=HIP-.28+Math.abs(cp)*.08*wk}
-  else if(P.state==='stun'){rate=30;for(const s of[1,-1]){setT('sh'+s,-1.0,0,s*.3);setT('el'+s,-1.6);setT('th'+s,-.3);setT('kn'+s,.5)}setT('chest',.15);hy=HIP-.15}
-  else if(P.state==='dash'){rate=24;setT('chest',.45);setT('waist',.2);setT('sh1',-1.3,0,.1);setT('el1',-1.7);setT('sh-1',.4,0,-.3);setT('el-1',-.5);setT('th1',-1.0);setT('kn1',.9);setT('th-1',.5);setT('kn-1',.6);hy=HIP-.25}
+    msample(mclip(F,'guard'),time+(F.idleO||0),false,_mA);if(wk>0)mmix(_mA,msample(cg,P.gcyc||0,false,_mB),wk);mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=60;clipOn='guard';
+    const GD=GUARD[F.H.type]||GUARD.base;for(const s of[1,-1]){setT('sh'+s,GD.sh[0],-s*GD.sh[1],s*GD.sh[2]);setT('el'+s,GD.el)}
+    setT('chest',GD.ch);setT('neck',.1)}
+  else if(P.state==='stun'){use('stun',time+(F.idleO||0),false)}
+  else if(P.state==='dash'){use('dash',P.st,false)}
   else if(P.state==='ult'&&heavy){rate=14;for(const s of[1,-1]){setT('th'+s,-.35,0,s*.14);setT('kn'+s,.6);setT('ft'+s,-.25)}setT('chest',.1);setT('sh-1',-1.35,0,-.05);setT('el-1',-.15);setT('sh1',-.4,0,.3);setT('el1',-1.4);hy=HIP-.22}
-  else if(P.state==='win'){rate=8;setT('sh1',-2.9,0,.35);setT('el1',-.4);setT('sh-1',-.2,0,-.3);setT('el-1',-.9);setT('chest',-.1);setT('neck',-.2)}
+  else if(P.state==='win'){use('win',P.st,false)}
   else if(P.climbW>0&&P.state==='move'){P.climbW-=dt;const ty=F.H.type;
     // arms: fitted reach (hand high on the wall) and pull (hand at head height on the wall) poses for each body, palms turned onto the wall in applyHero
     const AR=heavy?[-2.22,-.02,-1.38,-.92]:ty==='speed'?[-2.5,-.02,-.88,-1.62]:[-2.54,-.02,-.9,-1.66];
@@ -49,57 +50,29 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
       P.cph=(P.cph||0)+dt*6.2;rate=30;const c=clamp(2.4*Math.sin(P.cph),-1,1);
       for(const s of[1,-1]){const w=(1+s*c)/2;arm(s,w);setT('th'+s,-.35-.7*(1-w),0,s*.1);setT('kn'+s,.45+1.0*(1-w));setT('ft'+s,-.2)}
       setT('chest',.12);setT('neck',-.3);hy=HIP-.08}}
-  else if(P.landT>0&&!air&&P.state==='move'&&1-P.landT/P.landD<.62){const u=1-P.landT/P.landD;rate=u<.08?40:18;const ty=F.H.type;
-    if(heavy){// slabshot: no hands - a wide, deep stomp with the torso upright, fists clenched in front, head down into the impact, then it straightens
-      const hd=u<.25?.3:.05;for(const s of[1,-1]){setT('th'+s,-1.05,0,s*.42);setT('kn'+s,1.6);setT('ft'+s,-.55);setT('sh'+s,-.75,0,s*.6);setT('el'+s,-1.45)}
-      setT('chest',.1);setT('waist',.05);setT('neck',hd);hy=HIP-.67}
-    else if(ty==='speed'){// chugo: hero landing - right knee and right fist on the ground, left leg planted, left arm back
-      setT('th-1',-1.55,0,-.12);setT('kn-1',2.3);setT('ft-1',-.75);
-      setT('th1',.6,0,.06);setT('kn1',1.2);setT('ft1',-.05);
-      setT('sh1',-.95,0,.1);setT('el1',-.05);setT('sh-1',.55,0,-.75);setT('el-1',-.45);
-      setT('chest',.8,-.15);setT('waist',.45);setT('neck',-.6);hy=HIP-.9}
-    else{// mass-production: both palms flat on the ground in front
-      for(const s of[1,-1]){setT('th'+s,-1.2,0,s*.2);setT('kn'+s,1.8);setT('ft'+s,-.6);setT('sh'+s,-1.2,0,s*.22);setT('el'+s,-.08)}
-      setT('chest',1.0);setT('waist',.7);setT('neck',-.7);hy=HIP-.65}}
-  else if(air){/* jump: rising - one knee drives up, arms swing forward/up loosely; falling - legs reach down for the ground, arms out for balance.
-      with arm blades out the elbows stay nearly straight so the blades point down and back instead of sticking up */
-    rate=9;const up=P.vy>2,bl=F.H.BLD&&F.H.BLD.c>.3,lead=(F.jl=F.jl||1),sp2=Math.min(1,spd/Math.max(1,F.S.run));
-    if(up){for(const q of[1,-1]){const fw=q===lead?-.55:.25;setT('sh'+q,bl?-.15+fw*.4:fw,0,q*(bl?.38:.3));setT('el'+q,bl?-.25:-.75)}
-      setT('th'+lead,-1.05-.2*sp2,0,lead*.08);setT('kn'+lead,1.35);setT('ft'+lead,-.3);setT('th'+(-lead),.25+.25*sp2);setT('kn'+(-lead),.55);setT('ft'+(-lead),.25);setT('chest',.08);setT('neck',-.05)}
-    else{for(const q of[1,-1]){setT('sh'+q,bl?-.1:-.3,0,q*(bl?.5:.55));setT('el'+q,bl?-.2:-.45)}
-      setT('th'+lead,-.55,0,lead*.1);setT('kn'+lead,.6);setT('ft'+lead,-.15);setT('th'+(-lead),-.2,0,-lead*.1);setT('kn'+(-lead),.4);setT('ft'+(-lead),-.1);setT('chest',.05)}}
-  else if(spd>.6){// locomotion: continuous walk -> run blend, counter-rotating torso, hip roll onto the stance leg, double bob per stride
-    const a=clamp(spd/F.S.run,0,1.1),rn=ss(F.S.walk*.7,F.S.walk*1.35,spd),bk=F.back?-1:1,hv=heavy?1:0,wk=1-rn;
-    P.ph+=dt*(3.6+spd*(heavy?.36:.46))*bk;const sp=Math.sin(P.ph),cp=Math.cos(P.ph);F.stp=sp;
+  else if(P.landT>0&&!air&&P.state==='move'&&1-P.landT/P.landD<.62){use('land',1-P.landT/P.landD,false)}
+  else if(air){// jump: rising - the lead knee drives up, arms swing up; falling - legs reach for the ground, arms out for balance
+    const lead=(F.jl=F.jl||1),bl=F.H.BLD&&F.H.BLD.c>.3,w=ss(2.5,-2.5,P.vy);
+    msample(mclip(F,bl?'jumpUpB':'jumpUp'),.2,lead<0,_mA);mmix(_mA,msample(mclip(F,bl?'jumpFallB':'jumpFall'),.2,lead<0,_mB),w);
+    mset(T,_mA);hy=HIP+_mA[46];rate=14;clipOn='air'}
+  else if(spd>.6){// locomotion: walk -> run -> sprint clips by speed; the cycle advances by distance over the stride, so planted feet do not skate
+    const sc=F.H.root.scale.x||1,cw=mclip(F,'walk'),cr=mclip(F,'run'),cs=mclip(F,'sprint'),bk=F.back?-1:1;
+    const wr=ss(F.S.walk*.3,F.S.walk*.72,spd),wsp=ss(F.S.walk*1.1,F.S.run*.92,spd),ww=1-wr,wrn=wr*(1-wsp),wsn=wr*wsp;
+    const str=(ww*cw.stride+wrn*cr.stride+wsn*cs.stride)*sc;let cyc=spd/str,amp=1;const fmin=heavy?.8:.95;if(cyc<fmin){amp=cyc/fmin;cyc=fmin}
+    P.cyc=(((P.cyc||0)+cyc*dt*bk)%1+1)%1;P.ph=P.cyc*2*PI;const sp=Math.sin(P.ph);F.stp=sp;
     {const st=Math.sign(sp);if(st!==F.lastStep){F.lastStep=st;if(F.isPlayer||F.P.pos.distanceTo(FIGHTERS[0].P.pos)<25)sfx.step(heavy)}}
-    rate=11+7*rn;const swing=(.5+.75*rn)*Math.min(1,a*1.6+.25)*(heavy?.85:1);
-    for(const q of[1,-1]){const ph=q*sp,c=q*cp,fw=Math.max(0,c),bkw=Math.max(0,-c);// fw: this leg is swinging forward
-      setT('th'+q,-ph*swing-rn*.12-fw*rn*.25,0,q*(.04+.05*hv));
-      setT('kn'+q,.12+wk*(.15+(heavy?.7:1.05)*fw*fw)+rn*(.25+1.55*Math.pow(fw,1.4)+.2*bkw)+hv*.1);
-      setT('ft'+q,-fw*(.25+.25*rn)+Math.max(0,-ph)*(.15+.3*rn));
-      const as=ph*(.38+.85*rn)*(heavy?.8:1);setT('sh'+q,-as-.05,0,q*(.14+.06*wk+.08*hv));setT('el'+q,-(.35+.25*Math.max(0,as))*wk-(1.35+.25*Math.max(0,as))*rn)}
-    const lean=(.05+.32*rn)*a*bk;setT('waist',lean*.6,0,0);setT('chest',lean*.7+.03*Math.abs(sp),sp*(.12+.16*rn)*a,0);
-    setT('hips',0,-sp*(.1+.12*rn)*a,-cp*(.07+.03*hv)*(1-.4*rn));setT('neck',-lean*.6,-sp*(.1+.14*rn)*a*.8,cp*.05);
-    const bob=wk*(.06+.04*hv)*(1-Math.abs(cp))+rn*.2*Math.abs(cp);hy=HIP-(.04+.18*rn+.06*hv)*Math.min(1,a+.3)+bob}
-  else{// standing: breathing, slow weight shift between the feet, a little head movement; in a fight a loose guard that sways
-    const t=time+(heavy?1.3:0)+(F.idleO??(F.idleO=Math.random()*9)),br=Math.sin(t*1.7),ws=Math.sin(t*.45),hd=Math.sin(t*.7+1.1);rate=6;
-    const st=0,OO=opp(F),fight=!heavy&&!G.free&&(G.state==='fight'||G.state==='intro')&&OO&&OO.P.hp>0&&OO.P.pos.distanceTo(P.pos)<25*F.H.HSC;F.stp=0;
-    for(const q of[1,-1]){const lead=q*st,w=q*ws;setT('th'+q,-.08-.22*lead,0,q*(.03+.01*w));setT('kn'+q,.16+.12*Math.abs(lead)+(lead<0?.08:0)+.06*Math.max(0,-w));setT('ft'+q,-.06+.14*lead);
-      setT('sh'+q,-.02+.02*br,0,q*(.13+.015*br));setT('el'+q,-.1-.03*br)}
-    setT('hips',0,.04*ws,0);setT('waist',.02,0,.03*ws);setT('chest',.03*br-.02,.05*hd,.02*ws);setT('neck',-.04-.02*br,.12*hd,-.03*ws);hy=HIP-.03-.02*Math.abs(ws);
-    if(fight){const bo=Math.sin(t*3.1),ld=(F.stp||0)>=0?1:-1,gs=heavy?.7:1;
-      for(const q of[1,-1]){setT('sh'+q,(-.78+.05*bo)*gs-.15*(q===ld?1:0),0,q*(.24+.04*bo));setT('el'+q,(-1.55-.08*bo)*gs)}
-      for(const q of[1,-1]){setT('th'+q,-.12,0,q*.06);setT('kn'+q,.34+.04*bo);setT('ft'+q,-.12)}
-      setT('chest',.1+.02*br,ld*.18+.04*hd,0);setT('neck',-.12,-ld*.12,0);setT('hips',0,ld*.12,0);hy=HIP-.16-.025*(1+bo)}}
+    msample(cw,P.cyc,false,_mA);if(wrn>0)mmix(_mA,msample(cr,P.cyc,false,_mB),wrn/(ww+wrn));if(wsn>0)mmix(_mA,msample(cs,P.cyc,false,_mB),wsn);
+    if(amp<1)mmix(_mA,msample(mclip(F,'idle'),0,false,_mB),1-amp);
+    mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=60;clipOn='loco'}
+  else{// standing: breathing and a slow weight shift; in a fight a light bounce in a loose guard
+    const t=time+(heavy?1.3:0)+(F.idleO??(F.idleO=Math.random()*9)),OO=opp(F),fight=!heavy&&!G.free&&(G.state==='fight'||G.state==='intro')&&OO&&OO.P.hp>0&&OO.P.pos.distanceTo(P.pos)<25*F.H.HSC;F.stp=0;
+    use(fight?'fight':'idle',t,false)}
   if(F.H.CAN.c>.02&&['move','ult'].includes(P.state)){const aim=true,ap=aimPitch(F);rate=Math.max(rate,20);
     for(const s of[1,-1]){setT('sh'+s,-1.52-ap+P.rec[s]*.25,0,s*.07);setT('el'+s,-.06)}if(ap)setT('chest',-ap*.18);
     if(P.state==='ult'){const us=Math.hypot(P.vel.x,P.vel.z);
       if(us>.6){P.ph+=dt*(4.2+us*.5)*(F.back?-1:1);const sp=Math.sin(P.ph),cp=Math.cos(P.ph);{const st=Math.sign(sp);if(st!==F.lastStep){F.lastStep=st;sfx.step(false)}}
         for(const s of[1,-1]){setT('th'+s,-s*sp*.55-.2,0,s*.1);setT('kn'+s,.35+.8*Math.max(0,s*cp));setT('ft'+s,-.15)}hy=HIP-.15+Math.abs(cp)*.08}
       else{for(const s of[1,-1]){setT('th'+s,-.35,0,s*.12);setT('kn'+s,.6);setT('ft'+s,-.25)}hy=HIP-.2}setT('chest',.08);setT('waist',.05)}}
-  if(P.state==='down'&&P.st<.5){if(P.react==='sweep'){rate=26;for(const q of[1,-1]){setT('th'+q,-1.55,0,q*.25);setT('kn'+q,.25);setT('sh'+q,-.4,0,q*.9);setT('el'+q,-.3)}setT('chest',-.6);setT('neck',.3)}
-    else if(P.react==='launch'){rate=24;for(const q of[1,-1]){setT('sh'+q,-2.7,0,q*.7);setT('el'+q,-.2);setT('th'+q,.35,0,q*.2);setT('kn'+q,.6)}setT('chest',-.7);setT('neck',-.85)}
-    else if(P.react==='push'){rate=24;for(const q of[1,-1]){setT('sh'+q,-1.3,0,q*.3);setT('el'+q,-.2);setT('th'+q,-1.0);setT('kn'+q,.5)}setT('chest',.9);setT('waist',.4);setT('neck',.3)}}
   if(P.legLost&&P.mode==='robot'&&(P.state==='move'||P.state==='hurt')&&!(P.climbW>0)){const ls=P.legSide||1,gs=-ls,sp2=Math.hypot(P.vel.x,P.vel.z);
     if(P.legLost>1){P.crw=(P.crw||0)+dt*(1.6+sp2*1.1);rate=14;const c=P.crw;// drags itself on its hands: each arm reaches far forward, plants, pulls the body through, lifts and swings back
       setT('hips',1.32,0,.06*Math.sin(c));setT('waist',.1,.06*Math.sin(c),0);setT('chest',.08,.1*Math.sin(c),.05*Math.sin(c));setT('neck',-1.15,.08*Math.sin(c*.5),0);
@@ -119,24 +92,32 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     const br=Math.sin(time*1.8)*.03,mv2=Math.hypot(P.vel.x,P.vel.z),sw2=mv2>.6?Math.sin(P.ph)*.35*Math.min(1,mv2/F.S.run):0;for(const q of[1,-1]){setT('sh'+q,-.22+br+q*sw2,0,q*.3);setT('el'+q,-.42-(mv2>.6?.25:0))}if(mv2<.6){setT('chest',.04);setT('neck',-.08)}
     if(Math.hypot(P.vel.x,P.vel.z)<.6){for(const q of[1,-1]){setT('th'+q,-.06,0,q*.17);setT('kn'+q,.14);setT('ft'+q,-.04)}hy=Math.min(hy,F.H.HIP-.05)}}
   // waist and chest turn toward the target, so the upper body tracks it while the legs keep their own heading
-  if(P.mode==='robot'&&P.hp>0&&!G.free&&!(P.legLost>1)&&['move','atkH','atkS','atkA','guard','hurt'].includes(P.state)){const O=opp(F);if(O&&O.P.hp>0){const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);
+  if(P.mode==='robot'&&P.hp>0&&!G.free&&!(P.legLost>1)&&['move','atkH','atkS','atkA','guard','hurt'].includes(P.state)&&!(P.state==='atkS'&&P.mv==='sweep')){const O=opp(F);if(O&&O.P.hp>0){const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);
     if(dd<40*F.H.HSC&&dd>.5){const tw=clamp(angD(P.face,Math.atan2(dx,dz)),-1.1,1.1)*(P.state==='hurt'?.4:1);F.tw=lerp(F.tw||0,tw,1-Math.exp(-8*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))
     const t=F.tw||0;if(Math.abs(t)>.01){const add=(b,y)=>{const v=T[b]||(T[b]=[0,0,0]);T[b]=[v[0],v[1]+y,v[2]]};add('hips',t*.12);add('waist',t*.32);add('chest',t*.3);add('neck',t*.22)}}
   else F.tw=0;
   // human-like joint chain: spine twist/bend is shared over hips-waist-chest, the head keeps the gaze level,
   // wrists flex with the elbow and trail behind fast swings
   {const c=T.chest,w=T.waist||(T.waist=[0,0,0]),h=T.hips||(T.hips=[0,0,0]);
-    T.waist=[w[0]+c[0]*.14,w[1]+c[1]*.2,w[2]+c[2]*.15];T.hips=[h[0],h[1]+c[1]*.07,h[2]];T.chest=[c[0]*.86,c[1]*.73,c[2]*.85];
-    const hd=T.head||[0,0,0];if(!hd[0]&&!hd[1]&&!hd[2]&&P.state!=='down'&&P.state!=='getup'&&P.state!=='stun'){const sp=T.waist[0]+T.chest[0]+(T.neck?T.neck[0]:0);T.head=[-sp*.3,(F.tw||0)*.12,-(T.chest[2]+T.waist[2])*.25]}
+    {const wy=heavy&&clipOn?0:.2;/* slabshot's tank and drums ride the waist: its twist stays in the chest */T.waist=[w[0]+c[0]*.14,w[1]+c[1]*wy,w[2]+c[2]*.15];T.hips=[h[0],h[1]+c[1]*.07,h[2]];T.chest=[c[0]*.86,c[1]*(1-wy-.07),c[2]*.85]}
+    const hd=T.head||[0,0,0];if(!clipOn&&!hd[0]&&!hd[1]&&!hd[2]&&P.state!=='down'&&P.state!=='getup'&&P.state!=='stun'){const sp=T.waist[0]+T.chest[0]+(T.neck?T.neck[0]:0);T.head=[-sp*.3,(F.tw||0)*.12,-(T.chest[2]+T.waist[2])*.25]}
     for(const s of[1,-1]){const e=T['el'+s][0],ae=AN.get(bn.el[s]),as=AN.get(bn.sh[s]);
       T['hand'+s]=[clamp(e*.18-(ae.vx||0)*.035-(as.vx||0)*.02,-.7,.6),0,clamp(-s*(as.vz||0)*.02,-.35,.35)]}}
+  // entering a clip-driven state: cross-fade the targets from the joints' current angles, so the clip starts where the body is
+  F.clipOn=clipOn;
+  if(clipOn&&P.mode==='robot'){if(clipOn!==F.xfK){F.xfK=clipOn;F.xfT=0;F.xfD=P.state==='hurt'?.05:(P.state==='atkH'||P.state==='atkS')?.07:P.state==='down'?.08:.16;
+      const S=F.xfS||(F.xfS=[]),O=mbones(F.H);for(let j=0;j<15;j++){const a=AN.get(O[j]);S[j]=a?[a.x,a.y,a.z]:[0,0,0]}F.xfH=[F.hxC||0,F.hyCur,F.hzC||0]}
+    if(F.xfT<F.xfD){F.xfT+=dt;const w=ss(0,1,F.xfT/F.xfD),S=F.xfS;for(let j=0;j<15;j++){const n=MBN[j],t=T[n]||[0,0,0],a=S[j];T[n]=[a[0]+(t[0]-a[0])*w,a[1]+(t[1]-a[1])*w,a[2]+(t[2]-a[2])*w]}
+      hx=F.xfH[0]+(hx-F.xfH[0])*w;hy=F.xfH[1]+(hy-F.xfH[1])*w;hz=F.xfH[2]+(hz-F.xfH[2])*w}}
+  else F.xfK=null;
   // critically damped springs per joint (no sudden starts/stops); distal joints respond a little later than proximal ones
   const W0=rate*1.6,spr=(o,t,f)=>{const a=AN.get(o);if(!a)return;const om=W0*f,e=Math.exp(-om*dt);
     for(const c of[0,1,2]){const kx=c===0?'x':c===1?'y':'z',kv='v'+kx,x=a[kx],v=a[kv]||0,d=x-t[c],cc=v+om*d;a[kx]=t[c]+(d+cc*dt)*e;a[kv]=(v-om*cc*dt)*e}};
   if(dt>.25)for(const a of AN.values())a.vx=a.vy=a.vz=0;
   spr(bn.hips,T.hips,1.15);spr(bn.waist,T.waist,1.05);spr(bn.chest,T.chest,1);spr(bn.neck,T.neck,.85);spr(bn.head,T.head,.75);
   for(const s of[1,-1]){spr(bn.sh[s],T['sh'+s],1);spr(bn.el[s],T['el'+s],.88);spr(bn.hand[s],T['hand'+s],.7);spr(bn.th[s],T['th'+s],1.05);spr(bn.kn[s],T['kn'+s],.95);spr(bn.ft[s],T['ft'+s],.82)}
-  {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}}
+  {const om=W0*1.1,e=Math.exp(-om*dt),d=F.hyCur-hy,v=F.hyV||0,cc=v+om*d;F.hyCur=hy+(d+cc*dt)*e;F.hyV=(v-om*cc*dt)*e}
+  {const om=W0*1.1,e=Math.exp(-om*dt);let d=(F.hxC||0)-hx,v=F.hxV||0,cc=v+om*d;F.hxC=hx+(d+cc*dt)*e;F.hxV=(v-om*cc*dt)*e;d=(F.hzC||0)-hz;v=F.hzV||0;cc=v+om*d;F.hzC=hz+(d+cc*dt)*e;F.hzV=(v-om*cc*dt)*e}}
 const invR=new THREE.Matrix4(),offM=new THREE.Matrix4(),pp=new V3(),pq=new Q4(),ps=new V3(),_ap=new V3(),_aq=new Q4();
 const _dv2=new V3(),_UP=new V3(0,1,0),_t0=new V3(),_t1=new V3(),_t2=new V3(),_t3=new V3(),_dp=new V3(),_dq=new Q4(),_fm=new THREE.Matrix4(),_fp=new V3(),_fq=new Q4(),_fs=new V3(),_robP=new V3(),_q0=new Q4(),_q1=new Q4(),_dv=new V3(),_e0=new THREE.Euler();
 const _hA=new THREE.Matrix4(),_hB=new THREE.Matrix4(),_hC=new THREE.Matrix4(),_h1=new V3(),_h2=new V3(),_hs1=new V3(),_hs2=new V3(),_hq1=new Q4(),_hq2=new Q4();
@@ -152,7 +133,7 @@ const PASS=[0,0,0,0,1,1,0,0],_hq=[new Q4(),new Q4(),new Q4(),new Q4()],_hp=[new 
 function keyQ(H,o,j,out){const bn=H.bn,sh=o===bn.sh[1]?1:o===bn.sh[-1]?-1:0;
   if(j>=NK){const an=H.AN.get(o);return out.setFromEuler(an?_e0.set(an.x,an.y,an.z):_e0.set(0,0,0))}
   if(sh)return out.setFromUnitVectors(DOWN,H.SDIR[sh][j]);const r=H.keyR(o,j);return out.setFromEuler(_e0.set(r[0],r[1],r[2]))}
-function keyV(H,F,o,j,out){if(j>=NK)return out.copy(o===H.bn.hips?_robP.set(0,F.hyCur,0):o.userData.rp);return out.copy(H.keyP(o,j))}
+function keyV(H,F,o,j,out){if(j>=NK)return out.copy(o===H.bn.hips?_robP.set(F.hxC||0,F.hyCur,F.hzC||0):o.userData.rp);return out.copy(H.keyP(o,j))}
 function keyHermite(H,F,o,i,K){const d=KEYS[i+1]-KEYS[i],u=Math.min(1,Math.max(0,(K-KEYS[i])/d)),u2=u*u,u3=u2*u,h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
   const J=[i-1,i,i+1,i+2].map(j=>Math.min(NK,Math.max(0,j)));
   for(let n=0;n<4;n++){keyQ(H,o,J[n],_hq[n]);keyV(H,F,o,J[n],_hp[n])}
@@ -199,14 +180,14 @@ function footPlant(F,invR,w0){const P=F.P,H=F.H,bn=H.bn;if(!bn.ft[1])return;
   // flat-sole height of each foot (sole height if the foot were turned flat at its ankle)
   const lift={};let sink;
   for(const s of[1,-1]){_fpM.multiplyMatrices(invR,bn.ft[s].matrixWorld).decompose(_fpV,_fpQ,_fpS);lift[s]=_fpV.y-H._ankH[s]*_fpS.y}
-  sink=-Math.min(lift[1],lift[-1])*w0;if(Math.abs(sink)>.003){const d=clamp(sink,-.12,.35);_fpW.setFromMatrixPosition(bn.hips.matrixWorld);_fpM.copy(invR).invert();_fpV.set(0,d,0).applyMatrix4(_fpM).sub(_fpU.setFromMatrixPosition(_fpM));_fpW.add(_fpV);
+  sink=-Math.min(lift[1],lift[-1])*w0;if(Math.abs(sink)>.003){const d=clamp(sink,F.clipOn?-.04:-.12,.35);_fpW.setFromMatrixPosition(bn.hips.matrixWorld);_fpM.copy(invR).invert();_fpV.set(0,d,0).applyMatrix4(_fpM).sub(_fpU.setFromMatrixPosition(_fpM));_fpW.add(_fpV);
     bn.hips.position.copy(bn.hips.parent.worldToLocal(_fpW));bn.hips.updateMatrixWorld(true);lift[1]+=d;lift[-1]+=d}
   const Lc=H._gcFt||(H._gcFt={});
   for(const s of[1,-1]){const ft=bn.ft[s],Ls=Lc[s]||(Lc[s]=gcList(ft));_fpM.multiplyMatrices(invR,ft.matrixWorld).decompose(_fpV,_fpQ,_fpS);
     _fpU.set(0,1,0).applyQuaternion(_fpQ);_fpP.setFromUnitVectors(_fpU,_fpW.set(0,1,0)).multiply(_fpQ);
     const low=x=>{_fpM.compose(_fpV,_fpR.copy(_fpQ).slerp(_fpP,x),_fpS);return gcLow(Ls,_fpM,null,null)};
     // planted foot: sole flat on the ground; lifted foot: keeps its own angle, turned only as far as needed for toe/heel to clear the ground
-    let w=w0*(1-.45*ss(0,.06,lift[s]));
+    let w=w0*(1-(F.clipOn?1:.45)*ss(0,.06,lift[s]));
     if(w<w0&&low(w)<-.002){let lo=w,hi=w0;for(let it=0;it<7;it++){const m=(lo+hi)/2;if(low(m)<0)lo=m;else hi=m}w=hi}
     if(w<.002)continue;_fpQ.slerp(_fpP,w);
     _fpM.multiplyMatrices(invR,ft.parent.matrixWorld).decompose(_fpV,_fpP,_fpS);ft.quaternion.copy(_fpP.invert().multiply(_fpQ));ft.updateMatrixWorld(true)}
@@ -226,7 +207,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     else{const r0=H.keyR(o,i);_q0.setFromEuler(_e0.set(r0[0],r0[1],r0[2]));
       if(i+1===NK){const an=AN.get(o);_q1.setFromEuler(an?_e0.set(an.x,an.y,an.z):_e0.set(0,0,0))}else{const r1=H.keyR(o,i+1);_q1.setFromEuler(_e0.set(r1[0],r1[1],r1[2]))}
       o.quaternion.copy(_q0).slerp(_q1,t)}
-    const p0=H.keyP(o,i);let p1;if(i+1===NK){p1=o===bn.hips?_robP.set(0,F.hyCur,0):o.userData.rp}else p1=H.keyP(o,i+1);
+    const p0=H.keyP(o,i);let p1;if(i+1===NK){p1=o===bn.hips?_robP.set(F.hxC||0,F.hyCur,F.hzC||0):o.userData.rp}else p1=H.keyP(o,i+1);
     o.position.lerpVectors(p0,p1,t)}
   // late transform: lift the body by the measured amount it would sink below its standing feet (LIFT, per robot type, K=.52..1 step .02)
   if(K>.52&&K<1&&!H.NOLIFT&&typeof LIFT!=='undefined'&&LIFT[H.type]){const L=LIFT[H.type],x=(K-.52)/.02,j=Math.min(L.length-2,Math.floor(x)),f=x-j,v=L[j]+(L[j+1]-L[j])*f;bn.hips.position.y+=v/(root.scale.y||1)}
