@@ -54,7 +54,7 @@ def lay(name):
 def layL(name):
     b,p,st=LAYOUT[name]; bL=b[:-1]+'L' if b.endswith('R') else b
     return BM[bL]@mirrorM(Matrix.Translation(p)@rotm(st))
-for n in ('cab','wind','backL','backU','roof','aframe','chute'): add(n,group_tris('t_'+n,CP[n]),lay(n))
+for n in ('cab','wind','backL','backU','roof','aframe','chute','chxA','chxB'): add(n,group_tris('t_'+n,CP[n]),lay(n))
 add('drumR',group_tris('t_drumR',CP['drumR']),lay('drumR')); add('drumL',group_tris('t_drumR',CP['drumR'],True),layL('drumR'))
 add('lampR',group_tris('t_lampR',CP['lampR']),lay('lampR')); add('lampL',group_tris('t_lampR',CP['lampR'],True),layL('lampR'))
 for n in ('doorR','doorFR','cabSR','windSR','backLSR','backUSR','fenderR','covFR','covRR','lbarR'):

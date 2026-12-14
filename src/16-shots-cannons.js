@@ -42,7 +42,7 @@ function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=
     if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){sparks2(q.x,y,q.z,-dx*.6,.6,-dz*.6,s.big?22:10,8,.9);puff(q.x,y,q.z,s.big?4:2,3,.7);try{exSprite(q.x,y,q.z,0,1,0,s.big?1.6:1,1.1,true)}catch(e){}}scene.remove(s.g);shots.splice(i,1)}}}
 const blobG=new THREE.DodecahedronGeometry(.85,1),blobs=[],puddles=[],rings=[],ringG=new THREE.RingGeometry(.7,1,40),mRing=new THREE.MeshBasicMaterial({color:0xd9d2c4,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false});
 const puddleG=new THREE.CylinderGeometry(1,1,.08,20),mWet=std(0x6f6b66,.1,.35);
-function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatrixWorld(true);const m=new V3(0,0,1.05).applyMatrix4(p.g.matrixWorld);
+function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatrixWorld(true);const m=new V3(0,0,1.05+(H.CHUTE.x&&F.P.K>.95?1.3:0)).applyMatrix4(p.g.matrixWorld);
   const O=opp(F),noO=G.free||O.P.hp<=0;let T=null;if(noO){const f=fwd(F);T=worldTarget(F.P.pos.x,F.P.pos.z,f.x,f.z,70)||{x:F.P.pos.x+f.x*28,y:groundAt(F.P.pos.x+f.x*28,F.P.pos.z+f.z*28,F.P.pos.y+2),z:F.P.pos.z+f.z*28}}
   const d0=T?Math.hypot(T.x-m.x,T.z-m.z):Math.hypot(O.P.pos.x-m.x,O.P.pos.z-m.z),t=clamp(.26+d0/85,.26,.7),tx=T?T.x:O.P.pos.x+O.P.vel.x*t*.9,tz=T?T.z:O.P.pos.z+O.P.vel.z*t*.9;
   const ty=T?T.y:O.P.pos.y+1.2*O.H.HSC,g=16,v=new V3((tx-m.x)/t,(ty-m.y)/t+.5*g*t,(tz-m.z)/t);

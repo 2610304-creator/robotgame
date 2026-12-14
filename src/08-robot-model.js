@@ -554,6 +554,8 @@ for(const s of[1,-1]){
   for(const s of[1,-1])part(new THREE.Group(),[s*.82,2.2,2.6812],bn.chest,[s*.82,.42,.42],[0,PI,0],[1,1,1],[.36,.5]);
   for(const s of[1,-1])part(new THREE.Group(),[s*.85,1.2,1.36],bn.chest,[s*.85,.45,-.48],[0,-s*PI/2,0],[1,1,1],[.36,.5]);
   for(const s of[1,-1])part(new THREE.Group(),[s*.862,2.2,1.2],bn.chest,[s*.862,.45,-.69],[0,PI,0],[1,1,1],[.36,.5]);
+  // spare chute extensions hung under the drum -> slide onto the shoulder cannon (longer barrel in robot mode)
+  CHUTE.x=[[.9,.55,-.45],[-.9,.55,-.45]].map((c,k)=>part(new THREE.Group(),c,bn.chest,[.85,1.79,.367+k*.652],[0,0,0],[1,1,1],[.8+k*.06,.92+k*.06]));
 }
 if(MIX&&typeof mixerTruck==="function")mixerTruck(parts,wheels);
 if(MIX&&typeof mixerLayout==="function"){mixerLayout(parts,bn);if(CHUTE.p)CHUTE.p.alt=null}

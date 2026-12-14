@@ -9,7 +9,7 @@ exec(open(os.path.join(D,'frame_kit.py')).read())
 CP={'cab':(0,1.15,2.72),'lampR':(.82,.85,2.72),'wind':(0,2.2,2.72),'roof':(0,2.72,2.0),'backU':(0,2.2,1.26),'backL':(0,1.2,1.28),
     'chassis':(0,.85,-.6),'drumR':(0,2.15,-.95),'chute':(0,0,0),'aframe':(0,1.8,-2.95),'doorR':(1.01,1.925,2.02),'fenderR':(1.04,.874,2.0),
     'tankR':(.78,1.15,.42),'tankL':(-.78,1.15,.42),'covFR':(.9,1.1,-1.45),'covRR':(.9,1.1,-2.5),'lbarR':(.55,.85,-3.08),
-    'cabSR':(.82,1.15,2.7945),'windSR':(.82,2.2,2.6812),'backLSR':(.85,1.2,1.36),'backUSR':(.862,2.2,1.2),'doorFR':(1.01,1.925,2.02)}
+    'cabSR':(.82,1.15,2.7945),'windSR':(.82,2.2,2.6812),'backLSR':(.85,1.2,1.36),'chxA':(.9,.55,-.45),'chxB':(-.9,.55,-.45),'backUSR':(.862,2.2,1.2),'doorFR':(1.01,1.925,2.02)}
 def sym(pts): return pts+[(-x,y,z) for x,y,z in pts if abs(x)>1e-6]
 def done(g,m,o,bev=.006,seg=1): finish(o,bev,seg); put(g,m,o); return o
 def rnd(o,w,seg=4,ang=30):
@@ -255,6 +255,15 @@ if want('truck'):
     for a in range(4): put(g,'frame',bar((.44*math.cos(a*math.pi/2+.4),.58,-.35+.44*math.sin(a*math.pi/2+.4)),(.2*math.cos(a*math.pi/2+.4),.14,-.35+.2*math.sin(a*math.pi/2+.4)),.025))
     done(g,'gun',cbox(-.16,.16,-.16,.16,-.48,-.14,.02),.004)
     put(g,'frame',cyl('z',(0,0),.19,-.32,-.26,24))                       # swivel ring
+    # ---------------- spare chute extensions hung under the drum (both sides) -> slide onto the shoulder cannon in robot mode ----------------
+    for g,sx,r in (('t_chxA',1,.19),('t_chxB',-1,.165)):
+        cx=sx*.9
+        done(g,'paint',cyl('z',(cx,.55),r,-.77,-.13,24),.008)
+        for z0,z1 in ((-.77,-.72),(-.18,-.13)): done(g,'gun',cyl('z',(cx,.55),r+.022,z0,z1,24),.006)
+        for z0,z1 in ((-.775,-.77),(-.13,-.125)): put(g,'dark',cyl('z',(cx,.55),r-.045,z0,z1,20))
+        for k in range(4): put(g,'yellow' if k%2==0 else 'dark',cyl('z',(cx,.55),r+.006,-.62+k*.09,-.55+k*.09,24))
+        put(g,'chrome',cyl('z',(cx,.55),r+.008,-.3,-.28,24))
+        for z in (-.62,-.26): put(g,'gun',box(cx-.035,cx+.035,.55+r-.02,.811,z-.03,z+.03))
     # ---------------- rear pedestal: box-section A-frame, crossmembers, ladder, work lamp ----------------
     g='t_aframe'
     for s in (1,-1):
@@ -400,6 +409,9 @@ if want('robot'):
         # trapezius armour rising round the sunk head
         done(g,'paint',chopped('tz',(*X(.6,.92),1.0,1.4,-.46,.24),[((s*.6,1.4,.24),(0,1,.9)),((s*.92,1.18,0),(s*1,1.5,0)),((s*.6,1.4,-.46),(0,1,-1.2))]))
         put(g,'gun',box(*X(.62,.88),1.0,1.06,.24,.27))
+        # flush side cladding closing the cab-face stack against the chest sides
+        done(g,'paint',cbox(*X(.821,.88),-.2,.975,.3,.83,.015))
+        put(g,'dark',box(*X(.879,.884),.1,.7,.45,.47)); put(g,'dark',box(*X(.879,.884),-.1,.9,.68,.7))
         # drum-wing mount: knuckle on the back corner, arm running back outside the cab walls, end shaped to the drum shell
         done(g,'gun',cbox(*X(.8,1.2),.84,1.04,-.47,-.36,.015))
         put(g,'chrome',hl(octy(.035,.82,1.06,s*1.13,-.42)))
