@@ -4532,11 +4532,30 @@ function shFinish(K,ox,oz){const g=new THREE.Group();g.position.set(ox,0,oz);con
     for(const G of L){P.set(G.attributes.position.array,o*3);N.set(G.attributes.normal.array,o*3);o+=G.attributes.position.count;G.dispose()}
     const U=new Float32Array(n*2);for(let i=0;i<n;i++){const ax=Math.abs(N[i*3]),ay=Math.abs(N[i*3+1]),az=Math.abs(N[i*3+2]),wx=P[i*3]+ox,wz=P[i*3+2]+oz,wy=P[i*3+1];if(ax>=ay&&ax>=az){U[i*2]=wz/8;U[i*2+1]=wy/8}else if(ay>=az){U[i*2]=wx/8;U[i*2+1]=wz/8}else{U[i*2]=wx/8;U[i*2+1]=wy/8}}
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();
-    const me=new THREE.Mesh(bg,mat);me.castShadow=!mat.transparent&&mat.type!=='MeshBasicMaterial';me.receiveShadow=true;g.add(me)}
+    const me=new THREE.Mesh(bg,mat);me.castShadow=!mat.transparent&&mat.type!=='MeshBasicMaterial';me.receiveShadow=true;me.userData.st=1;g.add(me)}
   for(const [obj,fn] of K.dyn){g.add(obj);obj.traverse(o=>{if(o.isMesh){o.castShadow=o.material.type!=='MeshBasicMaterial';o.receiveShadow=true}});SHOW.anim.push([obj,fn])}
   for(const c0 of K.cols){const c=Object.assign({},c0);if(c.r){c.cx+=ox;c.cz+=oz}else{c.x0+=ox;c.x1+=ox;c.z0+=oz;c.z1+=oz;c.cx=(c.x0+c.x1)/2;c.cz=(c.z0+c.z1)/2}
     const k=CKEY(Math.floor((c.cx+HALF)/BS),Math.floor((c.cz+HALF)/BS));let A=cells.get(k);if(!A)cells.set(k,A=[]);A.push(c);SHOW.cols.push([k,c])}
   return g}
+// solid fill: every wall-like surface at body height that no hand-placed collider covers gets one, so nothing of a building can be walked through.
+// Vertical triangles are sampled every .4 m onto a 1 m grid (per cell: lowest and highest point between .5 m and 16 m), cells inside an existing
+// collider are dropped, and the rest is merged into as few boxes as possible (same height band -> greedy rectangles).
+function shAutoCol(g,own){const C=new Map(),_a=new V3(),_b=new V3(),_c=new V3(),_n=new V3(),ox=g.position.x,oz=g.position.z;
+  const inOwn=(x,z)=>own.some(c=>c.r?Math.hypot(x-c.cx,z-c.cz)<c.r+.3:x>c.x0-.3&&x<c.x1+.3&&z>c.z0-.3&&z<c.z1+.3);
+  for(const me of g.children){if(!me.userData.st)continue;const P=me.geometry.attributes.position.array;
+    for(let i=0;i<P.length;i+=9){_a.fromArray(P,i);_b.fromArray(P,i+3);_c.fromArray(P,i+6);const y0=Math.min(_a.y,_b.y,_c.y),y1=Math.max(_a.y,_b.y,_c.y);if(y1<.5||y0>16)continue;
+      _n.subVectors(_b,_a).cross(_c.clone().sub(_a));const nl=_n.length();if(nl<1e-9||Math.abs(_n.y)/nl>.7)continue;
+      const n=Math.min(200,Math.ceil(Math.max(_a.distanceTo(_b),_b.distanceTo(_c),_c.distanceTo(_a))/.4));
+      for(let u=0;u<=n;u++)for(let v=0;v<=n-u;v++){const w=n-u-v,x=(_a.x*u+_b.x*v+_c.x*w)/n+ox,y=(_a.y*u+_b.y*v+_c.y*w)/n,z=(_a.z*u+_b.z*v+_c.z*w)/n+oz;if(y<.5||y>16)continue;
+        const ix=Math.floor(x),iz=Math.floor(z),k=ix+':'+iz;let e=C.get(k);if(!e)C.set(k,e={ix,iz,lo:y,hi:y});else{if(y<e.lo)e.lo=y;if(y>e.hi)e.hi=y}}}}
+  // band: grounded (anything reaching below 1.5 m starts at the floor) or hanging; height rounded up to the metre
+  const B=new Map();for(const e of C.values()){if(e.hi<1.1||inOwn(e.ix+.5,e.iz+.5))continue;const y0=e.lo<1.5?0:Math.floor(e.lo),h=Math.ceil(e.hi+.2),bk=y0+'/'+h;let m=B.get(bk);if(!m)B.set(bk,m=new Set());m.add(e.ix+':'+e.iz)}
+  const out=[];for(const [bk,S] of B){const [y0,h]=bk.split('/').map(Number);
+    for(const k of [...S]){if(!S.has(k))continue;const [x,z]=k.split(':').map(Number);let x1=x;while(S.has((x1+1)+':'+z))x1++;let z1=z;
+      for(;;){let ok=true;for(let q=x;q<=x1;q++)if(!S.has(q+':'+(z1+1))){ok=false;break}if(!ok)break;z1++}
+      for(let a=x;a<=x1;a++)for(let b=z;b<=z1;b++)S.delete(a+':'+b);out.push({x0:x,x1:x1+1,z0:z,z1:z1+1,h,y0,cx:(x+x1+1)/2,cz:(z+z1+1)/2,auto:1})}}
+  for(const c of out){const k=CKEY(Math.floor((c.cx+HALF)/BS),Math.floor((c.cz+HALF)/BS));let A=cells.get(k);if(!A)cells.set(k,A=[]);A.push(c);SHOW.cols.push([k,c])}
+  return out.length}
 // a group with a moving part built from its own mini kit (merged), so rotating rings stay cheap
 function shPart(build){const K=shKit();build(K);const g=shFinish(K,0,0);return g}
 
@@ -4760,7 +4779,7 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   const aoM=new THREE.MeshBasicMaterial({color:0,map:aoT,transparent:true,opacity:.8,depthWrite:false,fog:false});
   SHOW.lights=[];for(let k=0;k<6;k++){const l=new THREE.PointLight(0xffffff,0,80,1.6);G.add(l);SHOW.lights.push(l)}
   let x=SHX+40;SHP.forEach((p,i)=>{const K=shKit();p.build(K);x+=p.w/2;const gc={};for(const it of K.items)if(it[1].type==='MeshBasicMaterial'&&it[1].color)gc[it[1].color.getHex()]=(gc[it[1].color.getHex()]||0)+1;
-    const g=shFinish(K,x,SHZ);G.add(g);const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
+    const n0=SHOW.cols.length,g=shFinish(K,x,SHZ);G.add(g);SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,SHOW.cols.slice(n0).map(e=>e[1]));const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
     const ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.45+6,sz.z*1.45+6),aoM);ao.rotation.x=-PI/2;ao.position.set((bb.min.x+bb.max.x)/2,.015,(bb.min.z+bb.max.z)/2);G.add(ao);
     const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];SHOW.items.push({x,w:p.w,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
     if(K.kiosks)for(const k of K.kiosks){k.x=k.lx+x;k.z=k.lz+SHZ;SHOW.kiosks.push(k)}
