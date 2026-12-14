@@ -80,15 +80,15 @@ GAITS = {
     # hip drop and bob, pelvis yaw / list / sway, chest counter-turn, forward lean, arm swing, elbow bend, shoulder abduction
     'walk':   dict(S=3.8, duty=.6, zc=.9, lift=.3, pto=.5, phs=-.22, h0=.07, bob=.05, yaw=.07, lst=.025, sway=.04, cc=.11, lean=.04, dmin=.86,
                    arm=.34, el=(.28, .22), ab=.2, knee=.15),
-    'run':    dict(S=8.6, duty=.28, zc=1.0, lift=.72, pto=.62, phs=-.05, h0=.26, bob=.09, yaw=.07, lst=.03, sway=.02, cc=.14, lean=.16, dmin=.84,
+    'run':    dict(S=8.6, duty=.28, zc=1.0, lift=.72, pto=.62, phs=-.05, h0=.12, bob=.13, yaw=.07, lst=.03, sway=.02, cc=.14, lean=.16, tmax=.8, tland=.5, kmax=1.1,
                    arm=.62, el=(1.4, .15), ab=.22, knee=.3),
-    'sprint': dict(S=12.0, duty=.2, zc=.95, lift=.92, pto=.72, phs=-.02, h0=.36, bob=.11, yaw=.08, lst=.03, sway=.015, cc=.16, lean=.3, dmin=.84,
+    'sprint': dict(S=12.0, duty=.2, zc=.95, lift=.92, pto=.72, phs=-.02, h0=.14, bob=.11, yaw=.08, lst=.03, sway=.015, cc=.16, lean=.3, tmax=.95, tland=.6, kmax=1.2,
                    arm=.95, el=(1.55, .1), ab=.22, knee=.38),
 }
 HEAVY = {  # slabshot: bigger, slower, wider; arms held out over the drums
     'walk':   dict(S=4.0, duty=.64, lift=.26, h0=.07, bob=.07, yaw=.05, lst=.035, sway=.07, cc=.08, arm=.22, ab=.24, lean=.06),
-    'run':    dict(S=8.0, duty=.36, lift=.4, h0=.3, bob=.1, yaw=.03, lst=.03, sway=.04, cc=.05, arm=.45, ab=.26, lean=.14),
-    'sprint': dict(S=10.6, duty=.27, lift=.5, h0=.38, bob=.12, yaw=.03, lst=.03, sway=.03, cc=.06, arm=.7, ab=.26, lean=.24),
+    'run':    dict(S=8.0, duty=.36, lift=.4, h0=.3, bob=.1, yaw=.03, lst=.03, sway=.04, cc=.05, arm=.45, ab=.26, lean=.14, tmax=.75, tland=.5, kmax=1.05),
+    'sprint': dict(S=10.6, duty=.27, lift=.5, h0=.38, bob=.12, yaw=.03, lst=.03, sway=.03, cc=.06, arm=.7, ab=.26, lean=.24, tmax=.85, tland=.55, kmax=1.1),
 }
 
 
@@ -115,9 +115,17 @@ def loco(kind, heavy, k, legL=2.79):
         if kind == 'walk':
             zz = f0[2] + (f1[2] - f0[2]) * smooth(min(1, s * 1.08)); yy = g['lift'] * math.sin(PI * s) ** 1.3
             p = g['pto'] * (1 - smooth(min(1, s * 2.5))) - .1 * math.sin(PI * s) + g['phs'] * smooth(s)
-        else:  # heel flicks up behind the body, then the knee drives forward and the foot reaches for the ground
-            zz = f0[2] + (f1[2] - f0[2]) * smooth(s) ** 1.25; yy = g['lift'] * math.sin(PI * s ** .72) ** 1.4
-            p = g['pto'] * (1 - smooth(min(1, s * 1.6))) + .3 * math.sin(PI * s) + g['phs'] * smooth(s)
+        else:  # run swing laid out in joint space (thigh drives forward, knee folds then whips open), ankle from the leg's FK
+            a = b = legL / 2; top = legL - g['h0']
+            def fk(q):
+                ph = -.45 + (g['tmax'] + .45) * smooth(min(1, q / .72)) - (g['tmax'] - g['tland']) * smooth(max(0, (q - .72) / .28))
+                kn = .5 + (g['kmax'] - .5) * smooth(min(1, q / .32)) if q < .32 else g['kmax'] + (.25 - g['kmax']) * smooth(min(1, (q - .32) / .55))
+                ps = ph - kn
+                return (a * math.sin(ph) + b * math.sin(ps), top - a * math.cos(ph) - b * math.cos(ps))
+            A0, A1, A = fk(0), fk(1), fk(s); w = smooth(s)
+            zz = A[0] + (1 - w) * (f0[2] - A0[0]) + w * (f1[2] - A1[0])
+            yy = max(0, A[1] + (1 - w) * (f0[1] - A0[1]) + w * (f1[1] - A1[1])) - (f0[1] + (f1[1] - f0[1]) * s)
+            p = g['pto'] * (1 - smooth(min(1, s * 1.6))) + .25 * math.sin(PI * s) + g['phs'] * smooth(s)
         y0 = f0[1] + (f1[1] - f0[1]) * s
         xo = -.03 + .04 * math.sin(PI * s)
         return (xo, y0 + yy, zz, p, 0)
@@ -129,7 +137,8 @@ def loco(kind, heavy, k, legL=2.79):
         if kind == 'walk': hy = -g['h0'] + g['bob'] * (.5 - .5 * math.cos(4 * PI * (c - beta / 2 + .5)))
         else: hy = -g['h0'] - g['bob'] * math.cos(4 * PI * (c - beta / 2))
         # stay within reach of the planted foot (no straight-knee pops)
-        for f in (fR, fL):  # hip joint sits legL above the rest ankle
+        for f in (fR, fL):  # hip joint sits legL above the rest ankle (only a planted foot limits the hips; a swing foot just reaches)
+            if kind != 'walk' and f[1] > .05: continue
             r = .985 * legL
             hy = min(hy, math.sqrt(max(0, r * r - f[2] * f[2])) - legL + f[1])
         # swing foot never tucks closer to the hip than dmin*legL (caps the knee bend: the shin plates must not fold into the thigh)
@@ -161,9 +170,9 @@ def loco(kind, heavy, k, legL=2.79):
 # ---------------------------------------------------------------- stances
 STAND = dict(hp=(0, -.03, 0), fR=foot(.02, .1, yaw=.12), fL=foot(.02, -.08, yaw=.12), shR=(-.03, 0, .13), shL=(-.03, 0, .13), elR=-.12, elL=-.12)
 # fist stance: side R is the rear side (power hand); hips turned so R sits back, fists up by the chin
-HS = dict(hp=(0, -.13, 0), hips=(0, .18, 0), waist=(.04, .04, 0), chest=(.18, .1, 0),
+HS = dict(hp=(0, -.26, 0), hips=(0, .18, 0), waist=(.04, .04, 0), chest=(.18, .1, 0),
           shR=(-1.15, 0, .12), elR=-2.0, shL=(-1.22, 0, .1), elL=-2.0,
-          fR=foot(.08, -.5, yaw=.32), fL=foot(-.02, .42, yaw=.06))
+          fR=foot(.3, -.78, yaw=.45), fL=foot(.2, .58, yaw=.12))
 # blade stance: lead side R forward, low and wide, blades crossed in an X in front of the chest
 SB = dict(hp=(0, -.3, 0), hips=(0, -.15, 0), waist=(.06, .05, 0), chest=(.18, .25, 0),
           shR=(-1.15, 0, -.5), elR=-1.0, shL=(-1.15, 0, -.5), elL=-1.0,
