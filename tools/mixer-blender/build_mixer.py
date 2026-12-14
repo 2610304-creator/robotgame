@@ -241,7 +241,7 @@ if want('truck'):
         put(g,'dark',solid_rev('in',[(-1.64,.6),(-1.62,.6)],-math.pi/2,math.pi/2,NS,.59,M))
     # ---------------- discharge chute + charge hopper = back cannon (authored in the part's own frame) ----------------
     g='t_chute'
-    put(g,'paint',cyl('z',(0,0),.21,-.3,.86,24)); put(g,'gun',cyl('z',(0,0),.27,.82,.98,24)); put(g,'dark',cyl('z',(0,0),.15,.9,.99,16))
+    put(g,'paint',cyl('z',(0,0),.21,-.3,.86,24)); put(g,'gun',cyl('z',(0,0),.27,.82,.98,24)); put(g,'bore',cyl('z',(0,0),.15,.9,.99,16))
     put(g,'chrome',cyl('z',(0,0),.245,.97,.985,24))
     for z in (-.05,.3,.6): put(g,'frame',cyl('z',(0,0),.225,z-.03,z+.03,24))
     tr=hl([(x,y,z) for z in (-.1,.95) for x,y in ((-.27,-.06),(.27,-.06),(-.23,-.24),(.23,-.24))]); done(g,'gun',tr,.025,3)
@@ -258,11 +258,13 @@ if want('truck'):
     # ---------------- spare chute extensions hung under the drum (both sides) -> slide onto the shoulder cannon in robot mode ----------------
     for g,sx,r in (('t_chxA',1,.19),('t_chxB',-1,.165)):
         cx=sx*.9
-        done(g,'paint',cyl('z',(cx,.55),r,-.77,-.13,24),.008)
-        for z0,z1 in ((-.77,-.72),(-.18,-.13)): done(g,'gun',cyl('z',(cx,.55),r+.022,z0,z1,24),.006)
-        for z0,z1 in ((-.775,-.77),(-.13,-.125)): put(g,'dark',cyl('z',(cx,.55),r-.045,z0,z1,20))
-        for k in range(4): put(g,'yellow' if k%2==0 else 'dark',cyl('z',(cx,.55),r+.006,-.62+k*.09,-.55+k*.09,24))
-        put(g,'chrome',cyl('z',(cx,.55),r+.008,-.3,-.28,24))
+        # hollow barrel: open bore at both ends, dark baffle deep inside so the muzzle reads as a hole
+        tb=cyl('z',(cx,.55),r,-.77,-.13,24); boolean(tb,cyl('z',(cx,.55),r-.04,-.8,-.1,24)); done(g,'paint',tb,.008)
+        for z0,z1 in ((-.77,-.72),(-.18,-.13)):
+            rg=cyl('z',(cx,.55),r+.022,z0,z1,24); boolean(rg,cyl('z',(cx,.55),r-.02,z0-.03,z1+.03,24)); done(g,'gun',rg,.006)
+        ln=cyl('z',(cx,.55),r-.04,-.765,-.135,24); boolean(ln,cyl('z',(cx,.55),r-.06,-.8,-.1,24)); put(g,'bore',ln)   # bore liner
+        put(g,'bore',cyl('z',(cx,.55),r-.06,-.47,-.43,20))
+        cr=cyl('z',(cx,.55),r+.008,-.3,-.28,24); boolean(cr,cyl('z',(cx,.55),r-.02,-.33,-.25,24)); put(g,'chrome',cr)
         for z in (-.62,-.26): put(g,'gun',box(cx-.035,cx+.035,.55+r-.02,.811,z-.03,z+.03))
     # ---------------- rear pedestal: box-section A-frame, crossmembers, ladder, work lamp ----------------
     g='t_aframe'

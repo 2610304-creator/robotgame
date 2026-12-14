@@ -13,7 +13,7 @@ function mixMats(){if(MIX_MAT)return MIX_MAT;
     silver:cc({color:0xb3b8bf,metalness:.85,roughness:.28,clearcoat:.5,clearcoatRoughness:.1}),
     frame:mxFrame,gun:cc({color:0x2e3136,metalness:.85,roughness:.32,clearcoat:.4,clearcoatRoughness:.2,side:D2}),
     chrome:typeof mCarChrome!=='undefined'?mCarChrome:mChrome,glass:typeof mCarGlass!=='undefined'?mCarGlass:mGlass,dark:mDark,light:mLight,amber:mAmber,tail:mTail,plate:mPlate,
-    yellow:std(0xf0b40a,.2,.5),rubber:mRubber,eye:new THREE.MeshBasicMaterial({color:0xff2233,toneMapped:false})}}
+    yellow:std(0xf0b40a,.2,.5),rubber:mRubber,eye:new THREE.MeshBasicMaterial({color:0xff2233,toneMapped:false}),bore:new THREE.MeshBasicMaterial({color:0x07070a,side:D2})}}
 function mixerTruck(parts,wheels){
   if(typeof MIXER_MESH==='undefined')return;const M=mixMats(),has=n=>Object.keys(MIXER_MESH).some(k=>k.startsWith(n+'_'));
   parts.forEach((p,i)=>{const n=MIX_PN[i];if(!n||/wheel|core/.test(n))return;let src=n,mir=false;
