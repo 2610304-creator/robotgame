@@ -161,6 +161,27 @@ function keyHermite(H,F,o,i,K){const d=KEYS[i+1]-KEYS[i],u=Math.min(1,Math.max(0
   tan(1,i,_hm0,_hv0);tan(2,i+1,_hm1,_hv1);const a=_hq[1],b=_hq[2];
   o.quaternion.set(h00*a.x+h10*_hm0.x+h01*b.x+h11*_hm1.x,h00*a.y+h10*_hm0.y+h01*b.y+h11*_hm1.y,h00*a.z+h10*_hm0.z+h01*b.z+h11*_hm1.z,h00*a.w+h10*_hm0.w+h01*b.w+h11*_hm1.w).normalize();
   o.position.copy(_hp[1]).multiplyScalar(h00).addScaledVector(_hv0,h10).addScaledVector(_hp[2],h01).addScaledVector(_hv1,h11)}
+// transform ground clamp: nothing may sink into the ground mid-transform (hands slapping the ground, panels swinging low)
+const _gcV=new V3(),_gcM=new THREE.Matrix4(),_gcS=new V3(),_gcA=new V3(),_gcQ=new Q4(),_gcL=new V3();
+function gcList(top,skip){const out=[];top.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(top.matrixWorld).invert();
+  top.traverse(x=>{if(!x.isMesh||!x.geometry||!x.geometry.attributes.position)return;let q=x;while(q&&q!==top){if(skip&&skip(q))return;q=q.parent}
+    const a=x.geometry.attributes.position,n=a.count,st=Math.max(1,Math.floor(n/240)),pts=new Float32Array(Math.ceil(n/st)*3);let k=0;
+    for(let i=0;i<n;i+=st){pts[k++]=a.getX(i);pts[k++]=a.getY(i);pts[k++]=a.getZ(i)}
+    out.push({m:x,top,pts:pts.subarray(0,k),rel:new THREE.Matrix4().multiplyMatrices(inv,x.matrixWorld)})});return out}
+// lowest point (root-local y) of a mesh list; M maps the list's top object into root space (null: use live matrixWorld)
+function gcLow(L,M,invR,pt){let mn=1e9;for(const e of L){let q=e.m,ok=true;while(q&&q!==e.top){if(!q.visible){ok=false;break}q=q.parent}if(!ok)continue;
+  if(M)_gcM.multiplyMatrices(M,e.rel);else _gcM.multiplyMatrices(invR,e.m.matrixWorld);const m=_gcM.elements,a=e.pts;
+  for(let i=0;i<a.length;i+=3){const y=m[1]*a[i]+m[5]*a[i+1]+m[9]*a[i+2]+m[13];if(y<mn){mn=y;if(pt)pt.set(m[0]*a[i]+m[4]*a[i+1]+m[8]*a[i+2]+m[12],y,m[2]*a[i]+m[6]*a[i+1]+m[10]*a[i+2]+m[14])}}}return mn}
+function gcArms(H,invR){const bn=H.bn,POSB=H.POSB;
+  for(const s of[1,-1]){const sh=bn.sh[s];if(!sh)continue;const L=H._gcArm||(H._gcArm={});
+    if(!L[s])L[s]=gcList(bn.el[s],q=>q!==bn.el[s]&&q!==bn.hand[s]&&POSB.includes(q));
+    for(let it=0;it<3;it++){const y=gcLow(L[s],null,invR,_gcL);if(y>=-.005)break;
+      _gcS.setFromMatrixPosition(sh.matrixWorld).applyMatrix4(invR);const rx=_gcL.x-_gcS.x,rz=_gcL.z-_gcS.z,rh=Math.hypot(rx,rz);if(rh<.05)break;
+      _gcA.set(-rz,0,rx).normalize();_gcM.multiplyMatrices(invR,sh.parent.matrixWorld).invert();_gcA.transformDirection(_gcM);
+      sh.quaternion.premultiply(_gcQ.setFromAxisAngle(_gcA,Math.min(.6,(-y+.01)/rh)));sh.updateMatrixWorld(true)}}}
+function gcParts(H,K){for(const p of H.parts){if(p.rig||p.skip||p.ride||!p.g.visible)continue;
+    const mv=(K>p.w0&&K<p.w1)||(p.pk&&K>p.park[0]&&K<p.park[1]);if(!mv)continue;
+    const L=p._gc||(p._gc=gcList(p.g));const y=gcLow(L,p.g.matrix,null,null);if(y<0)p.g.matrix.elements[13]-=y}}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
@@ -191,6 +212,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
   {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
   root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
+  if(K>0&&K<1)gcArms(H,invR);
   for(const p of parts){if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);
     if(p.ride){// glued to another part (a window sliding down into its door)
       _hC.makeTranslation(0,-.62*ss(.35,1,e),0);p.g.matrix.multiplyMatrices(p.ride.g.matrix,_hC);p.g.matrixWorldNeedsUpdate=true;continue}
@@ -212,6 +234,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     offM.compose(pp,pq,ps);(p.off||(p.off=new THREE.Matrix4())).copy(offM);p.g.matrix.multiplyMatrices(invR,p.bone.matrixWorld).multiply(offM);p.g.matrixWorldNeedsUpdate=true}
   // smaller robot body, same car: the panels keep their real car size on the robot (only the frame under them is scaled)
   if(rf!==1){_hC.makeScale(1/rf,1/rf,1/rf);for(const p of parts)if(!p.rig&&!p.skip)p.g.matrix.multiply(_hC)}
+  if(K>0&&K<1)gcParts(H,K);
   // rigid riders (slabshot): carried by another part or a bone with their exact truck-mode relation, optionally swinging on a hinge
   for(let pass=0;pass<2;pass++)for(const p of parts)if(p.rig){const r=p.rig;if(r.part)_hA.copy(r.part.g.matrix);else if(i+1===NK&&p.name&&p.name.startsWith('frameA')){const o=r.bone,r0=H.keyR(o,i);_aq.setFromEuler(_e0.set(r0[0],r0[1],r0[2])).slerp(_q2.set(0,0,0,1),t);_shM.compose(o.position,_aq,o.scale);_hA.multiplyMatrices(invR,o.parent.matrixWorld).multiply(_shM).premultiply(_shT.makeTranslation(0,.012*t,.025*t))}else _hA.multiplyMatrices(invR,r.bone.matrixWorld);
     if(r.t){const u=ss(r.t.a,r.t.b,K);_hA.multiply(_hB.makeTranslation(r.t.v.x*u,r.t.v.y*u,r.t.v.z*u))}
