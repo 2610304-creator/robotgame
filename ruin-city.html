@@ -6149,7 +6149,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     rate=11+7*rn;const swing=(.5+.75*rn)*Math.min(1,a*1.6+.25)*(heavy?.85:1);
     for(const q of[1,-1]){const ph=q*sp,c=q*cp,fw=Math.max(0,c),bkw=Math.max(0,-c);// fw: this leg is swinging forward
       setT('th'+q,-ph*swing-rn*.12-fw*rn*.25,0,q*(.04+.05*hv));
-      setT('kn'+q,.12+wk*(.15+.7*fw*fw)+rn*(.25+1.55*Math.pow(fw,1.4)+.2*bkw)+hv*.1);
+      setT('kn'+q,.12+wk*(.15+1.05*fw*fw)+rn*(.25+1.55*Math.pow(fw,1.4)+.2*bkw)+hv*.1);
       setT('ft'+q,-fw*(.25+.25*rn)+Math.max(0,-ph)*(.15+.3*rn));
       const as=ph*(.38+.85*rn)*(heavy?.8:1);setT('sh'+q,-as-.05,0,q*(.14+.06*wk+.08*hv));setT('el'+q,-(.35+.25*Math.max(0,as))*wk-(1.35+.25*Math.max(0,as))*rn)}
     const lean=(.05+.32*rn)*a*bk;setT('waist',lean*.6,0,0);setT('chest',lean*.7+.03*Math.abs(sp),sp*(.12+.16*rn)*a,0);
@@ -6260,6 +6260,26 @@ function gcArms(H,invR){const bn=H.bn,POSB=H.POSB;
 function gcParts(H,K){for(const p of H.parts){if(p.rig||p.skip||p.ride||!p.g.visible)continue;
     const mv=(K>p.w0&&K<p.w1)||(p.pk&&K>p.park[0]&&K<p.park[1]);if(!mv)continue;
     const L=p._gc||(p._gc=gcList(p.g));const y=gcLow(L,p.g.matrix,null,null);if(y<0)p.g.matrix.elements[13]-=y}}
+// ankles: a foot near the ground turns at the ankle so its sole lies flat on the ground (foot planting); a lifted foot keeps its
+// swing angle. The body rises by the amount a planted sole would sink, so soles rest on the ground instead of in it.
+const _fpR=new Q4(),_fpQ=new Q4(),_fpP=new Q4(),_fpU=new V3(),_fpV=new V3(),_fpW=new V3(),_fpS=new V3(),_fpM=new THREE.Matrix4();
+function footPlant(F,invR,w0){const P=F.P,H=F.H,bn=H.bn;if(!bn.ft[1])return;
+  if(P.state==='down'||P.state==='getup'||P.climbW>0||P.pos.y>(P.gy||0)+.05||F.wreck)return;
+  if(H._ankH==null){H._ankH={};for(const s of[1,-1]){const L=gcList(bn.ft[s]);let m=0;for(const e of L){const r=e.rel.elements,a=e.pts;for(let i=0;i<a.length;i+=3)m=Math.min(m,r[1]*a[i]+r[5]*a[i+1]+r[9]*a[i+2]+r[13])}H._ankH[s]=-m}}
+  // flat-sole height of each foot (sole height if the foot were turned flat at its ankle)
+  const lift={};let sink;
+  for(const s of[1,-1]){_fpM.multiplyMatrices(invR,bn.ft[s].matrixWorld).decompose(_fpV,_fpQ,_fpS);lift[s]=_fpV.y-H._ankH[s]*_fpS.y}
+  sink=-Math.min(lift[1],lift[-1])*w0;if(Math.abs(sink)>.003){const d=clamp(sink,-.12,.35);_fpW.setFromMatrixPosition(bn.hips.matrixWorld);_fpM.copy(invR).invert();_fpV.set(0,d,0).applyMatrix4(_fpM).sub(_fpU.setFromMatrixPosition(_fpM));_fpW.add(_fpV);
+    bn.hips.position.copy(bn.hips.parent.worldToLocal(_fpW));bn.hips.updateMatrixWorld(true);lift[1]+=d;lift[-1]+=d}
+  const Lc=H._gcFt||(H._gcFt={});
+  for(const s of[1,-1]){const ft=bn.ft[s],Ls=Lc[s]||(Lc[s]=gcList(ft));_fpM.multiplyMatrices(invR,ft.matrixWorld).decompose(_fpV,_fpQ,_fpS);
+    _fpU.set(0,1,0).applyQuaternion(_fpQ);_fpP.setFromUnitVectors(_fpU,_fpW.set(0,1,0)).multiply(_fpQ);
+    const low=x=>{_fpM.compose(_fpV,_fpR.copy(_fpQ).slerp(_fpP,x),_fpS);return gcLow(Ls,_fpM,null,null)};
+    // planted foot: sole flat on the ground; lifted foot: keeps its own angle, turned only as far as needed for toe/heel to clear the ground
+    let w=w0*(1-.45*ss(0,.06,lift[s]));
+    if(w<w0&&low(w)<-.002){let lo=w,hi=w0;for(let it=0;it<7;it++){const m=(lo+hi)/2;if(low(m)<0)lo=m;else hi=m}w=hi}
+    if(w<.002)continue;_fpQ.slerp(_fpP,w);
+    _fpM.multiplyMatrices(invR,ft.parent.matrixWorld).decompose(_fpV,_fpP,_fpS);ft.quaternion.copy(_fpP.invert().multiply(_fpQ));ft.updateMatrixWorld(true)}}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
@@ -6291,6 +6311,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
   root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
   if(K>0&&K<1)gcArms(H,invR);
+  if(K>.9&&P.mode==='robot')footPlant(F,invR,ss(.9,1,K));
   for(const p of parts){if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);
     if(p.ride){// glued to another part (a window sliding down into its door)
       _hC.makeTranslation(0,-.62*ss(.35,1,e),0);p.g.matrix.multiplyMatrices(p.ride.g.matrix,_hC);p.g.matrixWorldNeedsUpdate=true;continue}
