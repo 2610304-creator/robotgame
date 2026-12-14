@@ -167,15 +167,23 @@ def loco(kind, heavy, k, legL=2.79):
             fR=fR, fL=fL, knR=g['knee'], knL=g['knee'], ikR=1, ikL=1)
         if kind != 'walk' and not heavy:  # run/sprint legs keyed as joint angles (runner key poses), hips set so the stance foot stays on the ground
             fk = run_legs(kind, c)
+            for sd in 'RL':
+                v = fk.pop('arm' + sd); sw = g['arm'] * (v - .1) / .65
+                pose['sh' + sd] = (-.06 - sw * (1.15 if sw > 0 else .8), 0, g['ab']); pose['el' + sd] = -(g['el'][0] + g['el'][1] * max(0, sw))
             pose.update(fk); pose['hips'] = (0, pose['hips'][1], pose['hips'][2])
             pose['waist'] = (g['lean'] * .45, pose['waist'][1], pose['waist'][2])
         keys.append((t, pose, 'B'))
+    if kind != 'walk' and not heavy:  # smooth the hip height around the loop (no per-frame jumps)
+        ys = [k_[1]['hp'][1] for k_ in keys]; n_ = len(ys)
+        for i, (t_, p_, e_) in enumerate(keys):
+            y = .25 * ys[i - 1] + .5 * ys[i] + .25 * ys[(i + 1) % n_]
+            p_['hp'] = (p_['hp'][0], min(ys[i], y), p_['hp'][2])
     return clip(1.0, keys, loop=True, lag={'el': .03, 'neck': .02}, mirror=False, rate=60) | dict(stride=S * k, kind=kind)
 
 
 RUNK = {  # stance share, thigh forward at contact / back at toe-off, swing thigh peak, swing knee peak, stance knee give, flight bounce
-    'run':    dict(beta=.3, tc=.5, tt=.42, tmax=1.0, kmax=1.7, kst=.38, bump=.07),
-    'sprint': dict(beta=.24, tc=.55, tt=.48, tmax=1.15, kmax=1.8, kst=.42, bump=.09),
+    'run':    dict(beta=.36, tc=.5, tt=.42, tmax=1.0, kmax=1.7, kst=.38, bump=.07),
+    'sprint': dict(beta=.3, tc=.55, tt=.48, tmax=1.15, kmax=1.8, kst=.42, bump=.09),
 }
 
 
@@ -207,14 +215,15 @@ def run_legs(kind, c, a=1.395, b=1.395, legL=2.79):
         phi, kn, ft, on, push = run_leg(r, u)
         out['th' + S] = (-phi, 0, .05); out['kn' + S] = kn; out['ft' + S] = ft; out['ik' + S] = 0
         if on: hs.append(height(phi, kn, push))
-    if True:  # smooth bob (no per-frame jumps): lowest at mid-stance, highest mid-flight
-        b0 = r['beta']; hm = height(*run_leg(r, b0 / 2)[0:2], 0)
-        hy = hm + .5 * r['bump'] * 2 * (1 - math.cos(4 * PI * (c - b0 / 2))) / 2
-    else:  # flight: between the toe-off height and the next strike height, with a small rise
-        f = ((c % .5) - r['beta']) / (.5 - r['beta']) if (c % .5) >= r['beta'] else 0
+    if hs: hy = min(hs)
+    else:  # flight: arc from the toe-off height to the next strike height
+        f = ((c % .5) - r['beta']) / (.5 - r['beta'])
         p0 = run_leg(r, r['beta'] - 1e-4); p1 = run_leg(r, 0)
         h0 = height(p0[0], p0[1], p0[4]); h1 = height(p1[0], p1[1], 0)
         hy = h0 + (h1 - h0) * f + r['bump'] * math.sin(PI * f)
+    # arms swing against the legs: an arm is forward while the opposite thigh is forward
+    for S, o in (('R', 'L'), ('L', 'R')):
+        out['arm' + S] = -out['th' + o][0]
     out['hp'] = (0, hy, 0)
     return out
 
