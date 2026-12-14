@@ -514,8 +514,13 @@ def split_bucket(src,dst,co,no):
             for ob,ci in ((o,False),(o2,True)):
                 bm=bmesh.new(); bm.from_mesh(ob.data)
                 bmesh.ops.bisect_plane(bm,geom=bm.verts[:]+bm.edges[:]+bm.faces[:],plane_co=Gco,plane_no=Gno,clear_inner=ci,clear_outer=not ci)
-                bmesh.ops.holes_fill(bm,edges=[e for e in bm.edges if e.is_boundary])
-                bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bm.to_mesh(ob.data); bm.free()
+                cap=bmesh.ops.holes_fill(bm,edges=[e for e in bm.edges if e.is_boundary])['faces']
+                bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+                # cut caps are flat with sharp rims so the panel shading doesn't bend at the split
+                for fc in cap:
+                    fc.smooth=False
+                    for e in fc.edges: e.smooth=False
+                bm.to_mesh(ob.data); bm.free()
             keep.append(o); put(dst,m_,o2)
         if keep: BUCKET[(g_,m_)]=keep
         else: del BUCKET[(g_,m_)]
