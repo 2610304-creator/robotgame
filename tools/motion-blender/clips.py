@@ -204,8 +204,8 @@ def hero_moves(hv):
     C['knee'] = clip(.44, [
         (0, P(hs), 'O'),
         (.1, P(both(-1.55, .05, -.5), chest=(.25, 0, 0), hp=(0, -.12, .05), thR=.35, knR=.6, ftR=.2), 'I'),
-        (.16, P(both(-.9, .05, -1.1), ikR=0, thR=(-1.8, 0, .05), knR=1.75, ftR=.35, chest=(.55, 0, 0), hips=(.15, 0, 0), hp=(0, -.02, .16)), 'L'),
-        (.25, dict(thR=(-1.75, 0, .05), knR=1.72), 'IO'),
+        (.16, P(both(-1.25, .3, -1.35), ikR=0, thR=(-1.5, 0, .08), knR=1.75, ftR=.35, chest=(.4, 0, 0), hips=(.05, 0, 0), hp=(0, -.02, .16)), 'L'),
+        (.25, dict(thR=(-1.45, 0, .08), knR=1.72), 'IO'),
         (.33, P(ikR=1, fR=foot(.06, -.15), thR=-.4, knR=.6, hips=(0, .1, 0), chest=(.3, 0, 0), hp=(0, -.12, .05)), 'B'),
         (.44, P(hs), 'B')], lag={'el': .02})
     C['upper'] = clip(.62, [
@@ -425,10 +425,10 @@ def misc(hv, ty, k=1.0):
     # stun: dazed, guard sagging, the body drifting in a slow circle
     sn = P(HS, hp=(0, -.15, 0), shR=(-1.0, 0, .3), elR=-1.6, shL=(-1.0, 0, .3), elL=-1.6, chest=(.15, .05, 0))
     C['stun'] = clip(1.6, [
-        (0, P(sn, chest=(.15, 0, 0), neck=(-.04, 0, 0)), 'B'), (.4, dict(hp=(.05, -.18, .02), chest=(.16, .08, .05), shR=(-.85, 0, .32), neck=(-.05, .04, .03), head=(0, .08, .05), _nog=1), 'B'),
-        (.8, dict(hp=(0, -.2, .04), chest=(.17, 0, 0), neck=(-.02, 0, 0), head=(.06, 0, 0), shR=(-.95, 0, .3), shL=(-.85, 0, .32), _nog=1), 'B'),
-        (1.2, dict(hp=(-.05, -.18, .02), chest=(.16, -.08, -.05), neck=(-.05, -.04, -.03), head=(0, -.08, -.05), shL=(-1.0, 0, .3), _nog=1), 'B'),
-        (1.6, dict(hp=(0, -.15, 0), chest=(.15, 0, 0), neck=(-.04, 0, 0), head=(0, 0, 0), shR=(-1.0, 0, .3), _nog=1), 'B')], loop=True, mirror=False, gaze=False)
+        (0, P(sn, chest=(.15, 0, 0), neck=(0, 0, 0)), 'B'), (.4, dict(hp=(.05, -.18, .02), chest=(.16, .08, .05), shR=(-.85, 0, .32), neck=(0, .04, .02), head=(0, .06, .04), _nog=1), 'B'),
+        (.8, dict(hp=(0, -.2, .04), chest=(.17, 0, 0), neck=(0, 0, 0), head=(.04, 0, 0), shR=(-.95, 0, .3), shL=(-.85, 0, .32), _nog=1), 'B'),
+        (1.2, dict(hp=(-.05, -.18, .02), chest=(.16, -.08, -.05), neck=(0, -.04, -.02), head=(0, -.06, -.04), shL=(-1.0, 0, .3), _nog=1), 'B'),
+        (1.6, dict(hp=(0, -.15, 0), chest=(.15, 0, 0), neck=(0, 0, 0), head=(0, 0, 0), shR=(-1.0, 0, .3), _nog=1), 'B')], loop=True, mirror=False, gaze=False)
     # dash: lunge forward behind the lead shoulder
     C['dash'] = clip(.45, [
         (0, P(HS), 'I'),
