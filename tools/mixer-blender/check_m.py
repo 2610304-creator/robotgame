@@ -57,7 +57,7 @@ def layL(name):
 for n in ('cab','wind','backL','backU','roof','aframe','chute'): add(n,group_tris('t_'+n,CP[n]),lay(n))
 add('drumR',group_tris('t_drumR',CP['drumR']),lay('drumR')); add('drumL',group_tris('t_drumR',CP['drumR'],True),layL('drumR'))
 add('lampR',group_tris('t_lampR',CP['lampR']),lay('lampR')); add('lampL',group_tris('t_lampR',CP['lampR'],True),layL('lampR'))
-for n in ('doorR','doorFR','cabSR','fenderR','covFR','covRR','lbarR'):
+for n in ('doorR','doorFR','cabSR','windSR','backLSR','backUSR','fenderR','covFR','covRR','lbarR'):
     add(n,group_tris('t_'+n,CP[n]),lay(n)); add(n[:-1]+'L',group_tris('t_'+n,CP[n],True),layL(n))
 add('tankR',group_tris('t_tankR',CP['tankR']),lay('tankR')); add('tankL',group_tris('t_tankL',CP['tankL']),lay('tankL'))
 for n in ('wheelFR','wheelMR','wheelBR'):

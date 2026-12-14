@@ -9,7 +9,7 @@ exec(open(os.path.join(D,'frame_kit.py')).read())
 CP={'cab':(0,1.15,2.72),'lampR':(.82,.85,2.72),'wind':(0,2.2,2.72),'roof':(0,2.72,2.0),'backU':(0,2.2,1.26),'backL':(0,1.2,1.28),
     'chassis':(0,.85,-.6),'drumR':(0,2.15,-.95),'chute':(0,0,0),'aframe':(0,1.8,-2.95),'doorR':(1.01,1.925,2.02),'fenderR':(1.04,.874,2.0),
     'tankR':(.78,1.15,.42),'tankL':(-.78,1.15,.42),'covFR':(.9,1.1,-1.45),'covRR':(.9,1.1,-2.5),'lbarR':(.55,.85,-3.08),
-    'cabSR':(.82,1.15,2.7945),'doorFR':(1.01,1.925,2.02)}
+    'cabSR':(.82,1.15,2.7945),'windSR':(.82,2.2,2.6812),'backLSR':(.85,1.2,1.36),'backUSR':(.862,2.2,1.2),'doorFR':(1.01,1.925,2.02)}
 def sym(pts): return pts+[(-x,y,z) for x,y,z in pts if abs(x)>1e-6]
 def done(g,m,o,bev=.006,seg=1): finish(o,bev,seg); put(g,m,o); return o
 def rnd(o,w,seg=4,ang=30):
@@ -340,7 +340,7 @@ def sph(r,cx=0,cy=0,cz=0,n=10):
         for k in range(n): a=2*math.pi*k/n; P.append((cx+rr*math.cos(a),cy+y,cz+rr*math.sin(a)))
     return hl(P)
 HEAD_SC=1.12
-WB,WT,NB,AK,AKS,CH=[float(v) for v in os.environ.get('JT','-.158,.312,-.01,.148,.1,1.539').split(',')]
+WB,WT,NB,AK,AKS,CH=[float(v) for v in os.environ.get('JT','-.158,.312,-.003,.148,.1,1.539').split(',')]
 if want('robot'):
     # ---------------- hips: pelvis block, crotch, codpiece, hip sockets ----------------
     g='r_hips'
@@ -456,7 +456,7 @@ if want('robot'):
     done(g,'paint',chopped('tf',(-.24,.24,-1.4,-.32,.3,.37),[((0,-.32,.37),(0,1,.8)),((.24,-1.4,.37),(1,-.4,.4)),((-.24,-1.4,.37),(-1,-.4,.4))]),.025,3)
     done(g,'paint',chopped('to',(.28,.36,-1.35,-.3,-.24,.26),[((.36,-.3,.26),(1,.5,.4)),((.36,-1.35,.26),(1,-.5,.4))]),.015,3)
     for k in range(6): put(g,'dark',box(.355,.365,-1.14+k*.12,-1.1+k*.12,-.14,.14))
-    for s in (1,-1): done(g,'gun',cbox(min(s*.23,s*.3),max(s*.23,s*.3),-1.77,-1.4,-.16,.16,.02))
+    for s in (1,-1): done(g,'gun',cbox(min(s*.23,s*.3),max(s*.23,s*.3),-1.73,-1.4,-.16,.16,.02))
     # ---------------- knee + shin (kn): barrel, lamp mount, long flared shin, wheel axle ----------------
     g='r_kn'
     put(g,'gun',hl(octx(.18,-.22,.22,0,0))); put(g,'chrome',hl(octx(.07,-.225,.225,0,0)))
@@ -499,6 +499,19 @@ def split_bucket(src,dst,co,no):
         if keep: BUCKET[(g_,m_)]=keep
         else: del BUCKET[(g_,m_)]
 if any(k[0]=='t_doorR' for k in BUCKET): split_bucket('t_doorR','t_doorFR',(0,0,2.02),(0,0,-1))
+if any(k[0]=='t_wind' for k in BUCKET):
+    # windscreen frame: outer strips (outside the cab-corner seam line) fold flat onto the frame's back face
+    split_bucket('t_wind','t_windSR',(.82,0,0),(1,0,0)); split_bucket('t_wind','t_windX',(-.82,0,0),(-1,0,0))
+    for k in [k for k in BUCKET if k[0]=='t_windX']:
+        for o in BUCKET.pop(k): bpy.data.objects.remove(o,do_unlink=True)
+if any(k[0]=='t_backL' for k in BUCKET):
+    # cab back walls: lower wall's outer strips (below the drum-mount knuckles) fold forward along the chest sides,
+    # upper wall's outer strips fold flat onto its back face
+    split_bucket('t_backL','t_backLSR',(.85,0,0),(1,0,0)); split_bucket('t_backLSR','t_backL',(0,1.58,0),(0,1,0))
+    split_bucket('t_backL','t_backLX',(-.85,0,0),(-1,0,0)); split_bucket('t_backLX','t_backL',(0,1.58,0),(0,1,0))
+    split_bucket('t_backU','t_backUSR',(.862,0,0),(1,0,0)); split_bucket('t_backU','t_backUX',(-.862,0,0),(-1,0,0))
+    for k in [k for k in BUCKET if k[0] in ('t_backLX','t_backUX')]:
+        for o in BUCKET.pop(k): bpy.data.objects.remove(o,do_unlink=True)
 # =====================================================================================================================
 PARTS={}
 for (g,m_),objs in BUCKET.items():

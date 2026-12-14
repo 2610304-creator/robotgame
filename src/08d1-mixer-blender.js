@@ -2,7 +2,7 @@
 // Truck pieces replace each transforming part's old box geometry in the same part frame, so every hinge, rig and cut of the
 // transformation keeps working. Left-hand parts without their own mesh use the mirrored right-hand one.
 const MIX_PN=(()=>{const a=['cab','lampR','lampL','wind','roof','backU','backL','chassis','drumR','drumL','core','chute','aframe'];
-  for(const s of['R','L'])for(const n of['door','fender','wheelF','tank','covF','covR','wheelM','wheelB','lbar'])a.push(n+s);a.push('cabSR','cabSL','doorFR','doorFL');return a})();
+  for(const s of['R','L'])for(const n of['door','fender','wheelF','tank','covF','covR','wheelM','wheelB','lbar'])a.push(n+s);a.push('cabSR','cabSL','doorFR','doorFL','windSR','windSL','backLSR','backLSL','backUSR','backUSL');return a})();
 let MIX_MAT=null;
 function mixMats(){if(MIX_MAT)return MIX_MAT;
   // glossy clear-coated paint like the other cars (flagged satin so the surface-detail pass leaves the gloss alone)

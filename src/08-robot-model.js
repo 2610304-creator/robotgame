@@ -551,6 +551,9 @@ for(const s of[1,-1]){
   for(const s of[1,-1])part(new THREE.Group(),[s*.82,1.15,2.7945],bn.chest,[s*.82,.43,.68],[0,PI,0],[1,1,1],[.36,.5]);
   // door rear halves: fold round the front of the thighs
   for(const s of[1,-1])part(new THREE.Group(),[s*1.01,1.925,2.02],bn.th[s],[s*.47,-.9,.42],[PI,-s*PI/2,0],[1,1,1],[.18,.32]);
+  for(const s of[1,-1])part(new THREE.Group(),[s*.82,2.2,2.6812],bn.chest,[s*.82,.42,.42],[0,PI,0],[1,1,1],[.36,.5]);
+  for(const s of[1,-1])part(new THREE.Group(),[s*.85,1.2,1.36],bn.chest,[s*.85,.45,-.48],[0,-s*PI/2,0],[1,1,1],[.36,.5]);
+  for(const s of[1,-1])part(new THREE.Group(),[s*.862,2.2,1.2],bn.chest,[s*.862,.45,-.69],[0,PI,0],[1,1,1],[.36,.5]);
 }
 if(MIX&&typeof mixerTruck==="function")mixerTruck(parts,wheels);
 if(MIX&&typeof mixerLayout==="function"){mixerLayout(parts,bn);if(CHUTE.p)CHUTE.p.alt=null}
