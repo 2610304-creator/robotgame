@@ -78,11 +78,11 @@ def expand(c):
 GAITS = {
     # stride S (one full cycle, two steps), duty (stance share), contact ahead of the hip, swing lift, toe-off/heel-strike pitch,
     # hip drop and bob, pelvis yaw / list / sway, chest counter-turn, forward lean, arm swing, elbow bend, shoulder abduction
-    'walk':   dict(S=3.8, duty=.6, zc=.9, lift=.3, pto=.5, phs=-.22, h0=.07, bob=.05, yaw=.07, lst=.025, sway=.04, cc=.11, lean=.04,
+    'walk':   dict(S=3.8, duty=.6, zc=.9, lift=.3, pto=.5, phs=-.22, h0=.07, bob=.05, yaw=.07, lst=.025, sway=.04, cc=.11, lean=.04, dmin=.86,
                    arm=.34, el=(.28, .22), ab=.2, knee=.15),
-    'run':    dict(S=8.6, duty=.28, zc=1.0, lift=.72, pto=.62, phs=-.05, h0=.26, bob=.09, yaw=.07, lst=.03, sway=.02, cc=.14, lean=.16, dmin=.74,
+    'run':    dict(S=8.6, duty=.28, zc=1.0, lift=.72, pto=.62, phs=-.05, h0=.26, bob=.09, yaw=.07, lst=.03, sway=.02, cc=.14, lean=.16, dmin=.84,
                    arm=.62, el=(1.4, .15), ab=.22, knee=.3),
-    'sprint': dict(S=12.0, duty=.2, zc=.95, lift=.92, pto=.72, phs=-.02, h0=.36, bob=.11, yaw=.08, lst=.03, sway=.015, cc=.16, lean=.3, dmin=.74,
+    'sprint': dict(S=12.0, duty=.2, zc=.95, lift=.92, pto=.72, phs=-.02, h0=.36, bob=.11, yaw=.08, lst=.03, sway=.015, cc=.16, lean=.3, dmin=.84,
                    arm=.95, el=(1.55, .1), ab=.22, knee=.38),
 }
 HEAVY = {  # slabshot: bigger, slower, wider; arms held out over the drums
@@ -204,8 +204,8 @@ def hero_moves(hv):
     C['knee'] = clip(.44, [
         (0, P(hs), 'O'),
         (.1, P(both(-1.55, .05, -.5), chest=(.25, 0, 0), hp=(0, -.12, .05), thR=.35, knR=.6, ftR=.2), 'I'),
-        (.16, P(both(-.9, .05, -1.1), ikR=0, thR=(-1.8, 0, .05), knR=2.05, ftR=.35, chest=(.55, 0, 0), hips=(.15, 0, 0), hp=(0, -.02, .16)), 'L'),
-        (.25, dict(thR=(-1.75, 0, .05), knR=2.0), 'IO'),
+        (.16, P(both(-.9, .05, -1.1), ikR=0, thR=(-1.8, 0, .05), knR=1.75, ftR=.35, chest=(.55, 0, 0), hips=(.15, 0, 0), hp=(0, -.02, .16)), 'L'),
+        (.25, dict(thR=(-1.75, 0, .05), knR=1.72), 'IO'),
         (.33, P(ikR=1, fR=foot(.06, -.15), thR=-.4, knR=.6, hips=(0, .1, 0), chest=(.3, 0, 0), hp=(0, -.12, .05)), 'B'),
         (.44, P(hs), 'B')], lag={'el': .02})
     C['upper'] = clip(.62, [
@@ -213,9 +213,9 @@ def hero_moves(hv):
         (.14, dict(hp=(0, -.4, -.06), hips=(0, .28, 0), chest=(.42, .36, 0), shR=(.22, 0, .22), elR=-1.9), 'I'),
         (.175, dict(hp=(0, -.2, .06), hips=(0, .0, 0), chest=(.1, 0, 0), shR=(-1.2, 0, .12), elR=-1.65), 'L'),
         (.2, dict(hp=(0, .05, .13), hips=(0, -.16, 0), waist=(-.05, -.15, 0), chest=(-.3, -.4, 0), shR=(-2.8, 0, .05), elR=-1.25,
-                  fR=heel(fRr, .5)), 'O'),
+                  shL=(-1.05, 0, .34), fR=heel(fRr, .5)), 'O'),
         (.32, dict(chest=(-.36, -.46, 0), shR=(-2.92, 0, .08), elR=-1.2), 'IO'),
-        (.42, dict(chest=(-.2, -.3, 0), shR=(-2.5, 0, .1), elR=-1.5), 'B'),
+        (.42, dict(chest=(-.2, -.3, 0), shR=(-2.5, 0, .1), elR=-1.5, shL=(-1.1, 0, .28)), 'B'),
         (.62, P(hs), 'B')], lag={'el': .015, 'chest': -.01, 'hp': -.015})
     C['round'] = clip(.64, [
         (0, P(hs), 'O'),
@@ -254,7 +254,7 @@ def hero_moves(hv):
         (0, P(hs), 'O'),
         (.15, dict(hp=(0, -.34, -.06), chest=(.3, .55, 0), waist=(.1, .2, 0), shR=(.45, 0, .25), elR=-1.75, shL=(-1.35, 0, .2), elL=-1.5), 'I'),
         (.22, dict(hp=(0, .08, .26), hips=(0, -.2, 0), waist=(.05, -.3, 0), chest=(.2, -.75, 0), shR=(-1.62, 0, .06), elR=-.04,
-                   shL=(-.6, 0, .45), elL=-1.7, fR=heel(fRr, .6)), 'O'),
+                   shL=(-.7, 0, .5), elL=-1.5, fR=heel(fRr, .6)), 'O'),
         (.32, dict(chest=(.22, -.82, 0), hp=(0, .02, .22)), 'IO'),
         (.44, dict(chest=(.15, -.35, 0), shR=(-1.2, 0, .1), elR=-.6, hp=(0, -.14, .08), fR=fRr), 'B'),
         (.62, P(hs), 'B')], lag={'el': .015, 'chest': -.012, 'hp': -.02})
@@ -281,7 +281,7 @@ def hero_moves(hv):
                     if f: ov['f' + S] = (f[0] + .12, f[1], max(-.38, f[2])) + tuple(f[3:])
                     kv = ov.get('kn' + S)
                     if isinstance(kv, (int, float)) and kv > 1.8: ov['kn' + S] = 1.8
-                for b, k in (('hips', .7), ('waist', 0), ('chest', .85)):  # the drums/tank ride the waist: less twist there
+                for b, k in (('hips', .3 if n == 'drive' else .7), ('waist', 0), ('chest', .85)):  # the drums/tank ride the waist: less twist there
                     if b in ov: v = ov[b]; ov[b] = (v[0], v[1] * k, v[2])
     return C
 
