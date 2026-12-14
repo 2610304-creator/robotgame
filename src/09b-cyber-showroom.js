@@ -71,7 +71,7 @@ const SHP=[];
 // 01 energy charging station: four kiosks (N/E/S/W); buy at a kiosk and the arm above its bay charges you on the spot
 SHP.push({name:'에너지 충전소',sub:'4방향 키오스크에서 구매하면 그 자리에서 바로 충전',w:62,build(K){
   K.kiosks=[];
-  K.cyl(26,27,.3,0,.15,0,'gun',8);K.tor(26.4,.16,0,.32,0,'glowC',PI/2,PI/8,8);K.cyl(9,10,.5,0,.4,0,'dark',8);
+  K.cyl(26,27,.3,0,.15,0,'gun',8);K.cyl(9,10,.5,0,.4,0,'dark',8);
   // central energy core: armoured column, glass tank with a slowly turning crystal, crown ring
   K.cyl(5,6.5,4,0,2.4,0,'gun',8);for(let k=0;k<8;k++){const a=k/8*2*PI+PI/8;K.box(.5,3.6,2.6,Math.cos(a)*6,2.4,Math.sin(a)*6,k%2?'red':'panel',-a)}
   K.cyl(3.6,3.6,9,0,8.9,0,'glass',20);for(const y of[4.6,13.2])K.cyl(4.2,4.2,.8,0,y,0,'steel',20);K.tor(4.3,.14,0,9,0,'glowC',PI/2,0,24);
@@ -300,6 +300,7 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHZ+260);for(let gz=-260;gz<=260;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x4fd8ff,transparent:true,opacity:.22})));
   const wz=SHZ-46;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6,depthWrite:false}));wk.renderOrder=-.4;wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
+  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}
   for(let ax=SHX+20;ax<x;ax+=24){const a=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,3),M.glowA);a.rotation.set(-PI/2,0,-PI/2);a.position.set(ax,.05,wz);a.scale.y=.05;G.add(a)}
   bloomTag(G);G.visible=false}
 // cyber sky: night-blue gradient with stars and far tower silhouettes with lit windows
