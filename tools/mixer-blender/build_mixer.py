@@ -373,6 +373,9 @@ if want('robot'):
         done(g,'gun',cbox(*X(.72,.88),.62,.95,-.28,.2995,.02))
         put(g,'gun',hl(octx(.17,*X(.875,1.0),.74,0))); put(g,'frame',hl(octx(.2,*X(.875,.93),.74,0)))
         put(g,'chrome',hl(octx(.13,*X(.99,1.04),.74,0))); put(g,'gun',hl(octx(.185,*X(.96,.985),.74,0)))   # shoulder socket on the ball
+        done(g,'gun',cyl('x',(.74,0),.26,*X(.885,.955),32),.01,2)                                         # heavy bolted collar
+        for k in range(8):
+            a=2*math.pi*k/8+.39; put(g,'chrome',cyl('x',(.74+.215*math.cos(a),.215*math.sin(a)),.024,*X(.95,.968),6))
         # trapezius armour rising round the sunk head
         done(g,'paint',chopped('tz',(*X(.6,.92),1.0,1.4,-.46,.24),[((s*.6,1.4,.24),(0,1,.9)),((s*.92,1.18,0),(s*1,1.5,0)),((s*.6,1.4,-.46),(0,1,-1.2))]))
         put(g,'gun',box(*X(.62,.88),1.0,1.06,.24,.27))
@@ -417,7 +420,18 @@ if want('robot'):
         put(g,'chrome',cyl('y',(s*.13,-.1),.05,.6,.63,16))
     # ---------------- shoulder (sh): ball, pauldron top, long upper arm, elbow clevis, wheel axle ----------------
     g='r_sh'
-    put(g,'gun',sph(.2))
+    # heavy shoulder rotator: smooth ball with a chrome band, a big geared drum on the outer side, armoured face ring,
+    # recessed hub with bolt circle round the wheel axle
+    put(g,'gun',sph(.2,n=28)); put(g,'chrome',cyl('x',(0,0),.205,-.075,-.035,32))
+    done(g,'frame',cyl('x',(0,0),.255,.0,.27,32),.012,2)
+    for k in range(14):
+        a=2*math.pi*k/14; ca,sa=math.cos(a),math.sin(a); t=lambda r,w: (r*ca-w*sa, r*sa+w*ca)
+        done(g,'gun',hl([(x,*t(r,w)) for x in (.03,.24) for r in (.24,.3) for w in (-.028,.028)]),.006)
+    done(g,'gun',cyl('x',(0,0),.275,.27,.305,32),.008,2)
+    put(g,'chrome',cyl('x',(0,0),.2,.305,.318,32)); put(g,'dark',cyl('x',(0,0),.14,.318,.322,24))
+    done(g,'gun',cyl('x',(0,0),.085,.322,.36,16),.006)
+    for k in range(6):
+        a=2*math.pi*k/6+.3; put(g,'chrome',cyl('x',(.235*math.cos(a),.235*math.sin(a)),.022,.305,.325,6))
     done(g,'frame',cbox(-.15,.4,.2,.66,-.3,.3,.03)); done(g,'frame',cbox(.4,.64,.55,.66,-.3,.3,.02))
     done(g,'paint',chopped('pd',(-.17,.63,.66,.74,-.34,.34),[((.63,.74,.34),(1,1,0)),((0,.74,.34),(0,1,1.2)),((0,.74,-.34),(0,1,-1.2))]),.025,3)
     put(g,'yellow',box(-.1,.5,.68,.7,.33,.346)); put(g,'dark',box(-.1,.5,.7,.72,.33,.346))
