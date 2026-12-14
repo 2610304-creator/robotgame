@@ -1,7 +1,7 @@
 // ---------- layout / fullscreen ----------
 let portrait=false;
 function layout(){const rp=!FROT.on?innerHeight>innerWidth:innerWidth>innerHeight,want=rp;
-  if(want!==FROT.on){FROT.on=want;document.documentElement.classList.toggle('frot',want)}
+  if(want!==FROT.on){FROT.on=want;document.documentElement.classList.toggle('frot',want)}document.documentElement.classList.toggle('short',innerHeight<=380);
   portrait=false;renderer.setSize(innerWidth,innerHeight);camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();$('rot').classList.add('hide')}
 addEventListener('resize',layout);layout();new MutationObserver(layout).observe(document.body,{attributes:true,attributeFilter:['class']});
 const fsEl=()=>document.fullscreenElement||document.webkitFullscreenElement;
@@ -141,7 +141,7 @@ $('menuBtn').addEventListener('click',()=>{restoreMenuRoster();$('result').class
 const MAPO=(()=>{const M={open:false,tick(){}};
  try{if(!document.body||!document.body.insertAdjacentHTML||!document.createElement('canvas').getContext)return M}catch(e){return M}
  const st=document.createElement('style');st.textContent=`
-#mini{position:fixed;left:calc(env(safe-area-inset-left,0px) + 12px);top:10px;width:132px;height:132px;z-index:7;display:none;touch-action:none}
+#mini{position:fixed;left:calc(var(--sal) + 12px);top:10px;width:132px;height:132px;z-index:7;display:none;touch-action:none}
 body.free #mini{display:block}body.mapon #mini{display:none}body.showroom #mini{display:none!important}
 #miniC{width:132px;height:132px;border-radius:50%;border:3px solid #fffffff0;box-shadow:0 2px 10px #0008;display:block;background:#cfdcc0}
 #miniN{position:absolute;left:50%;top:-6px;transform:translateX(-50%);font:900 11px 'Noto Sans KR',sans-serif;color:#fff;background:#d33;border-radius:9px;padding:0 5px;line-height:16px;pointer-events:none}
@@ -151,14 +151,14 @@ body.free #mini{display:block}body.mapon #mini{display:none}body.showroom #mini{
 #bigMap{position:fixed;inset:0;z-index:30;display:none;background:#cfdcc0;touch-action:none}
 body.mapon #bigMap{display:block}
 #bigC{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
-#bigMap .mtop{position:absolute;left:calc(env(safe-area-inset-left,0px) + 12px);right:calc(env(safe-area-inset-right,0px) + 12px);top:10px;display:flex;align-items:center;gap:10px;pointer-events:none}
+#bigMap .mtop{position:absolute;left:calc(var(--sal) + 12px);right:calc(var(--sar) + 12px);top:10px;display:flex;align-items:center;gap:10px;pointer-events:none}
 #bigMap .mtop b{font:900 18px 'Noto Sans KR',sans-serif;color:#fff;background:#000b;border-radius:12px;padding:5px 14px}
 #bigInfo{font:800 13px 'Noto Sans KR',sans-serif;color:#1a1a1a;background:#ffcf3fee;border-radius:12px;padding:5px 12px;display:none}
 #bigMap button{pointer-events:auto;touch-action:none;font:900 15px 'Noto Sans KR',sans-serif;color:#fff;background:#000b;border:2px solid #ffffffd0;border-radius:14px;padding:6px 14px}
 #bigX{margin-left:auto;width:44px;height:40px;padding:0!important;font-size:20px!important}
-#bigMap .mzoom{position:absolute;right:calc(env(safe-area-inset-right,0px) + 14px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
+#bigMap .mzoom{position:absolute;right:calc(var(--sar) + 14px);top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px}
 #bigMap .mzoom button{width:48px;height:48px;padding:0;font-size:24px;border-radius:50%}
-#bigMap .mbot{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 12px);transform:translateX(-50%);display:flex;gap:10px;align-items:center;white-space:nowrap}
+#bigMap .mbot{position:absolute;left:50%;bottom:calc(var(--sab) + 12px);transform:translateX(-50%);display:flex;gap:10px;align-items:center;white-space:nowrap}
 #bigHint{font:800 13px 'Noto Sans KR',sans-serif;color:#fff;background:#000a;border-radius:12px;padding:6px 12px}
 #bigDel{display:none;background:#b3261ecc!important}
 #cpMark{position:fixed;left:0;top:0;z-index:6;pointer-events:none;display:none;transform:translate(-50%,-100%);text-align:center}
