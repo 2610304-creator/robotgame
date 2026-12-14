@@ -288,7 +288,7 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   let x=SHX+40;SHP.forEach((p,i)=>{const K=shKit();p.build(K);x+=p.w/2;const gc={};for(const it of K.items)if(it[1].type==='MeshBasicMaterial'&&it[1].color)gc[it[1].color.getHex()]=(gc[it[1].color.getHex()]||0)+1;
     const g=shFinish(K,x,SHZ);G.add(g);const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
     const ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.45+6,sz.z*1.45+6),aoM);ao.rotation.x=-PI/2;ao.position.set((bb.min.x+bb.max.x)/2,.015,(bb.min.z+bb.max.z)/2);G.add(ao);
-    const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];SHOW.items.push({x,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
+    const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];SHOW.items.push({x,w:p.w,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
     if(K.kiosks)for(const k of K.kiosks){k.x=k.lx+x;k.z=k.lz+SHZ;SHOW.kiosks.push(k)}
     const lb=shLabel(i+1,p.name,p.sub);lb.position.set(x,4.2,SHZ-p.w/2-14);lb.rotation.y=PI;G.add(lb);
     const post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3.2,8),M.steel);post.position.set(x,1.6,SHZ-p.w/2-13.9);G.add(post);
@@ -300,7 +300,6 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHZ+260);for(let gz=-260;gz<=260;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x4fd8ff,transparent:true,opacity:.22})));
   const wz=SHZ-46;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6,depthWrite:false}));wk.renderOrder=-.4;wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
-  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}
   for(let ax=SHX+20;ax<x;ax+=24){const a=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,3),M.glowA);a.rotation.set(-PI/2,0,-PI/2);a.position.set(ax,.05,wz);a.scale.y=.05;G.add(a)}
   bloomTag(G);G.visible=false}
 // cyber sky: night-blue gradient with stars and far tower silhouettes with lit windows
