@@ -156,6 +156,17 @@ if want('truck'):
         for z in [-2.9+k*.35 for k in range(14)]: put(g,'chrome',cyl('x',(.85,z),.014,*X(.62,.635),6))   # frame bolts
         # mixer subframe sill on top of the rail
         done(g,'gun',box(*X(.46,.6),.98,1.06,-2.38,.42),.006)
+        # side toolbox hung off the rail under the drum (behind the thigh in robot mode)
+        done(g,'gun',box(*X(.62,.885),.812,1.058,-.8,-.33),.012)
+        put(g,'paint',cbox(*X(.884,.9),.83,1.04,-.785,-.345,.01)); put(g,'black',box(*X(.899,.903),1.0,1.006,-.775,-.355))
+        for z in (-.7,-.43): put(g,'chrome',cbox(*X(.9,.915),.97,1.0,z-.025,z+.025,.005))
+        for y in (.87,.93): put(g,'dark',box(*X(.899,.902),y,y+.01,-.74,-.39))
+        # floor: chequer-plate deck between the rails behind the cab (legs/forearms/waist back plates in robot mode)
+        done(g,'gun',box(*X(.03,.48),.72,.745,-3.08,.53),.004)
+        for k in range(72):
+            z=-3.02+k*.0495; a=.25 if k%2 else -.25
+            for x0 in (.07,.19,.31):
+                cx=s*(x0+.04); put(g,'frame',hl([(cx+dx*math.cos(a)-dz*math.sin(a),y,z+dx*math.sin(a)+dz*math.cos(a)) for dx in (-.04,.04) for dz in (-.007,.007) for y in (.745,.751)]))
     for k in range(6): put(g,'gun',box(-.5,.5,.76,.92,-2.9+k*.95,-2.8+k*.95))
     for z in (-2.3,-1.85,-1.4,-.95,-.5,-.05,.36): done(g,'frame',box(-.46,.46,1.0,1.06,z-.04,z+.04),.004)
     # front pedestal + planetary gearbox that drives the drum
@@ -258,7 +269,17 @@ if want('truck'):
     g='t_doorR'
     dr=chopped('dr',(.96,1.06,1.2,2.67,1.26,2.78),[((1.06,2.67,2.78),(0,1,.5)),((1.06,1.2,2.78),(0,-1,.4))])
     rnd(dr,.035,4)
-    boolean(dr,box(1.04,1.1,1.95,2.55,1.55,2.62)); boolean(dr,box(1.054,1.1,1.4,1.412,1.32,2.7)); done(g,'paint',dr,.01)
+    boolean(dr,box(1.04,1.1,1.95,2.55,1.55,2.62))
+    # door shut lines (rear quarter panel behind, front corner ahead) and a recessed lower entry step
+    DG=[(1.25,2.6,1.468,1.48),(1.25,2.6,2.655,2.667),(2.588,2.6,1.468,2.667),(1.25,1.262,1.468,2.667)]
+    for y0,y1,z0,z1 in DG: boolean(dr,box(1.05,1.1,y0,y1,z0,z1))
+    boolean(dr,box(1.0,1.1,1.29,1.39,1.56,1.96)); done(g,'paint',dr,.01)
+    for y0,y1,z0,z1 in DG: put(g,'black',box(1.05,1.052,y0,y1,z0,z1))
+    put(g,'gun',box(1.0,1.002,1.29,1.39,1.56,1.96)); put(g,'gun',box(1.0,1.058,1.29,1.302,1.56,1.96))
+    for z in (1.6,1.68,1.76,1.84,1.92): put(g,'frame',box(1.004,1.054,1.302,1.307,z,z+.02))
+    put(g,'chrome',box(1.052,1.06,1.29,1.296,1.56,1.96))
+    # window rubber gasket
+    for y0,y1,z0,z1 in ((1.95,1.966,1.55,2.62),(2.534,2.55,1.55,2.62),(1.95,2.55,1.55,1.566),(1.95,2.55,2.604,2.62)): put(g,'black',box(1.04,1.058,y0,y1,z0,z1))
     put(g,'glass',box(1.04,1.045,1.95,2.55,1.55,2.62)); put(g,'dark',box(1.045,1.052,1.95,1.98,1.55,2.62))
     put(g,'dark',box(1.045,1.05,1.95,2.55,2.31,2.33))
     for y in (1.55,1.75): put(g,'frame',box(1.058,1.064,y,y+.012,1.35,2.65))
