@@ -174,8 +174,8 @@ def loco(kind, heavy, k, legL=2.79):
 
 
 RUNK = {  # stance share, thigh forward at contact / back at toe-off, swing thigh peak, swing knee peak, stance knee give, flight bounce
-    'run':    dict(beta=.3, tc=.5, tt=.42, tmax=1.0, kmax=1.0, kst=.38, bump=.07),
-    'sprint': dict(beta=.24, tc=.55, tt=.48, tmax=1.15, kmax=1.0, kst=.42, bump=.09),
+    'run':    dict(beta=.3, tc=.5, tt=.42, tmax=1.0, kmax=1.7, kst=.38, bump=.07),
+    'sprint': dict(beta=.24, tc=.55, tt=.48, tmax=1.15, kmax=1.8, kst=.42, bump=.09),
 }
 
 
@@ -207,7 +207,9 @@ def run_legs(kind, c, a=1.395, b=1.395, legL=2.79):
         phi, kn, ft, on, push = run_leg(r, u)
         out['th' + S] = (-phi, 0, .05); out['kn' + S] = kn; out['ft' + S] = ft; out['ik' + S] = 0
         if on: hs.append(height(phi, kn, push))
-    if hs: hy = min(hs)
+    if True:  # smooth bob (no per-frame jumps): lowest at mid-stance, highest mid-flight
+        b0 = r['beta']; hm = height(*run_leg(r, b0 / 2)[0:2], 0)
+        hy = hm + .5 * r['bump'] * 2 * (1 - math.cos(4 * PI * (c - b0 / 2))) / 2
     else:  # flight: between the toe-off height and the next strike height, with a small rise
         f = ((c % .5) - r['beta']) / (.5 - r['beta']) if (c % .5) >= r['beta'] else 0
         p0 = run_leg(r, r['beta'] - 1e-4); p1 = run_leg(r, 0)
