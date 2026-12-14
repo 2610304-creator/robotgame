@@ -423,12 +423,12 @@ def misc(hv, ty, k=1.0):
         (.16, P(both(.1, .4, -.75), chest=(-.25, 0, 0), neck=(-.15, 0, 0), hp=(0, -.14, -.08)), 'B'),
         (.4, P(hb), 'B')], lag={'el': .03, 'neck': .03})
     # stun: dazed, guard sagging, the body drifting in a slow circle
-    sn = P(HS, hp=(0, -.15, 0), shR=(-1.0, 0, .3), elR=-1.6, shL=(-1.0, 0, .3), elL=-1.6, chest=(.15, .05, 0))
+    sn = P(HS, hp=(0, -.15, 0), hips=(0, 0, 0), waist=(0, 0, 0), shR=(-1.0, 0, .3), elR=-1.6, shL=(-1.0, 0, .3), elL=-1.6, chest=(.15, 0, 0))
     C['stun'] = clip(1.6, [
-        (0, P(sn, chest=(.15, 0, 0), neck=(0, 0, 0)), 'B'), (.4, dict(hp=(.05, -.18, .02), chest=(.16, .08, .05), shR=(-.85, 0, .32), neck=(0, .04, .02), head=(0, .06, .04), _nog=1), 'B'),
-        (.8, dict(hp=(0, -.2, .04), chest=(.17, 0, 0), neck=(0, 0, 0), head=(.04, 0, 0), shR=(-.95, 0, .3), shL=(-.85, 0, .32), _nog=1), 'B'),
-        (1.2, dict(hp=(-.05, -.18, .02), chest=(.16, -.08, -.05), neck=(0, -.04, -.02), head=(0, -.06, -.04), shL=(-1.0, 0, .3), _nog=1), 'B'),
-        (1.6, dict(hp=(0, -.15, 0), chest=(.15, 0, 0), neck=(0, 0, 0), head=(0, 0, 0), shR=(-1.0, 0, .3), _nog=1), 'B')], loop=True, mirror=False, gaze=False)
+        (0, P(sn, chest=(.15, 0, 0), neck=(-.04, 0, 0)), 'B'), (.4, dict(hp=(.05, -.18, .02), chest=(.16, .08, .05), shR=(-.85, 0, .32), neck=(-.04, .04, .02), head=(0, .06, .04), _nog=1), 'B'),
+        (.8, dict(hp=(0, -.2, .04), chest=(.17, 0, 0), neck=(-.03, 0, 0), head=(.04, 0, 0), shR=(-.95, 0, .3), shL=(-.85, 0, .32), _nog=1), 'B'),
+        (1.2, dict(hp=(-.05, -.18, .02), chest=(.16, -.08, -.05), neck=(-.04, -.04, -.02), head=(0, -.06, -.04), shL=(-1.0, 0, .3), _nog=1), 'B'),
+        (1.6, dict(hp=(0, -.15, 0), chest=(.15, 0, 0), neck=(-.04, 0, 0), head=(0, 0, 0), shR=(-1.0, 0, .3), _nog=1), 'B')], loop=True, mirror=False, gaze=False)
     # dash: lunge forward behind the lead shoulder
     C['dash'] = clip(.45, [
         (0, P(HS), 'I'),
