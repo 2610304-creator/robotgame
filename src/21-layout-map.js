@@ -128,10 +128,13 @@ $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSe
 document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>{battleEnemyCount=+b.dataset.enemies;syncBattleCount()}));
 syncBattleCount();
 $('battleStart').addEventListener('click',()=>{initAudio();goFull();PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');startSquadBattle()});
-{let pd=null;const st=$('start');
-st.addEventListener('pointerdown',e=>{if(!PREV||e.target.closest('.mm'))return;pd={id:e.pointerId,x:e.clientX,y:e.clientY};try{st.setPointerCapture(e.pointerId)}catch(_){}});
-st.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;camYaw-=(e.clientX-pd.x)*.0065*SET.sens*.016;camPitch=clamp(camPitch+(e.clientY-pd.y)*.0045*SET.sens*.016,-.05,1.05);pd.x=e.clientX;pd.y=e.clientY;dragT=1.6});
-const pu=e=>{if(pd&&e.pointerId===pd.id)pd=null};st.addEventListener('pointerup',pu);st.addEventListener('pointercancel',pu)}
+{let pd=null;const st=$('start'),PT=new Map();
+// robot preview zoom: mouse wheel or two-finger pinch
+st.addEventListener('wheel',e=>{if(!PREV||e.target.closest('.mm'))return;e.preventDefault();PVZ.z=clamp(PVZ.z*(e.deltaY>0?1.12:1/1.12),.35,1.8)},{passive:false});
+st.addEventListener('pointerdown',e=>{if(!PREV||e.target.closest('.mm'))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(PT.size>1){pd=null;return}pd={id:e.pointerId,x:e.clientX,y:e.clientY};try{st.setPointerCapture(e.pointerId)}catch(_){}});
+st.addEventListener('pointermove',e=>{const q=PT.get(e.pointerId);if(q&&PT.size===2){const o=[...PT.entries()].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(q.x-o.x,q.y-o.y)||1,d1=Math.hypot(e.clientX-o.x,e.clientY-o.y)||1;PVZ.z=clamp(PVZ.z*d0/d1,.35,1.8);q.x=e.clientX;q.y=e.clientY;return}
+  if(!pd||e.pointerId!==pd.id)return;camYaw-=(e.clientX-pd.x)*.0065*SET.sens*.016;camPitch=clamp(camPitch+(e.clientY-pd.y)*.0045*SET.sens*.016,-.05,1.05);pd.x=e.clientX;pd.y=e.clientY;dragT=1.6});
+const pu=e=>{PT.delete(e.pointerId);if(pd&&e.pointerId===pd.id)pd=null};st.addEventListener('pointerup',pu);st.addEventListener('pointercancel',pu)}
 document.querySelectorAll('#start .back').forEach(b=>b.addEventListener('click',()=>showM('mMain')));
 try{const s=localStorage.getItem('ruinBot');if(ALL[s])pick=s;const o=localStorage.getItem('ruinOpp');if(o&&(o==='random'||ALL[o]))OPP=o}catch(e){}
 const OPPS=['random',...Object.keys(ALL)];function oppLabel(){$('oppBtn').textContent=OPP==='random'?'랜덤':ALL[OPP].S.name}oppLabel();

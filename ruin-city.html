@@ -6384,13 +6384,16 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
 
 // ---------- camera: behind the player, turning to keep the opponent in view ----------
 const camT=new V3(),camDir=new V3(),camL=new V3(),_cl=new V3();let camYawV=0,camPitchV=.3,camDist=10;
-let camFallP=0;
+let camFallP=0;const _pvB=new THREE.Box3(),PVZ={z:1};
 function updCam(dt){const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   const k=ease(P.K);camT.set(P.pos.x,P.pos.y+lerp(3.4,3.5,k)*s,P.pos.z);
   let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
   const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);
-  if(!started&&PREV){const Q=PREV.P,ss=PREV.H.HSC;want=(Q.K>.5?8.5:9.5)*ss;
-    const off=2.6*ss;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+lerp(1,2.3,Q.K)*ss,Q.pos.z+Math.sin(camYawV)*off)}
+  if(!started&&PREV){const Q=PREV.P;
+    // frame the whole robot by its real height (tall robots stay in view), zoomable, and keep it on the right of the screen
+    PREV._ht=(PREV._ht||0)-dt;if(PREV._ht<=0){PREV._ht=.25;_pvB.setFromObject(PREV.H.root);PREV._h=clamp(_pvB.max.y-Q.pos.y,1.2,40)}
+    const h=PREV._h||4,asp=Math.max(.6,camera.aspect);want=h*1.75*PVZ.z/Math.min(1,asp*.75);
+    const off=want*.577*asp*.38;camT.set(Q.pos.x-Math.cos(camYawV)*off,Q.pos.y+h*.5,Q.pos.z+Math.sin(camYawV)*off)}
   else if(!started){camYaw+=dt*.12;camPitch=lerp(camPitch,.16,dt);want=12;camT.set(ARENA.x,3,ARENA.z)}
   else{dragT-=dt;
     if(SET.auto&&dragT<=0&&G.state!=='intro'&&P.state!=='down'&&P.state!=='getup'){let ty=null;
@@ -6706,10 +6709,13 @@ $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSe
 document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>{battleEnemyCount=+b.dataset.enemies;syncBattleCount()}));
 syncBattleCount();
 $('battleStart').addEventListener('click',()=>{initAudio();goFull();PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');startSquadBattle()});
-{let pd=null;const st=$('start');
-st.addEventListener('pointerdown',e=>{if(!PREV||e.target.closest('.mm'))return;pd={id:e.pointerId,x:e.clientX,y:e.clientY};try{st.setPointerCapture(e.pointerId)}catch(_){}});
-st.addEventListener('pointermove',e=>{if(!pd||e.pointerId!==pd.id)return;camYaw-=(e.clientX-pd.x)*.0065*SET.sens*.016;camPitch=clamp(camPitch+(e.clientY-pd.y)*.0045*SET.sens*.016,-.05,1.05);pd.x=e.clientX;pd.y=e.clientY;dragT=1.6});
-const pu=e=>{if(pd&&e.pointerId===pd.id)pd=null};st.addEventListener('pointerup',pu);st.addEventListener('pointercancel',pu)}
+{let pd=null;const st=$('start'),PT=new Map();
+// robot preview zoom: mouse wheel or two-finger pinch
+st.addEventListener('wheel',e=>{if(!PREV||e.target.closest('.mm'))return;e.preventDefault();PVZ.z=clamp(PVZ.z*(e.deltaY>0?1.12:1/1.12),.35,1.8)},{passive:false});
+st.addEventListener('pointerdown',e=>{if(!PREV||e.target.closest('.mm'))return;PT.set(e.pointerId,{x:e.clientX,y:e.clientY});if(PT.size>1){pd=null;return}pd={id:e.pointerId,x:e.clientX,y:e.clientY};try{st.setPointerCapture(e.pointerId)}catch(_){}});
+st.addEventListener('pointermove',e=>{const q=PT.get(e.pointerId);if(q&&PT.size===2){const o=[...PT.entries()].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(q.x-o.x,q.y-o.y)||1,d1=Math.hypot(e.clientX-o.x,e.clientY-o.y)||1;PVZ.z=clamp(PVZ.z*d0/d1,.35,1.8);q.x=e.clientX;q.y=e.clientY;return}
+  if(!pd||e.pointerId!==pd.id)return;camYaw-=(e.clientX-pd.x)*.0065*SET.sens*.016;camPitch=clamp(camPitch+(e.clientY-pd.y)*.0045*SET.sens*.016,-.05,1.05);pd.x=e.clientX;pd.y=e.clientY;dragT=1.6});
+const pu=e=>{PT.delete(e.pointerId);if(pd&&e.pointerId===pd.id)pd=null};st.addEventListener('pointerup',pu);st.addEventListener('pointercancel',pu)}
 document.querySelectorAll('#start .back').forEach(b=>b.addEventListener('click',()=>showM('mMain')));
 try{const s=localStorage.getItem('ruinBot');if(ALL[s])pick=s;const o=localStorage.getItem('ruinOpp');if(o&&(o==='random'||ALL[o]))OPP=o}catch(e){}
 const OPPS=['random',...Object.keys(ALL)];function oppLabel(){$('oppBtn').textContent=OPP==='random'?'랜덤':ALL[OPP].S.name}oppLabel();
