@@ -327,7 +327,7 @@ function chugoCar(root,parts,wheels,bn){
     {const c=P('cabin');c.w0=.3;c.w1=.62;E(c,[0,.55,-.62],[-PI/2+.12,0,0]);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
       const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;p.bump=undefined;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
         new THREE.Matrix4().copy(cM).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(cI).multiply(p.carM).decompose(p.pR,p.qR,p.sR)};
-      fold(P('rearWin'),-.6,-2.62);fold(P('trunkR'),.1,2.5);fold(P('trunkL'),.1,2.5)
+      fold(P('rearWin'),-.6,-2.62);for(const q of[P('trunkR'),P('trunkL')]){fold(q,.1,2.5);const h=new V3(0,CC_RL(.1)-1.1,.1);q.rig={part:c,L:new THREE.Matrix4().copy(cI).multiply(q.carM),h:{h,ax:new V3(1,0,0),amp:2.5,a:c.w0,b:c.w1,sk:[c.w0+(c.w1-c.w0)*.35,c.w1]}};q.hideW=[c.w1-.004,c.w1]}// shrinks into the roof hinge while it folds, so it stays attached
       // the roof and rear-window ride on the hips and the trunk halves on the legs (the rear of the car) until they fold onto the back, so nothing swings up into the air with the chest
       c.host=P('rearWin').host=bn.hips;P('trunkR').host=bn.kn[1];P('trunkL').host=bn.kn[-1]}
     const comp=(pos,rot,scl=[1,1,1])=>new THREE.Matrix4().compose(new V3(...pos),new Q4().setFromEuler(new THREE.Euler(...rot)),new V3(...scl));

@@ -33,4 +33,5 @@ function mixerRobot(bn){
 // robot mode layout: each truck part's bone and bone-local place (MIXER_LAYOUT, checked overlap-free in tools/mixer-blender/check_m.py)
 function mixerLayout(parts,bn){
   if(typeof MIXER_LAYOUT==='undefined')return;
-  parts.forEach((p,i)=>{const L=MIXER_LAYOUT[MIX_PN[i]];if(!L)return;p.bone=mixerBone(bn,L.b);p.pR.set(...L.p);p.qR.set(...L.q);p.sR.set(1,1,1)})}
+  const HOST={wheelMR:bn.kn[1],wheelML:bn.kn[-1],covFR:bn.kn[1],covFL:bn.kn[-1],lbarR:bn.hips,lbarL:bn.hips};
+  parts.forEach((p,i)=>{const L=MIXER_LAYOUT[MIX_PN[i]];if(!L)return;if(HOST[MIX_PN[i]]&&!p.host){p.host=HOST[MIX_PN[i]];if(/^lbar/.test(MIX_PN[i]))p.bump=undefined}p.bone=mixerBone(bn,L.b);p.pR.set(...L.p);p.qR.set(...L.q);p.sR.set(1,1,1)})}
