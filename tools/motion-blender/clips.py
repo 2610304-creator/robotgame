@@ -80,9 +80,9 @@ GAITS = {
     # hip drop and bob, pelvis yaw / list / sway, chest counter-turn, forward lean, arm swing, elbow bend, shoulder abduction
     'walk':   dict(S=3.8, duty=.6, zc=.9, lift=.3, pto=.5, phs=-.22, h0=.07, bob=.05, yaw=.07, lst=.025, sway=.04, cc=.11, lean=.04, dmin=.86,
                    arm=.34, el=(.28, .22), ab=.2, knee=.15),
-    'run':    dict(S=8.6, duty=.28, zc=1.0, lift=.72, pto=.62, phs=-.05, h0=.12, bob=.13, yaw=.07, lst=.03, sway=.02, cc=.14, lean=.16, tmax=.8, tland=.5, kmax=1.1,
+    'run':    dict(S=8.6, duty=.25, zc=.75, lift=.72, pto=.62, phs=-.05, h0=.14, bob=.06, yaw=.07, lst=.03, sway=.02, cc=.14, lean=.3, tmax=1.1, tland=.6, kmax=1.25,
                    arm=.62, el=(1.4, .15), ab=.22, knee=.3),
-    'sprint': dict(S=12.0, duty=.2, zc=.95, lift=.92, pto=.72, phs=-.02, h0=.14, bob=.11, yaw=.08, lst=.03, sway=.015, cc=.16, lean=.3, tmax=.95, tland=.6, kmax=1.2,
+    'sprint': dict(S=12.0, duty=.2, zc=.8, lift=.92, pto=.72, phs=-.02, h0=.24, bob=.08, yaw=.08, lst=.03, sway=.015, cc=.16, lean=.32, tmax=.9, tland=.55, kmax=1.2,
                    arm=.95, el=(1.55, .1), ab=.22, knee=.38),
 }
 HEAVY = {  # slabshot: bigger, slower, wider; arms held out over the drums
@@ -118,14 +118,16 @@ def loco(kind, heavy, k, legL=2.79):
         else:  # run swing laid out in joint space (thigh drives forward, knee folds then whips open), ankle from the leg's FK
             a = b = legL / 2; top = legL - g['h0']
             def fk(q):
-                ph = -.45 + (g['tmax'] + .45) * smooth(min(1, q / .72)) - (g['tmax'] - g['tland']) * smooth(max(0, (q - .72) / .28))
-                kn = .5 + (g['kmax'] - .5) * smooth(min(1, q / .32)) if q < .32 else g['kmax'] + (.25 - g['kmax']) * smooth(min(1, (q - .32) / .55))
+                # hip keeps extending just after toe-off (rear leg trails), passes vertical at mid-swing, peaks late, paws back to contact
+                ph = -.6 + (g['tmax'] + .6) * smooth(min(1, max(0, (q - .14) / .6))) - (g['tmax'] - g['tland']) * smooth(max(0, (q - .74) / .26))
+                # knee: folds through early swing (heel rises behind), peaks at mid-swing, stays folded while the thigh drives, opens before contact
+                kn = .4 + (g['kmax'] - .4) * smooth(min(1, q / .45)) if q < .6 else g['kmax'] + (.38 - g['kmax']) * smooth(min(1, (q - .6) / .32))
                 ps = ph - kn
                 return (a * math.sin(ph) + b * math.sin(ps), top - a * math.cos(ph) - b * math.cos(ps))
             A0, A1, A = fk(0), fk(1), fk(s); w = smooth(s)
             zz = A[0] + (1 - w) * (f0[2] - A0[0]) + w * (f1[2] - A1[0])
             yy = max(0, A[1] + (1 - w) * (f0[1] - A0[1]) + w * (f1[1] - A1[1])) - (f0[1] + (f1[1] - f0[1]) * s)
-            p = g['pto'] * (1 - smooth(min(1, s * 1.6))) + .25 * math.sin(PI * s) + g['phs'] * smooth(s)
+            p = g['pto'] * (1 - smooth(min(1, s * 3.0))) - .2 * math.sin(PI * s) + g['phs'] * smooth(s)  # toe comes up right after push-off
         y0 = f0[1] + (f1[1] - f0[1]) * s
         xo = -.03 + g.get('fx', 0) + .04 * math.sin(PI * s)
         return (xo, y0 + yy, zz, p, 0)
@@ -163,8 +165,57 @@ def loco(kind, heavy, k, legL=2.79):
             shR=(-.06 - g['arm'] * armR * (1.15 if armR > 0 else .8), 0, g['ab']), shL=(-.06 - g['arm'] * armL * (1.15 if armL > 0 else .8), 0, g['ab']),
             elR=-(el0 + el1 * fw(armR)), elL=-(el0 + el1 * fw(armL)),
             fR=fR, fL=fL, knR=g['knee'], knL=g['knee'], ikR=1, ikL=1)
+        if kind != 'walk' and not heavy:  # run/sprint legs keyed as joint angles (runner key poses), hips set so the stance foot stays on the ground
+            fk = run_legs(kind, c)
+            pose.update(fk); pose['hips'] = (0, pose['hips'][1], pose['hips'][2])
+            pose['waist'] = (g['lean'] * .45, pose['waist'][1], pose['waist'][2])
         keys.append((t, pose, 'B'))
     return clip(1.0, keys, loop=True, lag={'el': .03, 'neck': .02}, mirror=False, rate=60) | dict(stride=S * k, kind=kind)
+
+
+RUNK = {  # stance share, thigh forward at contact / back at toe-off, swing thigh peak, swing knee peak, stance knee give, flight bounce
+    'run':    dict(beta=.3, tc=.5, tt=.42, tmax=1.0, kmax=1.0, kst=.38, bump=.07),
+    'sprint': dict(beta=.24, tc=.55, tt=.48, tmax=1.15, kmax=1.0, kst=.42, bump=.09),
+}
+
+
+def run_leg(r, u):
+    # one leg at local phase u (0 = foot strike): forward thigh angle phi, knee bend, foot pitch (toe down +), on-ground flag
+    b = r['beta']
+    if u < b:
+        a = u / b
+        phi = r['tc'] - (r['tc'] + r['tt']) * a
+        kn = .4 + r['kst'] * math.sin(PI * a) - .12 * a
+        push = .55 * smooth(max(0, (a - .55) / .45))
+        return phi, kn, (phi - kn) + push, True, push
+    q = (u - b) / (1 - b)
+    phi = -r['tt'] - .1 * math.sin(PI * min(1, q / .3)) * (q < .3) 
+    if q >= .15:
+        phi = -r['tt'] + (r['tmax'] + r['tt']) * smooth(min(1, (q - .15) / .6)) - (r['tmax'] - r['tc']) * smooth(max(0, (q - .75) / .25))
+    kn = .28 + (r['kmax'] - .28) * smooth(min(1, q / .42)) if q < .58 else r['kmax'] + (.4 - r['kmax']) * smooth(min(1, (q - .58) / .38))
+    psi = phi - kn; w = smooth(max(0, (q - .55) / .45))  # relaxed foot through the swing, flat (heel a touch first) by contact
+    ft = (1 - w) * (.45 * psi + .35 * (1 - smooth(min(1, q / .3)))) + w * (psi - .08)
+    return phi, kn, ft, False, 0
+
+
+def run_legs(kind, c, a=1.395, b=1.395, legL=2.79):
+    r = RUNK[kind]
+    def height(phi, kn, push):  # hip joint height above the ankle's rest level when that foot is on the ground
+        return a * math.cos(phi) + b * math.cos(phi - kn) + push * .55 - legL
+    out = {}; hs = []
+    for S, u in (('R', c % 1), ('L', (c - .5) % 1)):
+        phi, kn, ft, on, push = run_leg(r, u)
+        out['th' + S] = (-phi, 0, .05); out['kn' + S] = kn; out['ft' + S] = ft; out['ik' + S] = 0
+        if on: hs.append(height(phi, kn, push))
+    if hs: hy = min(hs)
+    else:  # flight: between the toe-off height and the next strike height, with a small rise
+        f = ((c % .5) - r['beta']) / (.5 - r['beta']) if (c % .5) >= r['beta'] else 0
+        p0 = run_leg(r, r['beta'] - 1e-4); p1 = run_leg(r, 0)
+        h0 = height(p0[0], p0[1], p0[4]); h1 = height(p1[0], p1[1], 0)
+        hy = h0 + (h1 - h0) * f + r['bump'] * math.sin(PI * f)
+    out['hp'] = (0, hy, 0)
+    return out
+
 
 
 # ---------------------------------------------------------------- stances
