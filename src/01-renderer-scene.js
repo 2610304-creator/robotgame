@@ -35,6 +35,11 @@ scene.background=new THREE.Color(HORIZON);
  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.02).texture}
 scene.add(new THREE.HemisphereLight(0xc9dcf2,0x6e6255,.62));
 const sun=new THREE.DirectionalLight(0xffe9d2,2.25);sun.castShadow=true;
+// adaptive quality: the frame rate is watched all the time and the cost is stepped down (reflection, resolution, shadow map, bloom)
+// whenever frames run long, and back up once it is smooth again, so the game stays fluid on any device
+const GOV={lv:(()=>{try{return matchMedia('(pointer:coarse)').matches?2:0}catch(e){return 0}})(),
+  L:[[1,1,1,4096,1],[0,1,1,4096,1],[0,1,.85,2048,1],[0,0,.75,2048,1],[0,0,.65,1024,.8],[0,0,.55,1024,.7],[0,0,.45,1024,.6]],far(){return this.L[this.lv][4]},
+  refl(){return!!this.L[this.lv][0]},bloom(){return!!this.L[this.lv][1]},prs(){return this.L[this.lv][2]},sm(){return this.L[this.lv][3]}};
 const SM=(devicePixelRatio||1)>1.5&&innerWidth<1000?1024:2048;sun.shadow.mapSize.set(SM,SM);
 Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:240});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;
 scene.add(sun,sun.target);

@@ -232,7 +232,7 @@ function updMovCars(dt){for(const c of MOVCARS){const sp=Math.hypot(c.vx,c.vz),d
   col.cx=c.x;col.cz=c.z;col.c=Math.cos(c.ry);col.s=Math.sin(c.ry);_ce.set(0,c.ry,0);_cq.setFromEuler(_ce);_cp.set(c.x,c.y,c.z);if(c.m)c.m.compose(_cp,_cq,_cs);
   if(c.im&&!parkNear.has(c)){c.im.setMatrixAt(c.ci,c.m);c.im.instanceMatrix.needsUpdate=true}parkDirty=true;
   if(!c.vx&&!c.vz&&Math.abs(c.w)<.05){c.w=0;MOVCARS.delete(c)}}}
-function worldTick(cam,dt){updDebris(dt||0);if(!PV)return;updMovCars(dt||0);let miss=0;for(const C of CHK.values())if(C.gen&&(!C.ready||C.jobFull)&&Math.hypot(C.cx-cam.x,C.cz-cam.z)<450)miss++;streamWorld(cam.x,cam.z,miss?9:4)}
+function worldTick(cam,dt){updDebris(dt||0);if(!PV)return;updMovCars(dt||0);let miss=0;for(const C of CHK.values())if(C.gen&&(!C.ready||C.jobFull)&&Math.hypot(C.cx-cam.x,C.cz-cam.z)<450)miss++;streamWorld(cam.x,cam.z,miss?(GOV.lv>2?5:7):(GOV.lv>2?1.5:2.5))}
 function worldBoot(){streamWorld(AX,AZ,0,560)}
 
 

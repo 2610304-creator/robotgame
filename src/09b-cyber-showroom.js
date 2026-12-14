@@ -3,6 +3,11 @@
 // from the old city (x > 20000 is flat ground for every system), so each one can be walked round and inspected.
 const SHX=30000,SHZ=0;
 const SHOW={built:false,on:false,grp:null,anim:[],items:[]};
+// showroom colliders live in their own fine grid (8 m cells, a collider is listed in every cell it overlaps), so a collision query
+// near the buildings only looks at the few dozen colliders around it instead of thousands in the coarse 64 m city cells
+const SHC=new Map(),SHCS=8,shcK=(i,j)=>i*4096+j;
+function shcAdd(c){const x0=c.r?c.cx-c.r:c.x0,x1=c.r?c.cx+c.r:c.x1,z0=c.r?c.cz-c.r:c.z0,z1=c.r?c.cz+c.r:c.z1;
+  for(let i=Math.floor((x0+HALF)/SHCS);i<=Math.floor((x1+HALF)/SHCS);i++)for(let j=Math.floor((z0+HALF)/SHCS);j<=Math.floor((z1+HALF)/SHCS);j++){const k=shcK(i,j);let A=SHC.get(k);if(!A)SHC.set(k,A=[]);A.push(c)}}
 let SM_=null,SHT=null;
 // procedural detail maps (one 4 m tile): panel seams, rivets, vents, scratches and grime -> albedo variation, normal, roughness
 function shTex(){if(SHT)return SHT;const N=1024,mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},H=mk(),hx=H.getContext('2d'),A=mk(),ax=A.getContext('2d'),R=mk(),rx=R.getContext('2d');
@@ -61,7 +66,7 @@ function shFinish(K,ox,oz){const g=new THREE.Group();g.position.set(ox,0,oz);con
     const me=new THREE.Mesh(bg,mat);me.castShadow=!mat.transparent&&mat.type!=='MeshBasicMaterial';me.receiveShadow=true;me.userData.st=1;g.add(me)}
   for(const [obj,fn] of K.dyn){g.add(obj);obj.traverse(o=>{if(o.isMesh){o.castShadow=o.material.type!=='MeshBasicMaterial';o.receiveShadow=true}});SHOW.anim.push([obj,fn])}
   for(const c0 of K.cols){const c=Object.assign({},c0);if(c.r){c.cx+=ox;c.cz+=oz}else{c.x0+=ox;c.x1+=ox;c.z0+=oz;c.z1+=oz;c.cx=(c.x0+c.x1)/2;c.cz=(c.z0+c.z1)/2}
-    const k=CKEY(Math.floor((c.cx+HALF)/BS),Math.floor((c.cz+HALF)/BS));let A=cells.get(k);if(!A)cells.set(k,A=[]);A.push(c);SHOW.cols.push([k,c])}
+    shcAdd(c);SHOW.cols.push([0,c])}
   return g}
 // solid fill: every surface above the glass floor (low decks and platforms to stand on, walls, roofs) that no hand-placed collider covers gets one, so nothing of a building can be walked through.
 // Vertical triangles are sampled every .4 m onto a 1 m grid (per cell: lowest and highest point between .5 m and 16 m), cells inside an existing
@@ -86,7 +91,7 @@ function shAutoCol(g,own){const C=new Map(),_a=new V3(),_b=new V3(),_c=new V3(),
     for(const k of [...S]){if(!S.has(k))continue;const [x,z]=k.split(':').map(Number);let x1=x;while(S.has((x1+1)+':'+z))x1++;let z1=z;
       for(;;){let ok=true;for(let q=x;q<=x1;q++)if(!S.has(q+':'+(z1+1))){ok=false;break}if(!ok)break;z1++}
       for(let a=x;a<=x1;a++)for(let b=z;b<=z1;b++)S.delete(a+':'+b);out.push({x0:x,x1:x1+1,z0:z,z1:z1+1,h,y0,cx:(x+x1+1)/2,cz:(z+z1+1)/2,auto:1})}}
-  for(const c of out){const k=CKEY(Math.floor((c.cx+HALF)/BS),Math.floor((c.cz+HALF)/BS));let A=cells.get(k);if(!A)cells.set(k,A=[]);A.push(c);SHOW.cols.push([k,c])}
+  for(const c of out){shcAdd(c);SHOW.cols.push([0,c])}
   return out.length}
 // a group with a moving part built from its own mini kit (merged), so rotating rings stay cheap
 function shPart(build){const K=shKit();build(K);const g=shFinish(K,0,0);return g}
@@ -337,9 +342,11 @@ function shSky(){if(SKY_CY)return SKY_CY;const W=2048,H=1024,c=document.createEl
       if(Math.random()<.5){x.fillRect(px+w/2-1,base-h-14,2,14)}x.fillStyle=L===2?'rgba(255,182,72,.85)':'rgba(111,243,255,.55)';for(let q=0;q<h*w/90;q++)x.fillRect(px+2+Math.random()*(w-4),base-h+3+Math.random()*(h-6),2,1.5);px+=w+Math.random()*6}}
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;SKY_CY=t;return t}
 const HEMI=scene.children.find(o=>o.isHemisphereLight);
+// the showroom lights and environment change every material's shader: compile them all at once now, not one by one mid-game
+function shWarm(){try{renderer.compile(scene,camera)}catch(e){}}
 function shSet(on){if(SHOW.on===on)return;SHOW.on=on;if(on)shBuild();SHOW.grp.visible=on;document.body.classList.toggle('showroom',on);
   if(on){SKY_OLD={map:skyDome.material.map,fog:scene.fog.color.getHex(),dens:scene.fog.density,bg:scene.background.getHex(),hemi:HEMI?HEMI.intensity:0,sun:sun.intensity,sunc:sun.color.getHex(),exp:renderer.toneMappingExposure,env:scene.environment};
-    skyDome.material.map=shSky();skyDome.material.needsUpdate=true;scene.fog.color.set(0x2b3a4e);scene.fog.density=.0011;scene.background.set(0x2b3a4e);if(HEMI)HEMI.intensity=.42;sun.intensity=1.7;sun.color.set(0xd9e4ff);renderer.toneMappingExposure=1.05;scene.environment=shEnv();BLOOM.on=(SET.q??1)>=2;REFL.on=(SET.q??1)>=2}
+    skyDome.material.map=shSky();skyDome.material.needsUpdate=true;scene.fog.color.set(0x2b3a4e);scene.fog.density=.0011;scene.background.set(0x2b3a4e);if(HEMI)HEMI.intensity=.42;sun.intensity=1.7;sun.color.set(0xd9e4ff);renderer.toneMappingExposure=1.05;scene.environment=shEnv();BLOOM.on=(SET.q??1)>=2;REFL.on=(SET.q??1)>=2;shWarm()}
   else if(SKY_OLD){skyDome.material.map=SKY_OLD.map;skyDome.material.needsUpdate=true;scene.fog.color.set(SKY_OLD.fog);scene.fog.density=SKY_OLD.dens;scene.background.set(SKY_OLD.bg);if(HEMI)HEMI.intensity=SKY_OLD.hemi;sun.intensity=SKY_OLD.sun;sun.color.set(SKY_OLD.sunc);renderer.toneMappingExposure=SKY_OLD.exp;scene.environment=SKY_OLD.env;BLOOM.on=false;REFL.on=false}}
 // ---- kiosk charging: stand on a bay, buy, and the arm above pours energy into you ----
 let shBeam=null,shBtn=null,shNear=null,shBuy=false;

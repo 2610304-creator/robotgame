@@ -16,7 +16,7 @@ function bloomSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2()),
   BLOOM.lv=[2,4,8].map(d=>{const a=Math.max(2,Math.round(w/d)),b=Math.max(2,Math.round(h/d));return[mk(a,b),mk(a,b),a,b]})}
 function bloomPass(m,src,dst,dx,dy){BLOOM.quad.material=m;if(m===BLOOM.blur){m.uniforms.tD.value=src;m.uniforms.dir.value.set(dx,dy)}renderer.setRenderTarget(dst);renderer.render(BLOOM.scn,BLOOM.cam)}
 function renderFrame(){reflRender();
-  if(!BLOOM.on){renderer.render(scene,camera);return}
+  if(!BLOOM.on||!GOV.bloom()){renderer.render(scene,camera);return}
   renderer.render(scene,camera);
   bloomSize();const bg=scene.background,fog=scene.fog,ov=scene.overrideMaterial,au=renderer.shadowMap.autoUpdate,ac=renderer.autoClear,lm=camera.layers.mask,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
   renderer.shadowMap.autoUpdate=false;scene.background=null;scene.fog=null;renderer.setClearColor(0,1);
@@ -53,7 +53,7 @@ const REFL={on:false,rt:null,w:0,h:0,cam:new THREE.PerspectiveCamera(),mesh:null
 function reflSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2()),w=Math.max(2,v.x>>1),h=Math.max(2,v.y>>1);if(REFL.rt&&w===REFL.w&&h===REFL.h)return;REFL.w=w;REFL.h=h;if(REFL.rt)REFL.rt.dispose();
   REFL.rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});REFL.mat.uniforms.tR.value=REFL.rt.texture;REFL.mat.uniforms.px.value.set(1/w,1/h)}
 const _rd=new THREE.Vector3(),_ru=new THREE.Vector3();
-function reflRender(){if(!REFL.on||!REFL.mesh||!REFL.mesh.visible||camera.position.y<.2)return;reflSize();const c=camera,m=REFL.cam;
+function reflRender(){if(!REFL.on||!GOV.refl()||!REFL.mesh||!REFL.mesh.visible||camera.position.y<.2)return;reflSize();const c=camera,m=REFL.cam;
   m.projectionMatrix.copy(c.projectionMatrix);m.projectionMatrixInverse.copy(c.projectionMatrixInverse);
   c.getWorldDirection(_rd);_ru.set(0,1,0).applyQuaternion(c.quaternion);m.position.set(c.position.x,-c.position.y,c.position.z);m.up.set(_ru.x,-_ru.y,_ru.z);
   m.lookAt(m.position.x+_rd.x,m.position.y-_rd.y,m.position.z+_rd.z);m.updateMatrixWorld();
