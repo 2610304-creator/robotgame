@@ -142,10 +142,30 @@ function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.K<.9||F.vf==null||dt>.
   const om=26,e=Math.exp(-om*dt),d=angD(P.face,F.vf),v=F.vfV||0,cc=v+om*d,nd=(d+cc*dt)*e;F.vfV=(v-om*cc*dt)*e;F.vf=P.face+nd;return F.vf}
 const REVK=[.012,.03,.05,.07,.09,.12,.15,.19,.24,.3,.36,.42];
 function revAt(c,K){if(!c||K>=REVK[REVK.length-1])return 1;if(K<=REVK[0])return c[0];let i=0;while(K>REVK[i+1])i++;const t=(K-REVK[i])/(REVK[i+1]-REVK[i]),v=c[i]+(c[i+1]-c[i])*t;return v>.999?1:Math.max(.001,v)}
+// late transform keys the body flows through (4 rear lifts, 5 crouch) instead of easing to a stop at each one:
+// cubic Hermite through the keys, tangents from the neighbouring keys; keys with PASS=0 keep a zero tangent (the old ease in/out)
+const PASS=[0,0,0,0,1,1,0,0],_hq=[new Q4(),new Q4(),new Q4(),new Q4()],_hp=[new V3(),new V3(),new V3(),new V3()],_hm0=new Q4(),_hm1=new Q4(),_hv0=new V3(),_hv1=new V3();
+function keyQ(H,o,j,out){const bn=H.bn,sh=o===bn.sh[1]?1:o===bn.sh[-1]?-1:0;
+  if(j>=NK){const an=H.AN.get(o);return out.setFromEuler(an?_e0.set(an.x,an.y,an.z):_e0.set(0,0,0))}
+  if(sh)return out.setFromUnitVectors(DOWN,H.SDIR[sh][j]);const r=H.keyR(o,j);return out.setFromEuler(_e0.set(r[0],r[1],r[2]))}
+function keyV(H,F,o,j,out){if(j>=NK)return out.copy(o===H.bn.hips?_robP.set(0,F.hyCur,0):o.userData.rp);return out.copy(H.keyP(o,j))}
+function keyHermite(H,F,o,i,K){const d=KEYS[i+1]-KEYS[i],u=Math.min(1,Math.max(0,(K-KEYS[i])/d)),u2=u*u,u3=u2*u,h00=2*u3-3*u2+1,h10=u3-2*u2+u,h01=-2*u3+3*u2,h11=u3-u2;
+  const J=[i-1,i,i+1,i+2].map(j=>Math.min(NK,Math.max(0,j)));
+  for(let n=0;n<4;n++){keyQ(H,o,J[n],_hq[n]);keyV(H,F,o,J[n],_hp[n])}
+  for(let n=0;n<4;n++)if(n!==1&&_hq[n].dot(_hq[1])<0)_hq[n].set(-_hq[n].x,-_hq[n].y,-_hq[n].z,-_hq[n].w);
+  // monotone (Fritsch-Carlson) tangents per component: harmonic mean of the two slopes, zero at a turning point (crouch bottom),
+  // so the body never dips past a key (feet stay out of the ground)
+  const fc=(a,b,c,ha,hb)=>{const s1=(b-a)/ha,s2=(c-b)/hb;return s1*s2<=0?0:2/(1/s1+1/s2)*d};
+  const tan=(n,jk,qo,vo)=>{if(!PASS[jk]||jk<=0||jk>=NK){qo.set(0,0,0,0);vo.set(0,0,0);return}const ha=KEYS[jk]-KEYS[jk-1],hb=KEYS[jk+1]-KEYS[jk],A=_hq[n-1],B=_hq[n],C=_hq[n+1],P0=_hp[n-1],P1=_hp[n],P2=_hp[n+1];
+    qo.set(fc(A.x,B.x,C.x,ha,hb),fc(A.y,B.y,C.y,ha,hb),fc(A.z,B.z,C.z,ha,hb),fc(A.w,B.w,C.w,ha,hb));vo.set(fc(P0.x,P1.x,P2.x,ha,hb),fc(P0.y,P1.y,P2.y,ha,hb),fc(P0.z,P1.z,P2.z,ha,hb))};
+  tan(1,i,_hm0,_hv0);tan(2,i+1,_hm1,_hv1);const a=_hq[1],b=_hq[2];
+  o.quaternion.set(h00*a.x+h10*_hm0.x+h01*b.x+h11*_hm1.x,h00*a.y+h10*_hm0.y+h01*b.y+h11*_hm1.y,h00*a.z+h10*_hm0.z+h01*b.z+h11*_hm1.z,h00*a.w+h10*_hm0.w+h01*b.w+h11*_hm1.w).normalize();
+  o.position.copy(_hp[1]).multiplyScalar(h00).addScaledVector(_hv0,h10).addScaledVector(_hp[2],h01).addScaledVector(_hv1,h11)}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
   for(const o of POSB){
+    if(PASS[i]||PASS[i+1]){keyHermite(H,F,o,i,K);continue}// flowing through the late keys instead of stopping at each
     if(o===bn.sh[1]||o===bn.sh[-1]){const D=SDIR[o===bn.sh[1]?1:-1];
       if(i<NK-1){slerpV(D[i],D[i+1],t,_dv);o.quaternion.setFromUnitVectors(DOWN,_dv)}
       else{_q0.setFromUnitVectors(DOWN,D[NK-1]);const an=AN.get(o);_q1.setFromEuler(_e0.set(an.x,an.y,an.z));o.quaternion.copy(_q0).slerp(_q1,t)}}
@@ -154,6 +174,8 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
       o.quaternion.copy(_q0).slerp(_q1,t)}
     const p0=H.keyP(o,i);let p1;if(i+1===NK){p1=o===bn.hips?_robP.set(0,F.hyCur,0):o.userData.rp}else p1=H.keyP(o,i+1);
     o.position.lerpVectors(p0,p1,t)}
+  // late transform: lift the body by the measured amount it would sink below its standing feet (LIFT, per robot type, K=.52..1 step .02)
+  if(K>.52&&K<1&&!H.NOLIFT&&typeof LIFT!=='undefined'&&LIFT[H.type]){const L=LIFT[H.type],x=(K-.52)/.02,j=Math.min(L.length-2,Math.floor(x)),f=x-j,v=L[j]+(L[j+1]-L[j])*f;bn.hips.position.y+=v/(root.scale.y||1)}
   // head hatch: g-type heads duck a little while the roof panel swings over them
   if(H.hatch&&K<1&&H.type!=='speed')bn.head.position.y-=HT.dip*(ss(HT.d0,HT.d1,K)-ss(HT.d2,HT.d3,K));
   // robot pieces poking out of the closed car grow out of their joint instead (curves per robot type: REVEAL)
