@@ -1,7 +1,7 @@
 // ---------- cyber city showroom (open-world mode) ----------
 // New concept pieces for a city where transforming robots live, lined up on a transparent glass floor far away
 // from the old city (x > 20000 is flat ground for every system), so each one can be walked round and inspected.
-const SHX=30000,SHZ=0;
+const SHX=30000,SHZ=0,SHS=2,SHGAP=40,SHWZ=SHZ-100;// buildings at twice their authored size, gap between them, walkway line in front
 const SHOW={built:false,on:false,grp:null,anim:[],items:[],dyn:[]};
 // showroom colliders live in their own fine grid (8 m cells, a collider is listed in every cell it overlaps), so a collision query
 // near the buildings only looks at the few dozen colliders around it instead of thousands in the coarse 64 m city cells
@@ -57,40 +57,50 @@ function shKit(){const M=shMats(),items=[],dyn=[],cols=[],_m=new THREE.Matrix4()
         if(f<2){const zz=z+(f?1:-1)*(d/2+.06);K.box(Math.min(pw,w*.8),ph,.14,x+u*(w-pw),yy,zz,Math.random()<.3?'steel':'panel')}else{const xx=x+(f===2?1:-1)*(w/2+.06);K.box(.14,ph,Math.min(pw,d*.8),xx,yy,z+u*(d-pw),Math.random()<.3?'steel':'panel')}}
       for(let k=0;k<Math.round((w+d)/12*dens);k++){const f=k%4,u=(Math.random()-.5)*.7,yy=y+(Math.random()-.5)*(h-3);if(f<2)K.box(Math.min(3,w*.4),.22,.1,x+u*w,yy,z+(f?1:-1)*(d/2+.1),glow);else K.box(.1,.22,Math.min(3,d*.4),x+(f===2?1:-1)*(w/2+.1),yy,z+u*d,glow)}}};
   return K}
-function shFinish(K,ox,oz){const g=new THREE.Group();g.position.set(ox,0,oz);const by=new Map();
-  for(const [geo,mat,m] of K.items){let G=geo.index?geo.toNonIndexed():geo;G.applyMatrix4(m);let L=by.get(mat);if(!L)by.set(mat,L=[]);L.push(G)}
-  for(const [mat,L] of by){let n=0;for(const G of L)n+=G.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;
+function shFinish(K,ox,oz,sc=1){const g=new THREE.Group();g.position.set(ox,0,oz);const by=new Map(),S=new THREE.Matrix4().makeScale(sc,sc,sc);
+  for(const [geo,mat,m,nr] of K.items){let G=geo.index?geo.toNonIndexed():geo;G.applyMatrix4(sc!==1?S.clone().multiply(m):m);const key=nr?'n'+mat.uuid:mat.uuid;let L=by.get(key);if(!L)by.set(key,L=[mat,nr]);L.push(G)}
+  for(const [,[mat,nr,...L]] of by){let n=0;for(const G of L)n+=G.attributes.position.count;const P=new Float32Array(n*3),N=new Float32Array(n*3);let o=0;
     for(const G of L){P.set(G.attributes.position.array,o*3);N.set(G.attributes.normal.array,o*3);o+=G.attributes.position.count;G.dispose()}
     const U=new Float32Array(n*2);for(let i=0;i<n;i++){const ax=Math.abs(N[i*3]),ay=Math.abs(N[i*3+1]),az=Math.abs(N[i*3+2]),wx=P[i*3]+ox,wz=P[i*3+2]+oz,wy=P[i*3+1];if(ax>=ay&&ax>=az){U[i*2]=wz/8;U[i*2+1]=wy/8}else if(ay>=az){U[i*2]=wx/8;U[i*2+1]=wz/8}else{U[i*2]=wx/8;U[i*2+1]=wy/8}}
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();
-    const me=new THREE.Mesh(bg,mat);me.castShadow=!mat.transparent&&mat.type!=='MeshBasicMaterial';me.receiveShadow=true;me.userData.st=1;g.add(me)}
-  for(const [obj,fn] of K.dyn){g.add(obj);obj.traverse(o=>{if(o.isMesh){o.castShadow=o.material.type!=='MeshBasicMaterial';o.receiveShadow=true}});SHOW.anim.push([obj,fn])}
+    const me=new THREE.Mesh(bg,mat);me.castShadow=!mat.transparent&&mat.type!=='MeshBasicMaterial';me.receiveShadow=true;me.userData.st=1;if(nr)me.userData.nr=1;g.add(me)}
+  let dg=g;if(sc!==1&&K.dyn.length){dg=new THREE.Group();dg.scale.setScalar(sc);g.add(dg)}
+  for(const [obj,fn] of K.dyn){dg.add(obj);obj.traverse(o=>{if(o.isMesh){o.castShadow=o.material.type!=='MeshBasicMaterial';o.receiveShadow=true}});SHOW.anim.push([obj,fn])}
   return g}
 // solid fill from the real triangles: every 0.5 m column under a building gets the exact height bands its geometry occupies (gaps a robot fits through stay open),
 // merged into as few boxes as possible. Hand-placed colliders are not used: they never matched the shapes (robots floated on or sank into them).
-const SHG=.5,SHK=1<<20,shk=(i,j)=>i*SHK+j+SHK/2;
-function shRaster(meshes,ox,oz,loc){const C=new Map(),_a=new V3(),_b=new V3(),_c=new V3(),_n=new V3(),_m=new THREE.Matrix4();
-  const add=(L,x,z,lo,hi)=>{const ix=Math.floor(x/SHG),iz=Math.floor(z/SHG),k=shk(ix,iz);const e=L.get(k);if(!e)L.set(k,[ix,iz,lo,hi]);else{if(lo<e[2])e[2]=lo;if(hi>e[3])e[3]=hi}};
+const SHG=.5,SHG0=SHG,SHK=1<<20,shk=(i,j)=>i*SHK+j+SHK/2;
+// polygon (flat xyz triples, n points) clipped to one side of an axis plane: keeps sg*(p[ax]-v)>=0
+const _T0=new Float64Array(30),_T1=new Float64Array(30),_T2=new Float64Array(30),_T3=new Float64Array(30),_T4=new Float64Array(30);
+function shClip(S,n,ax,v,sg,D){let m=0;for(let i=0;i<n;i++){const j=i+1<n?i+1:0,da=(S[i*3+ax]-v)*sg,db=(S[j*3+ax]-v)*sg;
+    if(da>=0){D[m*3]=S[i*3];D[m*3+1]=S[i*3+1];D[m*3+2]=S[i*3+2];m++}
+    if((da>=0)!==(db>=0)){const t=da/(da-db);D[m*3]=S[i*3]+(S[j*3]-S[i*3])*t;D[m*3+1]=S[i*3+1]+(S[j*3+1]-S[i*3+1])*t;D[m*3+2]=S[i*3+2]+(S[j*3+2]-S[i*3+2])*t;m++}}return m}
+function shRaster(meshes,ox,oz,loc,cs=SHG){const SHG=cs,C=new Map();C.cs=cs;const _a=new V3(),_b=new V3(),_c=new V3(),_n=new V3(),_t=new V3();
   for(const [me,mw] of meshes){const P=me.geometry.attributes.position.array,ix=me.geometry.index?me.geometry.index.array:null,nt=(ix?ix.length:P.length/3)/3;
     for(let t=0;t<nt;t++){const i0=ix?ix[t*3]:t*3,i1=ix?ix[t*3+1]:t*3+1,i2=ix?ix[t*3+2]:t*3+2;_a.fromArray(P,i0*3);_b.fromArray(P,i1*3);_c.fromArray(P,i2*3);if(mw){_a.applyMatrix4(mw);_b.applyMatrix4(mw);_c.applyMatrix4(mw)}
-      const y0=Math.min(_a.y,_b.y,_c.y),y1=Math.max(_a.y,_b.y,_c.y);if(y1<.03&&!loc||y0>90)continue;
-      const T=new Map(),ex=Math.max(_a.distanceTo(_b),_b.distanceTo(_c),_c.distanceTo(_a)),n=Math.min(300,Math.max(1,Math.ceil(ex/.22)));
-      // dense barycentric samples: the column a triangle crosses gets that triangle's height range inside it (rounded out by the slope over half a cell)
-      _n.subVectors(_b,_a).cross(_c.clone().sub(_a));const ny=Math.abs(_n.y)/(_n.length()||1),sl=ny>.05?Math.min(3,Math.sqrt(1-ny*ny)/ny)*SHG*.5:0;
-      for(let u=0;u<=n;u++)for(let v=0;v<=n-u;v++){const w=n-u-v,x=(_a.x*u+_b.x*v+_c.x*w)/n+ox,y=(_a.y*u+_b.y*v+_c.y*w)/n,z=(_a.z*u+_b.z*v+_c.z*w)/n+oz;add(T,x,z,Math.max(y0,y-sl),Math.min(y1,y+sl))}
-      const ny2=_n.y/(_n.length()||1),dn=ny2<-.2?1:ny2>.2?2:0;for(const e of T.values()){if(e[3]<.03&&!loc)continue;const k=shk(e[0],e[1]);let L=C.get(k);if(!L)C.set(k,L=[e[0],e[1],[]]);L[2].push([e[2],e[3],dn])}}}
+      const y0=Math.min(_a.y,_b.y,_c.y),y1=Math.max(_a.y,_b.y,_c.y);if(y1<.03&&!loc||y0>240)continue;
+      _n.subVectors(_b,_a).cross(_t.subVectors(_c,_a));const ny2=_n.y/(_n.length()||1),dn=ny2<-.2?1:ny2>.2?2:0;
+      const put=(i,j,lo,hi)=>{if(hi<.03&&!loc)return;const k=shk(i,j);let L=C.get(k);if(!L)C.set(k,L=[i,j,[]]);L[2].push([lo,hi,dn])};
+      const T=_T0;T[0]=_a.x+ox;T[1]=_a.y;T[2]=_a.z+oz;T[3]=_b.x+ox;T[4]=_b.y;T[5]=_b.z+oz;T[6]=_c.x+ox;T[7]=_c.y;T[8]=_c.z+oz;
+      const ci0=Math.floor(Math.min(T[0],T[3],T[6])/SHG),ci1=Math.floor(Math.max(T[0],T[3],T[6])/SHG),cj0=Math.floor(Math.min(T[2],T[5],T[8])/SHG),cj1=Math.floor(Math.max(T[2],T[5],T[8])/SHG);
+      if(ci0===ci1&&cj0===cj1){put(ci0,cj0,y0,y1);continue}
+      // exact: the triangle clipped to each 0.5 m column it crosses gives that column its height range there
+      for(let i=ci0;i<=ci1;i++){const X0=i*SHG;let n=shClip(T,3,0,X0,1,_T1);n=shClip(_T1,n,0,X0+SHG-1e-6,-1,_T2);if(!n)continue;
+        let za=1e9,zb=-1e9;for(let q=0;q<n;q++){const z=_T2[q*3+2];if(z<za)za=z;if(z>zb)zb=z}
+        for(let j=Math.max(cj0,Math.floor(za/SHG)),je=Math.min(cj1,Math.floor(zb/SHG));j<=je;j++){const Z0=j*SHG;let m=shClip(_T2,n,2,Z0,1,_T3);m=shClip(_T3,m,2,Z0+SHG-1e-6,-1,_T4);if(!m)continue;
+          let lo=1e9,hi=-1e9;for(let q=0;q<m;q++){const y=_T4[q*3+1];if(y<lo)lo=y;if(y>hi)hi=y}put(i,j,lo,hi)}}}}
   // per column: merge overlapping ranges and gaps too small for a robot to pass (3 m); the lowest band stands on the floor unless its underside faces down (a roof, an arch, a hanging sign)
   for(const L of C.values()){const R=L[2].sort((p,q)=>p[0]-q[0]||q[2]-p[2]),M=[];for(const r of R){const l=M[M.length-1];if(l&&r[0]<=l[1]+3){if(r[1]>l[1])l[1]=r[1];if(r[0]<=l[0]+.05&&r[2]===2)l[2]=2}else M.push([r[0],r[1],r[2]])}
     for(const m of M){m[0]=!loc&&(m[0]<1||(m===M[0]&&m[2]===2))?0:Math.floor(m[0]*2)/2;m.length=2;m[1]=Math.ceil((m[1]+.02)*10)/10}L[2]=M}
   return C}
-function shMerge(C,tol=.3){const B=new Map();for(const L of C.values())for(const m of L[2]){let S=B.get(m[0]);if(!S)B.set(m[0],S=new Map());const k=shk(L[0],L[1]);S.set(k,Math.max(S.get(k)||0,m[1]))}
+function shMerge(C,tol=.3){const SHG=C.cs||SHG0,B=new Map();for(const L of C.values())for(const m of L[2]){let S=B.get(m[0]);if(!S)B.set(m[0],S=new Map());const k=shk(L[0],L[1]);S.set(k,Math.max(S.get(k)||0,m[1]))}
   // greedy rectangles over columns with the same floor of the band; neighbours join while their top is within tol of the first (the box takes the highest)
   const out=[];for(const [y0,S] of B){for(const k of [...S.keys()].sort((a,b)=>a-b)){if(!S.has(k))continue;const h0=S.get(k),tl=y0>0?Math.max(tol,1):tol,ok1=q=>{const v=S.get(q);return v!==undefined&&Math.abs(v-h0)<=tl};
       const x=Math.floor(k/SHK),z=k-x*SHK-SHK/2;let x1=x;while(ok1(shk(x1+1,z)))x1++;let z1=z;
       for(;;){let ok=true;for(let q=x;q<=x1;q++)if(!ok1(shk(q,z1+1))){ok=false;break}if(!ok)break;z1++}
       let h=h0;for(let a=x;a<=x1;a++)for(let b=z;b<=z1;b++){const q=shk(a,b);h=Math.max(h,S.get(q));S.delete(q)}out.push({x0:x*SHG,x1:(x1+1)*SHG,z0:z*SHG,z1:(z1+1)*SHG,h,y0,cx:(x+x1+1)*SHG/2,cz:(z+z1+1)*SHG/2,auto:1})}}
   return out}
-function shAutoCol(g){g.updateMatrixWorld(true);const ms=[];for(const me of g.children)if(me.userData.st)ms.push([me,null]);const out=shMerge(shRaster(ms,g.position.x,g.position.z));
+function shAutoCol(g,cs=SHG){g.updateMatrixWorld(true);const ms=[];for(const me of g.children)if(me.userData.st&&!me.userData.nr)ms.push([me,null]);const out=shMerge(shRaster(ms,g.position.x,g.position.z,0,cs));
   for(const c of out){shcAdd(c);SHOW.cols.push([0,c])}
   // moving parts (trains, cranes, signs, the shuttle...): their own boxes in their own frame, placed every frame while they turn only about the vertical
   for(const [o,fn] of SHOW.anim.slice(SHOW.na0||0)){const ms2=[];
@@ -98,9 +108,9 @@ function shAutoCol(g){g.updateMatrixWorld(true);const ms=[];for(const me of g.ch
     let tilt=false,turn=false,y0=null;for(let k=0;k<14;k++){fn(o,k*1.37);o.updateMatrixWorld(true);const e=o.matrixWorld.elements,yw=Math.atan2(e[8],e[10]);if(e[5]/Math.hypot(e[4],e[5],e[6])<.995)tilt=true;if(y0===null)y0=yw;else if(Math.abs(Math.atan2(Math.sin(yw-y0),Math.cos(yw-y0)))>.02)turn=tilt=true}
     if(tilt){const Y=new Map(),v=new V3();
       // points over its faces at 96 moments of its motion (a full turn when it yaws) marks a half-metre slot in its column; columns are then widened by one cell all round
-      const PT=new Map();o.traverse(m=>{if(!m.isMesh||m.material.transparent)return;const g=m.geometry,pa=g.attributes.position.array,ix=g.index?g.index.array:null,nt=(ix?ix.length:pa.length/3)/3,A=[],a=new V3(),b=new V3(),c=new V3();
+      const PT=new Map();o.traverse(m=>{if(!m.isMesh||m.material.transparent)return;const me_=m.matrixWorld.elements,ws=Math.hypot(me_[0],me_[1],me_[2])||1,g=m.geometry,pa=g.attributes.position.array,ix=g.index?g.index.array:null,nt=(ix?ix.length:pa.length/3)/3,A=[],a=new V3(),b=new V3(),c=new V3();
         // points over every face, about .4 m apart, in the mesh's own space
-        for(let t=0;t<nt;t++){a.fromArray(pa,(ix?ix[t*3]:t*3)*3);b.fromArray(pa,(ix?ix[t*3+1]:t*3+1)*3);c.fromArray(pa,(ix?ix[t*3+2]:t*3+2)*3);const n=Math.min(60,Math.max(1,Math.ceil(Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a))/.4)));
+        for(let t=0;t<nt;t++){a.fromArray(pa,(ix?ix[t*3]:t*3)*3);b.fromArray(pa,(ix?ix[t*3+1]:t*3+1)*3);c.fromArray(pa,(ix?ix[t*3+2]:t*3+2)*3);const n=Math.min(120,Math.max(1,Math.ceil(Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a))*ws/.4)));
           for(let u=0;u<=n;u++)for(let w=0;w<=n-u;w++){const r=n-u-w;A.push((a.x*u+b.x*w+c.x*r)/n,(a.y*u+b.y*w+c.y*r)/n,(a.z*u+b.z*w+c.z*r)/n)}}PT.set(m,A)});
       for(let k=0;k<96;k++){fn(o,k*.917);if(turn)o.rotation.y=k/96*2*PI;o.updateMatrixWorld(true);for(const [m,A] of PT){const e=m.matrixWorld.elements;
         for(let i=0;i<A.length;i+=3){const x=A[i],y=A[i+1],z=A[i+2],wx=e[0]*x+e[4]*y+e[8]*z+e[12],wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14];const kk=shk(Math.floor(wx/SHG),Math.floor(wz/SHG));let S=Y.get(kk);if(!S)Y.set(kk,S=new Set());S.add(Math.floor(wy*2))}}}
@@ -146,7 +156,7 @@ SHP.push({name:'에너지 충전소',sub:'4방향 키오스크에서 구매하�
     {const [kx,kz]=P(11.5);K.box(4.4,.6,3,kx,.6,kz,'steel',ry);K.box(3.6,4.4,1.6,kx,3.1,kz,'gun',ry);const [sx,sz]=P(12.35);K.box(3,2,.12,sx,3.8,sz,'dark',ry);
       const [ex,ez]=P(12.6);K.box(3.8,.5,.9,ex,1.9,ez,'brass',ry);K.box(.5,.5,.1,ex,2.3,ez,'glowA',ry);K.colB(kx-2.3,kz-2.3,kx+2.3,kz+2.3,5.4);
       const scr=new THREE.Mesh(new THREE.PlaneGeometry(2.7,1.7),new THREE.MeshBasicMaterial({color:0x4fd8ff,toneMapped:false}));
-      const ki={lx:P(19)[0],lz:P(19)[1],a,cd:0,ch:0,scr};K.kiosks.push(ki);
+      const ki={lx:P(19)[0],lz:P(19)[1],ly:8.5,a,cd:0,ch:0,scr};K.kiosks.push(ki);
       K.mov(scr,(o,t)=>{o.position.set(c*12.43,3.8,s*12.43);o.rotation.y=-a+PI/2;const m=o.material.color;if(ki.ch>0)m.setRGB(.4,1,.5).multiplyScalar(.7+.3*Math.sin(t*12));else if(ki.cd>0)m.setRGB(.9,.6,.2);else m.setRGB(.3,.85,1).multiplyScalar(.75+.25*Math.sin(t*2+k))})}
     // charging arm from the roof ring over the bay, with an emitter head
     {const [ax,az]=P(19);K.box(1,1,6,c*16,12.4,s*16,'steel',ry);K.cyl(.6,.6,3,ax,11,az,'gun',12);K.cyl(1.4,.8,1.2,ax,9.2,az,'brass',12);K.cyl(1,1,.15,ax,8.55,az,'glowC',16)}}}});
@@ -220,7 +230,7 @@ SHP.push({name:'경비 초소',sub:'8각 장갑 탑, 플레이어를 상하좌�
   const pitch=shPart(q=>{q.box(3.8,2.2,3.6,0,0,0,'gun');for(const s of[-1,1]){q.cyl(.35,.35,6.4,s*.9,0,3.8,'steel',10,PI/2);q.cyl(.5,.5,.4,s*.9,0,6.9,'glowR',10,PI/2);q.tor(.5,.1,s*.9,0,2,'brass',0,0,12)}
     q.box(1.2,.9,1,2.6,1.2,.4,'steel');q.cyl(.45,.6,.3,2.6,1.2,1,'glowW',12,PI/2)});
   pitch.position.y=4.4;yaw.add(pitch);const st={y:0,p:0};
-  K.mov(yaw,(o,t)=>{o.position.set(0,20,0);const W=o.parent.position,P=FIGHTERS[0].P.pos,dx=P.x-W.x,dz=P.z-W.z,dy=P.y+3-(24.4),d=Math.hypot(dx,dz);
+  K.mov(yaw,(o,t)=>{o.position.set(0,20,0);const e=o.parent.matrixWorld.elements,W={x:e[12],z:e[14]},P=FIGHTERS[0].P.pos,dx=P.x-W.x,dz=P.z-W.z,dy=P.y+3-24.4*e[5],d=Math.hypot(dx,dz);
     let ty,tp;if(d<160){ty=Math.atan2(dx,dz);tp=clamp(Math.atan2(dy,Math.max(d,1)),-1.1,.55)}else{ty=Math.sin(t*.5)*1.4;tp=-.2+Math.sin(t*.8)*.35}
     st.y=lerpAng(st.y,ty,.08);st.p+=(tp-st.p)*.08;o.rotation.y=st.y;pitch.rotation.x=-st.p})}});
 // 10 dome hall
@@ -300,9 +310,10 @@ SHP.push({name:'데이터 센터',sub:'서버 랙 줄과 깜빡이는 표시등'
   for(let r=0;r<4;r++)K.mov(shPart(q=>{for(let x=-16;x<=16;x+=2.2)for(let y=1.6;y<8;y+=1.6)q.box(.18,.18,.06,x+.6,y,0,Math.random()<.5?'glowG':'glowC')}),(o,t)=>{o.position.set(0,0,-10.27+r*6);o.visible=Math.sin(t*6+r*2)>-.6});
   K.box(2,4,.2,0,2,-13.1,'glowW')}});
 // 20 elevated ramp
-SHP.push({name:'고가 램프',sub:'경사로가 휘어 오르는 입체 교차로 조각',w:70,build(K){
-  const N=16;for(let k=0;k<N;k++){const a=k/N*PI,x=Math.cos(a)*24-6,z=Math.sin(a)*24-10,y=.4+k*.7;K.box(9.6,.6,10,x,y,z,'dark',-a);K.box(9.6,.05,.25,x,y+.32,z,'glowC',-a);
-    for(const s of[-1,1])K.box(.3,.9,10.4,x+Math.cos(a)*s*4.8,y+.7,z+Math.sin(a)*s*4.8,'steel',-a);if(k%2===0&&y>2){K.cyl(.7,.9,y,x,y/2,z,'gun',10);K.colC(x,z,.9,y)}K.colB(x-4,z-4,x+4,z+4,y+.3,y-.3)}}});
+// modelled in Blender at full size (not scaled): a two-lane deck spirals up 21 m to a lookout deck; cars drive it on exact sloped colliders
+SHP.push({name:'고가 램프',sub:'차로 달려 오르는 나선형 고가도로와 전망 데크',w:122,sc:1,build(K){const I=new THREE.Matrix4();
+  for(const k in RAMP_MESH){const d=RAMP_MESH[k];K.items.push([bakedMeshGeo(RAMP_MESH,k,false),K.M[d.m]||K.M.gun,I,k.startsWith('nr_')])}
+  K.rcols=RAMP_COL}});
 // 21 plasma turbine
 SHP.push({name:'플라즈마 발전기',sub:'빛나는 축과 고속 회전 날개',w:38,build(K){
   K.cyl(6,8,6,0,3,0,'gun',12);K.cyl(1.6,2.2,26,0,19,0,'steel',12);K.colC(0,0,8,6);K.colC(0,0,2.2,32);for(const y of[8,14,20,26])K.tor(2.4,.22,0,y,0,'glowC',PI/2,0,18);
@@ -334,23 +345,26 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   const aoT=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.filter='blur(22px)';q.fillStyle='#000';q.beginPath();q.roundRect?q.roundRect(40,40,176,176,40):q.rect(40,40,176,176);q.fill();return new THREE.CanvasTexture(c)})();
   const aoM=new THREE.MeshBasicMaterial({color:0,map:aoT,transparent:true,opacity:.8,depthWrite:false,fog:false});
   SHOW.lights=[];for(let k=0;k<6;k++){const l=new THREE.PointLight(0xffffff,0,80,1.6);G.add(l);SHOW.lights.push(l)}
-  let x=SHX+40;SHP.forEach((p,i)=>{const K=shKit();p.build(K);x+=p.w/2;const gc={};for(const it of K.items)if(it[1].type==='MeshBasicMaterial'&&it[1].color)gc[it[1].color.getHex()]=(gc[it[1].color.getHex()]||0)+1;
-    const n0=SHOW.cols.length,g=shFinish(K,x,SHZ);G.add(g);SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g);const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
+  let x=SHX+40;SHP.forEach((p,i)=>{const K=shKit();p.build(K);const sc=p.sc||SHS,w=p.w*sc;x+=w/2;const gc={};for(const it of K.items)if(it[1].type==='MeshBasicMaterial'&&it[1].color)gc[it[1].color.getHex()]=(gc[it[1].color.getHex()]||0)+1;
+    const n0=SHOW.cols.length,g=shFinish(K,x,SHZ,sc);G.add(g);SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,SHG*Math.max(1,sc));const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
     const ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.45+6,sz.z*1.45+6),aoM);ao.rotation.x=-PI/2;ao.position.set((bb.min.x+bb.max.x)/2,.015,(bb.min.z+bb.max.z)/2);G.add(ao);
-    const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];SHOW.items.push({x,w:p.w,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
-    if(K.kiosks)for(const k of K.kiosks){k.x=k.lx+x;k.z=k.lz+SHZ;SHOW.kiosks.push(k)}
-    const lb=shLabel(i+1,p.name,p.sub);lb.position.set(x,4.2,SHZ-p.w/2-14);lb.rotation.y=PI;G.add(lb);
-    const post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3.2,8),M.steel);post.position.set(x,1.6,SHZ-p.w/2-13.9);G.add(post);
+    const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];SHOW.items.push({x,w,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
+    if(K.kiosks)for(const k of K.kiosks){k.x=k.lx*sc+x;k.z=k.lz*sc+SHZ;k.sc=sc;k.ly*=sc;SHOW.kiosks.push(k)}
+    // exact deck colliders (rotated boxes; the ramp's deck is kept out of the column raster)
+    if(K.rcols)for(const [cx,cz,yaw,hx,hz,h,y0] of K.rcols){const c=Math.cos(yaw),s=Math.sin(yaw),q={rb:1,cx:cx*sc+x,cz:cz*sc+SHZ,c,s,hx:hx*sc,hz:hz*sc,h:h*sc,y0:y0*sc},ex=Math.abs(q.hx*c)+Math.abs(q.hz*s),ez=Math.abs(q.hx*s)+Math.abs(q.hz*c);
+      q.x0=q.cx-ex;q.x1=q.cx+ex;q.z0=q.cz-ez;q.z1=q.cz+ez;shcAdd(q);SHOW.cols.push([0,q])}
+    const lz=bb.min.z-8,lb=shLabel(i+1,p.name,p.sub);lb.position.set(x,4.2,lz);lb.rotation.y=PI;G.add(lb);
+    const post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3.2,8),M.steel);post.position.set(x,1.6,lz+.1);G.add(post);
     // the name board and its post are solid too
     for(const o of[lb,post]){o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),c={x0:b.min.x-.05,x1:b.max.x+.05,z0:b.min.z-.05,z1:b.max.z+.05,y0:b.min.y<1?0:Math.floor(b.min.y*2)/2,h:Math.ceil((b.max.y+.02)*10)/10};c.cx=(c.x0+c.x1)/2;c.cz=(c.z0+c.z1)/2;shcAdd(c);SHOW.cols.push([0,c])}
-    x+=p.w/2+34});
+    x+=w/2+SHGAP});
   SHOW.end=x;
   // the transparent floor: tinted glass over nothing, with a glowing grid and a lit walkway in front of the row
   const L=x-SHX+200,cx=(SHX+x)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,520),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,SHZ);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
   {const r=new THREE.Mesh(new THREE.PlaneGeometry(L,520),REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,SHZ);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
   const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHZ+260);for(let gz=-260;gz<=260;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x4fd8ff,transparent:true,opacity:.22})));
-  const wz=SHZ-46;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6,depthWrite:false}));wk.renderOrder=-.4;wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
+  const wz=SHWZ;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6,depthWrite:false}));wk.renderOrder=-.4;wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
   for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}
   for(let ax=SHX+20;ax<x;ax+=24){const a=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,3),M.glowA);a.rotation.set(-PI/2,0,-PI/2);a.position.set(ax,.05,wz);a.scale.y=.05;G.add(a)}
   bloomTag(G);G.visible=false}
@@ -375,16 +389,16 @@ function shKiosk(dt){const F=FIGHTERS[0],P=F.P;
   if(!shBtn){document.body.insertAdjacentHTML('beforeend','<button id="buyE" aria-label="에너지 구매"><b>⚡ 에너지 구매</b><small>F</small></button>');shBtn=document.getElementById('buyE');
     const go=e=>{e.preventDefault();e.stopPropagation();shBuy=true};shBtn.addEventListener('pointerdown',go);addEventListener('keydown',e=>{if(e.code==='KeyF'&&shNear)shBuy=true})}
   if(!shBeam){shBeam=new THREE.Mesh(new THREE.CylinderGeometry(.5,1.6,1,16,1,true),new THREE.MeshBasicMaterial({color:0x7ff6ff,transparent:true,opacity:.55,toneMapped:false,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));shBeam.layers.enable(1);scene.add(shBeam)}
-  shNear=null;for(const k of SHOW.kiosks){k.cd=Math.max(0,k.cd-dt);if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<5.2&&P.hp>0)shNear=k}
+  shNear=null;for(const k of SHOW.kiosks){k.cd=Math.max(0,k.cd-dt);if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<5.2*(k.sc||1)&&P.hp>0)shNear=k}
   const can=shNear&&shNear.cd<=0&&shNear.ch<=0;shBtn.classList.toggle('show',!!shNear);shBtn.classList.toggle('off',!can);
   if(shNear){const b=shBtn.querySelector('b');b.textContent=shNear.ch>0?'⚡ 충전 중…':shNear.cd>0?`재충전 대기 ${Math.ceil(shNear.cd)}초`:'⚡ 에너지 구매'}
   if(shBuy&&can){shNear.ch=1.8;try{sfx.ult()}catch(e){}}shBuy=false;
   let act=null;for(const k of SHOW.kiosks)if(k.ch>0){act=k;k.ch-=dt;
     // energy flows in while the beam is on: health and the super gauge fill up
-    if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<6.5){P.hp=Math.min(F.S.hp,P.hp+F.S.hp*dt/1.6);P.lag=Math.max(P.lag,P.hp);P.uc=Math.min(1,(P.uc||0)+dt/1.6);P.en=Math.min(100,(P.en??100)+100*dt/1.6);
+    if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<6.5*(k.sc||1)){P.hp=Math.min(F.S.hp,P.hp+F.S.hp*dt/1.6);P.lag=Math.max(P.lag,P.hp);P.uc=Math.min(1,(P.uc||0)+dt/1.6);P.en=Math.min(100,(P.en??100)+100*dt/1.6);
       if(Math.random()<dt*25)sparks2(P.pos.x+(Math.random()-.5)*2,P.pos.y+2+Math.random()*3,P.pos.z+(Math.random()-.5)*2,0,1,0,4,4,.6)}
     if(k.ch<=0){k.ch=0;k.cd=6;try{tone(880,.12,'sine',.08,1320);tone(1320,.18,'sine',.06,1760,.1)}catch(e){}}}
-  shBeam.visible=!!act;if(act){const top=8.5,bot=Math.max(.3,P.pos.y+.2),h=top-bot;shBeam.scale.set(1+.15*Math.sin(time*30),h,1+.15*Math.sin(time*30));shBeam.position.set(act.x,bot+h/2,act.z);shBeam.material.opacity=.35+.25*Math.sin(time*20)}}
+  shBeam.visible=!!act;if(act){const top=act.ly||8.5,bot=Math.max(.3,P.pos.y+.2),h=top-bot;{const w=(1+.15*Math.sin(time*30))*(act.sc||1);shBeam.scale.set(w,h,w)}shBeam.position.set(act.x,bot+h/2,act.z);shBeam.material.opacity=.35+.25*Math.sin(time*20)}}
 function shLights(){const c=camera.position,L=SHOW.items.slice().sort((a,b)=>Math.abs(a.x-c.x)-Math.abs(b.x-c.x));
   const n=SHOW.lights.length,dn=L[n]?Math.abs(L[n].x-c.x):1e9;
   // a light fades in/out as its building enters/leaves the nearest six, so swapping never pops the lighting

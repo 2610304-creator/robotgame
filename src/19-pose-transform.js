@@ -133,6 +133,12 @@ function climbBack(F,cb,cl=true){const P=F.P,H=F.H,k='c'+H.HSC;H._fp=H._fp||{};
   const bh=H._bh||3.6*H.HSC,fp=H._fp['robot'+H.HSC],w=fp?fp.r*.85:1.4,sx=Math.cos(P.face),sz=-Math.sin(P.face);_cbD.set(Math.sin(P.face),0,Math.cos(P.face));let d=8;
   for(const f of[.12,.35,.6,.85,1.05,1.25])for(const l of[-w,-w/2,0,w/2,w]){_cbO.set(P.pos.x+sx*l,P.pos.y+bh*f,P.pos.z+sz*l);d=Math.min(d,rayDist(_cbO,_cbD,6))}
   return d>=6?cb:clamp(H._fp[k]+.03-d,cl?-1:0,3)}// letting go: the arms are still coming down, so it only ever leans back off the wall
+// how far the climbing pose's lowest point hangs below the root (re-measured while fully climbing, largest kept): starting a climb from a
+// floor or getting over a ledge, the body is lifted by it so the dangling legs never dip into the surface underneath
+function climbDrop(F){const P=F.P,H=F.H,R=H.root,k='d'+H.HSC;H._fp=H._fp||{};
+  if((P.cbw||0)>=.95&&time-(H._cdT||0)>.2){H._cdT=time;R.updateMatrixWorld(true);let m=1e9;R.traverse(o=>{if(!o.isMesh||!o.visible)return;const pa=o.geometry.attributes.position,e=o.matrixWorld.elements;
+      for(let i=0;i<pa.count;i+=2){const x=pa.getX(i),y=pa.getY(i),z=pa.getZ(i),wy=e[1]*x+e[5]*y+e[9]*z+e[13];if(wy<m)m=wy}});if(m<1e9)H._fp[k]=Math.max(H._fp[k]||0,R.position.y-m)}
+  return H._fp[k]||0}
 function visFace(F,dt){const P=F.P;if(P.mode!=='robot'||P.K<.9||F.vf==null||dt>.25||F.wreck){F.vf=P.face;F.vfV=0;return P.face}
   const om=26,e=Math.exp(-om*dt),d=angD(P.face,F.vf),v=F.vfV||0,cc=v+om*d,nd=(d+cc*dt)*e;F.vfV=(v-om*cc*dt)*e;F.vf=P.face+nd;return F.vf}
 const REVK=[.012,.03,.05,.07,.09,.12,.15,.19,.24,.3,.36,.42];
@@ -232,7 +238,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s]){CN[s].position.y=-.38-.6*ss(.35,1,c);CN[s].visible=c>.02}
     if(FLASH[s]){const f=FLASH[s];f.material.opacity=Math.max(0,f.material.opacity-dt*9)}}
   const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot';let cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;if(P.pos.x>20000&&P.mode==='robot'&&(cl||(P.cbw||0)>.02))cb=climbBack(F,cb,cl);P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
-    if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
+    if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s;root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
   {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
   root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
