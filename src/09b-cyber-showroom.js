@@ -2,10 +2,10 @@
 // New concept pieces for a city where transforming robots live, lined up on a transparent glass floor far away
 // from the old city (x > 20000 is flat ground for every system), so each one can be walked round and inspected.
 const SHX=30000,SHZ=0;
-const SHOW={built:false,on:false,grp:null,anim:[],items:[]};
+const SHOW={built:false,on:false,grp:null,anim:[],items:[],dyn:[]};
 // showroom colliders live in their own fine grid (8 m cells, a collider is listed in every cell it overlaps), so a collision query
 // near the buildings only looks at the few dozen colliders around it instead of thousands in the coarse 64 m city cells
-const SHC=new Map(),SHCS=8,shcK=(i,j)=>i*4096+j;
+const SHC=new Map(),SHCS=6,shcK=(i,j)=>i*4096+j;
 function shcAdd(c){const x0=c.r?c.cx-c.r:c.x0,x1=c.r?c.cx+c.r:c.x1,z0=c.r?c.cz-c.r:c.z0,z1=c.r?c.cz+c.r:c.z1;
   for(let i=Math.floor((x0+HALF)/SHCS);i<=Math.floor((x1+HALF)/SHCS);i++)for(let j=Math.floor((z0+HALF)/SHCS);j<=Math.floor((z1+HALF)/SHCS);j++){const k=shcK(i,j);let A=SHC.get(k);if(!A)SHC.set(k,A=[]);A.push(c)}}
 let SM_=null,SHT=null;
@@ -65,34 +65,60 @@ function shFinish(K,ox,oz){const g=new THREE.Group();g.position.set(ox,0,oz);con
     const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.BufferAttribute(P,3));bg.setAttribute('normal',new THREE.BufferAttribute(N,3));bg.setAttribute('uv',new THREE.BufferAttribute(U,2));bg.computeBoundingSphere();
     const me=new THREE.Mesh(bg,mat);me.castShadow=!mat.transparent&&mat.type!=='MeshBasicMaterial';me.receiveShadow=true;me.userData.st=1;g.add(me)}
   for(const [obj,fn] of K.dyn){g.add(obj);obj.traverse(o=>{if(o.isMesh){o.castShadow=o.material.type!=='MeshBasicMaterial';o.receiveShadow=true}});SHOW.anim.push([obj,fn])}
-  for(const c0 of K.cols){const c=Object.assign({},c0);if(c.r){c.cx+=ox;c.cz+=oz}else{c.x0+=ox;c.x1+=ox;c.z0+=oz;c.z1+=oz;c.cx=(c.x0+c.x1)/2;c.cz=(c.z0+c.z1)/2}
-    shcAdd(c);SHOW.cols.push([0,c])}
   return g}
-// solid fill: every surface above the glass floor (low decks and platforms to stand on, walls, roofs) that no hand-placed collider covers gets one, so nothing of a building can be walked through.
-// Vertical triangles are sampled every .4 m onto a 1 m grid (per cell: lowest and highest point between .5 m and 16 m), cells inside an existing
-// collider are dropped, and the rest is merged into as few boxes as possible (same height band -> greedy rectangles).
-function shAutoCol(g,own){const C=new Map(),_a=new V3(),_b=new V3(),_c=new V3(),_n=new V3(),ox=g.position.x,oz=g.position.z;
-  // a cell counts as covered only when a hand-placed collider holds it over its whole height (a collider that is too low or too thin still gets filled in)
-  const inOwn=(x,z,lo,hi)=>own.some(c=>(c.r?Math.hypot(x-c.cx,z-c.cz)<c.r+.3:x>c.x0-.3&&x<c.x1+.3&&z>c.z0-.3&&z<c.z1+.3)&&(c.h??1.8)>=hi-.3&&(c.y0||0)<=Math.max(lo,0)+.3);
-  const put=(x,z,y)=>{const ix=Math.floor(x),iz=Math.floor(z),k=ix+':'+iz;let e=C.get(k);if(!e)C.set(k,e={ix,iz,lo:y,hi:y});else{if(y<e.lo)e.lo=y;if(y>e.hi)e.hi=y}};
-  for(const me of g.children){if(!me.userData.st)continue;const P=me.geometry.attributes.position.array;
-    for(let i=0;i<P.length;i+=9){_a.fromArray(P,i);_b.fromArray(P,i+3);_c.fromArray(P,i+6);const y0=Math.min(_a.y,_b.y,_c.y),y1=Math.max(_a.y,_b.y,_c.y);if(y1<.08||y0>40)continue;
-      _n.subVectors(_b,_a).cross(_c.clone().sub(_a));const nl=_n.length();if(nl<1e-9)continue;
-      // edges: a wall-like triangle projects onto (almost) a line on the ground, so its edges cover its footprint and height range
-      for(const [p,q] of[[_a,_b],[_b,_c],[_c,_a]]){const n=Math.min(400,Math.ceil(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z)/.4));
-        for(let t=0;t<=n;t++)put(p.x+(q.x-p.x)*t/n+ox,p.z+(q.z-p.z)*t/n+oz,p.y+(q.y-p.y)*t/n)}
-      // roofs, cones and slopes: every 1 m cell under the triangle gets the surface height there
-      if(Math.abs(_n.y)/nl>.2){const ax=_a.x+ox,az=_a.z+oz,bx=_b.x+ox,bz=_b.z+oz,cx=_c.x+ox,cz=_c.z+oz,d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz);if(Math.abs(d)<1e-9)continue;
-        for(let ix=Math.floor(Math.min(ax,bx,cx));ix<=Math.floor(Math.max(ax,bx,cx));ix++)for(let iz=Math.floor(Math.min(az,bz,cz));iz<=Math.floor(Math.max(az,bz,cz));iz++){
-          const x=ix+.5,z=iz+.5,l1=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,l2=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,l3=1-l1-l2;if(l1<-.02||l2<-.02||l3<-.02)continue;put(x,z,l1*_a.y+l2*_b.y+l3*_c.y)}}}}
-  // band: grounded (anything reaching below 1.5 m starts at the floor) or hanging; height rounded up to the metre
-  const B=new Map();for(const e of C.values()){if(e.hi<.08||e.lo>40||inOwn(e.ix+.5,e.iz+.5,e.lo,e.hi))continue;const y0=e.lo<1.5?0:Math.floor(e.lo),h=Math.ceil((Math.min(e.hi,60)+.02)*10)/10,bk=y0+'/'+h;let m=B.get(bk);if(!m)B.set(bk,m=new Set());m.add(e.ix+':'+e.iz)}
-  const out=[];for(const [bk,S] of B){const [y0,h]=bk.split('/').map(Number);
-    for(const k of [...S]){if(!S.has(k))continue;const [x,z]=k.split(':').map(Number);let x1=x;while(S.has((x1+1)+':'+z))x1++;let z1=z;
-      for(;;){let ok=true;for(let q=x;q<=x1;q++)if(!S.has(q+':'+(z1+1))){ok=false;break}if(!ok)break;z1++}
-      for(let a=x;a<=x1;a++)for(let b=z;b<=z1;b++)S.delete(a+':'+b);out.push({x0:x,x1:x1+1,z0:z,z1:z1+1,h,y0,cx:(x+x1+1)/2,cz:(z+z1+1)/2,auto:1})}}
+// solid fill from the real triangles: every 0.5 m column under a building gets the exact height bands its geometry occupies (gaps a robot fits through stay open),
+// merged into as few boxes as possible. Hand-placed colliders are not used: they never matched the shapes (robots floated on or sank into them).
+const SHG=.5,SHK=1<<20,shk=(i,j)=>i*SHK+j+SHK/2;
+function shRaster(meshes,ox,oz,loc){const C=new Map(),_a=new V3(),_b=new V3(),_c=new V3(),_n=new V3(),_m=new THREE.Matrix4();
+  const add=(L,x,z,lo,hi)=>{const ix=Math.floor(x/SHG),iz=Math.floor(z/SHG),k=shk(ix,iz);const e=L.get(k);if(!e)L.set(k,[ix,iz,lo,hi]);else{if(lo<e[2])e[2]=lo;if(hi>e[3])e[3]=hi}};
+  for(const [me,mw] of meshes){const P=me.geometry.attributes.position.array,ix=me.geometry.index?me.geometry.index.array:null,nt=(ix?ix.length:P.length/3)/3;
+    for(let t=0;t<nt;t++){const i0=ix?ix[t*3]:t*3,i1=ix?ix[t*3+1]:t*3+1,i2=ix?ix[t*3+2]:t*3+2;_a.fromArray(P,i0*3);_b.fromArray(P,i1*3);_c.fromArray(P,i2*3);if(mw){_a.applyMatrix4(mw);_b.applyMatrix4(mw);_c.applyMatrix4(mw)}
+      const y0=Math.min(_a.y,_b.y,_c.y),y1=Math.max(_a.y,_b.y,_c.y);if(y1<.03&&!loc||y0>90)continue;
+      const T=new Map(),ex=Math.max(_a.distanceTo(_b),_b.distanceTo(_c),_c.distanceTo(_a)),n=Math.min(300,Math.max(1,Math.ceil(ex/.22)));
+      // dense barycentric samples: the column a triangle crosses gets that triangle's height range inside it (rounded out by the slope over half a cell)
+      _n.subVectors(_b,_a).cross(_c.clone().sub(_a));const ny=Math.abs(_n.y)/(_n.length()||1),sl=ny>.05?Math.min(3,Math.sqrt(1-ny*ny)/ny)*SHG*.5:0;
+      for(let u=0;u<=n;u++)for(let v=0;v<=n-u;v++){const w=n-u-v,x=(_a.x*u+_b.x*v+_c.x*w)/n+ox,y=(_a.y*u+_b.y*v+_c.y*w)/n,z=(_a.z*u+_b.z*v+_c.z*w)/n+oz;add(T,x,z,Math.max(y0,y-sl),Math.min(y1,y+sl))}
+      const ny2=_n.y/(_n.length()||1),dn=ny2<-.2?1:ny2>.2?2:0;for(const e of T.values()){if(e[3]<.03&&!loc)continue;const k=shk(e[0],e[1]);let L=C.get(k);if(!L)C.set(k,L=[e[0],e[1],[]]);L[2].push([e[2],e[3],dn])}}}
+  // per column: merge overlapping ranges and gaps too small for a robot to pass (3 m); the lowest band stands on the floor unless its underside faces down (a roof, an arch, a hanging sign)
+  for(const L of C.values()){const R=L[2].sort((p,q)=>p[0]-q[0]||q[2]-p[2]),M=[];for(const r of R){const l=M[M.length-1];if(l&&r[0]<=l[1]+3){if(r[1]>l[1])l[1]=r[1];if(r[0]<=l[0]+.05&&r[2]===2)l[2]=2}else M.push([r[0],r[1],r[2]])}
+    for(const m of M){m[0]=!loc&&(m[0]<1||(m===M[0]&&m[2]===2))?0:Math.floor(m[0]*2)/2;m.length=2;m[1]=Math.ceil((m[1]+.02)*10)/10}L[2]=M}
+  return C}
+function shMerge(C,tol=.3){const B=new Map();for(const L of C.values())for(const m of L[2]){let S=B.get(m[0]);if(!S)B.set(m[0],S=new Map());const k=shk(L[0],L[1]);S.set(k,Math.max(S.get(k)||0,m[1]))}
+  // greedy rectangles over columns with the same floor of the band; neighbours join while their top is within tol of the first (the box takes the highest)
+  const out=[];for(const [y0,S] of B){for(const k of [...S.keys()].sort((a,b)=>a-b)){if(!S.has(k))continue;const h0=S.get(k),tl=y0>0?Math.max(tol,1):tol,ok1=q=>{const v=S.get(q);return v!==undefined&&Math.abs(v-h0)<=tl};
+      const x=Math.floor(k/SHK),z=k-x*SHK-SHK/2;let x1=x;while(ok1(shk(x1+1,z)))x1++;let z1=z;
+      for(;;){let ok=true;for(let q=x;q<=x1;q++)if(!ok1(shk(q,z1+1))){ok=false;break}if(!ok)break;z1++}
+      let h=h0;for(let a=x;a<=x1;a++)for(let b=z;b<=z1;b++){const q=shk(a,b);h=Math.max(h,S.get(q));S.delete(q)}out.push({x0:x*SHG,x1:(x1+1)*SHG,z0:z*SHG,z1:(z1+1)*SHG,h,y0,cx:(x+x1+1)*SHG/2,cz:(z+z1+1)*SHG/2,auto:1})}}
+  return out}
+function shAutoCol(g){g.updateMatrixWorld(true);const ms=[];for(const me of g.children)if(me.userData.st)ms.push([me,null]);const out=shMerge(shRaster(ms,g.position.x,g.position.z));
   for(const c of out){shcAdd(c);SHOW.cols.push([0,c])}
-  return out.length}
+  // moving parts (trains, cranes, signs, the shuttle...): their own boxes in their own frame, placed every frame while they turn only about the vertical
+  for(const [o,fn] of SHOW.anim.slice(SHOW.na0||0)){const ms2=[];
+    // a part that turns (gyro rings, spinning panels, turrets) gets a fixed collider around everything it sweeps through (a full turn for anything that yaws)
+    let tilt=false,turn=false,y0=null;for(let k=0;k<14;k++){fn(o,k*1.37);o.updateMatrixWorld(true);const e=o.matrixWorld.elements,yw=Math.atan2(e[8],e[10]);if(e[5]/Math.hypot(e[4],e[5],e[6])<.995)tilt=true;if(y0===null)y0=yw;else if(Math.abs(Math.atan2(Math.sin(yw-y0),Math.cos(yw-y0)))>.02)turn=tilt=true}
+    if(tilt){const Y=new Map(),v=new V3();
+      // points over its faces at 96 moments of its motion (a full turn when it yaws) marks a half-metre slot in its column; columns are then widened by one cell all round
+      const PT=new Map();o.traverse(m=>{if(!m.isMesh||m.material.transparent)return;const g=m.geometry,pa=g.attributes.position.array,ix=g.index?g.index.array:null,nt=(ix?ix.length:pa.length/3)/3,A=[],a=new V3(),b=new V3(),c=new V3();
+        // points over every face, about .4 m apart, in the mesh's own space
+        for(let t=0;t<nt;t++){a.fromArray(pa,(ix?ix[t*3]:t*3)*3);b.fromArray(pa,(ix?ix[t*3+1]:t*3+1)*3);c.fromArray(pa,(ix?ix[t*3+2]:t*3+2)*3);const n=Math.min(60,Math.max(1,Math.ceil(Math.max(a.distanceTo(b),b.distanceTo(c),c.distanceTo(a))/.4)));
+          for(let u=0;u<=n;u++)for(let w=0;w<=n-u;w++){const r=n-u-w;A.push((a.x*u+b.x*w+c.x*r)/n,(a.y*u+b.y*w+c.y*r)/n,(a.z*u+b.z*w+c.z*r)/n)}}PT.set(m,A)});
+      for(let k=0;k<96;k++){fn(o,k*.917);if(turn)o.rotation.y=k/96*2*PI;o.updateMatrixWorld(true);for(const [m,A] of PT){const e=m.matrixWorld.elements;
+        for(let i=0;i<A.length;i+=3){const x=A[i],y=A[i+1],z=A[i+2],wx=e[0]*x+e[4]*y+e[8]*z+e[12],wy=e[1]*x+e[5]*y+e[9]*z+e[13],wz=e[2]*x+e[6]*y+e[10]*z+e[14];const kk=shk(Math.floor(wx/SHG),Math.floor(wz/SHG));let S=Y.get(kk);if(!S)Y.set(kk,S=new Set());S.add(Math.floor(wy*2))}}}
+      fn(o,0);o.updateMatrixWorld(true);const C=new Map();
+      for(const [kk,S] of Y){const ix=Math.floor(kk/SHK),iz=kk-ix*SHK-SHK/2;for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k2=shk(ix+a,iz+b);let L=C.get(k2);if(!L)C.set(k2,L=[ix+a,iz+b,new Set()]);for(const y of S)L[2].add(y)}}
+      for(const L of C.values()){const ys=[...L[2]].sort((p,q)=>p-q),M=[];for(const y of ys){const l=M[M.length-1];if(l&&y<=l[1]+6)l[1]=y;else M.push([y,y])}
+        L[2]=M.map(([a,b])=>[a/2<1?0:Math.floor(a/2*2)/2-.5,Math.ceil((b/2+.5+.02)*10)/10])}
+      if(C.size){const sc=shMerge(C);for(const c of sc){shcAdd(c);SHOW.cols.push([0,c])}}continue}
+    fn(o,0);o.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(o.matrixWorld).invert();
+    o.traverse(m=>{if(m.isMesh&&!m.material.transparent){const mw=new THREE.Matrix4().multiplyMatrices(inv,m.matrixWorld);ms2.push([m,mw])}});
+    if(!ms2.length)continue;const bb=new THREE.Box3().setFromObject(o),sz=bb.getSize(new V3());if(Math.min(sz.x,sz.y,sz.z)<.3)continue;const loc=shMerge(shRaster(ms2,0,0,1),.6);if(!loc.length)continue;
+    let r=0;for(const l of loc)r=Math.max(r,Math.hypot(Math.max(Math.abs(l.x0),Math.abs(l.x1)),Math.max(Math.abs(l.z0),Math.abs(l.z1))));SHOW.dyn.push({o,loc,r,x:0,z:0,on:0,cs:loc.map(()=>({rb:1,cx:0,cz:0,hx:0,hz:0,c:1,s:0,h:0,y0:0,dyn:1}))})}
+  SHOW.na0=SHOW.anim.length;return out.length}
+// move the moving parts' boxes with them (a part that tips over its side gets none)
+function shDynTick(){for(const d of SHOW.dyn){const o=d.o;d.on=0;if(!o.visible)continue;o.updateMatrixWorld();const e=o.matrixWorld.elements,up=e[5]/Math.hypot(e[4],e[5],e[6]);if(up<.995)continue;
+    const yaw=Math.atan2(e[8],e[10]),c=Math.cos(yaw),s=Math.sin(yaw),sc=Math.hypot(e[0],e[1],e[2]),px=e[12],py=e[13],pz=e[14];d.on=1;d.x=px;d.z=pz;d.rs=d.r*sc;
+    for(let i=0;i<d.loc.length;i++){const l=d.loc[i],q=d.cs[i],lx=l.cx*sc,lz=l.cz*sc;q.cx=px+lx*c+lz*s;q.cz=pz-lx*s+lz*c;q.hx=(l.x1-l.x0)*sc/2;q.hz=(l.z1-l.z0)*sc/2;q.c=c;q.s=s;
+      q.y0=py+l.y0*sc;if(q.y0<1)q.y0=0;q.h=py+l.h*sc}}}
 // a group with a moving part built from its own mini kit (merged), so rotating rings stay cheap
 function shPart(build){const K=shKit();build(K);const g=shFinish(K,0,0);return g}
 
@@ -316,7 +342,7 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   const aoM=new THREE.MeshBasicMaterial({color:0,map:aoT,transparent:true,opacity:.8,depthWrite:false,fog:false});
   SHOW.lights=[];for(let k=0;k<6;k++){const l=new THREE.PointLight(0xffffff,0,80,1.6);G.add(l);SHOW.lights.push(l)}
   let x=SHX+40;SHP.forEach((p,i)=>{const K=shKit();p.build(K);x+=p.w/2;const gc={};for(const it of K.items)if(it[1].type==='MeshBasicMaterial'&&it[1].color)gc[it[1].color.getHex()]=(gc[it[1].color.getHex()]||0)+1;
-    const n0=SHOW.cols.length,g=shFinish(K,x,SHZ);G.add(g);SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,SHOW.cols.slice(n0).map(e=>e[1]));const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
+    const n0=SHOW.cols.length,g=shFinish(K,x,SHZ);G.add(g);SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g);const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
     const ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.45+6,sz.z*1.45+6),aoM);ao.rotation.x=-PI/2;ao.position.set((bb.min.x+bb.max.x)/2,.015,(bb.min.z+bb.max.z)/2);G.add(ao);
     const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];SHOW.items.push({x,w:p.w,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
     if(K.kiosks)for(const k of K.kiosks){k.x=k.lx+x;k.z=k.lz+SHZ;SHOW.kiosks.push(k)}
@@ -368,4 +394,4 @@ function shLights(){const c=camera.position,L=SHOW.items.slice().sort((a,b)=>Mat
   const n=SHOW.lights.length,dn=L[n]?Math.abs(L[n].x-c.x):1e9;
   // a light fades in/out as its building enters/leaves the nearest six, so swapping never pops the lighting
   SHOW.lights.forEach((l,k)=>{const it=L[k];if(!it){l.intensity=0;return}l.position.copy(it.lp);l.color.setHex(it.lc);l.distance=it.lr+30;l.intensity=1.6*Math.min(1,Math.max(0,(dn-Math.abs(it.x-c.x))/40))})}
-function shTick(dt=1/60){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>20000&&P.pos.x<60000);shSet(on);if(!on){if(shBtn)shBtn.classList.remove('show');if(shBeam)shBeam.visible=false;return}shKiosk(dt);shLights();const t=time;for(const [o,fn] of SHOW.anim)fn(o,t)}
+function shTick(dt=1/60){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>20000&&P.pos.x<60000);shSet(on);if(!on){if(shBtn)shBtn.classList.remove('show');if(shBeam)shBeam.visible=false;return}shKiosk(dt);shLights();const t=time;for(const [o,fn] of SHOW.anim)fn(o,t);shDynTick()}

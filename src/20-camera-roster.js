@@ -21,7 +21,11 @@ function updCam(dt){const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   const ky=snap?1:1-Math.exp(-(dragT>0?16:7)*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
   {const air=started&&P.mode==='robot'?P.pos.y-(P.gy??P.pos.y):0,fall=started&&P.vy<-5&&air>2.5?clamp((-P.vy-5)/22,0,1):0;camFallP=lerp(camFallP,.5*fall,1-Math.exp(-(fall>0?3:2)*dt))}
   const cpv=clamp(camPitchV+camFallP,-1.2,1.35);camDir.set(Math.sin(camYawV)*Math.cos(cpv),Math.sin(cpv),Math.cos(camYawV)*Math.cos(cpv));
-  const dRay=Math.max(1.5,rayDist(camT,camDir,want)-.6);camDist=dRay<camDist||snap?dRay:lerp(camDist,dRay,1-Math.exp(-4*dt));const dd=camDist;
+  let rd=rayDist(camT,camDir,want);
+  // showroom: a wall right behind would pull the camera into the robot, so it rises over the head until it has room
+  if(started&&P.pos.x>20000&&rd<want){const fp=PL.H._fp,rr=((fp&&fp[(P.mode==="car"?"car":"robot")+s])||{r:2}).r,mn=Math.min(want,rr*1.6+1.2);
+    for(let a=cpv+.15;rd<mn&&a<=1.45;a+=.15){camDir.set(Math.sin(camYawV)*Math.cos(a),Math.sin(a),Math.cos(camYawV)*Math.cos(a));rd=rayDist(camT,camDir,want)}}
+  const dRay=Math.max(1.5,rd-.6);camDist=dRay<camDist||snap?dRay:lerp(camDist,dRay,1-Math.exp(-4*dt));const dd=camDist;
   camera.position.copy(camT).addScaledVector(camDir,dd);camera.position.y=Math.max(.6,camera.position.y);{const th=terrH(camera.position.x,camera.position.z,camT.y)+1.2;if(camera.position.y<th)camera.position.y=th}
   if(!SET.shake)shake=0;if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake=Math.max(0,shake-dt*1.8)}
   _cl.copy(camT);if(started&&typeof SET!=='undefined'&&SET.auto){const la=(P.mode==='car'?5.5:3)*s;_cl.x-=Math.sin(camYawV)*la;_cl.z-=Math.cos(camYawV)*la;_cl.y+=.4*s}{const ly=camL.y;camL.lerp(_cl,snap?1:1-Math.exp(-10*dt));camL.y=snap?_cl.y:lerp(ly,_cl.y,1-Math.exp(-35*dt))}

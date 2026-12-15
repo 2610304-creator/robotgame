@@ -106,6 +106,20 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
     if(dd<2.6*F.H.HSC+1.1*O.H.HSC&&dx*f.x+dz*f.z>0){P.ramCd=1;damage(F,O,P.carSpd*1.5,f,'down',O.P.pos.x,O.P.pos.y+1.5,O.P.pos.z);P.carSpd*=.45}}
   P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt)}
 let started=false,time=0,last=performance.now()/1000;
+// footprint of the body in its own frame for the current mode: one circle (robot) or three along the length (car), measured once per mode and scale
+const _fpW9=new V3();
+function footprint(F){const P=F.P,H=F.H,md=P.mode==='car'?(P.K<.02?'car':null):(P.K>.99&&P.state!=='down'&&P.state!=='getup'?'robot':null),k=(md||'')+H.HSC;H._fp=H._fp||{};
+  if(md&&!H._fp[k]){const R=H.root,rs=R.rotation.clone(),rp=R.position.clone();R.rotation.set(0,0,0);R.position.copy(P.pos);R.updateMatrixWorld(true);const B=new THREE.Box3().setFromObject(R);R.rotation.copy(rs);R.position.copy(rp);R.updateMatrixWorld(true);
+    const hx=(B.max.x-B.min.x)/2,hz=(B.max.z-B.min.z)/2,cx=(B.max.x+B.min.x)/2-P.pos.x,cz=(B.max.z+B.min.z)/2-P.pos.z,L=hz>hx*1.3?hz-hx:0;
+    // radius: the farthest vertex from the centre line, so corners (shoulder wheels, bumpers) are inside too
+    let r=0;const v=new V3();R.rotation.set(0,0,0);R.position.copy(P.pos);R.updateMatrixWorld(true);
+    R.traverse(m=>{if(!m.isMesh||!m.visible)return;const pa=m.geometry.attributes.position;for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);const dx=v.x-P.pos.x-cx,dz=v.z-P.pos.z-cz-clamp(v.z-P.pos.z-cz,-L,L);r=Math.max(r,Math.hypot(dx,dz))}});
+    R.rotation.copy(rs);R.position.copy(rp);R.updateMatrixWorld(true);
+    H._fp[k]=L?{c:[-1,-.5,0,.5,1].map(f=>[cx,cz+f*L]),r:r+.03}:{c:[[cx,cz]],r:r+.03}}
+  return H._fp[k]||H._fp[(P.mode==='car'?'car':'robot')+H.HSC]||null}
+function collideFP(P,FP,st,bh){let hit=null;const c=Math.cos(P.face),s=Math.sin(P.face);for(const [lx,lz] of FP.c){const ox=lx*c+lz*s,oz=-lx*s+lz*c;_fpW9.set(P.pos.x+ox,P.pos.y,P.pos.z+oz);
+    const h=collide(_fpW9,FP.r,st,bh);if(h){P.pos.x=_fpW9.x-ox;P.pos.z=_fpW9.z-oz;hit=h}}return hit}
+function climbFP(P,FP){const c=Math.cos(P.face),s=Math.sin(P.face),[lx,lz]=FP.c[0];_fpW9.set(P.pos.x+lx*c+lz*s,P.pos.y,P.pos.z-lx*s+lz*c);return climbCol(_fpW9,FP.r)}
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3))toggleTf(F);
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
@@ -114,8 +128,12 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   {const lim=P.pos.y+.8+1.4*Math.hypot(P.pos.x-ox,P.pos.z-oz);if(terrH(P.pos.x,P.pos.z,P.pos.y)>lim){
     if(terrH(P.pos.x,oz,P.pos.y)<=lim)P.pos.z=oz;else if(terrH(ox,P.pos.z,P.pos.y)<=lim)P.pos.x=ox;else{P.pos.x=ox;P.pos.z=oz}if(P.mode==='car')P.carSpd*=.6}}
   P.vy+=GRAV*dt;P.pos.y+=P.vy*dt;
+  // showroom: going up into a roof, a ledge or a hanging part stops the head under it
+  if(P.vy>0&&P.pos.x>20000){const fp=footprint(F);if(fp){const bh=(P.mode==='car'?1.6*s:(F.H._bh||3.6*s))*(P.climbW>0?1.25:1),o=P.pos.y-P.vy*dt+bh-.05,c=Math.cos(P.face),sn=Math.sin(P.face);let cy=1e9;
+    for(const [lx,lz] of fp.c){const x=P.pos.x+lx*c+lz*sn,z=P.pos.z-lx*sn+lz*c;nearCols(x,z,q=>{const y0=q.y0||0;if(y0>=o&&y0<cy&&y0<P.pos.y+bh&&colOver(q,x,z,fp.r-.05))cy=y0})}
+    if(cy<1e9){P.pos.y=cy-bh;P.vy=0}}}
   // ground: roads, sidewalks, terrain, expressway decks, ramps and bridges
-  const gy=Math.max(groundAt(P.pos.x,P.pos.z,P.pos.y+Math.max(0,-P.vy*dt)),colTopAt(P.pos.x,P.pos.z,P.pos.y+Math.max(0,-P.vy*dt),(P.mode==='car'?1.5:1.1)*s));
+  const gy=Math.max(groundAt(P.pos.x,P.pos.z,P.pos.y+Math.max(0,-P.vy*dt)),colTopAt(P.pos.x,P.pos.z,P.pos.y+Math.max(0,-P.vy*dt),(P.mode==='car'?1.5:P.pos.x>20000?1.4:1.1)*s));
   if(P.pos.y<=gy||(!P.wasAir&&P.vy<=0&&P.pos.y-gy<.6)){if(P.wasAir&&P.vy<-10){sfx.land();puff(P.pos.x,gy+.2,P.pos.z,8,5)}
     if(P.wasAir&&P.mode==='robot'&&P.hp>0&&P.state==='move'&&(P.airTop??gy)-gy>5.5*s&&!(P.climbW>0)){const hv=F.kit==='mixer',hero=F.H.type==='speed';P.landD=P.landT=hero?.75:hv?.7:.55;P.vel.x*=.15;P.vel.z*=.15;
       puff(P.pos.x,gy+.2,P.pos.z,hv?22:14,hv?11:8,hv?1.8:1.3);if(hv){sfx.slam();burst(P.pos.x,gy+.3,P.pos.z,10,7,1)}if(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30)shake=Math.max(shake,hv?.55:.35)}
@@ -129,11 +147,14 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   if(pushed&&P.mode==='car'&&Math.abs(P.carSpd)>9){P.carSpd*=.85;sfx.crash();if(F.isPlayer)shake=Math.max(shake,.3)}
   // the robot's real standing height (measured once), so nothing hanging can pass through its head
   if(P.mode==='robot'&&P.K>.99&&(!F.H._bh||F.H._bhS!==F.H.HSC)&&P.state!=='down'){const B=new THREE.Box3().setFromObject(F.H.root);F.H._bh=clamp(B.max.y-P.pos.y,2,20);F.H._bhS=F.H.HSC}
-  const hit=(()=>{const r=(P.mode==='car'?1.5:1.1)*s,st=P.wasAir?0:.65,bh=P.mode==='car'?1.6*s:(F.H._bh||3.6*s),h1=collide(P.pos,r,st,bh),h2=collide(P.pos,r,st,bh);
+  // showroom: the body's real footprint (measured unturned, per mode) instead of a thin core, so arms, cannons and bumpers stay out of the buildings
+  const FP=P.pos.x>20000?footprint(F):null;
+  const hit=(()=>{const r=(P.mode==='car'?1.5:1.1)*s,st=P.wasAir?0:.65,bh=(P.mode==='car'?1.6*s:(F.H._bh||3.6*s))*(FP&&P.climbW>0?1.25:1);let h1,h2;
+    if(FP){h1=collideFP(P,FP,st,bh);h2=collideFP(P,FP,st,bh)}else{h1=collide(P.pos,r,st,bh);h2=collide(P.pos,r,st,bh)}
     for(const h of[h1,h2])if(h){const vn=P.vel.x*h.x+P.vel.z*h.z;if(vn<0){P.vel.x-=vn*h.x;P.vel.z-=vn*h.z}}return h1||h2})();
   // robot pushing into anything climbs up it (low ledges in a hop, walls and buildings hand over hand); over the top it walks on
   {const inp=F.inp,m=inp.mag||0;P.climb=false;if(P.mode==='robot'&&P.hp>0&&m>.3&&!pushed&&(P.state==='move'||P.state==='air'||P.state==='jump'||P.state===undefined)){
-    const C=climbCol(P.pos,1.1*s,inp.x/m,inp.z/m);if(C&&(!hit||(inp.x*hit.x+inp.z*hit.z)/m<-.35)){const up=C.h-P.pos.y;
+    const C=FP?climbFP(P,FP):climbCol(P.pos,1.1*s,inp.x/m,inp.z/m);if(C&&(!hit||(inp.x*hit.x+inp.z*hit.z)/m<-.35)){const up=C.h-P.pos.y;
       if(up<3.2*s)P.vy=Math.max(P.vy,Math.sqrt(2*-GRAV*(up+.6)));else{P.vy=Math.max(P.vy,9*s);P.climbW=.25;P.landT=0}P.climb=true;P.wasAir=true;P.airTop=P.pos.y}}}
   if(hit&&P.mode==='car'&&P.carSpd>9){const f=fwd(F),imp=-(f.x*hit.x+f.z*hit.z);
     if(imp>.55){sfx.crash();if(F.isPlayer)shake=Math.max(shake,.35);burst(P.pos.x-hit.x*1.4,P.pos.y+1,P.pos.z-hit.z*1.4,10,7);P.carSpd*=.35}
