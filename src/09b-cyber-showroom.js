@@ -313,13 +313,6 @@ SHP.push({name:'에너지 분수 광장',sub:'솟구치는 에너지 물줄기�
   K.cyl(20,21,.6,0,.3,0,'panel',32);K.cyl(14,14.5,1.4,0,1,0,'gun',32);K.cyl(13.4,13.4,.1,0,1.62,0,'glowC',32);K.cyl(7,7.5,2.4,0,2.4,0,'steel',24);K.cyl(6.4,6.4,.1,0,3.62,0,'glowC',24);K.colC(0,0,14.5,1.6);K.colC(0,0,7.5,3.6);
   K.cyl(1.2,1.8,6,0,6.4,0,'brass',12);for(let k=0;k<8;k++){const a=k/8*2*PI;K.box(1.2,1.4,1.2,Math.cos(a)*17,1.3,Math.sin(a)*17,'red');K.oct(.5,Math.cos(a)*17,2.5,Math.sin(a)*17,'glowA')}
   for(let k=0;k<9;k++){const a=k/8*2*PI,c=k===8;K.mov(new THREE.Mesh(new THREE.CylinderGeometry(.15,c?.6:.35,1,10,1,true),new THREE.MeshBasicMaterial({color:0x7ff6ff,transparent:true,opacity:.6,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false})),(o,t)=>{const h=(c?10:4)+Math.sin(t*3+k)*1.2;o.scale.set(1,h,1);o.position.set(c?0:Math.cos(a)*10,(c?9.4:1.7)+h/2,c?0:Math.sin(a)*10)})}}});
-// 23 parts market
-SHP.push({name:'부품 시장',sub:'천막 노점, 쌓인 부품 상자, 매달린 조명',w:52,build(K){
-  for(let k=0;k<6;k++){const x=-18+k*7.2,z=k%2?7:-7,col=['red','blue','brass'][k%3];
-    for(const [dx,dz] of[[-2.8,-2.4],[2.8,-2.4],[-2.8,2.4],[2.8,2.4]])K.cyl(.12,.12,5,x+dx,2.5,z+dz,'steel',6);K.box(6.4,.2,5.6,x,5.1,z,col,0,0,.06);K.box(5.6,1,2.4,x,.9,z+(z>0?-1.4:1.4),'gun');K.colB(x-2.8,z-2.4,x+2.8,z+2.4,1.4);
-    for(let q=0;q<3;q++)K.box(1,1,1,x-1.5+q*1.4,1.9,z+(z>0?-1.4:1.4),q%2?'blue':'brass');K.box(.5,.5,.5,x,4.4,z,'glowA')}
-  K.box(46,.06,3,0,.03,0,'glowC')}});
-// 24 suspension bridge
 SHP.push({name:'현수교',sub:'두 주탑과 케이블, 빛나는 상판',w:84,build(K){
   const L=76;K.box(L,1,12,0,8,0,'dark');for(const s of[-1,1]){K.box(L,.3,.4,0,8.6,s*5.8,'glowC');K.box(L,1,.4,0,9,s*6,'steel')}K.colB(-L/2,-6,L/2,6,8.5,7.5);
   for(const x of[-22,22]){for(const s of[-1,1]){K.box(2,30,2,x,15,s*7,'gun');K.colB(x-1,s*7-1,x+1,s*7+1,30)}K.box(2.4,2,16,x,29,0,'red');K.box(2.6,.3,16.2,x,27.6,0,'glowA')}
@@ -348,6 +341,8 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
     if(K.kiosks)for(const k of K.kiosks){k.x=k.lx+x;k.z=k.lz+SHZ;SHOW.kiosks.push(k)}
     const lb=shLabel(i+1,p.name,p.sub);lb.position.set(x,4.2,SHZ-p.w/2-14);lb.rotation.y=PI;G.add(lb);
     const post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3.2,8),M.steel);post.position.set(x,1.6,SHZ-p.w/2-13.9);G.add(post);
+    // the name board and its post are solid too
+    for(const o of[lb,post]){o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),c={x0:b.min.x-.05,x1:b.max.x+.05,z0:b.min.z-.05,z1:b.max.z+.05,y0:b.min.y<1?0:Math.floor(b.min.y*2)/2,h:Math.ceil((b.max.y+.02)*10)/10};c.cx=(c.x0+c.x1)/2;c.cz=(c.z0+c.z1)/2;shcAdd(c);SHOW.cols.push([0,c])}
     x+=p.w/2+34});
   SHOW.end=x;
   // the transparent floor: tinted glass over nothing, with a glowing grid and a lit walkway in front of the row
