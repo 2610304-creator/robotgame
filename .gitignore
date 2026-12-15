@@ -1,1 +1,4 @@
 tools/mixer-blender/mixer.json
+tools/showroom-blender/node_modules/
+tools/showroom-blender/out/
+tools/showroom-blender/__pycache__/
