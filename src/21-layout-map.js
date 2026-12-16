@@ -233,16 +233,7 @@ body.mapon #bigMap{display:block}
   const p=FIGHTERS[0].P.pos,fw=new V3();camera.getWorldDirection(fw);const a=Math.atan2(fw.z,fw.x),r=11;
   ctx.save();ctx.translate(X(p.x),Y(p.z));ctx.rotate(a);ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.75,r*.72);ctx.lineTo(-r*.35,0);ctx.lineTo(-r*.75,-r*.72);ctx.closePath();
   ctx.fillStyle='#ff3b3b';ctx.fill();ctx.lineWidth=2.2;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
- function drawOW2(ctx,W,H,vx,vz,s){const X=x=>W/2+(x-vx)*s,Y=z=>H/2+(z-vz)*s,R=OW2.R;
-  ctx.fillStyle='#0b111a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#1d242e';ctx.fillRect(X(R.x0),Y(R.z0),(R.x1-R.x0)*s,(R.z1-R.z0)*s);
-  ctx.fillStyle='#3a4350';for(const l of OW2.lots)ctx.fillRect(X(l.x-l.w/2-OW2SW),Y(l.z-l.d/2-OW2SW),(l.w+2*OW2SW)*s,(l.d+2*OW2SW)*s);
-  ctx.fillStyle='#262d37';ctx.strokeStyle='#4fd8ff';ctx.lineWidth=1;for(const l of OW2.lots){ctx.fillRect(X(l.x-l.w/2),Y(l.z-l.d/2),l.w*s,l.d*s);ctx.strokeRect(X(l.x-l.w/2),Y(l.z-l.d/2),l.w*s,l.d*s)}
-  ctx.strokeStyle='#8fa6bf';ctx.lineWidth=3;ctx.strokeRect(X(OW2X-OW2H-OW2RW/2-10),Y(OW2Z-OW2H-OW2RW/2-10),(2*OW2H+OW2RW+20)*s,(2*OW2H+OW2RW+20)*s);
-  if(M.cp)pin(ctx,X(M.cp.x),Y(M.cp.z),1,false);
-  const p=FIGHTERS[0].P.pos,fw=new V3();camera.getWorldDirection(fw);const a=Math.atan2(fw.z,fw.x),r=11;
-  ctx.save();ctx.translate(X(p.x),Y(p.z));ctx.rotate(a);ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.75,r*.72);ctx.lineTo(-r*.35,0);ctx.lineTo(-r*.75,-r*.72);ctx.closePath();
-  ctx.fillStyle='#ff3b3b';ctx.fill();ctx.lineWidth=2.2;ctx.strokeStyle='#fff';ctx.stroke();ctx.restore()}
- function draw(ctx,W,H,vx,vz,s,mini){if(SHOW.on)return drawShow(ctx,W,H,vx,vz,s);if(OW2.on)return drawOW2(ctx,W,H,vx,vz,s);if(!TB)TB=terrain();const X=x=>W/2+(x-vx)*s,Y=z=>H/2+(z-vz)*s;
+ function draw(ctx,W,H,vx,vz,s,mini){if(SHOW.on)return drawShow(ctx,W,H,vx,vz,s);if(OW2.on)return;if(!TB)TB=terrain();const X=x=>W/2+(x-vx)*s,Y=z=>H/2+(z-vz)*s;
   const x0=vx-W/2/s,x1=vx+W/2/s,z0=vz-H/2/s,z1=vz+H/2/s,vis=r=>!(r[2]<x0||r[0]>x1||r[3]<z0||r[1]>z1);
   ctx.fillStyle='#3c70c8';ctx.fillRect(0,0,W,H);ctx.imageSmoothingEnabled=true;ctx.drawImage(TB,X(-HALF),Y(-HALF),2*HALF*s,2*HALF*s);
   ctx.fillStyle=WATER;ctx.fillRect(X(-HALF),Y(RZ0+4),(RXB+HALF)*s,(RZ1-RZ0-8)*s);
