@@ -286,6 +286,12 @@ SHP.push({name:'에너지 분수 광장',sub:'걸어 오르는 3단 수반, 수�
 SHP.push({name:'현수교',sub:'두 주탑과 포물선 케이블, 160m 네온 상판, 양끝 계단, 오가는 호버카',bl:'b22'});
 // 보급 창고 (Blender b23)
 SHP.push({name:'보급 창고',sub:'로봇 크기 컨테이너 더미와 화물 트럭, 레일 갠트리 크레인과 트롤리, 롤업 문 창고',bl:'b23'});
+// 기계 첨탑 (Blender b24)
+SHP.push({name:'기계 첨탑',sub:'걸어 들어가는 2층 로비 위로 모서리 깎은 금속 단 5개, 황동 띠와 리브, 붉은 빛줄과 스크린, 경사 버팀대와 지느러미 왕관',bl:'b24'});
+// 에너지 채굴장 (Blender b25)
+SHP.push({name:'에너지 채굴장',sub:'앞이 트인 높은 홀, 피스톤 기계 데크와 빛나는 관, 유리 탱크 두 개, 대형 스크린, 레일 위 빛나는 결정 광차 12대',bl:'b25'});
+// 원형 경기장 (Blender b26)
+SHP.push({name:'원형 경기장',sub:'로봇 크기 계단 6단이 둘러싼 팔각 경기장, 앞쪽 입구, 계단식 단상과 오벨리스크, 뒤쪽 꺾인 탑 두 개',bl:'b26'});
 // ---------- build / show / hide ----------
 function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=640;c.height=200;const x=c.getContext('2d');
   x.fillStyle='rgba(10,18,28,.88)';x.fillRect(0,0,640,200);x.strokeStyle='#6ff3ff';x.lineWidth=6;x.strokeRect(5,5,630,190);
