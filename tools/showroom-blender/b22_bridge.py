@@ -1,4 +1,4 @@
-# 22 현수교: 160 m deck between concrete abutments with public stairs, two raked H-towers, parabolic main cables and hangers, neon girders, hover cars crossing
+# 22 현수교: 160 m deck between concrete abutments with public stairs, two raked H-towers, parabolic main cables and hangers, neon girders
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 TX=48;TY=54;CZ=9.6;DT=12.0
@@ -8,11 +8,6 @@ def cy(x):
     t=(ax-TX)/35;return 55.9+(13.6-55.9)*t-3*4*t*(1-t)
 def lz(y):return 12-2.4*y/TY
 def lh(y):return 2-.7*y/TY
-def car(q,col):
-    q.hull(col,[(x,y,z) for x in (-2.3,2.3) for y in (.5,1.1) for z in (-1,1)]+[(2.6,.7,z) for z in (-.8,.8)])
-    q.hull('glass',[(x,y,z) for x in (-1.4,1.0) for y in (1.05,1.6) for z in (-.8,.8)]+[(1.5,1.05,z) for z in (-.75,.75)])
-    q.box('glowR',.06,.2,1.6,-2.31,.85,0,bev=0);q.box('glowW',.1,.15,.5,2.54,.78,-.5,bev=0);q.box('glowW',.1,.15,.5,2.54,.78,.5,bev=0)
-    q.box('glowC',3.8,.06,1.4,0,.5,0,bev=0)
 def build():
     b=Bld('b22')
     # deck: slab, parapet girders with neon, lane lines, cross beams
@@ -58,12 +53,6 @@ def build():
             b.hull('gun',[(sx*x,y,zz+dz) for x,y in ((114.3,0),(87.9,0),(87.9,13.1),(89.0,13.1),(114.3,1.6)) for dz in (-.22,.22)])
     b.sign('bridge',2.4,-84,9.4,-11.35,neon='glowC',depth=.35)
     b.sign('bridge',2.0,0,11.7,-9.35,neon='glowA',depth=.35)
-    # hover cars
-    for k,(col,z,d) in enumerate((('red',-3.5,1),('blue',-3.5,1),('brass',3.5,-1),('chrome',3.5,-1))):
-        q=b.mover('car%d'%k,(0,DT,z))
-        if d>0:car(q,col)
-        else:
-            with q.at((0,0,0),ry=PI):car(q,col)
     b.meta={};return b
 if __name__=='__main__':
     reset();export(build())

@@ -164,7 +164,7 @@ function shWin(){if(SHW)return SHW;const N=1024,mk=()=>{const c=document.createE
       a.fillStyle='#05070a';a.fillRect(x,y,64,7);a.fillRect(x,y,5,64);a.fillRect(x+30,y+7,3,48)}}
   const T=(c,s)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;if(s)t.encoding=THREE.sRGBEncoding;return t};return SHW={map:T(A,1),em:T(E,1)}}
 // neon sign atlas: drawn from the table that kit.py packed (rects in a 2048 x 2048 sheet)
-function shAtlas(){if(SHA)return SHA;const c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d'),F="'Noto Sans KR',sans-serif";
+function shAtlas(){if(SHA)return SHA;const c=document.createElement('canvas');c.width=c.height=2048;const x=c.getContext('2d'),F="'Noto Sans KR',sans-serif";x.fillText=()=>{};// signs show their neon panels without any lettering
   const fit=(t,f,mw,wt=900)=>{x.font=`${wt} ${f}px ${F}`;const w=x.measureText(t).width;if(w>mw){f*=mw/w;x.font=`${wt} ${f}px ${F}`}return f};
   for(const s of shData().signs){const [X,Y,W,H]=s.r,tr=s.bg.length===9&&s.bg.endsWith('00');x.save();x.beginPath();x.rect(X,Y,W,H);x.clip();x.textAlign='center';x.textBaseline='middle';
     if(!tr){if(s.k==='ad'){const g=x.createLinearGradient(X,Y,X,Y+H);g.addColorStop(0,s.bg);g.addColorStop(1,'#05060a');x.fillStyle=g}else x.fillStyle=s.bg;x.fillRect(X,Y,W,H)}
@@ -212,7 +212,7 @@ const SH_ANIM={
   b17:{sign:(o,t)=>{o.rotation.y=t*.8}},
   b18:Object.assign({},...[0,1,2,3,4,5].map(k=>({['fan'+k]:(o,t)=>{o.rotation.y=t*(4+k*.37)}})),...[0,1,2,3].map(k=>({['led'+k]:(o,t)=>{o.visible=Math.sin(t*(5+k)+k*2)>-.4}}))),
   b20:{rotor:(o,t)=>{o.rotation.z=t*2.2},beacon:shBeacon},
-  b22:Object.assign({beacon0:shBeacon,beacon1:shBeacon},...[0,1,2,3].map(k=>({['car'+k]:k<2?(o,t)=>{o.position.x=-76+((t*14+k*76)%152)}:(o,t)=>{o.position.x=76-((t*14+(k-2)*76+38)%152)}}))),
+  b22:{beacon0:shBeacon,beacon1:shBeacon},
   b23:{gantry:(o,t)=>{o.position.x=Math.sin(t*.15)*36},trolley:(o,t)=>{o.position.z=Math.sin(t*.4)*12}},
 };
 function shBlender(p){const b=shData().B[p.bl],M=shMatsB(),g=new THREE.Group();g.userData.bl=b;
@@ -311,10 +311,6 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
     // exact deck colliders (rotated boxes; the ramp's deck is kept out of the column raster)
     if(K&&K.rcols)for(const [cx,cz,yaw,hx,hz,h,y0] of K.rcols){const c=Math.cos(yaw),s=Math.sin(yaw),q={rb:1,cx:cx*sc+x,cz:cz*sc+SHZ,c,s,hx:hx*sc,hz:hz*sc,h:h*sc,y0:y0*sc},ex=Math.abs(q.hx*c)+Math.abs(q.hz*s),ez=Math.abs(q.hx*s)+Math.abs(q.hz*c);
       q.x0=q.cx-ex;q.x1=q.cx+ex;q.z0=q.cz-ez;q.z1=q.cz+ez;shcAdd(q);SHOW.cols.push([0,q])}
-    const lz=bb.min.z-8,lb=shLabel(i+1,p.name,p.sub);lb.position.set(x,4.2,lz);lb.rotation.y=PI;G.add(lb);
-    const post=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,3.2,8),M.steel);post.position.set(x,1.6,lz+.1);G.add(post);
-    // the name board and its post are solid too
-    for(const o of[lb,post]){o.updateMatrixWorld(true);const b=new THREE.Box3().setFromObject(o),c={x0:b.min.x-.05,x1:b.max.x+.05,z0:b.min.z-.05,z1:b.max.z+.05,y0:b.min.y<1?0:Math.floor(b.min.y*2)/2,h:Math.ceil((b.max.y+.02)*10)/10};c.cx=(c.x0+c.x1)/2;c.cz=(c.z0+c.z1)/2;shcAdd(c);SHOW.cols.push([0,c])}
     x=p.bl?bb.max.x+SHGAP:x+w/2+SHGAP});
   SHOW.end=x;
   // the transparent floor: tinted glass over nothing, with a glowing grid and a lit walkway in front of the row
