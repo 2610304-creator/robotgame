@@ -112,7 +112,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       BR.push({ax,az,ay:D.E,bx:fx,bz:fz,by:SKY,L,yaw:Math.atan2(ex,ez),cand:[]});break}});
   // ---- ground plane: the deck slab, open over the shafts; stepped shaft walls and a lift tower in each shaft ----
   for(let i=0;i<NT;i++)for(let j=0;j<NT;j++){const x=x0+(i+.5)*T,z=z0+(j+.5)*T;
-    if(!shaft.has(i*NT+j)){box(13,x,-20,0,z,T,T,.42+ow2Hash(i,j)*.08);continue}
+    if(!shaft.has(i*NT+j)){box(8,x,-20,0,z,T,T,.42+ow2Hash(i,j)*.08);continue}
     for(const [fx,fz,L,ry] of[[0,-1,T,0],[0,1,T,0],[-1,0,T,1],[1,0,T,1]]){
       for(let k=0;k<3;k++){const o=T/2-6-k*14,y1=-20-k*70,th=12;if(ry)box(0,x+fx*o,-240,y1,z,th,L-2*k*14,.5);else box(0,x,-240,y1,z+fz*o,L-2*k*14,th,.5);
         if(ry)box(2,x+fx*(o-6.2),y1-1.2,y1-.6,z,.6,L-2*k*14-12);else box(2,x,y1-1.2,y1-.6,z+fz*(o-6.2),L-2*k*14-12,.6)}
@@ -165,7 +165,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       if(nb&&nb.deck)continue;const [sx,sz]=W(ua,va),[tx,tz]=W(ub,vb);if(BR.some(B=>segD(B.ax,B.az,sx,sz,tx,tz)<16))continue;
       box(7,ex,E,E+3,ez,du?1.5:len,du?len:1.5,.6,yaw);fine(()=>box(1,ex,E+3,E+3.3,ez,du?.6:len,du?len:.6,1,yaw))}
     for(const [u,v] of[[C.u0+6,C.v0+6],[C.u1-6,C.v0+6],[C.u0+6,C.v1-6],[C.u1-6,C.v1-6]]){const [px,pz]=W(u,v);box(0,px,0,E-6,pz,8,8,.5,yaw);box(4,px,E-9,E-6,pz,12,12,.9,yaw)}
-    if(C.hub||C.open){const m=Math.min(C.u1-C.u0,C.v1-C.v0);ogon(4,C.x,E,E+.4,C.z,m*.7,1);ogon(1,C.x,E+.4,E+.55,C.z,m*.55,1);ogon(0,C.x,E+.4,E+.7,C.z,m*.45,.5)}
+    if(C.hub||C.open){const m=Math.min(C.u1-C.u0,C.v1-C.v0);ogon(4,C.x,E+.7,E+1.1,C.z,m*.7,1);ogon(1,C.x,E+1.1,E+1.25,C.z,m*.55,1);ogon(0,C.x,E+1.1,E+1.4,C.z,m*.45,.5)}
     if(C.lift){box(0,C.x,0,E+30,C.z,24,24,.6,yaw);box(4,C.x,E+28,E+30,C.z,26,26,1,yaw);
       fine(()=>{for(const e of[-1,1]){const [px,pz]=W((C.u0+C.u1)/2+e*12.3,(C.v0+C.v1)/2),[qx,qz]=W((C.u0+C.u1)/2,(C.v0+C.v1)/2+e*12.3);box(1,px,4,E+26,pz,.6,4,1,yaw);box(1,qx,4,E+26,qz,4,.6,1,yaw)}})}};
   const kindOf=(t,w,d)=>t==='core'&&w>45&&d>45?'tower':t==='slab'?'slab':'bld';let nb=0;
@@ -174,9 +174,9 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     for(let j=0;j<V.length;j++)for(let i=0;i<U.length-1;i++)if(D.mine((U[i]+U[i+1])/2,V[j]))street(W(U[i],V[j]),W(U[i+1],V[j]),sw,-1);
     for(const C of D.C.values()){nb++;const {u0,u1,v0,v1,x,z}=C,bw=u1-u0,bd=v1-v0,r=Math.hypot(x-cx,z-cz),dens=clamp(1-r/CITY,0,1),hf=(.55+ow2Noise(x/900,z/900)*.9)*(.6+dens*.7),y0=gy(x,z);
       const hMin=Math.max(12,T.h[0]*hf),hMax=Math.max(hMin+12,T.h[1]*hf),zb={zone:D.t,yaw:D.a};
-      if(C.deck)deckCell(D,C);if(C.lift)continue;
+      if(C.deck)deckCell(D,C);
       // the block itself is a raised platform clad in machine-deck modules (09d2); a deck cell has one under the deck and one on it
-      OW2.blk.push([x,z,D.a,bw+8,bd+8,y0]);if(C.deck&&!C.hub&&!C.open)OW2.blk.push([x,z,D.a,bw+8,bd+8,E]);
+      OW2.blk.push([x,z,D.a,bw+8,bd+8,y0]);if(C.deck)OW2.blk.push([x,z,D.a,bw+8,bd+8,E]);if(C.lift)continue;
       if(D.t==='ind'||D.t==='hab'||D.t==='park'){lot({...zb,kind:D.t,x,z,w:bw,d:bd,base:y0,hMin,hMax});continue}
       if(!E&&rnd()<.06){lot({...zb,kind:'park',x,z,w:bw,d:bd,base:y0,hMin:0,hMax:40});continue}
       if(!E&&rnd()<.04){lot({...zb,kind:'free',x,z,w:bw,d:bd,base:y0,hMin,hMax});continue}
@@ -203,11 +203,27 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     const w=k==='ruin'?rr(60,160):k==='plant'?rr(60,140):k==='reactor'?rr(40,80):k==='mast'?24:150,d=k==='plant'?rr(40,90):w,R=Math.hypot(w,d)/2+(k==='plant'?40:k==='reactor'?w*.6:0);
     if(Math.abs(x-cx)>OW2H-150-R||Math.abs(z-cz)>OW2H-150-R||onAv(x,z,R+20)||inShaft(x,z,R)||nearEX(x,z,R)||BR.some(B=>segD(x,z,B.ax,B.az,B.bx,B.bz)<R+20)||!fok(x,z,R))continue;
     lot({kind:k,zone:'fr',x,z,w,d,yaw:k==='plant'?rnd()*PI:0,base:0,hMin:k==='mast'?80:10,hMax:k==='mast'?rr(80,200):120})}
-  // the open ground past the city: 204 m platforms on a world grid
-  for(let x=x0+110;x<x0+2*OW2H-100;x+=204)for(let z=z0+110;z<z0+2*OW2H-100;z+=204){if(octR(x,z)<CITY+150)continue;let ok=true;
-    for(let a=-2;a<=2&&ok;a++)for(let b=-2;b<=2&&ok;b++){const px=x+a*48,pz=z+b*48;if(onAv(px,pz,6)||inShaft(px,pz,0)||nearEX(px,pz,0))ok=false}if(ok)OW2.blk.push([x,z,0,204,204,0])}
-  OW2.bh=new Map();OW2.blk.forEach(([x,z,a,w,d],k)=>{const r=Math.hypot(w,d)/2;for(let i=Math.floor((x-r)/300);i<=Math.floor((x+r)/300);i++)for(let j=Math.floor((z-r)/300);j<=Math.floor((z+r)/300);j++){const q=i*100000+j;if(!OW2.bh.has(q))OW2.bh.set(q,[]);OW2.bh.get(q).push(k)}});
+  // the open ground past the city: 192 m platforms on the world's 24 m grid
+  for(let x=x0+96;x<x0+2*OW2H-96;x+=192)for(let z=z0+96;z<z0+2*OW2H-96;z+=192){if(octR(x,z)<CITY+150)continue;let ok=true;
+    for(let a=-2;a<=2&&ok;a++)for(let b=-2;b<=2&&ok;b++){const px=x+a*45,pz=z+b*45;if(onAv(px,pz,6)||inShaft(px,pz,0)||nearEX(px,pz,0))ok=false}if(ok)OW2.blk.push([x,z,0,192,192,0])}
+  // a dark shoulder over the plateau top, seen only in the narrow strips the platforms leave beside the avenue lanes
+  ogon(8,cx,TOP,TOP+.2,cz,2*AP[2]-1,.9);
+  // the plaza floor itself: 48 m platforms of the same ground modules, clear of the avenue lanes
+  for(let x=cx-1656;x<cx+1656;x+=48)for(let z=cz-1656;z<cz+1656;z+=48){let ok=true;for(let a=-1;a<=1&&ok;a++)for(let b=-1;b<=1&&ok;b++){const px=x+a*24,pz=z+b*24;if(octR(px,pz)>AP[2]-1||(Math.hypot(px-cx,pz-cz)>=690&&avLat(px,pz)<71))ok=false}if(ok)OW2.blk.push([x,z,0,48,48,TOP])}
   OW2.rh=new Map();OW2.rd.forEach(([ax,az,bx,bz],k)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/150),S=new Set();for(let t=0;t<=n;t++){const x=lerp(ax,bx,t/n),z=lerp(az,bz,t/n);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const q=(Math.floor(x/300)+a)*100000+Math.floor(z/300)+b;if(S.has(q))continue;S.add(q);if(!OW2.rh.has(q))OW2.rh.set(q,[]);OW2.rh.get(q).push(k)}}});
+  // the ground the blocks and roads leave open (avenue margins, ring verges, around shafts and lifts): 24 m tiles of the same
+  // modules, without kerbs, so low (0.28 m at the highest) they stay under every road and block: they may run under both, and only the
+  // cells a road or block hides completely are left out
+  {const t0=performance.now(),NG=Math.floor(2*OW2H/24),M=new Uint8Array(NG*NG),ci=x=>Math.floor((x-x0)/24),cj=z=>Math.floor((z-z0)/24),n0=OW2.blk.length,
+    // mark the 24 m cells a ground block or a ground road hides completely (centre 17 m, half a diagonal, inside it; 12 m for a
+    // block square to the grid)
+    mark=(x,z,r,f)=>{for(let i=Math.max(0,ci(x-r));i<=Math.min(NG-1,ci(x+r));i++)for(let j=Math.max(0,cj(z-r));j<=Math.min(NG-1,cj(z+r));j++)if(!M[i*NG+j]&&f(x0+12+i*24,z0+12+j*24))M[i*NG+j]=1};
+    for(const [bx,bz,a,w,d,y] of OW2.blk){if(y>1)continue;const c=Math.cos(a),s=Math.sin(a);mark(bx,bz,Math.hypot(w,d)/2,(x,z)=>{const dx=x-bx,dz=z-bz;const m=a?17:11.9;return Math.abs(dx*c-dz*s)<w/2-m&&Math.abs(dx*s+dz*c)<d/2-m})}
+    for(const [ax,az,bx,bz,w,y] of OW2.rd){if(y>1)continue;const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/200),r=w/2-17;if(r<=0)continue;for(let k=0;k<n;k++){const sx=lerp(ax,bx,k/n),sz=lerp(az,bz,k/n),ex=lerp(ax,bx,(k+1)/n),ez=lerp(az,bz,(k+1)/n);mark((sx+ex)/2,(sz+ez)/2,L/n/2+r,(x,z)=>segD(x,z,sx,sz,ex,ez)<r)}}
+    for(let i=0;i<NG;i++)for(let j=0;j<NG;j++){if(M[i*NG+j])continue;const x=x0+12+i*24,z=z0+12+j*24;if(gy(x,z)||cliff(x,z,12)||inShaft(x,z,12)||nearEX(x,z,0))continue;M[i*NG+j]=2}
+    // kept as the mask itself (2 = a sunk tile): 09d2 walks the cells around the camera
+    OW2.gm=M;OW2.gN=NG;let g=0;for(const v of M)g+=v===2;OW2.gapStat=[g,Math.round(performance.now()-t0)]}
+  OW2.bh=new Map();OW2.blk.forEach(([x,z,a,w,d],k)=>{const r=Math.hypot(w,d)/2;for(let i=Math.floor((x-r)/300);i<=Math.floor((x+r)/300);i++)for(let j=Math.floor((z-r)/300);j<=Math.floor((z+r)/300);j++){const q=i*100000+j;if(!OW2.bh.has(q))OW2.bh.set(q,[]);OW2.bh.get(q).push(k)}});
   // ---- sub-level: the energon mine cavern under the whole deck ----
   for(let i=0;i<10;i++)for(let j=0;j<10;j++)box(13,x0+(i+.5)*2500,-260,-240,z0+(j+.5)*2500,2500,2500,.3);
   for(let i=0;i<NT;i++)for(let j=0;j<NT;j++){const x=x0+(i+rr(.3,.7))*T,z=z0+(j+rr(.3,.7))*T;if(inShaft(x,z,10))continue;
@@ -215,8 +231,8 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     if(rnd()<.35)fine(()=>{for(let q=0;q<5;q++){const s=rr(3,9);box(rnd()<.8?1:2,x+rr(-60,60),-240,-240+s,z+rr(-60,60),s*.6,s*.6,1,rnd()*PI,rr(-.4,.4))}})}
   fine(()=>{for(let k=1;k<25;k+=2){const o=x0+k*1000;for(const e of[-1.5,1.5]){strip(0,o+e,z0,o+e,z0+2*OW2H,-240,-239,.5,.4);strip(0,x0,o+e,x0+2*OW2H,o+e,-240,-239,.5,.4)}strip(1,o,z0,o,z0+2*OW2H,-239.9,-239.7,.6)}});
   // ---- central plaza on the acropolis: sunburst inlay and gilded octagon lines ----
-  for(let k=0;k<16;k++){const a=k*PI/8;strip(4,cx+Math.sin(a)*40,cz+Math.cos(a)*40,cx+Math.sin(a)*640,cz+Math.cos(a)*640,TOP,TOP+.35,k%2?2:4)}
-  for(const R of[200,420,640])for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);strip(R===640?4:2,ax,az,bx,bz,TOP,TOP+.35,R===640?6:1.6)}
+  for(let k=0;k<16;k++){const a=k*PI/8;strip(4,cx+Math.sin(a)*40,cz+Math.cos(a)*40,cx+Math.sin(a)*640,cz+Math.cos(a)*640,TOP+.7,TOP+.95,k%2?2:4)}
+  for(const R of[200,420,640])for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);strip(R===640?4:2,ax,az,bx,bz,TOP+.7,TOP+.95,R===640?6:1.6)}
   // ---- landmark parcels ----
   for(const [x,z,r] of ARN)lot({kind:'arena',zone:'core',x,z,r,w:2*r+260,d:2*r+260,yaw:0,base:0,hMin:64,hMax:72});
   for(const [x,z,a] of GATES)lot({kind:'gate',zone:'core',x,z,w:190,d:26,yaw:a,base:0,hMin:188,hMax:190});

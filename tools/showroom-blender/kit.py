@@ -7,10 +7,10 @@ import numpy as np
 from mathutils import Vector,Matrix
 PI=math.pi;TAU=2*PI
 D=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(D,'out');os.makedirs(OUT,exist_ok=True)
-MATS=['gun','steel','dark','brass','red','panel','blue','conc','glowC','glowA','glowR','glowW','glowG','glowM','glowP','glass','win','sign','holo','chrome']
+MATS=['gun','steel','dark','brass','red','panel','blue','conc','glowC','glowA','glowR','glowW','glowG','glowM','glowP','glass','win','sign','holo','chrome','asph','paintW','paintY','curb','tar']
 MI={m:i for i,m in enumerate(MATS)}
 GLOW={m for m in MATS if m.startswith('glow')}|{'sign','holo'}
-UVM={'win','sign','holo'}
+UVM={'win','sign','holo','asph','curb','tar'}
 def XF(at=(0,0,0),ry=0.0,rx=0.0,rz=0.0,s=None):
     M=Matrix.Translation(Vector(at))
     if ry:M=M@Matrix.Rotation(ry,4,'Y')
@@ -556,6 +556,7 @@ def _arrays(b,ao):
                     if m=='win':
                         p=co[vi];ax=abs(n.x);az=abs(n.z)
                         uu=(p[2]*(-1 if n.x>0 else 1) if ax>az else p[0]*(1 if n.z>0 else -1))/48.0;vv=p[1]/64.0
+                    elif m in ('asph','curb','tar'):p=co[vi];uu=p[0]/8.0;vv=p[2]/8.0
                     else:uu,vv=lp[uvl].uv
                     key=(vi,round(uu*4096),round(vv*4096))
                 else:key=vi
@@ -578,7 +579,7 @@ def export(b,meta=None):
     for x,co,ao,arr in parts:
         ph=dict(n=x.name,p=x.pivot,mats=[])
         for m,a in arr.items():
-            vi=a['v'];q=np.round(co[vi]/SC*32767).astype(np.int16);aob=np.clip(np.round(np.power(np.clip(ao[vi],0,1),.8)*255),0,255).astype(np.uint8) if m not in GLOW else np.full(len(vi),255,np.uint8)
+            vi=a['v'];q=np.round(co[vi]/SC*32767).astype(np.int16);aob=np.clip(np.round(np.power(np.clip(ao[vi],0,1),.8)*255),0,255).astype(np.uint8) if m not in GLOW and m not in ('asph','tar','paintW','paintY','curb') else np.full(len(vi),255,np.uint8)
             uvm=a['uv'] is not None;st=12 if uvm else 8;buf=np.zeros((len(vi),st),dtype=np.uint8)
             buf[:,0:6]=q.view(np.uint8).reshape(-1,6);buf[:,6]=aob
             if uvm:buf[:,8:12]=np.clip(a['uv'],-32767,32767).astype(np.int16).view(np.uint8).reshape(-1,4)

@@ -182,6 +182,13 @@ function shMatsB(){if(SMB_)return SMB_;const M=shMats(),X=shTex(),B={};
   for(const k in M){const m=M[k];if(m.type==='MeshStandardMaterial'&&!m.transparent){const c=m.clone();c.vertexColors=true;B[k]=c}else B[k]=m}
   const S=(c,me,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:me,roughness:r,map:X.map,normalMap:X.normalMap,normalScale:new THREE.Vector2(.9,.9),roughnessMap:X.roughnessMap,vertexColors:true},o)),G=c=>new THREE.MeshBasicMaterial({color:c,toneMapped:false});
   B.conc=S(0x3a3f46,.25,.78);B.chrome=S(0xd5dce6,1,.14);B.glowM=G(0xff4fd8);B.glowP=G(0xa86bff);
+  // the road tiles: asphalt grain (planar uv, 8 m repeat), kerb concrete, plain road paint; no panel detail
+  {const N=512,c=document.createElement('canvas');c.width=c.height=N;const x=c.getContext('2d'),im=x.createImageData(N,N),d=im.data;
+    for(let i=0;i<N*N;i++){const r=Math.random(),v=168+(r-.5)*70+(Math.random()<.04?-60:0)+(Math.random()<.02?45:0);d[i*4]=d[i*4+1]=d[i*4+2]=v;d[i*4+3]=255}
+    x.putImageData(im,0,0);x.strokeStyle='rgba(40,40,40,.55)';x.lineWidth=1.2;for(let k=0;k<7;k++){let px=Math.random()*N,py=Math.random()*N;x.beginPath();x.moveTo(px,py);for(let q=0;q<9;q++){px+=(Math.random()-.5)*40;py+=(Math.random()-.5)*40;x.lineTo(px,py)}x.stroke()}
+    const T=new THREE.CanvasTexture(c);T.wrapS=T.wrapT=THREE.RepeatWrapping;T.encoding=THREE.sRGBEncoding;T.anisotropy=4;
+    const P=(c,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:0,roughness:r,vertexColors:true},o));
+    B.asph=P(0x161719,.95,{map:T});B.tar=P(0x0d0e0f,.88,{map:T});B.curb=P(0x4a4946,.88,{map:T});B.paintW=P(0xd8d8d0,.7);B.paintY=P(0xd9a01c,.7)}
   const W=shWin();B.win=new THREE.MeshStandardMaterial({color:0xffffff,map:W.map,emissiveMap:W.em,emissive:0xffffff,emissiveIntensity:1.3,metalness:.75,roughness:.2,vertexColors:true});
   const A=shAtlas();B.sign=new THREE.MeshBasicMaterial({map:A,toneMapped:false});B.holo=new THREE.MeshBasicMaterial({map:A,toneMapped:false,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
   return SMB_=B}

@@ -145,22 +145,65 @@ def corner(b,lo):
     if lo:return
     b.cyl('steel',.45,.5,.5,.4,H+.25,.4,seg=8);b.cyl('glowA',.3,.3,.08,.4,H+.54,.4,seg=8)
 # ---- road deck: 24 m of carriageway along x (width stretched to the road), top at 0.3: plate courses, expansion joints, grated gutters, cat's eyes ----
-def road(b,lo):
-    b.box('dark',24,.26,24,0,.13,0,bev=0)
-    for i in range(4):
-        for j in range(4):b.box('gun',5.8,.04,5.5,-9+i*6,.28,-8.7+j*5.8,bev=0)
+# ---- road tiles: 24 m along the road (x) and across (z), 0.3 m thick; plain asphalt with painted lines, nothing mechanical.
+# A tile carries two 12 m lanes; a lane line on a tile edge is painted half on each tile, so neighbours complete it.
+T=.28
+def asphalt(b,lo,seed):
+    b.box('asph',24,T,24,0,T/2,0,bev=0)
     if lo:return
-    b.box('steel',.5,.05,22.6,-11.75,.285,0,bev=0)
-    for s in (-1,1):
-        b.box('steel',24,.05,.25,0,.285,s*11.75,bev=0)
-        for k in range(40):b.box('steel',.14,.05,.9,-11.7+k*.6,.285,s*11.1,bev=0)
-    for x in (-9,-3,3,9):
-        for z in (-5.8,0,5.8):b.box('glowA' if z==0 else 'steel',.5,.05,.22,x,.3,z,bev=0)
-MODS=[m0,m1,m2,m3,m4,m5,edge,corner,road]
+    r=random.Random(seed)
+    for k in range(r.randint(1,3)):  # repair patches, a touch raised
+        w,d=r.uniform(2,6),r.uniform(1.5,4);b.box('tar',w,.012,d,r.uniform(-9,9),T+.006,r.uniform(-8,8),ry=r.choice((0,0,.05)),bev=0)
+def dash(b,z,w=.3,lo=False):
+    for x in (-6,6):b.box('paintW',6,.02,w,x,T+.01,z,bev=0)
+def half(b,s):dash(b,s*(12-.075),.15)
+def gutter(b,lo):
+    # +z side: solid edge line, concrete gutter with cast drain grates
+    b.box('paintW',24,.02,.3,0,T+.01,10.6,bev=0)
+    b.box('curb',24,T-.05,1.0,0,(T-.05)/2,11.5,bev=0)
+    if lo:return
+    for x in (-6,6):
+        b.box('dark',1.6,.02,.7,x,T-.04,11.4,bev=0)
+        for k in range(6):b.box('curb',.08,.03,.7,x-.65+k*.26,T-.035,11.4,bev=0)
+def manhole(b,x,z):
+    b.cyl('dark',.75,.75,.03,x,T+.005,z,seg=24)
+    b.torus('curb',.78,.04,x,T+.02,z,seg=24,sides=4)
+    for k in (-.4,0,.4):b.box('curb',1.1-abs(k)*.8,.02,.06,x,T+.025,z+k,bev=0)
+def rA(b,lo):   # inner lane tile
+    asphalt(b,lo,1);dash(b,0);half(b,1);half(b,-1)
+def rE(b,lo):   # kerb-side tile (kerb on +z)
+    asphalt(b,lo,2);dash(b,0);half(b,-1);gutter(b,lo)
+def rC(b,lo):   # one half of a central double yellow line, on +z; the neighbour is the same tile turned round
+    asphalt(b,lo,3);dash(b,0);half(b,-1);b.box('paintY',24,.02,.2,0,T+.01,11.55,bev=0)
+def rM(b,lo):   # middle tile of an odd-width road: double yellow on the centre
+    asphalt(b,lo,4);half(b,1);half(b,-1)
+    for s in (-1,1):b.box('paintY',24,.02,.2,0,T+.01,s*.3,bev=0)
+def rS(b,lo):   # a narrow street in one tile: kerbs both sides, dashed centre
+    asphalt(b,lo,5);dash(b,0)
+    for s in (0,1):
+        b2=b
+        if s:
+            b.box('paintW',24,.02,.3,0,T+.01,-10.6,bev=0);b.box('curb',24,T-.05,1.0,0,(T-.05)/2,-11.5,bev=0)
+            if not lo:
+                for x in (-6,6):
+                    b.box('dark',1.6,.02,.7,x,T-.04,-11.4,bev=0)
+                    for k in range(6):b.box('curb',.08,.03,.7,x-.65+k*.26,T-.035,-11.4,bev=0)
+        else:gutter(b,lo)
+def rA2(b,lo):  # inner lane tile with a manhole and worn paint
+    asphalt(b,lo,6);half(b,1);half(b,-1)
+    b.box('paintW',6,.02,.3,-6,T+.01,0,bev=0);b.box('paintW',3.5,.02,.3,7.25,T+.01,0,bev=0)
+    if not lo:manhole(b,2,-6)
+ROADS=[rA,rE,rC,rM,rS,rA2]
+MODS=[m0,m1,m2,m3,m4,m5,edge,corner]
 if __name__=='__main__':
     only=sys.argv[1:]
     for i,f in enumerate(MODS):
         for lo in (False,True):
             nm='b%d'%((80 if lo else 90)+i)
+            if only and nm not in only:continue
+            reset();b=Bld(nm);f(b,lo);b.meta={};export(b)
+    for i,f in enumerate(ROADS):
+        for lo in (False,True):
+            nm='b%d'%((60 if lo else 70)+i)
             if only and nm not in only:continue
             reset();b=Bld(nm);f(b,lo);b.meta={};export(b)
