@@ -10,33 +10,21 @@
 // Scale: storeys of 12 m and lanes of about 5 m: streets 12-30 m, avenues 90 m, expressway decks 28 m, bridges 24 m.
 // Fine detail (window bands, lamps, signs, roof plant) is drawn only near the camera. The player flies as a free spectator camera.
 const OW2X=100000,OW2Z=0,OW2H=12500;
-const OW2={built:false,on:false,grp:null,bgrp:null,sky:null,lots:[],lod:[],sp:{x:0,y:30,z:0},upK:0,dnB:0,upB:0,R:{x0:OW2X-OW2H-60,x1:OW2X+OW2H+60,z0:OW2Z-OW2H-60,z1:OW2Z+OW2H+60}};
+const OW2={built:false,on:false,grp:null,bgrp:null,sky:null,lots:[],lod:[],blk:[],bh:null,sp:{x:0,y:30,z:0},upK:0,dnB:0,upB:0,R:{x0:OW2X-OW2H-60,x1:OW2X+OW2H+60,z0:OW2Z-OW2H-60,z1:OW2Z+OW2H+60}};
 function ow2Hash(i,j){let h=(i*374761393+j*668265263)^0x5bd1e995;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
 function ow2Noise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
   return lerp(lerp(ow2Hash(i,j),ow2Hash(i+1,j),u),lerp(ow2Hash(i,j+1),ow2Hash(i+1,j+1),u),v)}
 // shared kit for the map and the building assets: unit pieces scaled per instance, collected per chunk, shape and material and drawn
 // as one instanced mesh each; pieces put while K.lod is 1 go to small chunks that are shown only near the camera
-// machine floor: on upward faces the Blender tile (albedo + normal), every 64 m cell turned by a hashed quarter turn so the
-// repeat does not line up; other faces keep the panel texture
-function ow2FloorMat(tri){const m=tri(0xc4c8d0,.45,.6),L=new THREE.TextureLoader(),fa=L.load(OW2_FLOOR.a),fn=L.load(OW2_FLOOR.n);
-  for(const t of[fa,fn]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8}const ob=m.onBeforeCompile;m.customProgramCacheKey=()=>'ow2floor';
-  m.onBeforeCompile=s=>{ob(s);s.uniforms.fA={value:fa};s.uniforms.fN={value:fn};
-    const fc='uniform sampler2D fA;uniform sampler2D fN;\nvec2 fUV(out float r){vec2 p=vec2(vWP.x,-vWP.z)/64.,c=floor(p);r=floor(fract(sin(dot(c,vec2(12.9898,78.233)))*43758.5453)*4.);vec2 f=fract(p)-.5;'+
-      'if(r==1.)f=vec2(-f.y,f.x);else if(r==2.)f=-f;else if(r==3.)f=vec2(f.y,-f.x);return f+.5;}\n';
-    s.fragmentShader=s.fragmentShader.replace('varying vec3 vWN;\n','varying vec3 vWN;\n'+fc)
-      .replace('vec4 texelColor=texture2D(map,uw/16.);','vec4 texelColor=texture2D(map,uw/16.);if(vWN.y>.5){float fr;texelColor=texture2D(fA,fUV(fr));}')
-      .replace('#include <normal_fragment_maps>','#include <normal_fragment_maps>\nif(vWN.y>.5){float fr;vec2 fu=fUV(fr);vec3 t=texture2D(fN,fu).xyz*2.-1.;vec2 q=t.xy;'+
-        'if(fr==1.)q=vec2(q.y,-q.x);else if(fr==2.)q=-q;else if(fr==3.)q=vec2(-q.y,q.x);normal=normalize(mat3(viewMatrix)*normalize(vec3(q.x,t.z,-q.y)));}')}
-  return m}
 function ow2Kit(G,seed,flat){
   if(!OW2.MAT){const M=shMats(),X=shTex(),mt=X.map.clone();mt.needsUpdate=true;mt.wrapS=mt.wrapT=THREE.RepeatWrapping;
     // painted metals: the panel texture is laid out in world space on every face, so stretched pieces keep 16 m panels
     const tri=(c,me,ro)=>{const m=new THREE.MeshStandardMaterial({color:c,metalness:me,roughness:ro,map:mt});m.customProgramCacheKey=()=>'ow2tri';
       m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vWP;varying vec3 vWN;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{mat4 im=modelMatrix;\n#ifdef USE_INSTANCING\nim=modelMatrix*instanceMatrix;\n#endif\nvWP=(im*vec4(transformed,1.)).xyz;vWN=normalize(mat3(im)*objectNormal);}');
         s.fragmentShader='varying vec3 vWP;varying vec3 vWN;\n'+s.fragmentShader.replace('#include <map_fragment>','{vec3 an=abs(vWN);vec2 uw=an.y>.5?vWP.xz:(an.x>.5?vWP.zy:vWP.xy);vec4 texelColor=texture2D(map,uw/16.);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;}')};return m};
-    // 0 steel 1 cyan 2 amber 3 red 4 gold 5 navy 6 rust 7 ivory 8 road 9 window white 10 magenta 11 green 12 garden 13 machine floor (top faces carry the Blender tile)
+    // 0 steel 1 cyan 2 amber 3 red 4 gold 5 navy 6 rust 7 ivory 8 road 9 window white 10 magenta 11 green 12 garden 13 deck paving
     OW2.MAT=[tri(0x5a5f66,.7,.45),M.glowC.clone(),M.glowA.clone(),M.glowR.clone(),tri(0xb07a30,.9,.3),tri(0x34425e,.6,.45),tri(0x7a3a2a,.55,.55),tri(0xa49e90,.4,.55),
-      tri(0x0b0c0f,0,1),M.glowW.clone(),(M.glowP||M.glowM||M.glowR).clone(),M.glowG.clone(),tri(0x2c4a34,.2,.8),ow2FloorMat(tri)];
+      tri(0x0b0c0f,0,1),M.glowW.clone(),(M.glowP||M.glowM||M.glowR).clone(),M.glowG.clone(),tri(0x2c4a34,.2,.8),tri(0x30343b,.6,.55)];
     // pieces: 0 box, 1 chamfered prism (15% corners), 2 regular octagon prism; unit size
     const shp=pts=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a,b])=>new THREE.Vector2(a,b))),{depth:1,bevelEnabled:false});g.rotateX(-PI/2);g.translate(0,-.5,0);return g};
     OW2.GEO=[new THREE.BoxGeometry(1,1,1),shp([[-.5,-.35],[-.35,-.5],[.35,-.5],[.5,-.35],[.5,.35],[.35,.5],[-.35,.5],[-.5,.35]]),shp([...Array(8)].map((_,i)=>{const a=PI/8+i*PI/4,r=.5/Math.cos(PI/8);return [Math.sin(a)*r,Math.cos(a)*r]}))]}
@@ -186,6 +174,8 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     for(const C of D.C.values()){nb++;const {u0,u1,v0,v1,x,z}=C,bw=u1-u0,bd=v1-v0,r=Math.hypot(x-cx,z-cz),dens=clamp(1-r/CITY,0,1),hf=(.55+ow2Noise(x/900,z/900)*.9)*(.6+dens*.7),y0=gy(x,z);
       const hMin=Math.max(12,T.h[0]*hf),hMax=Math.max(hMin+12,T.h[1]*hf),zb={zone:D.t,yaw:D.a};
       if(C.deck)deckCell(D,C);if(C.lift)continue;
+      // the block itself is a raised platform clad in machine-deck modules (09d2); a deck cell has one under the deck and one on it
+      OW2.blk.push([x,z,D.a,bw,bd,y0]);if(C.deck&&!C.hub&&!C.open)OW2.blk.push([x,z,D.a,bw,bd,E]);
       if(D.t==='ind'||D.t==='hab'||D.t==='park'){lot({...zb,kind:D.t,x,z,w:bw,d:bd,base:y0,hMin,hMax});continue}
       if(!E&&rnd()<.06){lot({...zb,kind:'park',x,z,w:bw,d:bd,base:y0,hMin:0,hMax:40});continue}
       if(!E&&rnd()<.04){lot({...zb,kind:'free',x,z,w:bw,d:bd,base:y0,hMin,hMax});continue}
@@ -212,6 +202,10 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     const w=k==='ruin'?rr(60,160):k==='plant'?rr(60,140):k==='reactor'?rr(40,80):k==='mast'?24:150,d=k==='plant'?rr(40,90):w,R=Math.hypot(w,d)/2+(k==='plant'?40:k==='reactor'?w*.6:0);
     if(Math.abs(x-cx)>OW2H-150-R||Math.abs(z-cz)>OW2H-150-R||onAv(x,z,R+20)||inShaft(x,z,R)||nearEX(x,z,R)||BR.some(B=>segD(x,z,B.ax,B.az,B.bx,B.bz)<R+20)||!fok(x,z,R))continue;
     lot({kind:k,zone:'fr',x,z,w,d,yaw:k==='plant'?rnd()*PI:0,base:0,hMin:k==='mast'?80:10,hMax:k==='mast'?rr(80,200):120})}
+  // the open ground past the city: 192 m platforms on a world grid with 12 m service lanes between them
+  for(let x=x0+110;x<x0+2*OW2H-100;x+=204)for(let z=z0+110;z<z0+2*OW2H-100;z+=204){if(octR(x,z)<CITY+150)continue;let ok=true;
+    for(let a=-2;a<=2&&ok;a++)for(let b=-2;b<=2&&ok;b++){const px=x+a*48,pz=z+b*48;if(onAv(px,pz,6)||inShaft(px,pz,0)||nearEX(px,pz,0))ok=false}if(ok)OW2.blk.push([x,z,0,192,192,0])}
+  OW2.bh=new Map();OW2.blk.forEach(([x,z,a,w,d],k)=>{const r=Math.hypot(w,d)/2;for(let i=Math.floor((x-r)/300);i<=Math.floor((x+r)/300);i++)for(let j=Math.floor((z-r)/300);j<=Math.floor((z+r)/300);j++){const q=i*100000+j;if(!OW2.bh.has(q))OW2.bh.set(q,[]);OW2.bh.get(q).push(k)}});
   // ---- sub-level: the energon mine cavern under the whole deck ----
   for(let i=0;i<10;i++)for(let j=0;j<10;j++)box(13,x0+(i+.5)*2500,-260,-240,z0+(j+.5)*2500,2500,2500,.3);
   for(let i=0;i<NT;i++)for(let j=0;j<NT;j++){const x=x0+(i+rr(.3,.7))*T,z=z0+(j+rr(.3,.7))*T;if(inShaft(x,z,10))continue;
@@ -230,14 +224,15 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   OW2.stat={map:K.flush(),lots:OW2.lots.length,blocks:nb,bridges:BR.length,decks:DIS.filter(D=>D.E).length};G.visible=false;
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
-  scene.traverse(o=>{if(o.isInstancedMesh&&!o.instanceColor)o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3).fill(1),3)})}
+  scene.traverse(o=>{if(o.isInstancedMesh&&!o.instanceColor)o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3).fill(1),3)});
+  ow2GroundInit(G)}
 function ow2Set(on){if(OW2.on===on)return;OW2.on=on;if(on)ow2Build();OW2.grp.visible=on;document.body.classList.toggle('ow2',on);cyEnv('ow2',on);skyDome.visible=!on;if(on){scene.fog.color.setHex(0x6a7182).convertSRGBToLinear();scene.background.copy(scene.fog.color);sun.color.set(0xffc58a);sun.intensity=2.1;if(HEMI){OW2.hc=[HEMI.color.getHex(),HEMI.groundColor.getHex()];HEMI.intensity=.8;HEMI.color.set(0x8aa2d0);HEMI.groundColor.set(0x3b3026)}}
   else if(HEMI&&OW2.hc){HEMI.color.set(OW2.hc[0]);HEMI.groundColor.set(OW2.hc[1])}applyGfx();const F=FIGHTERS[0];if(F)F.H.root.visible=!on;if(on)shWarm()}
 function ow2Tick(){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>OW2X-OW2H-500&&P.pos.x<OW2X+OW2H+500);ow2Set(on);if(!on)return;
   // the body waits under the spectator (map arrow, area check); it never moves on its own
   const S=OW2.sp;P.pos.set(S.x,0,S.z);P.vel.set(0,0,0);P.vy=0;P.face=camYawV+PI;FIGHTERS[0].H.root.visible=false;
   // fine detail only near the camera
-  const R2=(2000*GOV.far())**2,px=camera.position.x,pz=camera.position.z;for(const L of OW2.lod)L.m.visible=(L.x-px)**2+(L.z-pz)**2<R2}
+  const R2=(2000*GOV.far())**2,px=camera.position.x,pz=camera.position.z;for(const L of OW2.lod)L.m.visible=(L.x-px)**2+(L.z-pz)**2<R2;ow2GroundTick()}
 // spectator camera: looks where the drag points, moves on the ground plane with the stick, climbs/sinks with the buttons
 function ow2Cam(dt){const S=OW2.sp;let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const ky=1-Math.exp(-16*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
