@@ -222,13 +222,13 @@ body.mapon #bigMap{display:block}
   ['농촌 마을',-4600,3500],['해수욕장',5650,-3100],['섬',7560,-560],['바다',7300,3900],['북쪽 산',-2500,-7250],['서쪽 산',-7250,-3000],['남쪽 산',2500,7250],['강',-5200,662]];
  // ---- drawing (x to the right, z down: north is up) ----
  // open world is the showroom now: its map shows only the showroom (glass floor, walkway, buildings), not the old city
- const shR=()=>({x0:SHX-100,x1:(SHOW.end||SHX+1000)+100,z0:SHZ-260,z1:SHZ+260});
+ const shR=()=>({x0:SHX-100,x1:(SHOW.end||SHX+1000)+100,z0:SHZ-260,z1:SHOW.zEnd||SHZ+260});
  function drawShow(ctx,W,H,vx,vz,s){const X=x=>W/2+(x-vx)*s,Y=z=>H/2+(z-vz)*s,R=shR();
   ctx.fillStyle='#0b111a';ctx.fillRect(0,0,W,H);ctx.fillStyle='#16283a';ctx.fillRect(X(R.x0),Y(R.z0),(R.x1-R.x0)*s,(R.z1-R.z0)*s);
-  ctx.fillStyle='#2c4258';ctx.fillRect(X(SHX-25),Y(SHWZ-5),(R.x1-R.x0-150)*s,10*s);
+  ctx.fillStyle='#2c4258';for(const r0 of SHOW.rows||[SHZ])ctx.fillRect(X(SHX-25),Y(SHWZ-SHZ+r0-5),(R.x1-R.x0-150)*s,10*s);
   ctx.textAlign='center';ctx.textBaseline='middle';
-  let lx=-1e9;for(const it of SHOW.items){const w=(it.w||40)*s;ctx.fillStyle='#4b5d72';ctx.fillRect(X(it.x)-w/2,Y(SHZ)-w/2,w,w);ctx.lineWidth=1.2;ctx.strokeStyle='#8fa6bf';ctx.strokeRect(X(it.x)-w/2,Y(SHZ)-w/2,w,w);
-   ctx.font="900 13px 'Noto Sans KR',sans-serif";const tw=ctx.measureText(it.name).width;if(X(it.x)-tw/2<lx+8)continue;lx=X(it.x)+tw/2;ctx.lineWidth=3;ctx.strokeStyle='#0b111a';ctx.strokeText(it.name,X(it.x),Y(SHZ)+w/2+12);ctx.fillStyle='#e8eef5';ctx.fillText(it.name,X(it.x),Y(SHZ)+w/2+12)}
+  let lx=-1e9;for(const it of SHOW.items){const w=(it.w||40)*s,iz=it.z??SHZ;ctx.fillStyle='#4b5d72';ctx.fillRect(X(it.x)-w/2,Y(iz)-w/2,w,w);ctx.lineWidth=1.2;ctx.strokeStyle='#8fa6bf';ctx.strokeRect(X(it.x)-w/2,Y(iz)-w/2,w,w);
+   ctx.font="900 13px 'Noto Sans KR',sans-serif";const tw=ctx.measureText(it.name).width;if(X(it.x)-tw/2<lx+8)continue;lx=X(it.x)+tw/2;ctx.lineWidth=3;ctx.strokeStyle='#0b111a';ctx.strokeText(it.name,X(it.x),Y(iz)+w/2+12);ctx.fillStyle='#e8eef5';ctx.fillText(it.name,X(it.x),Y(iz)+w/2+12)}
   if(M.cp)pin(ctx,X(M.cp.x),Y(M.cp.z),1,false);
   const p=FIGHTERS[0].P.pos,fw=new V3();camera.getWorldDirection(fw);const a=Math.atan2(fw.z,fw.x),r=11;
   ctx.save();ctx.translate(X(p.x),Y(p.z));ctx.rotate(a);ctx.beginPath();ctx.moveTo(r,0);ctx.lineTo(-r*.75,r*.72);ctx.lineTo(-r*.35,0);ctx.lineTo(-r*.75,-r*.72);ctx.closePath();
