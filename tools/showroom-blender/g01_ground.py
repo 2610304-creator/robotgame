@@ -144,7 +144,19 @@ def corner(b,lo):
     b.hull('gun',pts)
     if lo:return
     b.cyl('steel',.45,.5,.5,.4,H+.25,.4,seg=8);b.cyl('glowA',.3,.3,.08,.4,H+.54,.4,seg=8)
-MODS=[m0,m1,m2,m3,m4,m5,edge,corner]
+# ---- road deck: 24 m of carriageway along x (width stretched to the road), top at 0.3: plate courses, expansion joints, grated gutters, cat's eyes ----
+def road(b,lo):
+    b.box('dark',24,.26,24,0,.13,0,bev=0)
+    for i in range(4):
+        for j in range(4):b.box('gun',5.8,.04,5.5,-9+i*6,.28,-8.7+j*5.8,bev=0)
+    if lo:return
+    b.box('steel',.5,.05,22.6,-11.75,.285,0,bev=0)
+    for s in (-1,1):
+        b.box('steel',24,.05,.25,0,.285,s*11.75,bev=0)
+        for k in range(40):b.box('steel',.14,.05,.9,-11.7+k*.6,.285,s*11.1,bev=0)
+    for x in (-9,-3,3,9):
+        for z in (-5.8,0,5.8):b.box('glowA' if z==0 else 'steel',.5,.05,.22,x,.3,z,bev=0)
+MODS=[m0,m1,m2,m3,m4,m5,edge,corner,road]
 if __name__=='__main__':
     only=sys.argv[1:]
     for i,f in enumerate(MODS):
