@@ -213,7 +213,7 @@ const SH_ANIM={
   b18:Object.assign({},...[0,1,2,3,4,5].map(k=>({['fan'+k]:(o,t)=>{o.rotation.y=t*(4+k*.37)}})),...[0,1,2,3].map(k=>({['led'+k]:(o,t)=>{o.visible=Math.sin(t*(5+k)+k*2)>-.4}}))),
   b20:{rotor:(o,t)=>{o.rotation.z=t*2.2},beacon:shBeacon},
   b22:{beacon0:shBeacon,beacon1:shBeacon},
-  b23:{gantry:(o,t)=>{o.position.x=Math.sin(t*.15)*36},trolley:(o,t)=>{o.position.z=Math.sin(t*.4)*12}},
+  b23:{gantry:(o,t)=>{o.position.x=Math.sin(t*.15)*86.4},trolley:(o,t)=>{o.position.z=Math.sin(t*.4)*28.8}},
 };
 function shBlender(p){const b=shData().B[p.bl],M=shMatsB(),g=new THREE.Group();g.userData.bl=b;
   for(const part of b.parts){const st=part.n===b.name;let tg=g;if(!st){tg=new THREE.Group();tg.position.fromArray(part.p);tg.userData.p=part.p.slice();g.add(tg)}
@@ -285,7 +285,7 @@ SHP.push({name:'에너지 분수 광장',sub:'걸어 오르는 3단 수반, 수�
 // 현수교 (Blender b22)
 SHP.push({name:'현수교',sub:'두 주탑과 포물선 케이블, 160m 네온 상판, 양끝 계단, 오가는 호버카',bl:'b22'});
 // 보급 창고 (Blender b23)
-SHP.push({name:'보급 창고',sub:'로고 컨테이너 더미, 레일 갠트리 크레인과 트롤리, 롤업 문 창고, 화물 트럭',bl:'b23'});
+SHP.push({name:'보급 창고',sub:'로봇 크기 컨테이너 더미와 화물 트럭, 레일 갠트리 크레인과 트롤리, 롤업 문 창고',bl:'b23'});
 // ---------- build / show / hide ----------
 function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=640;c.height=200;const x=c.getContext('2d');
   x.fillStyle='rgba(10,18,28,.88)';x.fillRect(0,0,640,200);x.strokeStyle='#6ff3ff';x.lineWidth=6;x.strokeRect(5,5,630,190);
@@ -334,10 +334,14 @@ function shSky(){if(SKY_CY)return SKY_CY;const W=2048,H=1024,c=document.createEl
 const HEMI=scene.children.find(o=>o.isHemisphereLight);
 // the showroom lights and environment change every material's shader: compile them all at once now, not one by one mid-game
 function shWarm(){try{renderer.compile(scene,camera)}catch(e){}}
+// the night-city environment (sky, fog, lights, bloom) is shared by the showroom and open world 2: on while either of them is
+const CYE=new Set();
+function cyEnv(k,on){const was=CYE.size>0;if(on)CYE.add(k);else CYE.delete(k);const now=CYE.size>0;if(was===now)return;
+  if(now){SKY_OLD={map:skyDome.material.map,fog:scene.fog.color.getHex(),dens:scene.fog.density,bg:scene.background.getHex(),hemi:HEMI?HEMI.intensity:0,sun:sun.intensity,sunc:sun.color.getHex(),exp:renderer.toneMappingExposure,env:scene.environment};
+    skyDome.material.map=shSky();skyDome.material.needsUpdate=true;scene.fog.color.set(0x2b3a4e);scene.fog.density=.0011;scene.background.set(0x2b3a4e);if(HEMI)HEMI.intensity=.42;sun.intensity=1.7;sun.color.set(0xd9e4ff);renderer.toneMappingExposure=1.05;scene.environment=shEnv();BLOOM.on=(SET.q??1)>=2}
+  else if(SKY_OLD){skyDome.material.map=SKY_OLD.map;skyDome.material.needsUpdate=true;scene.fog.color.set(SKY_OLD.fog);scene.fog.density=SKY_OLD.dens;scene.background.set(SKY_OLD.bg);if(HEMI)HEMI.intensity=SKY_OLD.hemi;sun.intensity=SKY_OLD.sun;sun.color.set(SKY_OLD.sunc);renderer.toneMappingExposure=SKY_OLD.exp;scene.environment=SKY_OLD.env;BLOOM.on=false}}
 function shSet(on){if(SHOW.on===on)return;SHOW.on=on;if(on)shBuild();SHOW.grp.visible=on;document.body.classList.toggle('showroom',on);
-  if(on){SKY_OLD={map:skyDome.material.map,fog:scene.fog.color.getHex(),dens:scene.fog.density,bg:scene.background.getHex(),hemi:HEMI?HEMI.intensity:0,sun:sun.intensity,sunc:sun.color.getHex(),exp:renderer.toneMappingExposure,env:scene.environment};
-    skyDome.material.map=shSky();skyDome.material.needsUpdate=true;scene.fog.color.set(0x2b3a4e);scene.fog.density=.0011;scene.background.set(0x2b3a4e);if(HEMI)HEMI.intensity=.42;sun.intensity=1.7;sun.color.set(0xd9e4ff);renderer.toneMappingExposure=1.05;scene.environment=shEnv();BLOOM.on=(SET.q??1)>=2;REFL.on=(SET.q??1)>=2;shWarm()}
-  else if(SKY_OLD){skyDome.material.map=SKY_OLD.map;skyDome.material.needsUpdate=true;scene.fog.color.set(SKY_OLD.fog);scene.fog.density=SKY_OLD.dens;scene.background.set(SKY_OLD.bg);if(HEMI)HEMI.intensity=SKY_OLD.hemi;sun.intensity=SKY_OLD.sun;sun.color.set(SKY_OLD.sunc);renderer.toneMappingExposure=SKY_OLD.exp;scene.environment=SKY_OLD.env;BLOOM.on=false;REFL.on=false}}
+  cyEnv('sh',on);REFL.on=on&&(SET.q??1)>=2;if(on)shWarm()}
 // ---- kiosk charging: stand on a bay, buy, and the arm above pours energy into you ----
 let shBeam=null,shBtn=null,shNear=null,shBuy=false;
 function shKiosk(dt){const F=FIGHTERS[0],P=F.P;
