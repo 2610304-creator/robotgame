@@ -292,6 +292,31 @@ SHP.push({name:'기계 첨탑',sub:'걸어 들어가는 2층 로비 위로 모�
 SHP.push({name:'에너지 채굴장',sub:'앞이 트인 높은 홀, 피스톤 기계 데크와 빛나는 관, 유리 탱크 두 개, 대형 스크린, 레일 위 빛나는 결정 광차 12대',bl:'b25'});
 // 원형 경기장 (Blender b26)
 SHP.push({name:'원형 경기장',sub:'로봇 크기 계단 6단이 둘러싼 팔각 경기장, 앞쪽 입구, 계단식 단상과 오벨리스크, 뒤쪽 꺾인 탑 두 개',bl:'b26'});
+// structures of the open-world-2 city, shown here as exhibits (built by the building assets in 09e at their own robot scale)
+SHP.push({name:'아르데코 마천루',sub:'기단 위 계단식으로 좁아지는 360m 탑, 황동 띠와 피라스터, 금빛 왕관',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.1,w:70,d:70,hMin:360,hMax:360}});
+SHP.push({name:'판상 고층',sub:'300m 판상 타워, 수직 지느러미와 옥상 기계실',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.5,w:80,d:70,hMin:300,hMax:300}});
+SHP.push({name:'쌍둥이 탑',sub:'두 계단식 탑과 빛나는 하늘다리 2개',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.7,w:90,d:60,hMin:300,hMax:300}});
+SHP.push({name:'회전 적층 탑',sub:'층마다 비틀려 쌓인 블록 탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.9,w:60,d:60,hMin:264,hMax:264}});
+SHP.push({name:'계단식 빌딩',sub:'3단 셋백 빌딩, 층 띠 조명과 옥상 설비',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'mid',v:.2,w:60,d:50,hMin:96,hMax:96}});
+SHP.push({name:'모서리 깎은 빌딩',sub:'모서리 깎은 중층 빌딩과 옥상 헬리패드',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'mid',v:.4,w:42,d:42,hMin:84,hMax:84}});
+SHP.push({name:'테라스 빌딩',sub:'뒤로 갈수록 높아지는 계단식 테라스와 옥상 정원',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'mid',v:.6,w:40,d:64,hMin:72,hMax:72}});
+SHP.push({name:'상가 블록',sub:'구시가 상가 건물과 네온 간판',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'old',v:.9,w:40,d:30,hMin:36,hMax:36}});
+SHP.push({name:'데크 지지동',sub:'플랫폼 데크 아래 하층 도시 건물',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'under',zone:'mid',w:50,d:40,hMin:12,hMax:58,cap:true}});
+SHP.push({name:'공장',sub:'톱니 지붕 공장, 굴뚝, 탱크와 파이프 랙',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:0,w:300,d:240,hMax:120}});
+SHP.push({name:'탱크 단지',sub:'줄지어 선 대형 탱크와 상부 통로, 펌프동',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:1,w:260,d:220,hMax:120}});
+SHP.push({name:'화물 야적장',sub:'레일 선로, 컨테이너 더미, 갠트리 크레인',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:2,w:300,d:220,hMax:120}});
+SHP.push({name:'발전소',sub:'3단 반응로와 측면 탱크, 굴뚝 두 개, 철탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:3,w:280,d:240,hMax:120}});
+SHP.push({name:'계단식 주거산',sub:'12m 층씩 물러나는 주거 단과 정원 테두리, 꼭대기 탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'hab',w:260,d:260,hMax:220}});
+SHP.push({name:'도시 공원',sub:'포장 광장, 화단, 연못과 계단 피라미드',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'park',w:220,d:200,hMax:120}});
+SHP.push({name:'폐허',sub:'무너져 기운 건물 잔해',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ruin',w:140,d:140}});
+SHP.push({name:'외곽 공장',sub:'굴뚝과 저장 탱크가 붙은 공장동',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'plant',w:120,d:70}});
+SHP.push({name:'반응로',sub:'3단 반응로와 빛나는 코어, 양쪽 저장탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'reactor',w:60,d:60}});
+SHP.push({name:'송신 철탑',sub:'네 다리 격자 철탑과 붉은 경고등',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'mast',w:24,d:24,hMax:180}});
+SHP.push({name:'대형 경기장',sub:'9단 팔각 관람석, 앞이 트인 입구',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'arena',r:95,w:450,d:450}});
+SHP.push({name:'대로 관문',sub:'170m 기둥 두 개와 금빛 상부 보',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'gate',w:190,d:26}});
+SHP.push({name:'궤도 엘리베이터',sub:'계단 피라미드 위 1.5km 테더 탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tether',w:300,d:300}});
+SHP.push({name:'중앙 첨탑',sub:'6단 계단식 첨탑과 금빛 왕관',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'spire',w:90,d:90}});
+SHP.push({name:'오벨리스크',sub:'기단 위 110m 오벨리스크',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'obelisk',w:30,d:30}});
 // ---------- build / show / hide ----------
 function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=640;c.height=200;const x=c.getContext('2d');
   x.fillStyle='rgba(10,18,28,.88)';x.fillRect(0,0,640,200);x.strokeStyle='#6ff3ff';x.lineWidth=6;x.strokeRect(5,5,630,190);
@@ -307,9 +332,15 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
     if(p.bl){g=shBlender(p);g.updateMatrixWorld(true);const b0=new THREE.Box3().setFromObject(g);w=b0.max.x-b0.min.x;x-=b0.min.x;g.position.set(x,0,SHZ);G.add(g);
       for(const m of g.children)if(m.isMesh&&m.material.type==='MeshBasicMaterial'&&m.material.color&&!m.material.map)gc[m.material.color.getHex()]=(gc[m.material.color.getHex()]||0)+m.geometry.attributes.position.count;
       SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,1,shPre(p.bl,g.position.x));if(window.__SHREC)window.__SHREC(p.bl,g.position.x-SHX,SHOW.cols.slice(n0).map(c=>c[1]))}
+    else if(p.ow2){g=new THREE.Group();const Q=ow2Kit(g,0x51ed270b+i*7919,true);ow2Assets(Q)[p.ow2.kind]({x:0,z:0,...p.ow2});Q.flush();const b=Q.bb;w=b[1]-b[0];x-=b[0];
+      // set back so the front stands behind the walkway; colliders from the solid upright pieces
+      const oz=Math.max(0,SHWZ+20-b[2]-SHZ);g.position.set(x,0,SHZ+oz);G.add(g);p.bb=[b[0]+x,b[1]+x,b[2]+SHZ+oz,b[3]+SHZ+oz,b[4]];
+      for(const [key,A] of Q.B[0]){const m=key%OW2.MAT.length;if(Q.GL(m))continue;for(let a=0;a<A.length;a+=9){const sx=A[a+3],h=A[a+4],sz=A[a+5];if(A[a+8]||sx<1.5||sz<1.5||h<.5)continue;
+        const yaw=A[a+7],c=Math.cos(yaw),s=Math.sin(yaw),q={rb:1,cx:A[a]+x,cz:A[a+2]+SHZ+oz,c,s,hx:sx/2,hz:sz/2,h:A[a+1]+h/2,y0:A[a+1]-h/2},ex=Math.abs(q.hx*c)+Math.abs(q.hz*s),ez=Math.abs(q.hx*s)+Math.abs(q.hz*c);
+        q.x0=q.cx-ex;q.x1=q.cx+ex;q.z0=q.cz-ez;q.z1=q.cz+ez;shcAdd(q);SHOW.cols.push([0,q])}}Q.B[0].clear()}
     else{K=shKit();p.build(K);sc=p.sc||SHS;w=p.w*sc;x+=w/2;for(const it of K.items)if(it[1].type==='MeshBasicMaterial'&&it[1].color)gc[it[1].color.getHex()]=(gc[it[1].color.getHex()]||0)+1;
       g=shFinish(K,x,SHZ,sc);G.add(g);SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,SHG*Math.max(1,sc))}
-    const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
+    const bb=p.bb?new THREE.Box3(new THREE.Vector3(p.bb[0],0,p.bb[2]),new THREE.Vector3(p.bb[1],p.bb[4],p.bb[3])):new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
     const ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.45+6,sz.z*1.45+6),aoM);ao.rotation.x=-PI/2;ao.position.set((bb.min.x+bb.max.x)/2,.015,(bb.min.z+bb.max.z)/2);G.add(ao);
     const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];SHOW.items.push({x,w,g,cx:(bb.min.x+bb.max.x)/2,hw:sz.x/2,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
     if(p.kiosks)for(const k of p.kiosks){k.x=k.lx+x;k.z=k.lz+SHZ;SHOW.kiosks.push(k)}
@@ -317,12 +348,12 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
     // exact deck colliders (rotated boxes; the ramp's deck is kept out of the column raster)
     if(K&&K.rcols)for(const [cx,cz,yaw,hx,hz,h,y0] of K.rcols){const c=Math.cos(yaw),s=Math.sin(yaw),q={rb:1,cx:cx*sc+x,cz:cz*sc+SHZ,c,s,hx:hx*sc,hz:hz*sc,h:h*sc,y0:y0*sc},ex=Math.abs(q.hx*c)+Math.abs(q.hz*s),ez=Math.abs(q.hx*s)+Math.abs(q.hz*c);
       q.x0=q.cx-ex;q.x1=q.cx+ex;q.z0=q.cz-ez;q.z1=q.cz+ez;shcAdd(q);SHOW.cols.push([0,q])}
-    x=p.bl?bb.max.x+SHGAP:x+w/2+SHGAP});
+    x=p.bl||p.ow2?bb.max.x+SHGAP:x+w/2+SHGAP});
   SHOW.end=x;
   // the transparent floor: tinted glass over nothing, with a glowing grid and a lit walkway in front of the row
-  const L=x-SHX+200,cx=(SHX+x)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,520),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,SHZ);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
-  {const r=new THREE.Mesh(new THREE.PlaneGeometry(L,520),REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,SHZ);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
-  const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHZ+260);for(let gz=-260;gz<=260;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
+  const L=x-SHX+200,cx=(SHX+x)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,1000),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,SHZ+240);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
+  {const r=new THREE.Mesh(new THREE.PlaneGeometry(L,1000),REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,SHZ+240);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
+  const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHZ+740);for(let gz=-260;gz<=740;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x4fd8ff,transparent:true,opacity:.22})));
   const wz=SHWZ;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6,depthWrite:false}));wk.renderOrder=-.4;wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
   for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}

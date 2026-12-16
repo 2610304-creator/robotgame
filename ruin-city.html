@@ -5647,6 +5647,31 @@ SHP.push({name:'기계 첨탑',sub:'걸어 들어가는 2층 로비 위로 모�
 SHP.push({name:'에너지 채굴장',sub:'앞이 트인 높은 홀, 피스톤 기계 데크와 빛나는 관, 유리 탱크 두 개, 대형 스크린, 레일 위 빛나는 결정 광차 12대',bl:'b25'});
 // 원형 경기장 (Blender b26)
 SHP.push({name:'원형 경기장',sub:'로봇 크기 계단 6단이 둘러싼 팔각 경기장, 앞쪽 입구, 계단식 단상과 오벨리스크, 뒤쪽 꺾인 탑 두 개',bl:'b26'});
+// structures of the open-world-2 city, shown here as exhibits (built by the building assets in 09e at their own robot scale)
+SHP.push({name:'아르데코 마천루',sub:'기단 위 계단식으로 좁아지는 360m 탑, 황동 띠와 피라스터, 금빛 왕관',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.1,w:70,d:70,hMin:360,hMax:360}});
+SHP.push({name:'판상 고층',sub:'300m 판상 타워, 수직 지느러미와 옥상 기계실',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.5,w:80,d:70,hMin:300,hMax:300}});
+SHP.push({name:'쌍둥이 탑',sub:'두 계단식 탑과 빛나는 하늘다리 2개',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.7,w:90,d:60,hMin:300,hMax:300}});
+SHP.push({name:'회전 적층 탑',sub:'층마다 비틀려 쌓인 블록 탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.9,w:60,d:60,hMin:264,hMax:264}});
+SHP.push({name:'계단식 빌딩',sub:'3단 셋백 빌딩, 층 띠 조명과 옥상 설비',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'mid',v:.2,w:60,d:50,hMin:96,hMax:96}});
+SHP.push({name:'모서리 깎은 빌딩',sub:'모서리 깎은 중층 빌딩과 옥상 헬리패드',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'mid',v:.4,w:42,d:42,hMin:84,hMax:84}});
+SHP.push({name:'테라스 빌딩',sub:'뒤로 갈수록 높아지는 계단식 테라스와 옥상 정원',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'mid',v:.6,w:40,d:64,hMin:72,hMax:72}});
+SHP.push({name:'상가 블록',sub:'구시가 상가 건물과 네온 간판',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'old',v:.9,w:40,d:30,hMin:36,hMax:36}});
+SHP.push({name:'데크 지지동',sub:'플랫폼 데크 아래 하층 도시 건물',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'under',zone:'mid',w:50,d:40,hMin:12,hMax:58,cap:true}});
+SHP.push({name:'공장',sub:'톱니 지붕 공장, 굴뚝, 탱크와 파이프 랙',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:0,w:300,d:240,hMax:120}});
+SHP.push({name:'탱크 단지',sub:'줄지어 선 대형 탱크와 상부 통로, 펌프동',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:1,w:260,d:220,hMax:120}});
+SHP.push({name:'화물 야적장',sub:'레일 선로, 컨테이너 더미, 갠트리 크레인',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:2,w:300,d:220,hMax:120}});
+SHP.push({name:'발전소',sub:'3단 반응로와 측면 탱크, 굴뚝 두 개, 철탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:3,w:280,d:240,hMax:120}});
+SHP.push({name:'계단식 주거산',sub:'12m 층씩 물러나는 주거 단과 정원 테두리, 꼭대기 탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'hab',w:260,d:260,hMax:220}});
+SHP.push({name:'도시 공원',sub:'포장 광장, 화단, 연못과 계단 피라미드',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'park',w:220,d:200,hMax:120}});
+SHP.push({name:'폐허',sub:'무너져 기운 건물 잔해',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ruin',w:140,d:140}});
+SHP.push({name:'외곽 공장',sub:'굴뚝과 저장 탱크가 붙은 공장동',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'plant',w:120,d:70}});
+SHP.push({name:'반응로',sub:'3단 반응로와 빛나는 코어, 양쪽 저장탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'reactor',w:60,d:60}});
+SHP.push({name:'송신 철탑',sub:'네 다리 격자 철탑과 붉은 경고등',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'mast',w:24,d:24,hMax:180}});
+SHP.push({name:'대형 경기장',sub:'9단 팔각 관람석, 앞이 트인 입구',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'arena',r:95,w:450,d:450}});
+SHP.push({name:'대로 관문',sub:'170m 기둥 두 개와 금빛 상부 보',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'gate',w:190,d:26}});
+SHP.push({name:'궤도 엘리베이터',sub:'계단 피라미드 위 1.5km 테더 탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tether',w:300,d:300}});
+SHP.push({name:'중앙 첨탑',sub:'6단 계단식 첨탑과 금빛 왕관',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'spire',w:90,d:90}});
+SHP.push({name:'오벨리스크',sub:'기단 위 110m 오벨리스크',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'obelisk',w:30,d:30}});
 // ---------- build / show / hide ----------
 function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=640;c.height=200;const x=c.getContext('2d');
   x.fillStyle='rgba(10,18,28,.88)';x.fillRect(0,0,640,200);x.strokeStyle='#6ff3ff';x.lineWidth=6;x.strokeRect(5,5,630,190);
@@ -5662,9 +5687,15 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
     if(p.bl){g=shBlender(p);g.updateMatrixWorld(true);const b0=new THREE.Box3().setFromObject(g);w=b0.max.x-b0.min.x;x-=b0.min.x;g.position.set(x,0,SHZ);G.add(g);
       for(const m of g.children)if(m.isMesh&&m.material.type==='MeshBasicMaterial'&&m.material.color&&!m.material.map)gc[m.material.color.getHex()]=(gc[m.material.color.getHex()]||0)+m.geometry.attributes.position.count;
       SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,1,shPre(p.bl,g.position.x));if(window.__SHREC)window.__SHREC(p.bl,g.position.x-SHX,SHOW.cols.slice(n0).map(c=>c[1]))}
+    else if(p.ow2){g=new THREE.Group();const Q=ow2Kit(g,0x51ed270b+i*7919,true);ow2Assets(Q)[p.ow2.kind]({x:0,z:0,...p.ow2});Q.flush();const b=Q.bb;w=b[1]-b[0];x-=b[0];
+      // set back so the front stands behind the walkway; colliders from the solid upright pieces
+      const oz=Math.max(0,SHWZ+20-b[2]-SHZ);g.position.set(x,0,SHZ+oz);G.add(g);p.bb=[b[0]+x,b[1]+x,b[2]+SHZ+oz,b[3]+SHZ+oz,b[4]];
+      for(const [key,A] of Q.B[0]){const m=key%OW2.MAT.length;if(Q.GL(m))continue;for(let a=0;a<A.length;a+=9){const sx=A[a+3],h=A[a+4],sz=A[a+5];if(A[a+8]||sx<1.5||sz<1.5||h<.5)continue;
+        const yaw=A[a+7],c=Math.cos(yaw),s=Math.sin(yaw),q={rb:1,cx:A[a]+x,cz:A[a+2]+SHZ+oz,c,s,hx:sx/2,hz:sz/2,h:A[a+1]+h/2,y0:A[a+1]-h/2},ex=Math.abs(q.hx*c)+Math.abs(q.hz*s),ez=Math.abs(q.hx*s)+Math.abs(q.hz*c);
+        q.x0=q.cx-ex;q.x1=q.cx+ex;q.z0=q.cz-ez;q.z1=q.cz+ez;shcAdd(q);SHOW.cols.push([0,q])}}Q.B[0].clear()}
     else{K=shKit();p.build(K);sc=p.sc||SHS;w=p.w*sc;x+=w/2;for(const it of K.items)if(it[1].type==='MeshBasicMaterial'&&it[1].color)gc[it[1].color.getHex()]=(gc[it[1].color.getHex()]||0)+1;
       g=shFinish(K,x,SHZ,sc);G.add(g);SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,SHG*Math.max(1,sc))}
-    const bb=new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
+    const bb=p.bb?new THREE.Box3(new THREE.Vector3(p.bb[0],0,p.bb[2]),new THREE.Vector3(p.bb[1],p.bb[4],p.bb[3])):new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
     const ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.45+6,sz.z*1.45+6),aoM);ao.rotation.x=-PI/2;ao.position.set((bb.min.x+bb.max.x)/2,.015,(bb.min.z+bb.max.z)/2);G.add(ao);
     const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];SHOW.items.push({x,w,g,cx:(bb.min.x+bb.max.x)/2,hw:sz.x/2,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
     if(p.kiosks)for(const k of p.kiosks){k.x=k.lx+x;k.z=k.lz+SHZ;SHOW.kiosks.push(k)}
@@ -5672,12 +5703,12 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
     // exact deck colliders (rotated boxes; the ramp's deck is kept out of the column raster)
     if(K&&K.rcols)for(const [cx,cz,yaw,hx,hz,h,y0] of K.rcols){const c=Math.cos(yaw),s=Math.sin(yaw),q={rb:1,cx:cx*sc+x,cz:cz*sc+SHZ,c,s,hx:hx*sc,hz:hz*sc,h:h*sc,y0:y0*sc},ex=Math.abs(q.hx*c)+Math.abs(q.hz*s),ez=Math.abs(q.hx*s)+Math.abs(q.hz*c);
       q.x0=q.cx-ex;q.x1=q.cx+ex;q.z0=q.cz-ez;q.z1=q.cz+ez;shcAdd(q);SHOW.cols.push([0,q])}
-    x=p.bl?bb.max.x+SHGAP:x+w/2+SHGAP});
+    x=p.bl||p.ow2?bb.max.x+SHGAP:x+w/2+SHGAP});
   SHOW.end=x;
   // the transparent floor: tinted glass over nothing, with a glowing grid and a lit walkway in front of the row
-  const L=x-SHX+200,cx=(SHX+x)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,520),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,SHZ);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
-  {const r=new THREE.Mesh(new THREE.PlaneGeometry(L,520),REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,SHZ);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
-  const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHZ+260);for(let gz=-260;gz<=260;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
+  const L=x-SHX+200,cx=(SHX+x)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,1000),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,SHZ+240);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
+  {const r=new THREE.Mesh(new THREE.PlaneGeometry(L,1000),REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,SHZ+240);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
+  const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHZ+740);for(let gz=-260;gz<=740;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
   const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x4fd8ff,transparent:true,opacity:.22})));
   const wz=SHWZ;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6,depthWrite:false}));wk.renderOrder=-.4;wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
   for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}
@@ -5798,7 +5829,7 @@ function reflRender(){if(!REFL.on||!GOV.refl()||!REFL.mesh||!REFL.mesh.visible||
 //    on columns to 64 m or 96 m with a lower city underneath, light wells, lifts and a bridge across to the nearest skyway; a double-deck
 //    ring expressway (26/46 m) and a second ring (36 m) with off-ramps; skyways on four avenues that climb to the acropolis; canals.
 //    Parcels go to OW2.lots with position, size, base height, height range, kind and district.
-//  - buildings (09e) are assets put on those parcels by kind and can be swapped (OW2B.assets).
+//  - the map holds no buildings: the structures (09e) are exhibits in the showroom (map 1); the parcels stay empty for them.
 // Scale: storeys of 12 m and lanes of about 5 m: streets 12-30 m, avenues 90 m, expressway decks 28 m, bridges 24 m.
 // Fine detail (window bands, lamps, signs, roof plant) is drawn only near the camera. The player flies as a free spectator camera.
 const OW2X=100000,OW2Z=0,OW2H=12500;
@@ -5808,7 +5839,7 @@ function ow2Noise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*
   return lerp(lerp(ow2Hash(i,j),ow2Hash(i+1,j),u),lerp(ow2Hash(i,j+1),ow2Hash(i+1,j+1),u),v)}
 // shared kit for the map and the building assets: unit pieces scaled per instance, collected per chunk, shape and material and drawn
 // as one instanced mesh each; pieces put while K.lod is 1 go to small chunks that are shown only near the camera
-function ow2Kit(G,seed){
+function ow2Kit(G,seed,flat){
   if(!OW2.MAT){const M=shMats(),X=shTex(),mt=X.map.clone();mt.needsUpdate=true;mt.wrapS=mt.wrapT=THREE.RepeatWrapping;
     // painted metals: the panel texture is laid out in world space on every face, so stretched pieces keep 16 m panels
     const tri=(c,me,ro)=>{const m=new THREE.MeshStandardMaterial({color:c,metalness:me,roughness:ro,map:mt});m.customProgramCacheKey=()=>'ow2tri';
@@ -5823,7 +5854,10 @@ function ow2Kit(G,seed){
   const MAT=OW2.MAT,GEO=OW2.GEO,NM=MAT.length,GL=m=>m===1||m===2||m===3||m===9||m===10||m===11,x0=OW2X-OW2H,z0=OW2Z-OW2H,CS=[2500,1250],NK=[10,20],B=[new Map(),new Map()];
   let sd=seed;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const K={lod:0,rnd,rr:(a,b)=>a+rnd()*(b-a),pick:a=>a[Math.floor(rnd()*a.length)]};
-  K.put=(g,m,x,y0,y1,z,sx,sz,tone=1,yaw=0,tilt=0)=>{const l=K.lod,n=NK[l],key=((clamp(Math.floor((x-x0)/CS[l]),0,n-1)*n+clamp(Math.floor((z-z0)/CS[l]),0,n-1))*3+g)*NM+m;let A=B[l].get(key);if(!A)B[l].set(key,A=[]);A.push(x,(y0+y1)/2,z,sx,y1-y0,sz,tone,yaw,tilt)};
+  // flat: one piece set at local coordinates (a single exhibit), no chunks and no distance switch; K.bb keeps its bounds
+  K.bb=[1e9,-1e9,1e9,-1e9,0];
+  K.put=(g,m,x,y0,y1,z,sx,sz,tone=1,yaw=0,tilt=0)=>{const l=flat?0:K.lod,n=NK[l],key=flat?g*NM+m:((clamp(Math.floor((x-x0)/CS[l]),0,n-1)*n+clamp(Math.floor((z-z0)/CS[l]),0,n-1))*3+g)*NM+m;
+    if(flat){const c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw)),ex=sx/2*c+sz/2*s,ez=sx/2*s+sz/2*c,b=K.bb;b[0]=Math.min(b[0],x-ex);b[1]=Math.max(b[1],x+ex);b[2]=Math.min(b[2],z-ez);b[3]=Math.max(b[3],z+ez);b[4]=Math.max(b[4],y1)}let A=B[l].get(key);if(!A)B[l].set(key,A=[]);A.push(x,(y0+y1)/2,z,sx,y1-y0,sz,tone,yaw,tilt)};
   K.box=(m,x,y0,y1,z,sx,sz,t,yaw,tilt)=>K.put(0,m,x,y0,y1,z,sx,sz,t,yaw,tilt);
   K.prism=(m,x,y0,y1,z,sx,sz,t,yaw)=>K.put(1,m,x,y0,y1,z,sx,sz,t,yaw);
   K.ogon=(m,x,y0,y1,z,s,t,yaw)=>K.put(2,m,x,y0,y1,z,s,s,t,yaw);
@@ -5836,8 +5870,8 @@ function ow2Kit(G,seed){
     for(let l=0;l<2;l++){for(const [key,A] of B[l]){const m=key%NM,g=((key-m)/NM)%3,ch=Math.floor(key/(NM*3)),n=NK[l],k=Math.floor(ch/n),q=ch%n,cnt=A.length/9,geo=GEO[g].clone(),mx=x0+(k+.5)*CS[l],mz=z0+(q+.5)*CS[l];ni+=cnt;
       geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(mx,300,mz),CS[l]*.75+900);
       const I=new THREE.InstancedMesh(geo,MAT[m],cnt);for(let a=0;a<cnt;a++){const o=a*9;_p.set(A[o],A[o+1],A[o+2]);_s.set(A[o+3],A[o+4],A[o+5]);_e.set(A[o+8],A[o+7],0,'YXZ');_q.setFromEuler(_e);_m.compose(_p,_q,_s);I.setMatrixAt(a,_m);col.setScalar(GL(m)?1:A[o+6]);I.setColorAt(a,col)}
-      I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}G.add(I)}B[l].clear()}return ni};
-  return K}
+      I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);if(flat)I.frustumCulled=false;if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}G.add(I)}if(!flat)B[l].clear()}return ni};
+  K.GL=GL;K.B=B;return K}
 function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group();scene.add(G);OW2.grp=G;
   const K=ow2Kit(G,0x9e3779b9),{box,prism,ogon,strip,ramp,rnd,rr,pick}=K,fine=f=>{K.lod=1;f();K.lod=0},x0=OW2X-OW2H,z0=OW2Z-OW2H,cx=OW2X,cz=OW2Z;
   const lot=o=>{o.id=OW2.lots.length;o.used=false;OW2.lots.push(o);return o};
@@ -6005,8 +6039,6 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   lot({kind:'spire',zone:'core',x:cx,z:cz,w:90,d:90,yaw:0,base:TOP,hMin:500,hMax:600});
   for(const sx of[-1,1])for(const sz of[-1,1])lot({kind:'obelisk',zone:'core',x:cx+sx*470,z:cz+sz*470,w:30,d:30,yaw:0,base:TOP,hMin:150,hMax:150});
   OW2.stat={map:K.flush(),lots:OW2.lots.length,blocks:nb,bridges:BR.length,decks:DIS.filter(D=>D.E).length};G.visible=false;
-  // the buildings: separate assets on the parcels
-  OW2.bgrp=new THREE.Group();G.add(OW2.bgrp);ow2PlaceBuildings(OW2.bgrp);
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
   scene.traverse(o=>{if(o.isInstancedMesh&&!o.instanceColor)o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3).fill(1),3)})}
@@ -6033,15 +6065,16 @@ addEventListener('keydown',e=>{if(e.code==='Space')OW2.upK=1});addEventListener(
 function startFree2(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,OW2X,OW2Z+40,0);resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
   document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=camYawV=0;camPitch=camPitchV=.35;OW2.sp={x:OW2X,y:170,z:OW2Z+1100}}
 // ---------- open world 2: building assets ----------
-// Buildings are a separate layer from the map (09d). The map plans the parcels in OW2.lots (centre, size, yaw, base height, height
-// range, kind, district) and this file puts one asset on each parcel by its kind. To replace or add an asset, set
+// Buildings are a separate layer from the map (09d). They stand as exhibits in the showroom (map 1, SHP entries with ow2); the map
+// keeps its parcels in OW2.lots (centre, size, yaw, base height, height range, kind, district) empty, and ow2PlaceBuildings can put
+// one asset on each parcel by its kind. To replace or add an asset, set
 // OW2B.assets[kind]=(lot,kit)=>{...} before the world is built; a parcel whose kind has no asset stays empty ('free' parcels are kept
 // for later). Heights go in storeys of 12 m; parcels marked cap (under a deck or a bridge) never rise past hMax.
 // Window bands, signs, pilasters, lamps and roof plant are fine detail, drawn only near the camera.
 const OW2B={assets:{}};
 function ow2PlaceBuildings(G){const K=ow2Kit(G,0x51ed270b),A=Object.assign(ow2Assets(K),OW2B.assets);let n=0;
   for(const L of OW2.lots){const f=A[L.kind];if(!f||L.used)continue;f(L,K);L.used=true;n++}OW2.stat.placed=n;OW2.stat.bld=K.flush()}
-function ow2Assets(K){const {box,prism,ogon,beam,rnd,rr,pick}=K,fine=f=>{const o=K.lod;K.lod=1;f();K.lod=o};
+function ow2Assets(K){const {box,prism,ogon,beam,rnd,rr,pick}=K;let fv=null;const fine=f=>{const o=K.lod;K.lod=1;f();K.lod=o};
   // palette and accent per district
   const ZP={core:{pal:[5,0,0,7],acc:4},mid:{pal:[0,7,5,6],acc:2},old:{pal:[6,7,6,0],acc:10},slab:{pal:[7,0,5],acc:1},ind:{pal:[6,0],acc:3},hab:{pal:[7,5],acc:4},park:{pal:[7],acc:11},fr:{pal:[0,6,0,7],acc:2}};
   const Z=L=>ZP[L.zone]||ZP.mid,wm=()=>pick([9,9,9,1,2,10]);
@@ -6087,7 +6120,7 @@ function ow2Assets(K){const {box,prism,ogon,beam,rnd,rr,pick}=K,fine=f=>{const o
     else if(u<.74){box(0,x,y,y+rr(14,40),z,.8,.8,.6);box(3,x,y,y+1.5,z,3,3,1)}
     else if(u<.86)prism(acc,x,y,y+rr(3,9),z,w*.55,d*.55,1,yaw)});
   // generic parcel building: setback tiers, chamfered tower, stepped terrace or block
-  const bld=(x,z,y0,w,d,H,yaw,p,acc,neon,cap)=>{const c=Math.cos(yaw),s=Math.sin(yaw),P=(u,v)=>[x+u*c+v*s,z-u*s+v*c],t=rnd();
+  const bld=(x,z,y0,w,d,H,yaw,p,acc,neon,cap)=>{const c=Math.cos(yaw),s=Math.sin(yaw),P=(u,v)=>[x+u*c+v*s,z-u*s+v*c],t=fv??rnd();
     if(H>55&&t<.3){let y=y0,ww=w,dd=d;const n=2+Math.floor(rnd()*2);for(let k=0;k<n;k++){const h=H*(k===0?.55:.45/(n-1));box(p,x,y,y+h,z,ww,dd,rr(.6,.9),yaw);box(acc,x,y+h-1.4,y+h-.4,z,ww+.8,dd+.8,1,yaw);if(k===0)W8(x,z,y,y+h,ww,dd,yaw,wm());y+=h;ww*=rr(.6,.8);dd*=rr(.6,.8)}roof(x,z,y,ww,dd,yaw,acc,cap)}
     else if(H>45&&t<.48){prism(p,x,y0,y0+H,z,w,d,rr(.6,.9),yaw);prism(acc,x,y0+H-1.6,y0+H-.4,z,w+.8,d+.8,1,yaw);W8(x,z,y0,y0+H,w*.9,d*.9,yaw,wm());roof(x,z,y0+H,w*.7,d*.7,yaw,acc,cap)}
     else if(t<.64&&d>24){const n=3+Math.floor(rnd()*3);for(let k=0;k<n;k++){const [px,pz]=P(0,-d/2+(k+.5)*d/n),h=Math.max(12,H*(1-.75*k/n));box(p,px,y0,y0+h,pz,w,d/n,rr(.6,.9),yaw);fine(()=>box(k%2?12:0,px,y0+h,y0+h+.6,pz,w*.9,d/n*.8,.6,yaw))}}
@@ -6105,7 +6138,7 @@ function ow2Assets(K){const {box,prism,ogon,beam,rnd,rr,pick}=K,fine=f=>{const o
       box(p,x+oz*s,y,y+12,z+oz*c,ww,dd,rr(.6,.85),yaw);fine(()=>box(11,x+oz*s,y+12,y+12.6,z+oz*c,ww-2,dd-2,1,yaw));W8(x+oz*s,z+oz*c,y,y+12,ww,dd,yaw,wm());
       lw=ww;ld=dd;lo=oz;y+=12;ww-=2*sx;dd-=2*sz;if(ww<30||dd<30)break}
     const rest=y0+hm-y-6;if(rest>30&&y>y0)stack(x+lo*s,z+lo*c,y,Math.max(16,lw*.4),Math.max(16,ld*.4),Math.min(rest,rr(30,90)),yaw,p)};
-  const indus=(x,z,w,d,yaw,p,cap,hm)=>{const c=Math.cos(yaw),s=Math.sin(yaw),P=(u,v)=>[x+u*c+v*s,z-u*s+v*c],v=cap?1:Math.floor(rnd()*4);
+  const indus=(x,z,w,d,yaw,p,cap,hm,iv)=>{const c=Math.cos(yaw),s=Math.sin(yaw),P=(u,v)=>[x+u*c+v*s,z-u*s+v*c],v=iv??(cap?1:Math.floor(rnd()*4));
     if(v===0){{const [px,pz]=P(-w*.18,0);factory(px,pz,0,w*.5,d*.6,yaw,p)}
       for(let i=0;i<2;i++)for(let j=0;j<3;j++){const [px,pz]=P(w*.25+i*w*.12,-d*.3+j*d*.3);ogon(rnd()<.5?7:0,px,0,rr(12,26),pz,Math.min(w*.1,d*.2),.7)}
       const [ax,az]=P(-w/2+10,d/2-10),[bx,bz]=P(w/2-10,d/2-10);fine(()=>{for(let t=0;t<=1;t+=.1)box(0,lerp(ax,bx,t),0,9,lerp(az,bz,t),1.2,1.2,.55)});beam(0,[ax,9,az],[bx,9,bz],3);beam(6,[ax,11,az],[bx,11,bz],1.6)}
@@ -6123,14 +6156,14 @@ function ow2Assets(K){const {box,prism,ogon,beam,rnd,rr,pick}=K,fine=f=>{const o
       reactor(x,z,0,Math.min(w,d)*.32,pick([0,7]));for(const e of[-1,1]){const [px,pz]=P(e*w*.38,d*.35);ogon(0,px,0,rr(60,110),pz,9,.55);ogon(3,px,rr(50,58),rr(59,60),pz,9.6,1)}
       const [qx,qz]=P(-w*.4,-d*.4);mast(qx,qz,0,rr(80,170))}};
   return {
-    tower(L){const z=Z(L),p=pick(z.pal),H=hOf(L),t=rnd(),{x,z:lz,w,d,yaw,base:y0}=L;if(L.cap||H<=140)return bld(x,lz,y0,w,d,H,yaw,p,z.acc,false,L.cap);
+    tower(L){const z=Z(L),p=pick(z.pal),H=hOf(L),t=L.v??rnd(),{x,z:lz,w,d,yaw,base:y0}=L;if(L.cap||H<=140)return bld(x,lz,y0,w,d,H,yaw,p,z.acc,false,L.cap);
       if(t<.35)deco(x,lz,y0,w*.75,d*.75,H,yaw,p);else if(t<.6)slab(x,lz,y0,w,d*.45,H*.85,yaw,p);else if(t<.78)twin(x,lz,y0,w,d*.7,H*.9,yaw,p);else stack(x,lz,y0,w*.8,d*.8,H*.75,yaw,p)},
     slab(L){const z=Z(L),p=pick(z.pal),H=hOf(L);if(!L.cap&&H>70&&rnd()<.5)slab(L.x,L.z,L.base,L.w,L.d*.5,H,L.yaw,p);else bld(L.x,L.z,L.base,L.w,L.d,H,L.yaw,p,z.acc,false,L.cap)},
-    bld(L){const z=Z(L);bld(L.x,L.z,L.base,L.w,L.d,hOf(L),L.yaw,pick(z.pal),z.acc,L.zone==='old'||L.zone==='mid',L.cap)},
+    bld(L){const z=Z(L);fv=L.v??null;bld(L.x,L.z,L.base,L.w,L.d,hOf(L),L.yaw,pick(z.pal),z.acc,L.zone==='old'||L.zone==='mid',L.cap);fv=null},
     // the lower city under a deck: low blocks with signs, and support blocks that rise to the deck's underside
     under(L){const {x,z,w,d,yaw,hMax}=L,p=pick([0,5,6,7]);if(rnd()<.35){box(p,x,0,hMax,z,w,d,rr(.4,.65),yaw);W8(x,z,0,hMax,w,d,yaw,pick([1,1,2,9,10]))}
       else bld(x,z,0,w,d,Math.max(12,Math.min(hMax-12,12*Math.ceil(rr(1,4)))),yaw,p,Z(L).acc,true,true)},
-    ind(L){indus(L.x,L.z,L.w,L.d,L.yaw,pick(ZP.ind.pal),L.cap,L.hMax)},
+    ind(L){indus(L.x,L.z,L.w,L.d,L.yaw,pick(ZP.ind.pal),L.cap,L.hMax,L.v)},
     hab(L){hab(L.x,L.z,L.base,L.w,L.d,L.yaw,pick(ZP.hab.pal),L.cap?L.hMax:Math.max(L.hMax,150))},
     park(L){park(L.x,L.z,L.base,L.w,L.d,L.yaw,L.cap?L.hMax:120)},
     ruin(L){ruin(L.x,L.z,0,L.w)},plant(L){factory(L.x,L.z,0,L.w,L.d,L.yaw,pick([6,0]))},reactor(L){reactor(L.x,L.z,0,L.w,pick([0,7]))},mast(L){mast(L.x,L.z,0,L.hMax)},

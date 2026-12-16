@@ -6,7 +6,7 @@
 //    on columns to 64 m or 96 m with a lower city underneath, light wells, lifts and a bridge across to the nearest skyway; a double-deck
 //    ring expressway (26/46 m) and a second ring (36 m) with off-ramps; skyways on four avenues that climb to the acropolis; canals.
 //    Parcels go to OW2.lots with position, size, base height, height range, kind and district.
-//  - buildings (09e) are assets put on those parcels by kind and can be swapped (OW2B.assets).
+//  - the map holds no buildings: the structures (09e) are exhibits in the showroom (map 1); the parcels stay empty for them.
 // Scale: storeys of 12 m and lanes of about 5 m: streets 12-30 m, avenues 90 m, expressway decks 28 m, bridges 24 m.
 // Fine detail (window bands, lamps, signs, roof plant) is drawn only near the camera. The player flies as a free spectator camera.
 const OW2X=100000,OW2Z=0,OW2H=12500;
@@ -16,7 +16,7 @@ function ow2Noise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*
   return lerp(lerp(ow2Hash(i,j),ow2Hash(i+1,j),u),lerp(ow2Hash(i,j+1),ow2Hash(i+1,j+1),u),v)}
 // shared kit for the map and the building assets: unit pieces scaled per instance, collected per chunk, shape and material and drawn
 // as one instanced mesh each; pieces put while K.lod is 1 go to small chunks that are shown only near the camera
-function ow2Kit(G,seed){
+function ow2Kit(G,seed,flat){
   if(!OW2.MAT){const M=shMats(),X=shTex(),mt=X.map.clone();mt.needsUpdate=true;mt.wrapS=mt.wrapT=THREE.RepeatWrapping;
     // painted metals: the panel texture is laid out in world space on every face, so stretched pieces keep 16 m panels
     const tri=(c,me,ro)=>{const m=new THREE.MeshStandardMaterial({color:c,metalness:me,roughness:ro,map:mt});m.customProgramCacheKey=()=>'ow2tri';
@@ -31,7 +31,10 @@ function ow2Kit(G,seed){
   const MAT=OW2.MAT,GEO=OW2.GEO,NM=MAT.length,GL=m=>m===1||m===2||m===3||m===9||m===10||m===11,x0=OW2X-OW2H,z0=OW2Z-OW2H,CS=[2500,1250],NK=[10,20],B=[new Map(),new Map()];
   let sd=seed;const rnd=()=>{sd=sd+0x6D2B79F5|0;let t=Math.imul(sd^sd>>>15,1|sd);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
   const K={lod:0,rnd,rr:(a,b)=>a+rnd()*(b-a),pick:a=>a[Math.floor(rnd()*a.length)]};
-  K.put=(g,m,x,y0,y1,z,sx,sz,tone=1,yaw=0,tilt=0)=>{const l=K.lod,n=NK[l],key=((clamp(Math.floor((x-x0)/CS[l]),0,n-1)*n+clamp(Math.floor((z-z0)/CS[l]),0,n-1))*3+g)*NM+m;let A=B[l].get(key);if(!A)B[l].set(key,A=[]);A.push(x,(y0+y1)/2,z,sx,y1-y0,sz,tone,yaw,tilt)};
+  // flat: one piece set at local coordinates (a single exhibit), no chunks and no distance switch; K.bb keeps its bounds
+  K.bb=[1e9,-1e9,1e9,-1e9,0];
+  K.put=(g,m,x,y0,y1,z,sx,sz,tone=1,yaw=0,tilt=0)=>{const l=flat?0:K.lod,n=NK[l],key=flat?g*NM+m:((clamp(Math.floor((x-x0)/CS[l]),0,n-1)*n+clamp(Math.floor((z-z0)/CS[l]),0,n-1))*3+g)*NM+m;
+    if(flat){const c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw)),ex=sx/2*c+sz/2*s,ez=sx/2*s+sz/2*c,b=K.bb;b[0]=Math.min(b[0],x-ex);b[1]=Math.max(b[1],x+ex);b[2]=Math.min(b[2],z-ez);b[3]=Math.max(b[3],z+ez);b[4]=Math.max(b[4],y1)}let A=B[l].get(key);if(!A)B[l].set(key,A=[]);A.push(x,(y0+y1)/2,z,sx,y1-y0,sz,tone,yaw,tilt)};
   K.box=(m,x,y0,y1,z,sx,sz,t,yaw,tilt)=>K.put(0,m,x,y0,y1,z,sx,sz,t,yaw,tilt);
   K.prism=(m,x,y0,y1,z,sx,sz,t,yaw)=>K.put(1,m,x,y0,y1,z,sx,sz,t,yaw);
   K.ogon=(m,x,y0,y1,z,s,t,yaw)=>K.put(2,m,x,y0,y1,z,s,s,t,yaw);
@@ -44,8 +47,8 @@ function ow2Kit(G,seed){
     for(let l=0;l<2;l++){for(const [key,A] of B[l]){const m=key%NM,g=((key-m)/NM)%3,ch=Math.floor(key/(NM*3)),n=NK[l],k=Math.floor(ch/n),q=ch%n,cnt=A.length/9,geo=GEO[g].clone(),mx=x0+(k+.5)*CS[l],mz=z0+(q+.5)*CS[l];ni+=cnt;
       geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(mx,300,mz),CS[l]*.75+900);
       const I=new THREE.InstancedMesh(geo,MAT[m],cnt);for(let a=0;a<cnt;a++){const o=a*9;_p.set(A[o],A[o+1],A[o+2]);_s.set(A[o+3],A[o+4],A[o+5]);_e.set(A[o+8],A[o+7],0,'YXZ');_q.setFromEuler(_e);_m.compose(_p,_q,_s);I.setMatrixAt(a,_m);col.setScalar(GL(m)?1:A[o+6]);I.setColorAt(a,col)}
-      I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}G.add(I)}B[l].clear()}return ni};
-  return K}
+      I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);if(flat)I.frustumCulled=false;if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}G.add(I)}if(!flat)B[l].clear()}return ni};
+  K.GL=GL;K.B=B;return K}
 function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group();scene.add(G);OW2.grp=G;
   const K=ow2Kit(G,0x9e3779b9),{box,prism,ogon,strip,ramp,rnd,rr,pick}=K,fine=f=>{K.lod=1;f();K.lod=0},x0=OW2X-OW2H,z0=OW2Z-OW2H,cx=OW2X,cz=OW2Z;
   const lot=o=>{o.id=OW2.lots.length;o.used=false;OW2.lots.push(o);return o};
@@ -213,8 +216,6 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   lot({kind:'spire',zone:'core',x:cx,z:cz,w:90,d:90,yaw:0,base:TOP,hMin:500,hMax:600});
   for(const sx of[-1,1])for(const sz of[-1,1])lot({kind:'obelisk',zone:'core',x:cx+sx*470,z:cz+sz*470,w:30,d:30,yaw:0,base:TOP,hMin:150,hMax:150});
   OW2.stat={map:K.flush(),lots:OW2.lots.length,blocks:nb,bridges:BR.length,decks:DIS.filter(D=>D.E).length};G.visible=false;
-  // the buildings: separate assets on the parcels
-  OW2.bgrp=new THREE.Group();G.add(OW2.bgrp);ow2PlaceBuildings(OW2.bgrp);
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
   scene.traverse(o=>{if(o.isInstancedMesh&&!o.instanceColor)o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3).fill(1),3)})}
