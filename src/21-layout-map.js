@@ -310,7 +310,7 @@ body.mapon #bigMap{display:block}
   bctx.font="800 11px 'Noto Sans KR',sans-serif";bctx.textAlign='left';bctx.textBaseline='alphabetic';bctx.fillText(fmtD(m),bx,by-6);info()}
  function info(){const el=$('bigInfo'),del=$('bigDel');if(!M.cp){el.style.display='none';del.style.display='none';$('bigHint').textContent='지도를 탭하면 체크포인트가 찍혀요';return}
   const p=FIGHTERS[0].P.pos;el.style.display='inline-block';el.textContent='체크포인트까지 '+fmtD(Math.hypot(M.cp.x-p.x,M.cp.z-p.z));del.style.display='inline-block';$('bigHint').textContent='다른 곳을 탭하면 옮겨져요'}
- function openMap(){if(M.open||!G.free)return;M.open=true;try{joy.id=null;joy.x=joy.y=0;joyEl.style.display='none';document.body.classList.remove('joying');drag.id=null}catch(e){}
+ function openMap(){if(M.open||!G.free||OW2.on)return;M.open=true;try{joy.id=null;joy.x=joy.y=0;joyEl.style.display='none';document.body.classList.remove('joying');drag.id=null}catch(e){}
   const p=FIGHTERS[0].P.pos;B.vx=p.x;B.vz=p.z;B.s=SHOW.on?.6:OW2.on?.35:Math.max(sMin(),.09);document.body.classList.add('mapon');drawBig();bDirty=false;bLoop()}
  function closeMap(){M.open=false;document.body.classList.remove('mapon');mT=1}
  function bLoop(){if(!M.open)return;requestAnimationFrame(bLoop);if(bDirty){bDirty=false;drawBig()}}
