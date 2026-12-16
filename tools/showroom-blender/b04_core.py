@@ -36,9 +36,9 @@ def build():
     b.cyl('glowC',.6,.6,1.2,0,62.2,0,seg=10);b.torus('glowC',1.5,.1,0,54,0,seg=20,sides=4)
     # catwalk ring at 22 m round the cage, rails
     b.lathe('steel',[(19.0,0),(23.4,0),(23.4,.4),(19.0,.4)],0,22,0,seg=48,cen=(21.2,.2))
-    for r_,yy in ((23.2,23.6),(23.2,22.9)):b.torus('steel',r_,.07,0,yy,0,seg=64,sides=4)
+    for r_,yy in ((23.2,25.0),(23.2,23.7)):b.torus('steel',r_,.07,0,yy,0,seg=64,sides=4)
     for k in range(32):
-        a=k*TAU/32;b.tube('steel',[(math.cos(a)*23.2,22.4,math.sin(a)*23.2),(math.cos(a)*23.2,23.6,math.sin(a)*23.2)],.07,4)
+        a=k*TAU/32;b.tube('steel',[(math.cos(a)*23.2,22.4,math.sin(a)*23.2),(math.cos(a)*23.2,25.0,math.sin(a)*23.2)],.07,4)
     # four conduits from the cage down onto the wall
     for k in range(4):
         a=PI/4+k*PI/2;c,s_=math.cos(a),math.sin(a);P=[(c*r_,y,s_*r_) for r_,y in ((18.6,33),(24,32.6),(30,29.6),(34.6,22.4),(37.4,16.2))]

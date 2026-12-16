@@ -42,9 +42,7 @@ def build():
     for k in range(8):
         a=k/8*TAU;c,s=math.cos(a),math.sin(a)
         with b.at((c*30.5,.3,s*30.5),ry=-(a+PI/2)):
-            b.box('conc',4,.4,1.2,0,.75,0,bev=.08)
-            for dx in (-1.4,1.4):b.box('gun',.4,.6,1.0,dx,.27,0,bev=0)
-            b.box('glowC',3.6,.06,.06,0,.53,-.62,bev=0)
+            b.furn('bench',0,0,-1.0);b.box('glowC',5.6,.08,.08,0,2.36,-1.04,bev=0)
         a2=a+PI/8;c2,s2=math.cos(a2),math.sin(a2)
         b.lamp(c2*34,.3,s2*34,h=7,ry=PI/2-a2,arm=2.2)
     for k in range(16):

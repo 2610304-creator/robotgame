@@ -20,12 +20,12 @@ def build():
     b.torus('steel',RR,.45,0,CY,-4.55,rx=-PI/2,seg=60,sides=6,arc=ARC-math.radians(16),a0=A0+math.radians(8))
     # keystone with the gate sign
     b.box('red',12,9,12,0,CY+RR,0,bev=.3);b.sign('gate',4.2,0,CY+RR,-6.05,neon='glowC',depth=.55)
-    # gatehouses: plated blocks the ring ends sink into, booths with lit windows, signs, beacons
+    # gatehouses: plated blocks the ring ends sink into, control rooms with real windows and doors, signs, beacons
     for sx in (-1,1):
         x0=sx*26.5
-        b.box('gun',19,16,22,x0,8,0,bev=.3,top='dark')
+        os_='l' if sx<0 else 'r'
+        b.house(19,22,x0,0,0,floors=1,FL=15,m='gun',doors=((os_,0),),sides='b'+os_,use='ctrl',seed=60+sx,trim=None,parapet=False)
         b.plates(16,8,x0,6,-11,seed=60+sx,minp=2.0,glow='glowC')
-        b.box('dark',.6,8,10,sx*16.95,5,0,bev=0);b.box('glass',.1,4,8.4,sx*16.45,6.4,0,bev=0);b.box('glowW',.1,3.6,8,sx*16.62,6.4,0,bev=0)
         b.box('glowC',.14,.14,22.4,sx*17.05,10.6,0)
         b.box('steel',20,1.2,23,x0,16.6,0,bev=.15)
         b.ac(x0-sx*4,17.2,-6,w=2.8);b.antenna(x0+sx*5,17.2,6,9,beacon='glowR')

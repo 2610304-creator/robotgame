@@ -46,7 +46,7 @@ def build():
         b.plates(7,6,sx*84,4,-11,seed=220+sx,minp=1.6,glow='glowC')
         for sz in (-1,1):
             b.box('conc',4,3,3,sx*83,13.45,sz*CZ,bev=.12)
-            b.rail((sx*80.2,DT-.05,sz*7.9),(sx*87.8,DT-.05,sz*7.9),h=1.1)
+            b.rail((sx*80.2,DT-.05,sz*7.9),(sx*87.8,DT-.05,sz*7.9),h=3.0)
         b.stairs(8,.5,1.1,24,sx*114.3,0,0,ry=-sx*PI/2)
         for sz in (-1,1):
             zz=sz*4.2

@@ -1,4 +1,4 @@
-# 16 냉각탑: 72 m hyperbolic shell (concrete outside, soot inside) on 48 raked V legs, glowing cold-water basin, neon meridians, pump house with pipes
+# 16 냉각탑: 72 m hyperbolic shell (concrete outside, soot inside) on 48 raked V legs, glowing cold-water basin, neon meridians, pump house robots work in (door, window, consoles) with pipes
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 YB=8;YT=72;T=.6
@@ -27,15 +27,13 @@ def build():
     for k in range(6):
         a=k/6*TAU+PI/12;b.cyl('glowC',2.4,2.4,.06,math.cos(a)*16,.42,math.sin(a)*16,seg=16)
     # pump house in front with pipes into the basin wall
-    b.box('gun',26,10,10,0,5,-42,bev=.15,top='dark')
-    b.plates(24,4.6,0,6.6,-47,seed=161,minp=1.8,glow='glowC')
-    b.box('dark',4,3.4,.3,0,1.7,-47.1,bev=0);b.box('glowW',3.4,2.8,.06,0,1.7,-47.27,bev=0)
-    b.sign('cool',2.4,0,10.4,-47.35,neon='glowC',depth=.35)
+    b.house(26,10,0,0,-42,floors=1,FL=12,m='gun',doors=(('f',-7),),sides='f',use='ctrl',seed=161,trim=None,parapet=False)
+    b.sign('cool',2.4,7,11.0,-47.35,neon='glowC',depth=.35)
     for sx in (-1,1):
         b.tube('steel',[(sx*3.5,1.0,-37.05),(sx*3.5,1.0,-29.9)],.7,12)
         b.torus('steel',.72,.12,sx*3.5,1.0,-33.5,rx=PI/2,seg=16,sides=4)
-        b.ac(sx*8,10,-42,w=2.8)
-    b.cyl('steel',.9,.9,6,0,12.95,-40,seg=12);b.torus('glowR',.92,.1,0,15.6,-40,seg=12,sides=4)
+        b.ac(sx*8,13,-42,w=2.8)
+    b.cyl('steel',.9,.9,6,0,16,-40,seg=12);b.torus('glowR',.92,.1,0,18.6,-40,seg=12,sides=4)
     for x in (-20,20):b.lamp(x,0,-50,h=7,ry=PI)
     b.meta={'steam':[0,YT,0,r(YT)*.8]};return b
 if __name__=='__main__':

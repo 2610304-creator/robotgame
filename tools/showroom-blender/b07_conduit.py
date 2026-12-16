@@ -29,12 +29,12 @@ def build():
     for x in range(-L//2,L//2+1,12):b.beam('gun',(x,13.0,-8.8),(x,13.0,-10.3),.3)
     # catwalk on top at the front edge, rails
     b.box('steel',L+4,.3,2.4,0,BH+1.15,-9.4,bev=0)
-    b.rail((-L/2-2,BH+1.3,-10.5),(L/2+2,BH+1.3,-10.5),1.2,'steel',3.0,.06)
+    b.rail((-L/2-2,BH+1.3,-10.5),(L/2+2,BH+1.3,-10.5),3.0,'steel',3.0,.06)
     for x in range(-L//2,L//2+1,12):b.beam('gun',(x,BH+1.0,-8.4),(x,BH+1.0,-10.6),.35)
-    # pump houses at both ends: pipes enter them, valves, sign, warning lamp
+    # pump houses robots work in at both ends (door, windows, machines): pipes enter them, valves, sign, warning lamp
     for sx in (-1,1):
         x0=sx*(L/2+16)
-        b.box('gun',18,BH+8,24,x0,(BH+8)/2+.3,0,bev=.3,top='dark')
+        b.house(18,24,x0,.3,0,floors=2,FL=12,m='gun',doors=(('l' if sx<0 else 'r',0),),sides='b'+('l' if sx<0 else 'r'),use='fab',seed=70+sx,trim='glowA',parapet=False)
         b.plates(16,14,x0,9,-12,seed=70+sx,minp=2.2,glow='glowA')
         b.box('steel',19,1.2,25,x0,BH+8.9,0,bev=.15);b.ac(x0,BH+9.5,6,w=3.2)
         for z,r,_ in TR:

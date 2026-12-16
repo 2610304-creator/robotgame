@@ -316,7 +316,7 @@ class Bld:
             s.box(m,w+2*out,slab*1.6,d+2*out,0,h-slab*.8,0,bev=0)
             for sx in (-1,1):
                 for sz in (-1,1):s.box(m,corner,h,corner,sx*(w/2-corner/2+out*.6),h/2,sz*(d/2-corner/2+out*.6),bev=.08)
-    def rail(s,p0,p1,h=1.1,m='steel',post=2.0,r=.06):
+    def rail(s,p0,p1,h=3.0,m='steel',post=2.0,r=.06):
         a=Vector(p0);b=Vector(p1);L_=(b-a).length;n=max(1,round(L_/post))
         for k in range(n+1):
             p=a+(b-a)*k/n;s.tube(m,[p,p+Vector((0,h,0))],r,6)
@@ -383,6 +383,133 @@ class Bld:
             s.box('steel',w,.4,.7,0,h-.2,-.35,bev=0)
             s.box(m,w+.6,.5,2.6,0,h+.25,-1.3,bev=.05);s.box(col,w+.6,.12,.12,0,h+.06,-2.62,bev=0)
             if id:s.sign(id,min(h*.5,3.0),0,h+.5+min(h*.5,3.0)/2+.15,-.33,frame="dark",neon=col,depth=.35)
+    # ---------------- robot-scale architecture ----------------
+    # the people of this city are 6 m robots (8.4 m for the big ones): 12 m storeys, 6.5 x 9.5 m doors, 3.5 m sills, 6 m windows, 3 m railings
+    def furn(s,kind,x,y,z,ry=0,rnd=None):
+        # one piece of robot-sized furniture standing on a floor at (x,y,z); its front faces local -z, it fills local z 0..depth
+        R=rnd or random.Random(0)
+        with s.at((x,y,z),ry):
+            if kind=='pod':
+                s.box('gun',3.6,.5,3.4,0,.25,1.7,bev=0);s.box('gun',3.6,8.0,.6,0,4.5,3.1,bev=0);s.box('panel',3.6,.5,3.4,0,8.75,1.7,bev=0)
+                for sx in (-1,1):s.box('steel',.4,8.0,.6,sx*1.6,4.5,.3,bev=0)
+                s.box(R.choice(('glowC','glowM','glowA')),.4,6.4,.06,0,4.5,2.77,bev=0)
+            elif kind=='table':
+                s.box('steel',5.0,.3,2.6,0,3.15,1.3,bev=0);s.box('gun',1.0,3.0,1.0,0,1.5,1.3,bev=0);s.box('glowC',5.0,.08,.08,0,3.0,.04,bev=0)
+            elif kind=='seat':
+                c=R.choice(('red','blue','panel'));s.box(c,4.4,2.4,2.6,0,1.2,1.3,bev=0);s.box(c,4.4,3.0,.7,0,3.9,2.25,bev=0)
+            elif kind=='plant':
+                s.box('conc',2.4,1.8,2.4,0,.9,1.2,bev=0);s.cyl('glowG',1.0,.6,3.0,0,3.3,1.2,seg=8)
+            elif kind=='shelf':
+                s.box('dark',6.0,7.0,.3,0,3.5,1.45,bev=0)
+                for sx in (-1,1):s.box('steel',.3,7.0,1.6,sx*2.85,3.5,.8,bev=0)
+                for k,yy in enumerate((1.2,3.5,5.8)):
+                    s.box('gun',5.4,.2,1.6,0,yy,.8,bev=0)
+                    for j in range(3):s.box(R.choice(('red','blue','brass','glowA','glowM')),1.1,1.1,1.0,-1.8+j*1.8,yy+.65,.8,bev=0)
+            elif kind=='counter':
+                s.box('panel',7.0,3.4,2.0,0,1.7,1.0,bev=0);s.box('glowM',7.0,.1,.1,0,3.45,.02,bev=0);s.box('dark',2.2,1.4,.2,1.8,4.1,1.6,bev=0)
+            elif kind=='display':
+                s.box('steel',3.4,1.6,2.0,0,.8,1.0,bev=0)
+                if R.random()<.5:
+                    s.cyl('gun',.45,.45,3.4,0,2.05,1.0,rz=PI/2,seg=12);s.cyl('glowR',.5,.5,.2,1.8,2.05,1.0,rz=PI/2,seg=12)
+                else:
+                    s.box('steel',.2,4.4,.9,0,3.8,1.0,bev=0);s.box('glowC',.08,4.0,.12,0,3.8,.5,bev=0);s.box('brass',1.4,.2,.5,0,1.9,1.0,bev=0)
+            elif kind=='rack':
+                s.box('dark',2.4,8.0,2.6,0,4.0,1.3,bev=0)
+                for xx in (-.7,.7):s.box(R.choice(('glowG','glowG','glowC')),.1,7.2,.06,xx,4.0,-.03,bev=0)
+            elif kind=='desk':
+                s.box('steel',5.2,.3,2.4,0,3.4,1.2,bev=0)
+                for sx in (-1,1):s.box('gun',.4,3.25,2.0,sx*2.2,1.63,1.2,bev=0)
+                s.box('dark',2.6,1.6,.2,0,4.6,1.9,bev=0);s.box('glowC',2.3,1.3,.06,0,4.6,1.77,bev=0)
+            elif kind=='machine':
+                s.box('gun',5.0,5.0,4.0,0,2.5,2.0,bev=0);s.box('glowA',3.0,.3,.06,0,3.6,-.03,bev=0);s.box('steel',1.0,3.0,1.0,0,6.5,2.0,bev=0);s.box('red',3.4,.8,.8,-1.2,7.6,2.0,bev=0)
+            elif kind=='console':
+                s.box('gun',6.0,3.2,2.0,0,1.6,1.0,bev=0);s.box('glowC',5.4,.06,1.4,0,3.23,1.0,bev=0);s.box('dark',6.0,2.4,.3,0,5.4,1.85,bev=0);s.box('glowC',5.6,2.0,.06,0,5.4,1.68,bev=0)
+            elif kind=='bench':
+                s.box('steel',6.0,.4,2.0,0,2.6,1.0,bev=0)
+                for sx in (-1,1):s.box('gun',.5,2.4,1.6,sx*2.5,1.2,1.0,bev=0)
+    FD={'pod':3.4,'table':2.6,'seat':2.95,'plant':2.4,'shelf':1.6,'counter':2.0,'display':2.0,'rack':2.6,'desk':2.4,'machine':4.0,'console':2.0,'bench':2.0}
+    USE={'home':('pod','table','seat','plant','pod','seat'),'shop':('shelf','shelf','counter','plant'),'office':('desk','desk','plant','seat'),'lobby':('seat','plant','bench','counter'),
+         'data':('rack',),'fab':('machine','machine','shelf'),'arms':('display','display','shelf'),'ctrl':('console','console','desk'),'train':('bench',),'none':()}
+    def house(s,w,d,x=0,y=0,z=0,ry=0,floors=1,FL=12.0,m='conc',t=.8,doors=(),sides='fblr',use='home',seed=0,roof='dark',trim='glowC',
+              sill=3.5,wh=6.0,pitch=7.0,ww=4.6,dw=6.5,dh=9.5,core=None,lights=True,uses=None,parapet=True,piers='gun',edge=3.0):
+        # a hollow robot-scale building: walls with real window openings (glass set in the wall) and doorways on the ground floor,
+        # a floor slab per storey with ceiling lights, and furniture on every storey behind the windows. Front is local -z.
+        # doors: (side,u[,w,h,kind]) - side f/b/l/r, u along the wall (left to right seen from outside), kind 'open' (leaves slid aside) or 'dock' (rolled-up shutter)
+        R=random.Random(seed);H=floors*FL
+        W={'f':(w,(0,0,-d/2+t/2),0.0),'b':(w,(0,0,d/2-t/2),PI),'l':(d-2*t,(-w/2+t/2,0,0),PI/2),'r':(d-2*t,(w/2-t/2,0,0),-PI/2)}
+        DR={k:[] for k in W}
+        for q in doors:
+            sd,u=q[0],q[1];qw=q[2] if len(q)>2 else dw;qh=q[3] if len(q)>3 else dh;kd=q[4] if len(q)>4 else 'open';DR[sd].append((u,qw,qh,kd))
+        with s.at((x,y,z),ry):
+            for sd,(L,pos,a) in W.items():
+                with s.at(pos,a):
+                    for f in range(floors):
+                        y0=f*FL;dd=DR[sd] if f==0 else []
+                        # windows along this wall on this storey, clear of the corners and of the doors and their slid leaves
+                        win=[]
+                        if sd in sides:
+                            n=int((L-2*edge-ww)//pitch)+1 if L-2*edge>=ww else 0
+                            for i in range(n):
+                                u=(i-(n-1)/2)*pitch
+                                if all(abs(u-du)>(dq if kd_=='open' else dq/2)+ww/2+(1.2 if kd_=='open' else .9) for du,dq,_,kd_ in dd):win.append(u)
+                        def fill(ya,yb,gaps):
+                            if yb-ya<.01:return
+                            g=sorted(gaps);xa=-L/2
+                            for g0,g1 in g+[(L/2,L/2)]:
+                                if g0-xa>.01:s.box(m,g0-xa,yb-ya,t,(xa+g0)/2,y0+(ya+yb)/2,0,bev=0)
+                                xa=max(xa,g1)
+                        dg=[(du-dq/2,du+dq/2) for du,dq,_,_ in dd];wg=[(u-ww/2,u+ww/2) for u in win]
+                        tops=sorted(set([sill,sill+wh,FL]+[min(FL-.6,dh_) for _,_,dh_,_ in dd]))
+                        ya=0.0
+                        for yb in tops:
+                            gs=[(du-dq/2,du+dq/2) for du,dq,dh_,_ in dd if dh_>=yb-.01]+([g for g in wg] if ya>=sill-.01 and yb<=sill+wh+.01 else [])
+                            fill(ya,yb,gs);ya=yb
+                        for u in win:
+                            s.box('glass',ww,wh,.12,u,y0+sill+wh/2,0,bev=0)
+                            s.box('steel',ww+.6,.3,.7,u,y0+sill-.15,-t/2-.35+.05,bev=0)
+                            s.box('steel',.24,wh,.3,u,y0+sill+wh/2,-.12,bev=0)
+                        for du,dq,dh_,kd in dd:
+                            # frame round the opening, set into the wall
+                            for sx in (-1,1):s.box('steel',.6,dh_,t+.5,du+sx*(dq/2+.3),y0+dh_/2,0,bev=0)
+                            s.box('steel',dq+1.8,.8,t+.5,du,y0+dh_+.4,0,bev=0);s.box('glowA',dq+1.2,.16,.16,du,y0+dh_+.9,-t/2-.33,bev=0)
+                            if kd=='shut':
+                                for sx in (-1,1):
+                                    s.box('gun',dq/2,dh_-.1,.3,du+sx*dq/4,y0+(dh_-.1)/2+.05,0,bev=0);s.box('glass',dq/2-1.2,dh_*.5,.34,du+sx*dq/4,y0+dh_*.55,0,bev=0)
+                            elif kd=='dock':
+                                s.cyl('gun',.9,.9,dq+.6,du,y0+dh_-.9,t/2+1.0,rz=PI/2,seg=12)
+                                for sx in (-1,1):s.box('gun',.3,dh_,.5,du+sx*(dq/2-.15),y0+dh_/2,t/2+.25,bev=0)
+                            else:
+                                for sx in (-1,1):s.box('gun',dq/2+.3,dh_-.1,.3,du+sx*(dq*.75+.15),y0+(dh_-.1)/2+.05,t/2+.16,bev=0)
+                        # furniture behind the windows (not near the corners, where the next wall's furniture stands)
+                        uz=(uses[f] if uses and f<len(uses) else use);K=Bld.USE.get(uz,())
+                        if K:
+                            for u in win:
+                                if abs(u)>(L/2-4.5 if sd in 'fb' else L/2-10):continue
+                                kd=R.choice(K);s.furn(kd,u,y0+(.3 if f==0 else 0),t/2+1.4,rnd=R)
+                        if trim and f>0:s.box(trim,L+(2*t if sd in 'fb' else 0),.14,.14,0,y0-.1,-t/2-.07,bev=0)
+            # ground floor, storey slabs with ceiling lights, roof, parapet
+            iw,idp=w-2*t,d-2*t
+            s.box('dark',iw,.3,idp,0,.15,0,bev=0)
+            for f in range(1,floors):s.box(m,iw,.6,idp,0,f*FL-.3,0,bev=0)
+            s.box(roof,w+.4,1.0,d+.4,0,H+.5,0,bev=0)
+            if parapet:
+                for sx in (-1,1):s.box(m,.6,1.2,d+.4,sx*(w/2-.1),H+1.6,0,bev=0)
+                for sz in (-1,1):s.box(m,w-.8,1.2,.6,0,H+1.6,sz*(d/2-.1),bev=0)
+            if core:
+                cw,cd=core;s.box(m,cw,H-.6,cd,0,.3+(H-.6)/2,0,bev=0)
+            if lights:
+                nx=max(1,int(iw//10));nz=max(1,int(idp//10))
+                for f in range(floors):
+                    yc=(f+1)*FL-(.6 if f<floors-1 else 0)
+                    for i in range(nx):
+                        for k in range(nz):
+                            lx=(i-(nx-1)/2)*iw/nx;lz=(k-(nz-1)/2)*idp/nz
+                            if core and abs(lx)<core[0]/2+3 and abs(lz)<core[1]/2+1:continue
+                            s.box('glowW',4.0,.12,1.2,lx,yc-.05,lz,bev=0)
+            if piers:
+                for sx in (-1,1):
+                    for sz in (-1,1):s.box(piers,1.4,H+1.0,1.4,sx*(w/2+.2),(H+1.0)/2,sz*(d/2+.2),bev=0)
+        return H
 # ---------------- finish ----------------
 def _bake(bs):
     # Cycles ambient occlusion into a per-vertex colour; every builder's mesh is one object; glass is left out of the bake

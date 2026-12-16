@@ -1,4 +1,4 @@
-# 15 착륙장: 60 m hex pad on six raked legs and a core, edge and guidance lights, control tower with glass cab and bridge, hovering dropship
+# 15 착륙장: 60 m hex pad on six raked legs and a core, edge and guidance lights, control tower with a robot-height glass control room and bridge, hovering robot dropship
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 R=30;Y0=20.0;Y1=21.6;AP=R*math.cos(PI/6)
@@ -40,7 +40,7 @@ def build():
             t=(j-2.5)/6*26;x=c*25.2-s*t;z=s*25.2+c*t
             b.cyl('glowR' if j%2 else 'glowW',.25,.25,.3,x,Y1+.13,z,seg=8)
         if k==0:
-            for o in (-8.05,8.05):b.box('glowC',11.9,.2,.1,c*(AP+.03)-s*o,20.8,s*(AP+.03)+c*o,ry=tang(th),bev=0)
+            for o in (-9.55,9.55):b.box('glowC',10.9,.2,.1,c*(AP+.03)-s*o,20.8,s*(AP+.03)+c*o,ry=tang(th),bev=0)
         else:b.box('glowC',28,.2,.1,c*(AP+.03),20.8,s*(AP+.03),ry=tang(th),bev=0)
     # underside: radial girders, raked legs with feet, tie ring, core shaft
     for k in range(6):
@@ -52,23 +52,20 @@ def build():
     b.cyl('conc',4.5,4.5,20.05,0,10.025,0,seg=20)
     for k in range(4):
         a=k*PI/2+PI/4;b.box('glowC',.3,16,.1,math.cos(a)*4.47,10,math.sin(a)*4.47,ry=tang(a),bev=0)
-    # control tower, bridge, glass cab with interior, roof radar
-    b.box('gun',8,30,8,48,15,0,bev=.15)
-    b.plates(7,24,48,13,-4,seed=151,minp=1.8,glow='glowA')
-    b.sign('pad',2.4,48,27,-4.35,neon='glowA',depth=.35)
-    b.box('gun',18.2,1.2,4,35,21.0,0,bev=.06)
-    for sz in (-1,1):b.rail((26.2,21.55,sz*1.8),(43.8,21.55,sz*1.8),h=1.1)
-    b.box('dark',.2,3,2.4,43.95,23.05,0,bev=0)
-    b.hull('glass',[(48+x*4.5,29.95,z*4.5) for x in (-1,1) for z in (-1,1)]+[(48+x*6,35.5,z*6) for x in (-1,1) for z in (-1,1)])
-    for x in (-1,1):
-        for z in (-1,1):b.tube('steel',[(48+x*4.5,29.95,z*4.5),(48+x*6,35.55,z*6)],.14,6)
-    b.box('dark',6,1,1.2,48,30.5,-3.0,bev=0);b.box('glowW',8,.1,8,48,35.42,0,bev=0)
-    b.box('gun',12.6,.8,12.6,48,35.85,0,bev=.1);b.antenna(51,36.25,3,6)
-    b.cyl('gun',.6,.8,1.2,45,36.82,-3,seg=10)
-    rd=b.mover('radar',(45,37.42,-3));rd.box('steel',4,1.2,.3,0,.55,0,bev=.05);rd.box('glowC',3.6,.1,.08,0,.55,-.17,bev=0)
+    # control tower: two service storeys (door at the foot), a bridge from the pad at deck height into the glass control room, roof radar
+    b.house(14,14,48,0,0,floors=2,FL=10.3,m='gun',doors=(('f',0),),sides='blr',use='ctrl',seed=151,trim='glowA',parapet=False,edge=1.5)
+    b.sign('pad',2.4,48,15.4,-7.35,neon='glowA',depth=.35)
+    b.box('gun',18.2,1.2,8,35,21.0,0,bev=.06)
+    for sz in (-1,1):b.rail((26.2,21.6,sz*3.8),(41.6,21.6,sz*3.8),h=3.0)
+    b.house(14,14,48,21.6,0,floors=1,FL=12,m='gun',doors=(('l',0,6.5,9.5),),sides='fbr',use='ctrl',seed=152,trim=None,parapet=False,sill=2.0,wh=8.0,pitch=5.4,ww=4.4,edge=1.0)
+    b.box('glowA',14.6,.14,.14,48,21.5,-7.07,bev=0)
+    b.antenna(51,34.6,3,6)
+    b.cyl('gun',.6,.8,1.2,45,35.2,-3,seg=10)
+    rd=b.mover('radar',(45,35.8,-3));rd.box('steel',4,1.2,.3,0,.55,0,bev=.05);rd.box('glowC',3.6,.1,.08,0,.55,-.17,bev=0)
     for x,z in ((40,12),(56,8)):b.tank(x,0,z,r=2.0,h=3.0)
     b.lamp(40,0,-10,h=7,ry=PI)
-    sh=b.mover('ship',(0,30,0));ship(sh)
+    sh=b.mover('ship',(0,32,0))
+    with sh.at((0,0,0),sc=(2,2,2)):ship(sh)
     b.meta={};return b
 if __name__=='__main__':
     reset();export(build())

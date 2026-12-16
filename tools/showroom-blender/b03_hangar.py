@@ -17,7 +17,7 @@ def build():
     for sx in (-1,1):
         xw=math.sqrt(RI*RI-12*12)
         b.box('steel',3.0,.3,L,sx*(xw-1.3),12,0,bev=0)
-        b.rail((sx*(xw-2.75),12.15,-H),(sx*(xw-2.75),12.15,H),1.2,'steel',4.0,.07)
+        b.rail((sx*(xw-2.75),12.15,-H),(sx*(xw-2.75),12.15,H),3.0,'steel',4.0,.07)
         for z in range(-H+4,H,8):b.beam('gun',(sx*(xw-2.6),11.85,z),(sx*(math.sqrt(RI*RI-9*9)+.3),9,z),.3)
         for k,(y,r) in enumerate(((5.0,.55),(6.4,.4),(7.6,.3))):
             xp=math.sqrt(RI*RI-y*y)-r;b.tube('steel' if k else 'brass',[(sx*xp,y,-H+1),(sx*xp,y,H-1)],r,10)

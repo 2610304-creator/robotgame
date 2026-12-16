@@ -191,7 +191,7 @@ const shGlow=(o,k)=>{if(!o.userData.mc){o.userData.mc=[];o.traverse(m=>{if(m.isM
 const shBeacon=(o,t)=>shGlow(o,Math.sin(t*2.4)>.3?1:.15);
 const SH_ANIM={
   b01:{crystal:(o,t)=>{o.position.y=o.userData.p[1]+Math.sin(t*1.4)*.8;o.rotation.y=t*.8}},
-  b02:{elev:(o,t)=>{o.position.y=20+96*(.5-.5*Math.cos(t*.22))},beacon:shBeacon},
+  b02:{elev:(o,t)=>{o.position.y=13+98*(.5-.5*Math.cos(t*.22))},beacon:shBeacon},
   b03:{crane0:(o,t)=>{o.position.z=Math.sin(t*.3)*52},crane1:(o,t)=>{o.position.z=Math.sin(t*.3+PI)*52}},
   b04:{core:(o,t)=>{o.scale.setScalar(1+.05*Math.sin(t*4));shGlow(o,.8+.2*Math.sin(t*4))},gyro0:(o,t)=>o.rotation.set(t*.4,t*.3,0),gyro1:(o,t)=>o.rotation.set(t*.6+1,t*.45,1.1),gyro2:(o,t)=>o.rotation.set(t*.8+2,t*.6,2.2)},
   b05:{radar:(o,t)=>{o.rotation.y=t*.6},beacon:shBeacon},
@@ -205,7 +205,7 @@ const SH_ANIM={
     st.y=lerpAng(st.y,ty,.08);st.p+=(tp-st.p)*.08;o.rotation.y=st.y;if(pt)pt.rotation.x=-st.p}},
   b10:{crown:(o,t)=>{o.rotation.y=t*.4}},
   b11:Object.assign({arm:(o,t)=>{o.rotation.y=PI/4-PI/4*Math.cos(t*.8)}},...[0,1,2,3,4].map(k=>({['crate'+k]:(o,t)=>{o.position.x=-34.5+((t*3+k*11.8)%59)}}))),
-  b12:{train:(o,t)=>{const s=Math.sin(t*.13);let u=Math.min(1,Math.max(0,(Math.abs(s)-.22)/.6));u=u*u*(3-2*u);o.position.x=Math.sign(s)*56*u}},
+  b12:{train:(o,t)=>{const s=Math.sin(t*.13);let u=Math.min(1,Math.max(0,(Math.abs(s)-.22)/.6));u=u*u*(3-2*u);o.position.x=Math.sign(s)*54*u}},
   b13:{hour:(o,t)=>{o.rotation.z=t*.05},minute:(o,t)=>{o.rotation.z=t*.6},beacon:shBeacon},
   b14:{ring0:(o,t)=>{o.rotation.y=t*.35},ring1:(o,t)=>{o.rotation.y=-t*.25},beacon:shBeacon},
   b15:{radar:(o,t)=>{o.rotation.y=t*1.2},ship:(o,t)=>{o.position.y=o.userData.p[1]+Math.sin(t*.8);o.rotation.y=Math.sin(t*.15)*.6;o.rotation.z=Math.sin(t*.5)*.04}},

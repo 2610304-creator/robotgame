@@ -1,23 +1,26 @@
-# 11 조립 공장: sawtooth-roof fabrication hall, loading docks, conveyor with crates and a loading arm, three stacks, office annex
+# 11 조립 공장: sawtooth-roof fabrication hall robots work inside (machines, line), drive-through loading docks, conveyor with crates and a loading arm, three stacks, office annex
 import sys,os;sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 from kit import *
 def build():
     b=Bld('b11')
     b.box('conc',112,.3,84,4,.15,-4,bev=0)
-    b.box('gun',84,26,50,0,13.3,0,bev=.3,top='dark')
+    # the hall: one 26 m storey with three loading docks a robot drives through, windows down the sides, machines and shelving inside
+    b.house(84,50,0,.3,0,floors=1,FL=26,m='gun',doors=(('f',-26,14,12.4,'dock'),('f',-4,14,12.4,'dock'),('f',18,14,12.4,'dock')),sides='l',use='fab',seed=111,trim=None,parapet=False,sill=4,wh=8)
+    for k,x in enumerate((-30,-14,2,18)):
+        for z in (-6,8):b.furn('machine',x,.6,z,ry=PI if z>0 else 0,rnd=random.Random(k))
+    b.box('gun',60,1.0,3.0,-6,2.0,18,bev=.05);b.box('glowA',60,.08,.08,-6,2.55,16.5,bev=0)
+    for x in range(-34,23,6):b.box('steel',.6,1.4,2.2,x,.95,18,bev=0)
     # sawtooth roof: seven teeth, glazed vertical faces lit from inside, mullions set into glass and slope
     for k in range(7):
         x0=-42+k*12
         b.hull('panel',[(x0,26.3,z) for z in (-25,25)]+[(x0,34,z) for z in (-25,25)]+[(x0+12,26.3,z) for z in (-25,25)])
         b.box('glowW',.1,6.4,47,x0-.04,30.4,0,bev=0)
         for z in range(-22,23,6):b.box('dark',.3,7.55,.3,x0-.12,30.175,z,bev=0)
-    # facade: three docks with ribbed doors, header lights, canopies, bumpers; pilasters between them
+    # facade: header canopies over the docks, bumpers; pilasters between them
     for x in (-26,-4,18):
-        b.box('dark',14,12,.6,x,6.3,-25.1,bev=0)
-        for y in range(1,12):b.box('steel',13.6,.12,.2,x,.3+y,-25.45,bev=0)
-        b.box('glowA',14.4,.25,.25,x,12.7,-25.1);b.box('steel',16,.6,3,x,13.4,-26.4,bev=.08)
-        for sx in (-1,1):b.box('dark',.8,1.6,.8,x+sx*7.5,1.1,-25.35,bev=.06)
-    for x in (-36,-15,7,29):b.box('steel',1.2,14.1,.8,x,7.35,-25.3,bev=.06)
+        b.box('steel',16,.6,3,x,14.0,-26.4,bev=.08)
+        for sx in (-1,1):b.box('dark',.8,1.6,.8,x+sx*7.9,1.1,-25.4,bev=.06)
+    for x in (-36,-15,7,29):b.box('steel',1.2,14.1,.8,x,7.35,-25.4,bev=.06)
     b.plates(80,4,0,16.6,-25,seed=111,minp=2.0,glow='glowC')
     b.tube('steel',[(-38.2,19.6,-25.5),(42,19.6,-25.5)],.5,10);b.tube('brass',[(-38.2,20.8,-25.4),(42,20.8,-25.4)],.35,10)
     for x in range(-38,41,8):b.box('gun',.4,2.2,.8,x,20.2,-25.2,bev=0)
@@ -30,9 +33,9 @@ def build():
         b.torus('glowR',2.85,.2,x,59.5,30,seg=20,sides=4);b.cyl('dark',2.5,2.5,.1,x,60.02,30,seg=16)
         b.tube('steel',[(x,8,24.8),(x,8,27.5)],.8,10)
     # office annex set into the hall's east wall, lit windows, roof units, OPEN sign, tanks behind
-    b.windows(20,18,22,52,.3,-10,m='conc');b.box('gun',21,1,23,52,18.8,-10,bev=.1)
-    for x,z in ((47,-14),(56,-6)):b.ac(x,19.3,z,w=2.6)
-    b.sign('open',2.4,52,14.6,-21.44,neon='glowG',depth=.45)
+    b.house(20,22,52,.3,-10,floors=1,FL=13,m='conc',doors=(('f',0),),sides='fr',use='office',seed=112,trim=None,parapet=False)
+    for x,z in ((47,-14),(56,-6)):b.ac(x,14.3,z,w=2.6)
+    b.sign('open',2.4,52,12.0,-21.44,neon='glowG',depth=.45)
     for x,z in ((52,14),(58,12)):b.tank(x,.3,z,r=2.0,h=4.0)
     # conveyor in front of the docks: frame on legs, rollers, edge lights
     b.box('gun',64,.8,3.4,-4,2.2,-33,bev=.1)

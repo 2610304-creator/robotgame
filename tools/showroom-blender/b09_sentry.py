@@ -24,8 +24,8 @@ def build():
     b.lathe('steel',[(10.6,0),(10.6,.6),(0,.6)],0,TY-1.0,0,seg=8,a0=PI/8)
     b.torus('glowR',10.62,.12,0,TY-.7,0,seg=8,sides=4)
     for k in range(16):
-        a=k*TAU/16;b.tube('steel',[(math.cos(a)*10.2,TY-.4,math.sin(a)*10.2),(math.cos(a)*10.2,TY+1.0,math.sin(a)*10.2)],.07,4)
-    b.torus('steel',10.2,.07,0,TY+1.0,0,seg=16,sides=4)
+        a=k*TAU/16;b.tube('steel',[(math.cos(a)*10.2,TY-.4,math.sin(a)*10.2),(math.cos(a)*10.2,TY+2.6,math.sin(a)*10.2)],.08,4)
+    b.torus('steel',10.2,.08,0,TY+2.6,0,seg=16,sides=4);b.torus('steel',10.2,.07,0,TY+1.1,0,seg=16,sides=4)
     for sx in (-1,1):
         with b.at((sx*7.6,TY-.4,-5.0)):
             b.cyl('gun',.3,.3,1.0,0,.5,0,seg=8);b.box('gun',1.4,1.2,1.8,0,1.5,0,bev=.08);b.cyl('glowW',.55,.55,.1,0,1.5,-.95,rx=PI/2,seg=12)

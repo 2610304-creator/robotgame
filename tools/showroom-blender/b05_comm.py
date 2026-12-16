@@ -28,7 +28,7 @@ def build():
     for yp,ext,rings in ((62,7,'glowM'),(104,6,'glowC')):
         h=hw(yp)+ext;b.box('steel',2*h,.6,2*h,0,yp,0,bev=.1);b.box('dark',2*h+.4,.3,2*h+.4,0,yp-.4,0,bev=0)
         b.box(rings,2*h+.5,.14,.14,0,yp-.2,-h-.25);b.box(rings,2*h+.5,.14,.14,0,yp-.2,h+.25);b.box(rings,.14,.14,2*h+.5,-h-.25,yp-.2,0);b.box(rings,.14,.14,2*h+.5,h+.25,yp-.2,0)
-        for p0,p1 in (((-h,-h),(h,-h)),((h,-h),(h,h)),((h,h),(-h,h)),((-h,h),(-h,-h))):b.rail((p0[0],yp+.3,p0[1]),(p1[0],yp+.3,p1[1]),1.2,'steel',3.0,.06)
+        for p0,p1 in (((-h,-h),(h,-h)),((h,-h),(h,h)),((h,h),(-h,h)),((-h,h),(-h,-h))):b.rail((p0[0],yp+.3,p0[1]),(p1[0],yp+.3,p1[1]),3.0,'steel',3.0,.06)
         for k in range(4):
             a=k*PI/2;d=h-3.2;cx,cz=math.sin(a)*d,-math.cos(a)*d
             b.cyl('gun',.35,.45,2.6,cx,yp+1.6,cz,seg=8);b.box('gun',1.2,1.2,1.2,cx,yp+3.2,cz,bev=.08)
