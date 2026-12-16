@@ -5785,10 +5785,10 @@ function reflRender(){if(!REFL.on||!GOV.refl()||!REFL.mesh||!REFL.mesh.visible||
   renderer.setRenderTarget(REFL.rt);renderer.clear();renderer.render(scene,m);renderer.setRenderTarget(null);
   REFL.mesh.visible=true;if(fl)fl.visible=true;renderer.shadowMap.autoUpdate=au}
 // ---------- open world 2: an empty robot-scale city grid, ready for buildings to be placed on its lots later ----------
-// 5 km square (25 x 25 lots) far from everything (x > 20000 is flat ground for every system): 200 m grid of
-// 625 empty 154 m lots (OW2.lots, the place list for future buildings); nothing stands on it yet.
+// 25 km square far from everything (x > 20000 is flat ground for every system): 200 m grid of
+// 15625 empty 154 m lots (OW2.lots, the place list for future buildings); nothing stands on it yet.
 // The player flies over it as a free spectator camera (no body, no collisions): joystick/WASD moves, up/down buttons or Space/Shift climb and sink.
-const OW2X=70000,OW2Z=0,OW2H=2500,OW2RW=30,OW2SW=8,OW2B=200;
+const OW2X=100000,OW2Z=0,OW2H=12500,OW2RW=30,OW2SW=8,OW2B=200;
 const OW2={built:false,on:false,grp:null,lots:[],sp:{x:0,y:30,z:0},upK:0,dnB:0,upB:0,R:{x0:OW2X-OW2H-60,x1:OW2X+OW2H+60,z0:OW2Z-OW2H-60,z1:OW2Z+OW2H+60}};
 function ow2Tex(draw,w,h,rx,ry,srgb=true){const c=document.createElement('canvas');c.width=w;c.height=h;draw(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(rx,ry);t.anisotropy=8;if(srgb)t.encoding=THREE.sRGBEncoding;return t}
 function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group();scene.add(G);OW2.grp=G;const M=shMats(),X=shTex(),L=2*OW2H,N=L/OW2B;
