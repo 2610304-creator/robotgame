@@ -19,12 +19,12 @@ function ow2Noise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*
 function ow2Kit(G,seed,flat){
   if(!OW2.MAT){const M=shMats(),X=shTex(),mt=X.map.clone();mt.needsUpdate=true;mt.wrapS=mt.wrapT=THREE.RepeatWrapping;
     // painted metals: the panel texture is laid out in world space on every face, so stretched pieces keep 16 m panels
-    const tri=(c,me,ro)=>{const m=new THREE.MeshStandardMaterial({color:c,metalness:me,roughness:ro,map:mt});m.customProgramCacheKey=()=>'ow2tri';
+    const tri=(c,me,ro,map=mt)=>{const m=new THREE.MeshStandardMaterial({color:c,metalness:me,roughness:ro,map});m.customProgramCacheKey=()=>'ow2tri'+(map===mt?'':'r');
       m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vWP;varying vec3 vWN;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{mat4 im=modelMatrix;\n#ifdef USE_INSTANCING\nim=modelMatrix*instanceMatrix;\n#endif\nvWP=(im*vec4(transformed,1.)).xyz;vWN=normalize(mat3(im)*objectNormal);}');
-        s.fragmentShader='varying vec3 vWP;varying vec3 vWN;\n'+s.fragmentShader.replace('#include <map_fragment>','{vec3 an=abs(vWN);vec2 uw=an.y>.5?vWP.xz:(an.x>.5?vWP.zy:vWP.xy);vec4 texelColor=texture2D(map,uw/16.);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;}')};return m};
+        s.fragmentShader='#define MAPS '+(m.map===mt?'16.':'8.')+'\nvarying vec3 vWP;varying vec3 vWN;\n'+s.fragmentShader.replace('#include <map_fragment>','{vec3 an=abs(vWN);vec2 uw=an.y>.5?vWP.xz:(an.x>.5?vWP.zy:vWP.xy);vec4 texelColor=texture2D(map,uw/MAPS);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;}')};return m};
     // 0 steel 1 cyan 2 amber 3 red 4 gold 5 navy 6 rust 7 ivory 8 road 9 window white 10 magenta 11 green 12 garden 13 deck paving
     OW2.MAT=[tri(0x5a5f66,.7,.45),M.glowC.clone(),M.glowA.clone(),M.glowR.clone(),tri(0xb07a30,.9,.3),tri(0x34425e,.6,.45),tri(0x7a3a2a,.55,.55),tri(0xa49e90,.4,.55),
-      tri(0x0b0c0f,0,1),M.glowW.clone(),(M.glowP||M.glowM||M.glowR).clone(),M.glowG.clone(),tri(0x2c4a34,.2,.8),tri(0x30343b,.6,.55)];
+      tri(0x161a20,.25,.68,shRoadTex()),M.glowW.clone(),(M.glowP||M.glowM||M.glowR).clone(),M.glowG.clone(),tri(0x2c4a34,.2,.8),tri(0x30343b,.6,.55)];
     // pieces: 0 box, 1 chamfered prism (15% corners), 2 regular octagon prism; unit size
     const shp=pts=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a,b])=>new THREE.Vector2(a,b))),{depth:1,bevelEnabled:false});g.rotateX(-PI/2);g.translate(0,-.5,0);return g};
     OW2.GEO=[new THREE.BoxGeometry(1,1,1),shp([[-.5,-.35],[-.35,-.5],[.35,-.5],[.5,-.35],[.5,.35],[.35,.5],[-.35,.5],[-.5,.35]]),shp([...Array(8)].map((_,i)=>{const a=PI/8+i*PI/4,r=.5/Math.cos(PI/8);return [Math.sin(a)*r,Math.cos(a)*r]}))]}
@@ -133,14 +133,14 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   // ---- skyways: from the plateau edge down to 64 m, level across the city, down to the ground past it; piers clear of the expressways ----
   const skR=[[AP[2],TOP],[2450,SKY],[9700,SKY],[10800,0]],skY=r=>{for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1];if(r<=r1)return lerp(y0,y1,(r-r0)/(r1-r0))}return 0};
   for(let k=1;k<AV;k+=2){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),P=r=>[cx+ux*r,cz+uz*r],W=34;
-    for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(8,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);
+    for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(8,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,.3]);
       for(const e of[-1,1]){const ox=uz*e,oz=-ux*e;ramp(7,ax+ox*(W/2-.6),az+oz*(W/2-.6),y0+1.8,bx+ox*(W/2-.6),bz+oz*(W/2-.6),y1+1.8,1.2,1.8,.6);fine(()=>ramp(1,ax+ox*(W/2+.2),az+oz*(W/2+.2),y0-2.2,bx+ox*(W/2+.2),bz+oz*(W/2+.2),y1-2.2,.5,.8))}}
     for(let r=1900;r<10700;r+=240){const y=skY(r);if(y<12||Math.abs(r-RINGS[1])<50||Math.abs(r-RINGS[2])<50)continue;const [px,pz]=P(r);if(nearEX(px,pz,10))continue;
       prism(0,px,0,y-12,pz,12,12,.5,a);prism(0,px,y-12,y-5,pz,W*.85,14,.55,a);prism(4,px,y-13,y-12,pz,16,16,1,a)}}
   // ---- ring expressways over the second (double deck, 26 m and 46 m) and third ring (36 m): portal bents outside the decks, an off-ramp per side ----
   const xway=(R,decks)=>{const yt=decks[decks.length-1],y1=decks[0],Lr=y1/.08;for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1),L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,yaw=Math.atan2(ux,uz);
       let nx=uz,nz=-ux;if(nx*((ax+bx)/2-cx)+nz*((az+bz)/2-cz)<0){nx=-nx;nz=-nz}const t0=L*.15,P=(t,l)=>[ax+ux*t+nx*l,az+uz*t+nz*l];
-      for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(8,ax,az,bx,bz,y,y+.2,26,.9);
+      for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(8,ax,az,bx,bz,y,y+.2,26,.9);OW2.rd.push([ax,az,bx,bz,25,y,.3]);
         for(const e of[-1,1]){const seg=(ta,tb)=>{const [px,pz]=P(ta,e*13.4),[qx,qz]=P(tb,e*13.4);strip(7,px,pz,qx,qz,y,y+1.6,1.2,.6)};if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
           fine(()=>{const [px,pz]=P(0,e*14.2),[qx,qz]=P(L,e*14.2);strip(1,px,pz,qx,qz,y-2.6,y-2,.4)})}}
       for(let t=70;t<L-30;t+=140){if(Math.abs(t-t0)<40)continue;const [px,pz]=P(t,0);if(avLat(px,pz)<95||nearEX(px,pz,30))continue;

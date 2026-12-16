@@ -150,6 +150,7 @@ def corner(b,lo):
 T=.28
 def asphalt(b,lo,seed):
     b.box('asph',24,T,24,0,T/2,0,bev=0)
+    for e in (-1,1):b.box('tar',.12,.01,24,e*11.94,T+.003,0,bev=0)  # the slab joint every 24 m, on the floor's grid
     if lo:return
     r=random.Random(seed)
     for k in range(r.randint(1,3)):  # repair patches, a touch raised
@@ -201,7 +202,12 @@ if __name__=='__main__':
         for lo in (False,True):
             nm='b%d'%((80 if lo else 90)+i)
             if only and nm not in only:continue
-            reset();b=Bld(nm);f(b,lo);b.meta={};export(b)
+            reset();b=Bld(nm);f(b,lo)
+            # keep the floor walkable: anything standing more than 0.15 m proud of the deck is pressed down to a fifth
+            if i<6:
+                for v in b.bm.verts:
+                    if v.co.y>H+.15:v.co.y=H+.15+(v.co.y-H-.15)*.2
+            b.meta={};export(b)
     for i,f in enumerate(ROADS):
         for lo in (False,True):
             nm='b%d'%((60 if lo else 70)+i)

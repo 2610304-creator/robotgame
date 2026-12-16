@@ -23,10 +23,10 @@ function ow2GroundFill(cx,cy,cz){const g=GOV.far(),R1=1100*g,R0=320*g,R1q=R1*R1,
       for(let p=0;p<nu;p++){const u=-iw/2+(p+.5)*su;let [px,pz]=W(u,-d/2+1.5);put(6,px,y,pz,a,su/24,1);[px,pz]=W(u,d/2-1.5);put(6,px,y,pz,a+PI,su/24,1)}
       for(let q=0;q<nv;q++){const v=-id/2+(q+.5)*sv;let [px,pz]=W(-w/2+1.5,v);put(6,px,y,pz,a+PI/2,sv/24,1);[px,pz]=W(w/2-1.5,v);put(6,px,y,pz,a-PI/2,sv/24,1)}
       for(const [eu,ev,ya] of[[-1,-1,0],[1,-1,-PI/2],[1,1,PI],[-1,1,PI/2]]){const [px,pz]=W(eu*(w/2-1.5),ev*(d/2-1.5));put(7,px,y,pz,a+ya,1,1)}}}
-  // the low tiles filling the rest of the ground, straight from the map's 24 m cell mask: drawn at 5.4% height (0.28 m at the
+  // the low tiles filling the rest of the ground, straight from the map's 24 m cell mask: drawn at 11% height (0.27 m at the
   // highest), so every road (0.3 m) and block runs over them
   {const M=OW2.gm,N=OW2.gN,gx=OW2X-OW2H,gz=OW2Z-OW2H,i0=Math.max(0,Math.floor((cx-R1-gx)/24)),i1=Math.min(N-1,Math.floor((cx+R1-gx)/24)),j0=Math.max(0,Math.floor((cz-R1-gz)/24)),j1=Math.min(N-1,Math.floor((cz+R1-gz)/24));
-    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(M[i*N+j]===2){const h=ow2Hash(i*131,j*7+3),r=Math.floor(h*24)%4;put(Math.floor(h*6),gx+12+i*24,0,gz+12+j*24,r*PI/2,1,1,.054)}}
+    for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(M[i*N+j]===2){const h=ow2Hash(i*131,j*7+3),r=Math.floor(h*24)%4;put(Math.floor(h*6),gx+12+i*24,0,gz+12+j*24,r*PI/2,1,1,.11)}}
   // roads: tiles of about 24 m along and across, only the stretch within reach of the camera
   const rs=++OW2G.st;for(let i=Math.floor((cx-R1)/HS);i<=Math.floor((cx+R1)/HS);i++)for(let j=Math.floor((cz-R1)/HS);j<=Math.floor((cz+R1)/HS);j++){const A=OW2.rh.get(i*100000+j);if(!A)continue;
     for(const k of A){if(OW2G.rseen[k]===rs)continue;OW2G.rseen[k]=rs;const [ax,az,bx,bz,w,y,top]=OW2.rd[k],Lr=Math.hypot(bx-ax,bz-az);if(Lr<1)continue;const ux=(bx-ax)/Lr,uz=(bz-az)/Lr,yaw=Math.atan2(-uz,ux);
