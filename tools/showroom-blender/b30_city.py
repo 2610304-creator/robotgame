@@ -392,6 +392,7 @@ def b53(b):  # 오벨리스크: stepped plinth, tapering shaft with lit edges, g
     for y in (40,70):b.hull('brass',[(sx*(w0-(w0-w1)*(y-y0)/(y1-y0))/2*1.04,yy,sz*(w0-(w0-w1)*(y-y0)/(y1-y0))/2*1.04) for sx in (-1,1) for sz in (-1,1) for yy in (y,y+1.2)])
 
 B={'b%d'%(30+i):f for i,f in enumerate((b30,b31,b32,b33,b34,b35,b36,b37,b38,b39,b40,b41,b42,b43,b44,b45,b46,b47,b48,b49,b50,b51,b52,b53))}
+for _k in ('b36','b43','b44'):B.pop(_k)  # removed from the showroom (buildings with trees)
 if __name__=='__main__':
     only=sys.argv[1:]
     for nm,f in B.items():
