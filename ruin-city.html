@@ -236,7 +236,7 @@ const FROT={on:false};
     Object.defineProperty(P,kx,{configurable:true,get(){return FROT.on?dy.get.call(this):dx.get.call(this)}});
     Object.defineProperty(P,ky,{configurable:true,get(){return FROT.on?realW()-dx.get.call(this):dy.get.call(this)}})};
   for(const [P,a,b] of[[MouseEvent.prototype,'clientX','clientY'],[MouseEvent.prototype,'pageX','pageY'],[MouseEvent.prototype,'screenX','screenY'],[typeof Touch!=='undefined'?Touch.prototype:null,'clientX','clientY'],[typeof Touch!=='undefined'?Touch.prototype:null,'pageX','pageY']])if(P)remap(P,a,b)})();
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -5815,8 +5815,8 @@ function shEnv(){if(SH_ENV)return SH_ENV;const es=new THREE.Scene();
 // then laid over the floor (soft 9-tap blur, stronger at grazing angles) so neon and towers reflect in the glass
 const REFL={on:false,rt:null,w:0,h:0,cam:new THREE.PerspectiveCamera(),mesh:null,tm:new THREE.Matrix4(),
   mat:new THREE.ShaderMaterial({uniforms:{tR:{value:null},tm:{value:new THREE.Matrix4()},px:{value:new THREE.Vector2(1/512,1/512)},k:{value:.55}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    vertexShader:'uniform mat4 tm;varying vec4 vR;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vR=tm*w;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:'uniform sampler2D tR;uniform vec2 px;uniform float k;varying vec4 vR;varying vec3 vW;void main(){vec2 uv=vR.xy/vR.w;vec3 c=texture2D(tR,uv).rgb*.36;'+
+    vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nuniform mat4 tm;varying vec4 vR;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vR=tm*w;gl_Position=projectionMatrix*viewMatrix*w;\n#include <logdepthbuf_vertex>\n}',
+    fragmentShader:'#include <logdepthbuf_pars_fragment>\nuniform sampler2D tR;uniform vec2 px;uniform float k;varying vec4 vR;varying vec3 vW;void main(){\n#include <logdepthbuf_fragment>\n'+'vec2 uv=vR.xy/vR.w;vec3 c=texture2D(tR,uv).rgb*.36;'+
       'c+=(texture2D(tR,uv+vec2(px.x*2.,0.)).rgb+texture2D(tR,uv-vec2(px.x*2.,0.)).rgb+texture2D(tR,uv+vec2(0.,px.y*3.)).rgb+texture2D(tR,uv-vec2(0.,px.y*3.)).rgb)*.11;'+
       'c+=(texture2D(tR,uv+px*3.).rgb+texture2D(tR,uv-px*3.).rgb+texture2D(tR,uv+vec2(px.x,-px.y)*3.).rgb+texture2D(tR,uv-vec2(px.x,-px.y)*3.).rgb)*.05;'+
       'vec3 V=normalize(cameraPosition-vW);float f=.35+.65*pow(1.-max(V.y,0.),3.);float d=length(cameraPosition.xz-vW.xz);f*=clamp(1.3-d/700.,0.,1.);'+
@@ -5963,7 +5963,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     const L=Math.hypot(R1-R0,TOP),tl=Math.atan2(TOP,R1-R0),[mx,mz]=P((R0+R1)/2);box(8,mx,TOP/2-2,TOP/2+2,mz,90,L,.9,a+PI,-tl);
     for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,TOP/2+2,TOP/2+4,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,TOP/2,TOP/2+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
     for(let r=R0+150;r<R1;r+=160){const [px,pz]=P(r),h=TOP*(R1-r)/(R1-R0)-3;prism(0,px,0,h,pz,50,12,.55,a);prism(4,px,h-1.5,h,pz,54,14,1,a)}}
-  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,.55]);strip(8,ax,az,bx,bz,0,.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
+  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.57:.55]);strip(8,ax,az,bx,bz,0,.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
   // ---- skyways: from the plateau edge down to 64 m, level across the city, down to the ground past it; piers clear of the expressways ----
   const skR=[[AP[2],TOP],[2450,SKY],[9700,SKY],[10800,0]],skY=r=>{for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1];if(r<=r1)return lerp(y0,y1,(r-r0)/(r1-r0))}return 0};
   for(let k=1;k<AV;k+=2){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),P=r=>[cx+ux*r,cz+uz*r],W=34;
@@ -5974,7 +5974,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   // ---- ring expressways over the second (double deck, 26 m and 46 m) and third ring (36 m): portal bents outside the decks, an off-ramp per side ----
   const xway=(R,decks)=>{const yt=decks[decks.length-1],y1=decks[0],Lr=y1/.08;for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1),L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,yaw=Math.atan2(ux,uz);
       let nx=uz,nz=-ux;if(nx*((ax+bx)/2-cx)+nz*((az+bz)/2-cz)<0){nx=-nx;nz=-nz}const t0=L*.15,P=(t,l)=>[ax+ux*t+nx*l,az+uz*t+nz*l];
-      for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(8,ax,az,bx,bz,y,y+.2,26,.9);OW2.rd.push([ax,az,bx,bz,25,y,.3]);
+      for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(8,ax,az,bx,bz,y,y+.2,26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.32:.3]);
         for(const e of[-1,1]){const seg=(ta,tb)=>{const [px,pz]=P(ta,e*13.4),[qx,qz]=P(tb,e*13.4);strip(7,px,pz,qx,qz,y,y+1.6,1.2,.6)};if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
           fine(()=>{const [px,pz]=P(0,e*14.2),[qx,qz]=P(L,e*14.2);strip(1,px,pz,qx,qz,y-2.6,y-2,.4)})}}
       for(let t=70;t<L-30;t+=140){if(Math.abs(t-t0)<40)continue;const [px,pz]=P(t,0);if(avLat(px,pz)<95||nearEX(px,pz,30))continue;
@@ -6571,13 +6571,20 @@ function updFireFx(dt){for(const f of FIREFX){if(f.t<=0)continue;f.t-=dt;if(f.t<
   f.s.material.rotation+=(f.rot||0)*dt;{const k=f.sz*(.6+u*.9)*(1-u*.4);f.s.scale.set(k*.7,k*(1.4-.3*u),1)}/* tongue-shaped, not round */f.s.material.color.setRGB(1,1-.35*u,1-.6*u);f.s.material.opacity=Math.min(.85,1.3*(1-u))}
   updFWaves(dt)}
 // ---- flame waves: continuous shader flames on ribbon meshes (no round particle blobs, no gaps between frames) ----
-const FW_VS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const FW_FS=`uniform float uT,uOp,uMode,uSeed;varying vec2 vUv;
+const FW_VS=`#include <common>
+#include <logdepthbuf_pars_vertex>
+varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+#include <logdepthbuf_vertex>
+}`;
+const FW_FS=`#include <logdepthbuf_pars_fragment>
+uniform float uT,uOp,uMode,uSeed;varying vec2 vUv;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.55,s=0.;for(int k=0;k<4;k++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
 vec3 ramp(float i){vec3 c=mix(vec3(.45,.03,0.),vec3(1.,.28,.02),smoothstep(.0,.35,i));c=mix(c,vec3(1.,.66,.12),smoothstep(.35,.7,i));return mix(c,vec3(1.,.97,.8),smoothstep(.78,1.,i));}
-void main(){vec2 u=vUv;float i=0.,ex=1.;
+void main(){
+#include <logdepthbuf_fragment>
+vec2 u=vUv;float i=0.,ex=1.;
   if(uMode<.5){/* fire wall: flames licking upward */
     float n=fbm(vec2(u.x*9.+uSeed,u.y*2.6-uT*4.2)),n2=fbm(vec2(u.x*22.+uSeed*2.,u.y*5.-uT*7.));
     float top=.42+.5*n+.18*(n2-.5);i=clamp((top-u.y)/max(top,.05),0.,1.);i=pow(i,.8)*(.75+.5*n2);ex=smoothstep(0.,.1,u.x)*smoothstep(1.,.9,u.x)*(.45+.55*smoothstep(0.,.12,u.y));}

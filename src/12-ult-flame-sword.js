@@ -59,13 +59,20 @@ function updFireFx(dt){for(const f of FIREFX){if(f.t<=0)continue;f.t-=dt;if(f.t<
   f.s.material.rotation+=(f.rot||0)*dt;{const k=f.sz*(.6+u*.9)*(1-u*.4);f.s.scale.set(k*.7,k*(1.4-.3*u),1)}/* tongue-shaped, not round */f.s.material.color.setRGB(1,1-.35*u,1-.6*u);f.s.material.opacity=Math.min(.85,1.3*(1-u))}
   updFWaves(dt)}
 // ---- flame waves: continuous shader flames on ribbon meshes (no round particle blobs, no gaps between frames) ----
-const FW_VS=`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`;
-const FW_FS=`uniform float uT,uOp,uMode,uSeed;varying vec2 vUv;
+const FW_VS=`#include <common>
+#include <logdepthbuf_pars_vertex>
+varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
+#include <logdepthbuf_vertex>
+}`;
+const FW_FS=`#include <logdepthbuf_pars_fragment>
+uniform float uT,uOp,uMode,uSeed;varying vec2 vUv;
 float h2(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+vec2(1,1)),f.x),f.y);}
 float fbm(vec2 p){float a=.55,s=0.;for(int k=0;k<4;k++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}
 vec3 ramp(float i){vec3 c=mix(vec3(.45,.03,0.),vec3(1.,.28,.02),smoothstep(.0,.35,i));c=mix(c,vec3(1.,.66,.12),smoothstep(.35,.7,i));return mix(c,vec3(1.,.97,.8),smoothstep(.78,1.,i));}
-void main(){vec2 u=vUv;float i=0.,ex=1.;
+void main(){
+#include <logdepthbuf_fragment>
+vec2 u=vUv;float i=0.,ex=1.;
   if(uMode<.5){/* fire wall: flames licking upward */
     float n=fbm(vec2(u.x*9.+uSeed,u.y*2.6-uT*4.2)),n2=fbm(vec2(u.x*22.+uSeed*2.,u.y*5.-uT*7.));
     float top=.42+.5*n+.18*(n2-.5);i=clamp((top-u.y)/max(top,.05),0.,1.);i=pow(i,.8)*(.75+.5*n2);ex=smoothstep(0.,.1,u.x)*smoothstep(1.,.9,u.x)*(.45+.55*smoothstep(0.,.12,u.y));}

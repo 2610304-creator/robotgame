@@ -44,8 +44,8 @@ function shEnv(){if(SH_ENV)return SH_ENV;const es=new THREE.Scene();
 // then laid over the floor (soft 9-tap blur, stronger at grazing angles) so neon and towers reflect in the glass
 const REFL={on:false,rt:null,w:0,h:0,cam:new THREE.PerspectiveCamera(),mesh:null,tm:new THREE.Matrix4(),
   mat:new THREE.ShaderMaterial({uniforms:{tR:{value:null},tm:{value:new THREE.Matrix4()},px:{value:new THREE.Vector2(1/512,1/512)},k:{value:.55}},transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
-    vertexShader:'uniform mat4 tm;varying vec4 vR;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vR=tm*w;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader:'uniform sampler2D tR;uniform vec2 px;uniform float k;varying vec4 vR;varying vec3 vW;void main(){vec2 uv=vR.xy/vR.w;vec3 c=texture2D(tR,uv).rgb*.36;'+
+    vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nuniform mat4 tm;varying vec4 vR;varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vR=tm*w;gl_Position=projectionMatrix*viewMatrix*w;\n#include <logdepthbuf_vertex>\n}',
+    fragmentShader:'#include <logdepthbuf_pars_fragment>\nuniform sampler2D tR;uniform vec2 px;uniform float k;varying vec4 vR;varying vec3 vW;void main(){\n#include <logdepthbuf_fragment>\n'+'vec2 uv=vR.xy/vR.w;vec3 c=texture2D(tR,uv).rgb*.36;'+
       'c+=(texture2D(tR,uv+vec2(px.x*2.,0.)).rgb+texture2D(tR,uv-vec2(px.x*2.,0.)).rgb+texture2D(tR,uv+vec2(0.,px.y*3.)).rgb+texture2D(tR,uv-vec2(0.,px.y*3.)).rgb)*.11;'+
       'c+=(texture2D(tR,uv+px*3.).rgb+texture2D(tR,uv-px*3.).rgb+texture2D(tR,uv+vec2(px.x,-px.y)*3.).rgb+texture2D(tR,uv-vec2(px.x,-px.y)*3.).rgb)*.05;'+
       'vec3 V=normalize(cameraPosition-vW);float f=.35+.65*pow(1.-max(V.y,0.),3.);float d=length(cameraPosition.xz-vW.xz);f*=clamp(1.3-d/700.,0.,1.);'+
