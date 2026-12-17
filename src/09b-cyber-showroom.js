@@ -189,7 +189,7 @@ function shMatsB(){if(SMB_)return SMB_;const M=shMats(),X=shTex(),B={};
   // the road tiles: a dark gunmetal surface with a fine grain (planar uv, 8 m repeat) to sit with the steel floor modules, steel
   // kerbs, white and amber paint
   {const T=shRoadTex(),P=(c,me,r,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,metalness:me,roughness:r,vertexColors:true},o));
-    B.asph=P(0x161a20,.25,.68,{map:T});B.tar=P(0x0d0f12,.3,.6,{map:T});B.curb=P(0x5d6570,.6,.45,{map:T});B.paintW=P(0xdfe4ea,0,.6);B.paintY=P(0xe2a22a,0,.6)}
+    B.leaf=P(0x2f5634,0,.85);B.grass=P(0x34502f,0,.95);B.asph=P(0x161a20,.25,.68,{map:T});B.tar=P(0x0d0f12,.3,.6,{map:T});B.curb=P(0x5d6570,.6,.45,{map:T});B.paintW=P(0xdfe4ea,0,.6);B.paintY=P(0xe2a22a,0,.6)}
   const W=shWin();B.win=new THREE.MeshStandardMaterial({color:0xffffff,map:W.map,emissiveMap:W.em,emissive:0xffffff,emissiveIntensity:1.3,metalness:.75,roughness:.2,vertexColors:true});
   const A=shAtlas();B.sign=new THREE.MeshBasicMaterial({map:A,toneMapped:false});B.holo=new THREE.MeshBasicMaterial({map:A,toneMapped:false,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
   return SMB_=B}
@@ -301,30 +301,30 @@ SHP.push({name:'에너지 채굴장',sub:'앞이 트인 높은 홀, 피스톤 �
 // 원형 경기장 (Blender b26)
 SHP.push({name:'원형 경기장',sub:'로봇 크기 계단 6단이 둘러싼 팔각 경기장, 앞쪽 입구, 계단식 단상과 오벨리스크, 뒤쪽 꺾인 탑 두 개',bl:'b26'});
 // structures of the open-world-2 city, shown here as exhibits (built by the building assets in 09e at their own robot scale)
-SHP.push({name:'아르데코 마천루',sub:'기단 위 계단식으로 좁아지는 360m 탑, 황동 띠와 피라스터, 금빛 왕관',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.1,w:70,d:70,hMin:360,hMax:360}});
-SHP.push({name:'판상 고층',sub:'300m 판상 타워, 수직 지느러미와 옥상 기계실',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.5,w:80,d:70,hMin:300,hMax:300}});
-SHP.push({name:'쌍둥이 탑',sub:'두 계단식 탑과 빛나는 하늘다리 2개',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.7,w:90,d:60,hMin:300,hMax:300}});
-SHP.push({name:'회전 적층 탑',sub:'층마다 비틀려 쌓인 블록 탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tower',v:.9,w:60,d:60,hMin:264,hMax:264}});
-SHP.push({name:'계단식 빌딩',sub:'3단 셋백 빌딩, 층 띠 조명과 옥상 설비',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'mid',v:.2,w:60,d:50,hMin:96,hMax:96}});
-SHP.push({name:'모서리 깎은 빌딩',sub:'모서리 깎은 중층 빌딩과 옥상 헬리패드',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'mid',v:.4,w:42,d:42,hMin:84,hMax:84}});
-SHP.push({name:'테라스 빌딩',sub:'뒤로 갈수록 높아지는 계단식 테라스와 옥상 정원',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'mid',v:.6,w:40,d:64,hMin:72,hMax:72}});
-SHP.push({name:'상가 블록',sub:'구시가 상가 건물과 네온 간판',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'bld',zone:'old',v:.9,w:40,d:30,hMin:36,hMax:36}});
-SHP.push({name:'데크 지지동',sub:'플랫폼 데크 아래 하층 도시 건물',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'under',zone:'mid',w:50,d:40,hMin:12,hMax:58,cap:true}});
-SHP.push({name:'공장',sub:'톱니 지붕 공장, 굴뚝, 탱크와 파이프 랙',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:0,w:300,d:240,hMax:120}});
-SHP.push({name:'탱크 단지',sub:'줄지어 선 대형 탱크와 상부 통로, 펌프동',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:1,w:260,d:220,hMax:120}});
-SHP.push({name:'화물 야적장',sub:'레일 선로, 컨테이너 더미, 갠트리 크레인',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:2,w:300,d:220,hMax:120}});
-SHP.push({name:'발전소',sub:'3단 반응로와 측면 탱크, 굴뚝 두 개, 철탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ind',v:3,w:280,d:240,hMax:120}});
-SHP.push({name:'계단식 주거산',sub:'12m 층씩 물러나는 주거 단과 정원 테두리, 꼭대기 탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'hab',w:260,d:260,hMax:220}});
-SHP.push({name:'도시 공원',sub:'포장 광장, 화단, 연못과 계단 피라미드',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'park',w:220,d:200,hMax:120}});
-SHP.push({name:'폐허',sub:'무너져 기운 건물 잔해',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'ruin',w:140,d:140}});
-SHP.push({name:'외곽 공장',sub:'굴뚝과 저장 탱크가 붙은 공장동',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'plant',w:120,d:70}});
-SHP.push({name:'반응로',sub:'3단 반응로와 빛나는 코어, 양쪽 저장탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'reactor',w:60,d:60}});
-SHP.push({name:'송신 철탑',sub:'네 다리 격자 철탑과 붉은 경고등',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'mast',w:24,d:24,hMax:180}});
-SHP.push({name:'대형 경기장',sub:'9단 팔각 관람석, 앞이 트인 입구',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'arena',r:95,w:450,d:450}});
-SHP.push({name:'대로 관문',sub:'170m 기둥 두 개와 금빛 상부 보',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'gate',w:190,d:26}});
-SHP.push({name:'궤도 엘리베이터',sub:'계단 피라미드 위 1.5km 테더 탑',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'tether',w:300,d:300}});
-SHP.push({name:'중앙 첨탑',sub:'6단 계단식 첨탑과 금빛 왕관',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'spire',w:90,d:90}});
-SHP.push({name:'오벨리스크',sub:'기단 위 110m 오벨리스크',ow2:{zone:'core',base:0,yaw:0,hMin:12,hMax:12,kind:'obelisk',w:30,d:30}});
+SHP.push({name:'아르데코 마천루',sub:'기단 위 계단식으로 좁아지는 360m 탑, 황동 띠와 피라스터, 금빛 왕관',bl:'b30'});
+SHP.push({name:'판상 고층',sub:'300m 판상 타워, 수직 지느러미와 옥상 기계실',bl:'b31'});
+SHP.push({name:'쌍둥이 탑',sub:'두 계단식 탑과 빛나는 하늘다리 2개',bl:'b32'});
+SHP.push({name:'회전 적층 탑',sub:'층마다 비틀려 쌓인 블록 탑',bl:'b33'});
+SHP.push({name:'계단식 빌딩',sub:'3단 셋백 빌딩, 층 띠 조명과 옥상 설비',bl:'b34'});
+SHP.push({name:'모서리 깎은 빌딩',sub:'모서리 깎은 중층 빌딩과 옥상 헬리패드',bl:'b35'});
+SHP.push({name:'테라스 빌딩',sub:'뒤로 갈수록 높아지는 계단식 테라스와 옥상 정원',bl:'b36'});
+SHP.push({name:'상가 블록',sub:'구시가 상가 건물과 네온 간판',bl:'b37'});
+SHP.push({name:'데크 지지동',sub:'플랫폼 데크 아래 하층 도시 건물',bl:'b38'});
+SHP.push({name:'공장',sub:'톱니 지붕 공장, 굴뚝, 탱크와 파이프 랙',bl:'b39'});
+SHP.push({name:'탱크 단지',sub:'줄지어 선 대형 탱크와 상부 통로, 펌프동',bl:'b40'});
+SHP.push({name:'화물 야적장',sub:'레일 선로, 컨테이너 더미, 갠트리 크레인',bl:'b41'});
+SHP.push({name:'발전소',sub:'3단 반응로와 측면 탱크, 굴뚝 두 개, 철탑',bl:'b42'});
+SHP.push({name:'계단식 주거산',sub:'12m 층씩 물러나는 주거 단과 정원 테두리, 꼭대기 탑',bl:'b43'});
+SHP.push({name:'도시 공원',sub:'포장 광장, 화단, 연못과 계단 피라미드',bl:'b44'});
+SHP.push({name:'폐허',sub:'무너져 기운 건물 잔해',bl:'b45'});
+SHP.push({name:'외곽 공장',sub:'굴뚝과 저장 탱크가 붙은 공장동',bl:'b46'});
+SHP.push({name:'반응로',sub:'3단 반응로와 빛나는 코어, 양쪽 저장탑',bl:'b47'});
+SHP.push({name:'송신 철탑',sub:'네 다리 격자 철탑과 붉은 경고등',bl:'b48'});
+SHP.push({name:'대형 경기장',sub:'9단 팔각 관람석, 앞이 트인 입구',bl:'b49'});
+SHP.push({name:'대로 관문',sub:'170m 기둥 두 개와 금빛 상부 보',bl:'b50'});
+SHP.push({name:'궤도 엘리베이터',sub:'계단 피라미드 위 1.5km 테더 탑',bl:'b51'});
+SHP.push({name:'중앙 첨탑',sub:'6단 계단식 첨탑과 금빛 왕관',bl:'b52'});
+SHP.push({name:'오벨리스크',sub:'기단 위 110m 오벨리스크',bl:'b53'});
 // ---------- build / show / hide ----------
 function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=640;c.height=200;const x=c.getContext('2d');
   x.fillStyle='rgba(10,18,28,.88)';x.fillRect(0,0,640,200);x.strokeStyle='#6ff3ff';x.lineWidth=6;x.strokeRect(5,5,630,190);

@@ -7,7 +7,7 @@ import numpy as np
 from mathutils import Vector,Matrix
 PI=math.pi;TAU=2*PI
 D=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(D,'out');os.makedirs(OUT,exist_ok=True)
-MATS=['gun','steel','dark','brass','red','panel','blue','conc','glowC','glowA','glowR','glowW','glowG','glowM','glowP','glass','win','sign','holo','chrome','asph','paintW','paintY','curb','tar']
+MATS=['gun','steel','dark','brass','red','panel','blue','conc','glowC','glowA','glowR','glowW','glowG','glowM','glowP','glass','win','sign','holo','chrome','asph','paintW','paintY','curb','tar','leaf','grass']
 MI={m:i for i,m in enumerate(MATS)}
 GLOW={m for m in MATS if m.startswith('glow')}|{'sign','holo'}
 UVM={'win','sign','holo','asph','curb','tar'}
