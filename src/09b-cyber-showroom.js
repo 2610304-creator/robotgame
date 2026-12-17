@@ -193,6 +193,73 @@ function shMatsB(){if(SMB_)return SMB_;const M=shMats(),X=shTex(),B={};
   const W=shWin();B.win=new THREE.MeshStandardMaterial({color:0xffffff,map:W.map,emissiveMap:W.em,emissive:0xffffff,emissiveIntensity:1.3,metalness:.75,roughness:.2,vertexColors:true});
   const A=shAtlas();B.sign=new THREE.MeshBasicMaterial({map:A,toneMapped:false});B.holo=new THREE.MeshBasicMaterial({map:A,toneMapped:false,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false});
   return SMB_=B}
+// ---- PC-quality building materials for the showroom: interior-mapped glass, cast concrete, large-scale tone variation ----
+// tileable value noise (n x n, octaves of grid g), 0..1
+function shNoise(n,gs,amp,seed){let sd=seed;const r=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},o=new Float32Array(n*n);let tot=0;
+  gs.forEach((g,gi)=>{const v=new Float32Array(g*g).map(r),a=amp[gi];tot+=a;for(let y=0;y<n;y++){const fy=y/n*g,y0=fy|0,ty=fy-y0,sy=ty*ty*(3-2*ty);for(let x=0;x<n;x++){const fx=x/n*g,x0=fx|0,tx=fx-x0,sx=tx*tx*(3-2*tx),
+    i00=v[y0*g+x0],i10=v[y0*g+(x0+1)%g],i01=v[((y0+1)%g)*g+x0],i11=v[((y0+1)%g)*g+(x0+1)%g];o[y*n+x]+=a*((i00*(1-sx)+i10*sx)*(1-sy)+(i01*(1-sx)+i11*sx)*sy)}}});
+  for(let i=0;i<o.length;i++)o[i]/=tot;return o}
+let SHMAC=null;function shMacro(){if(SHMAC)return SHMAC;const n=256,a=shNoise(n,[4,8,16,32],[1,.6,.35,.2],3),b=shNoise(n,[6,12,24,48],[1,.6,.4,.25],9),c=document.createElement('canvas');c.width=c.height=n;
+  const x=c.getContext('2d'),im=x.createImageData(n,n);for(let i=0;i<n*n;i++){im.data[i*4]=a[i]*255;im.data[i*4+1]=b[i]*255;im.data[i*4+2]=128;im.data[i*4+3]=255}x.putImageData(im,0,0);
+  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return SHMAC=t}
+// cast concrete, 8 m tile: formwork panels with seams and tie holes, pores, blotches and rain streaks
+let SHCT=null;function shConcTex(){if(SHCT)return SHCT;const N=1024,mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},A=mk(),H=mk(),R=mk();
+  const nb=shNoise(N,[8,24,64,160],[1,.5,.3,.18],21),nf=shNoise(N,[256],[1],5),ai=A.getContext('2d').createImageData(N,N),hi=H.getContext('2d').createImageData(N,N),ri=R.getContext('2d').createImageData(N,N);
+  let sd=77;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};const st=new Float32Array(N*N);
+  for(let k=0;k<160;k++){const x0=rnd()*N|0,y0=rnd()*N|0,L=60+rnd()*420,w=2+rnd()*10,s=.04+rnd()*.1;for(let y=0;y<L;y++){const yy=(y0+y)%N,f=s*(1-y/L);for(let dx=-w;dx<=w;dx++){const xx=(x0+dx+N)%N;st[yy*N+xx]+=f*(1-Math.abs(dx)/(w+1))}}}
+  const PW=N/3,PH=N/6;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=y*N+x,px=x%PW,py=y%PH,e=Math.min(px,PW-px,py,PH-py);let h=.55+(nf[i]-.5)*.25,al=.64+(nb[i]-.5)*.16-st[i]*.7+(nf[i]-.5)*.1+(rnd()-.5)*.05;
+    if(e<2.6){h-=.45*(1-e/2.6);al-=.16*(1-e/2.6)}
+    for(const [cx,cy] of[[PW*.2,PH*.25],[PW*.8,PH*.25],[PW*.2,PH*.75],[PW*.8,PH*.75]]){const d=Math.hypot(px-cx,py-cy);if(d<5){h-=.4*(1-d/5);al-=.18*(1-d/5)}}
+    if(rnd()<.006){h-=.22;al-=.07}
+    const o=i*4,v=Math.max(0,Math.min(255,al*255)),hv=Math.max(0,Math.min(255,h*255)),rv=Math.max(0,Math.min(255,(.86+(nb[i]-.5)*.2+st[i]*.6)*255));
+    ai.data[o]=v*1.02;ai.data[o+1]=v;ai.data[o+2]=v*.97;ai.data[o+3]=255;hi.data[o]=hi.data[o+1]=hi.data[o+2]=hv;hi.data[o+3]=255;ri.data[o]=ri.data[o+1]=ri.data[o+2]=rv;ri.data[o+3]=255}
+  A.getContext('2d').putImageData(ai,0,0);R.getContext('2d').putImageData(ri,0,0);
+  const nc=mk(),nd=nc.getContext('2d').createImageData(N,N),hd=hi.data,hv=(x,y)=>hd[(((y+N)%N)*N+((x+N)%N))*4]/255;
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=(hv(x+1,y)-hv(x-1,y))*2.4,dy=(hv(x,y+1)-hv(x,y-1))*2.4,l=Math.hypot(dx,dy,1),o=(y*N+x)*4;nd.data[o]=(-dx/l*.5+.5)*255;nd.data[o+1]=(dy/l*.5+.5)*255;nd.data[o+2]=(1/l*.5+.5)*255;nd.data[o+3]=255}
+  nc.getContext('2d').putImageData(nd,0,0);
+  const T=(c,s)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy?renderer.capabilities.getMaxAnisotropy():8;if(s)t.encoding=THREE.sRGBEncoding;return t};
+  return SHCT={map:T(A,1),normalMap:T(nc),roughnessMap:T(R)}}
+// large-scale tone and roughness variation so the 8 m detail tile never reads as a repeat across a 300 m face
+function shMacroHook(m){const M=shMacro();m.onBeforeCompile=s=>{s.uniforms.tMac={value:M};s.fragmentShader='uniform sampler2D tMac;\n'+s.fragmentShader
+  .replace('#include <color_fragment>','#include <color_fragment>\n{vec4 q=texture2D(tMac,vUv*.071),q2=texture2D(tMac,vUv*.31+.37);diffuseColor.rgb*=mix(.74,1.14,q.r)*mix(.9,1.07,q2.g);}')
+  .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor*mix(.8,1.22,texture2D(tMac,vUv*.13+.61).g),.04,1.);')};m.customProgramCacheKey=()=>'shmac';return m}
+// interior-mapped curtain wall: per pane a mullion frame and a spandrel; behind the glass a room (two panes wide, one storey high,
+// about 7 m deep) traced from the view ray: walls, floor, a ceiling light, a furniture row, blinds; lit or dark per room
+const SH_ROOM=`float rcH(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+`;
+function shRoomMat(cs){const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.06,metalness:0,vertexColors:true,envMapIntensity:1.6});
+  m.defines={USE_UV:'',RC_S:cs.toFixed(1)};m.extensions={derivatives:true};
+  m.onBeforeCompile=s=>{s.fragmentShader=SH_ROOM+s.fragmentShader
+    .replace('#include <color_fragment>',`#include <color_fragment>
+      vec2 rc_c=vUv*RC_S,rc_f=fract(rc_c),rc_w=max(fwidth(rc_c),vec2(1e-4));
+      float rc_fx=1.-smoothstep(.045-rc_w.x,.045+rc_w.x,min(rc_f.x,1.-rc_f.x)),rc_ft=1.-smoothstep(.03-rc_w.y,.03+rc_w.y,1.-rc_f.y),
+        rc_sp=1.-smoothstep(.15-rc_w.y,.15+rc_w.y,rc_f.y),rc_g=(1.-rc_fx)*(1.-rc_ft)*(1.-rc_sp);
+      diffuseColor.rgb*=mix(mix(vec3(.17,.18,.2),vec3(.075,.08,.09),rc_sp*(1.-rc_fx)),vec3(.02,.025,.03),rc_g);`)
+    .replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(.42,.05,rc_g);')
+    .replace('#include <metalnessmap_fragment>','#include <metalnessmap_fragment>\nmetalnessFactor=mix(.75,0.,rc_g);')
+    .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      {vec3 N=normal,P=-vViewPosition,q0=dFdx(P),q1=dFdy(P);vec2 s0=dFdx(rc_c),s1=dFdy(rc_c);vec3 q1p=cross(q1,N),q0p=cross(N,q0);float dt=dot(q0,q1p);
+       dt=abs(dt)<1e-12?1e-12:dt;vec3 gU=(q1p*s0.x+q0p*s1.x)/dt,gV=(q1p*s0.y+q0p*s1.y)/dt,rd=normalize(P);
+       vec3 d=vec3(dot(rd,gU)*.5,dot(rd,gV),min(dot(rd,N),-.02)/7.);d.x=abs(d.x)<1e-5?1e-5:d.x;d.y=abs(d.y)<1e-5?1e-5:d.y;
+       vec2 rr=vec2(rc_c.x*.5,rc_c.y),id=floor(rr);vec3 p=vec3(fract(rr),0.);
+       float hA=rcH(id),hB=rcH(id+17.3),hC=rcH(id+41.7),hF=rcH(vec2(id.y*.37,id.y+3.1)),hL=rcH(id+vec2(5.1,9.7));
+       float tx=(step(0.,d.x)-p.x)/d.x,ty=(step(0.,d.y)-p.y)/d.y,tz=-1./d.z,t=min(tx,min(ty,tz));vec3 h=p+d*t;
+       vec3 wall=mix(vec3(.62,.57,.5),vec3(.5,.55,.6),hB),c;
+       if(t==tz)c=wall*(.78+.22*h.y);else if(t==tx)c=wall*.8*(.7+.3*h.y);
+       else if(d.y<0.)c=mix(vec3(.3,.22,.16),vec3(.28,.29,.31),hC)*(.55+.45*(1.+h.z));
+       else{vec2 lp=abs(vec2(h.x-.5,h.z+.5));c=vec3(.7)*((lp.x<.3&&lp.y<.16)?3.2:1.);}
+       float fz=-.3-.4*hC,ft=fz/d.z;if(ft<t){vec3 fh=p+d*ft;float x0=.08+.3*hA,x1=x0+.3+.4*hB;if(fh.y<.32+.12*hA&&fh.x>x0&&fh.x<x1)c=vec3(.1,.095,.09)*(1.+2.*fh.y);}
+       float lit=step(hL,.06+.34*hF)*(.55+.6*hB);vec3 lc=hA<.5?vec3(1.,.76,.52):hA<.82?vec3(1.,.92,.8):vec3(.76,.87,1.);
+       vec3 E=c*(vec3(.075,.085,.1)+lit*lc*1.15);
+       float bl=hC<.33?.2+.55*hB:0.;if(rc_f.y>1.-bl)E=(vec3(.06,.062,.065)+lit*lc*.55)*(.82+.18*step(.5,fract(rc_f.y*36.)));
+       float far=clamp((max(rc_w.x,rc_w.y)-.12)*3.,0.,1.);E=mix(E,wall*.7*(vec3(.075,.085,.1)+lit*lc*1.1),far);
+       float fr=pow(1.-clamp(dot(N,-rd),0.,1.),4.);totalEmissiveRadiance+=E*rc_g*(1.-fr*.85);}`)};
+  m.customProgramCacheKey=()=>'shroom'+cs;return m}
+let SMP_=null;function shMatsP(){if(SMP_)return SMP_;const B=shMatsB(),C=shConcTex(),P={};
+  for(const k in B){const m=B[k];if(m.type==='MeshStandardMaterial'&&!m.transparent&&m.map){const c=m.clone();P[k]=shMacroHook(c)}else P[k]=m}
+  for(const k of['conc','curb']){const c=P[k];c.map=C.map;c.normalMap=C.normalMap;c.roughnessMap=C.roughnessMap;c.normalScale=new THREE.Vector2(1.1,1.1);c.metalness=k==='conc'?.05:.3;c.roughness=1;c.color.setHex(k==='conc'?0x8a8a86:0x6a6e74)}
+  P.room=shRoomMat(64);P.win=shRoomMat(16);return SMP_=P}
 // moving parts by building and part name: o.userData.p is the part's rest position
 // a glowing part that blinks or pulses gets its own copy of its material the first time
 const shGlow=(o,k)=>{if(!o.userData.mc){o.userData.mc=[];o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();o.userData.mc.push([m.material,m.material.color.clone()])}})}for(const [m,c] of o.userData.mc)m.color.copy(c).multiplyScalar(k)};
@@ -223,7 +290,7 @@ const SH_ANIM={
   b22:{beacon0:shBeacon,beacon1:shBeacon},
   b23:{gantry:(o,t)=>{o.position.x=Math.sin(t*.15)*86.4},trolley:(o,t)=>{o.position.z=Math.sin(t*.4)*28.8}},
 };
-function shBlender(p){const b=shData().B[p.bl],M=shMatsB(),g=new THREE.Group();g.userData.bl=b;
+function shBlender(p){const b=shData().B[p.bl],M=shMatsP(),g=new THREE.Group();g.userData.bl=b;
   for(const part of b.parts){const st=part.n===b.name;let tg=g;if(!st){tg=new THREE.Group();tg.position.fromArray(part.p);tg.userData.p=part.p.slice();g.add(tg)}
     for(const m of part.mats){const mat=M[m.m]||M.gun,me=new THREE.Mesh(shGeo(b,m),mat);me.castShadow=!mat.transparent&&mat.type!=='MeshBasicMaterial';me.receiveShadow=!mat.transparent;
       if(st){me.userData.st=1;if(m.m==='holo')me.userData.nc=1}tg.add(me)}

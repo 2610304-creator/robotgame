@@ -7,10 +7,10 @@ import numpy as np
 from mathutils import Vector,Matrix
 PI=math.pi;TAU=2*PI
 D=os.path.dirname(os.path.abspath(__file__));OUT=os.path.join(D,'out');os.makedirs(OUT,exist_ok=True)
-MATS=['gun','steel','dark','brass','red','panel','blue','conc','glowC','glowA','glowR','glowW','glowG','glowM','glowP','glass','win','sign','holo','chrome','asph','paintW','paintY','curb','tar','leaf','grass']
+MATS=['gun','steel','dark','brass','red','panel','blue','conc','glowC','glowA','glowR','glowW','glowG','glowM','glowP','glass','win','sign','holo','chrome','asph','paintW','paintY','curb','tar','leaf','grass','room']
 MI={m:i for i,m in enumerate(MATS)}
 GLOW={m for m in MATS if m.startswith('glow')}|{'sign','holo'}
-UVM={'win','sign','holo','asph','curb','tar'}
+UVM={'win','sign','holo','asph','curb','tar','room'}
 def XF(at=(0,0,0),ry=0.0,rx=0.0,rz=0.0,s=None):
     M=Matrix.Translation(Vector(at))
     if ry:M=M@Matrix.Rotation(ry,4,'Y')
@@ -304,10 +304,38 @@ class Bld:
                     s.box(m,pw,ph,t,cx,cy,-t/2+.03,bev=0);s.box(glow,pw*.7,.14,.06,cx,cy,-t-.02,bev=0)
                 else:
                     tt=t*(1+rnd.random()*.8);s.box(m if r<.75 else m2,pw,ph,tt,cx,cy,-tt/2+.03,bev=min(.06,tt*.4))
-    def windows(s,w,h,d,x,y,z,ry=0,floor=4.0,m='conc',slab=.5,out=.35,corner=1.2,top='conc',bands=True):
-        # glass tower block: lit window facade ('win') with protruding floor slabs every few floors and corner piers
+    def _gside(s,ax,az,bx,bz,y0,y1,ox,oz,floor,pane,fin,fm,fo,ft,u0,v0):
+        bm=s.bm;L=math.hypot(bx-ax,bz-az)
+        if L<.05:return
+        nc=max(1,round(L/pane));nv=(y1-y0)/floor
+        P=[(ax,y0,az),(bx,y0,bz),(bx,y1,bz),(ax,y1,az)];UV=[(u0,v0),(u0+nc,v0),(u0+nc,v0+nv),(u0,v0+nv)]
+        vs=[bm.verts.new(s.M@Vector(p)) for p in P];f=s._f(vs,'room');f.normal_update()
+        if f.normal.dot(s.M.to_3x3()@Vector((ox,0,oz)))<0:f.normal_flip()
+        for lp in f.loops:lp[s.uvl].uv=UV[vs.index(lp.vert)]
+        if fin and nc>fin:
+            ang=math.atan2(-(bz-az),bx-ax)
+            for k in range(fin,nc,fin):
+                t=k/nc;s.box(fm,ft,y1-y0,fo,ax+(bx-ax)*t+ox*fo/2,(y0+y1)/2,az+(bz-az)*t+oz*fo/2,ry=ang,bev=0,G=1e4)
+    def glassloop(s,pts,y0,y1,floor=4.0,pane=3.0,fin=2,fm='gun',fo=.45,ft=.3):
+        # curtain wall round a convex outline: one quad per side in 'room' (interior-mapped glass; uv 1 unit = one pane x one storey,
+        # whole panes per side), vertical mullion fins every `fin` panes standing proud of the glass
+        s.gseed=getattr(s,'gseed',0)+1;n=len(pts);cx=sum(p[0] for p in pts)/n;cz=sum(p[1] for p in pts)/n
+        for i in range(n):
+            (ax,az),(bx,bz)=pts[i],pts[(i+1)%n];L=math.hypot(bx-ax,bz-az)
+            if L<.05:continue
+            ox,oz=(bz-az)/L,-(bx-ax)/L
+            if ox*((ax+bx)/2-cx)+oz*((az+bz)/2-cz)<0:ox,oz=-ox,-oz
+            s._gside(ax,az,bx,bz,y0,y1,ox,oz,floor,pane,fin,fm,fo,ft,(i%4)*64+(s.gseed*7)%40,(s.gseed*11)%60)
+    def glass(s,w,h,d,x=0,y=0,z=0,ry=0,floor=4.0,pane=3.0,fin=2,fm='gun',fo=.45):
+        with s.at((x,y,z),ry):s.glassloop([(-w/2,-d/2),(w/2,-d/2),(w/2,d/2),(-w/2,d/2)],0,h,floor,pane,fin,fm,fo)
+    def pane(s,w,h,x,y,z,ry=0,floor=None,pane=3.0):
+        # one flat interior-mapped window facing local -z (no fins)
+        s.gseed=getattr(s,'gseed',0)+1
+        with s.at((x,y,z),ry):s._gside(-w/2,0,w/2,0,-h/2,h/2,0,-1,floor or h,pane,0,'gun',0,0,(s.gseed*7)%200,(s.gseed*11)%60)
+    def windows(s,w,h,d,x,y,z,ry=0,floor=4.0,m='conc',slab=.5,out=.35,corner=1.2,top='conc',bands=True,fin=2):
+        # glass tower block: interior-mapped curtain wall with mullion fins, protruding floor slabs every few floors and corner piers
         with s.at((x,y,z),ry):
-            s.box('win',w,h,d,0,h/2,0,top=top,bev=0)
+            s.glass(w,h,d,floor=floor,fin=fin,fm=m,fo=out+.12)
             if bands:
                 k=floor*3
                 yy=k
@@ -468,6 +496,9 @@ class Bld:
                             s.box('glass',ww,wh,.12,u,y0+sill+wh/2,0,bev=0)
                             s.box('steel',ww+.6,.3,.7,u,y0+sill-.15,-t/2-.35+.05,bev=0)
                             s.box('steel',.24,wh,.3,u,y0+sill+wh/2,-.12,bev=0)
+                            # surround: jambs and a head set half into the wall face
+                            for sx in (-1,1):s.box('steel',.35,wh+.6,.5,u+sx*(ww/2+.175),y0+sill+wh/2+.15,-t/2,bev=0)
+                            s.box('steel',ww+1.3,.45,.55,u,y0+sill+wh+.525,-t/2,bev=0)
                         for du,dq,dh_,kd in dd:
                             # frame round the opening, set into the wall
                             for sx in (-1,1):s.box('steel',.6,dh_,t+.5,du+sx*(dq/2+.3),y0+dh_/2,0,bev=0)
@@ -487,6 +518,8 @@ class Bld:
                                 if abs(u)>(L/2-4.5 if sd in 'fb' else L/2-10):continue
                                 kd=R.choice(K);s.furn(kd,u,y0+(.3 if f==0 else 0),t/2+1.4,rnd=R)
                         if trim and f>0:s.box(trim,L+(2*t if sd in 'fb' else 0),.14,.14,0,y0-.1,-t/2-.07,bev=0)
+                        # storey cornice under the trim, meeting the next wall's at the corner
+                        if f>0:s.box(m,(w+.6) if sd in 'fb' else (d-.6),.6,.6,0,y0-.6,-t/2,bev=0)
             # ground floor, storey slabs with ceiling lights, roof, parapet
             iw,idp=w-2*t,d-2*t
             s.box('dark',iw,.3,idp,0,.15,0,bev=0)
@@ -495,6 +528,9 @@ class Bld:
             if parapet:
                 for sx in (-1,1):s.box(m,.6,1.2,d+.4,sx*(w/2-.1),H+1.6,0,bev=0)
                 for sz in (-1,1):s.box(m,w-.8,1.2,.6,0,H+1.6,sz*(d/2-.1),bev=0)
+                # coping: a steel cap overhanging the parapet on both sides
+                for sx in (-1,1):s.box('steel',1.0,.3,d+.4,sx*(w/2-.1),H+2.35,0,bev=0)
+                for sz in (-1,1):s.box('steel',w-1.2,.3,1.0,0,H+2.35,sz*(d/2-.1),bev=0)
             if core:
                 cw,cd=core;s.box(m,cw,H-.6,cd,0,.3+(H-.6)/2,0,bev=0)
             if lights:
@@ -557,6 +593,7 @@ def _arrays(b,ao):
                         p=co[vi];ax=abs(n.x);az=abs(n.z)
                         uu=(p[2]*(-1 if n.x>0 else 1) if ax>az else p[0]*(1 if n.z>0 else -1))/48.0;vv=p[1]/64.0
                     elif m in ('asph','curb','tar'):p=co[vi];uu=p[0]/8.0;vv=p[2]/8.0
+                    elif m=='room':uu,vv=lp[uvl].uv;uu/=64.0;vv/=64.0
                     else:uu,vv=lp[uvl].uv
                     key=(vi,round(uu*4096),round(vv*4096))
                 else:key=vi

@@ -87,7 +87,7 @@ def b33(b):  # 회전 적층 탑: 22 storeys of glass, each turned a little furt
     b.cyl('dark',9,9,270,0,136,0,seg=16)
     for k in range(22):
         a=k*.071;y=1+k*12
-        b.box('win',40,10.4,40,0,y+5.2,0,ry=a,bev=0,top='conc')
+        b.glass(40,10.4,40,0,y,0,ry=a,floor=10.4/3,fm='gun')
         b.box('conc',44,1.6,44,0,y+11.2,0,ry=a,bev=.05)
         b.box('glowC',44.2,.25,44.2,0,y+10.3,0,ry=a,bev=0)
     b.torus('steel',16,1.2,0,276,0,seg=24,sides=6);b.cyl('chrome',.6,1.4,40,0,286,0,seg=8);b.cyl('glowR',.7,.7,1,0,306,0,seg=8)
@@ -105,7 +105,7 @@ def b34(b):  # 계단식 빌딩: three setbacks with lit floor bands and rooftop
     roofkit(b,30,24,y,seed=36);lobby(b,30,10,-25.6,y=1)
 def b35(b):  # 모서리 깎은 빌딩: chamfered prism with slab rings and a rooftop helipad
     b.box('conc',52,1,52,0,.5,0,bev=0)
-    b.prism('win',cham(42,42,8),1,85,top='conc')
+    b.glassloop(cham(42,42,8),1,85,floor=4,fm='gun')
     for y in range(13,85,12):b.prism('conc',cham(43.4,43.4,8.3),y,y+.9)
     for (x,z) in cham(42,42,8):b.box('gun',1.6,84,1.6,x*1.005,43,z*1.005,bev=.05)
     b.prism('gun',cham(44,44,8.4),85,87)
@@ -133,7 +133,7 @@ def b37(b):  # 상가 블록: three-storey street block, shopfronts, upper windo
     for f in (1,2):
         for i in range(5):
             x=-16+i*8;y=1+f*12
-            b.box('win',5,6,.3,x,y+5,-15.1,bev=0);b.box('dark',6,.5,1,x,y+1.7,-15.4,bev=0);b.box('dark',6,.4,.6,x,y+8.2,-15.3,bev=0)
+            b.pane(5,6,x,y+5,-15.04,floor=3);[b.box('dark',.5,6.4,.8,x+sx*2.75,y+5,-15.4,bev=0) for sx in (-1,1)];b.box('dark',6,.5,1,x,y+1.7,-15.4,bev=0);b.box('dark',6,.4,.6,x,y+8.2,-15.3,bev=0)
     b.box('dark',42,1.4,32,0,36.7,0,bev=.05);b.box('brass',42.4,.3,32.4,0,35.9,0,bev=0)
     b.blade('kr1',9,-20.6,22,-12,ry=-PI/2);b.blade('kr3',11,20.6,24,-12,ry=PI/2);b.sign('bar',4,8,30,-15.3,frame='dark',neon='glowM')
     for f in (1,2):b.box('steel',8,.3,3,22,1+f*12,4,bev=0);b.rail((18,1.3+f*12,2.6),(26,1.3+f*12,2.6),h=2.4)
@@ -151,13 +151,21 @@ def b38(b):  # 데크 지지동: lower-city block under a platform deck held on 
     for x in range(-24,25,8):b.cyl('glowW',.6,.6,.2,x,56.9,0,seg=8)
 # ---------------------------------------------------------------- industry
 def saw_hall(b,w,d,h,x,z,teeth=None,m='panel'):
-    b.box(m,w,h,d,x,h/2+1,z,bev=.1,G=8)
+    b.box(m,w,h,d,x,h/2+1,z,bev=.1,G=8);siding(b,w,h,d,x,1,z,faces='blr')
     n=teeth or int(d//14);step=d/n
     for k in range(n):
         zc=z-d/2+step*(k+.5)
         b.box('gun',w,1,step*1.05,x,h+1+3.2,zc+step*.02,rx=-.42,bev=0,G=8)
         b.box('glass',w-2,6,.3,x,h+1+3.1,zc+step/2-.4,bev=0,G=8)
     for i in range(1,int(w//10)):b.box('steel',.6,h,1.2,x-w/2+i*w/int(w//10),h/2+1,z-d/2-.6,bev=0)
+def siding(b,w,h,d,x,y,z,m='steel',step=2.0,faces='fblr',o=.3):
+    # corrugated cladding: thin vertical ribs half set into each face of a w x h x d block whose bottom is at y
+    for sd in faces:
+        L=w if sd in 'fb' else d;n=int(L//step)
+        for i in range(1,n):
+            u=-L/2+L*i/n
+            if sd in 'fb':b.box(m,.3,h-.4,o,x+u,y+h/2,z+(-1 if sd=='f' else 1)*d/2,bev=0,G=1e4)
+            else:b.box(m,o,h-.4,.3,x+(-1 if sd=='l' else 1)*w/2,y+h/2,z+u,bev=0,G=1e4)
 def chimney(b,x,z,h,r=4):
     b.cyl('conc',r*.8,r,h,x,h/2+1,z,seg=16)
     for f in (.7,.85):b.cyl('red',r*.82,r*.82,4,x,1+h*f,z,seg=16)
@@ -182,7 +190,7 @@ def b39(b):  # 공장: sawtooth hall, loading docks, three chimneys, tanks and a
         for i,x in enumerate((70,88,106)):chimney(b,x,-40,100-i*15)
         for (x,z) in ((-90,50),(-60,50),(-30,50),(0,50)):bigtank(b,x,z,9,22)
         piperack(b,(-110,0,20),(110,0,20));piperack(b,(60,0,-60),(60,0,80))
-        b.box('panel',50,30,40,80,16,60,bev=.1);b.windows(50,6,40,80,31,60,floor=2,m='gun',bands=False)
+        b.box('panel',50,30,40,80,16,60,bev=.1);siding(b,50,30,40,80,1,60);b.windows(50,6,40,80,31,60,floor=2,m='gun',bands=False)
         roofkit(b,40,30,31,x=80,z=60,seed=39)
 def b40(b):  # 탱크 단지: twelve tanks on pads, catwalks across the tops, pump house, pipes
     z0=back(220)
@@ -193,7 +201,7 @@ def b40(b):  # 탱크 단지: twelve tanks on pads, catwalks across the tops, pu
                 x=-90+i*60;z=-50+j*55;b.cyl('conc',17,17,1.4,x,1.7,z,seg=20);bigtank(b,x,z,14,32,y=2.4,m=('steel','panel')[(i+j)%2])
         for j in range(3):b.truss((-90,40,-50+j*55),(90,40,-50+j*55),w=2.4,m='steel')
         for i in range(4):b.truss((-90+i*60,40,-50),(-90+i*60,40,60),w=2.4,m='steel')
-        b.box('panel',40,14,24,105,8,-70,bev=.1);b.windows(40,4,24,105,15,-70,floor=2,m='gun',bands=False);b.sign('warn',4,105,10,-82.4)
+        b.box('panel',40,14,24,105,8,-70,bev=.1);siding(b,40,14,24,105,1,-70,faces='blr');b.windows(40,4,24,105,15,-70,floor=2,m='gun',bands=False);b.sign('warn',4,105,10,-82.4)
         for j in range(3):b.tube('brass',[(-90,3,-50+j*55-15),(115,3,-50+j*55-15),(115,3,-70)],.9,8)
 def b41(b):  # 화물 야적장: four tracks, robot-scale container stacks, two rail gantry cranes
     z0=back(220)
@@ -216,7 +224,7 @@ def b41(b):  # 화물 야적장: four tracks, robot-scale container stacks, two 
             for sx in (-14,14):b.truss((x+sx,49.5,-90),(x+sx,49.5,50),w=3.4,m='brass')
             b.box('gun',34,5,10,x,53,-30,bev=.1);b.box('glass',6,3,.3,x-10,52,-35.2,bev=0);b.box('glowA',34,.3,10.4,x,50.4,-30,bev=0)
             b.cable((x,50,-30),(x,12,-30),0,r=.25,n=2);b.box('steel',16,1.2,7,x,11.4,-30,bev=0)
-        b.box('panel',40,16,24,110,9,-80,bev=.1);b.sign('depot',4,110,12,-92.4)
+        b.box('panel',40,16,24,110,9,-80,bev=.1);siding(b,40,16,24,110,1,-80,faces='lr');b.sign('depot',4,110,12,-92.4)
 def b42(b):  # 발전소: three-tier reactor drum, turbine hall, side tanks, two chimneys, pylons
     z0=back(240)
     with b.at((0,0,z0)):
@@ -225,7 +233,7 @@ def b42(b):  # 발전소: three-tier reactor drum, turbine hall, side tanks, two
         for y,r in ((28,46.2),(56,38.2),(80,30.2)):b.torus('glowC',r,.5,-40,y,10,seg=48,sides=4)
         for i in range(8):
             a=i*PI/4;b.box('steel',3,30,3,-40+math.cos(a)*47,16,10+math.sin(a)*47,ry=-a,bev=.05)
-        b.box('panel',90,26,40,70,14,-50,bev=.1,G=8);b.windows(90,6,40,70,27,-50,floor=2,m='gun',bands=False);roofkit(b,80,30,33,x=70,z=-50,seed=42,ant=False)
+        b.box('panel',90,26,40,70,14,-50,bev=.1,G=8);siding(b,90,26,40,70,1,-50,faces='blr');b.windows(90,6,40,70,27,-50,floor=2,m='gun',bands=False);roofkit(b,80,30,33,x=70,z=-50,seed=42,ant=False)
         for x in (40,60,80,100):bigtank(b,x,40,8,20)
         chimney(b,-110,60,140,6);chimney(b,-110,90,120,5)
         for x in (110,125):b.truss((x,1,-100),(x,70,-100),w=4,m='steel');b.truss((x,1,100),(x,70,100),w=4,m='steel')
@@ -284,7 +292,7 @@ def b45(b):  # 폐허: a broken tower leaning on its neighbour, torn floors, col
     for k in range(6):b.cyl('glowA',R.uniform(1,2),.1,R.uniform(1.5,3),R.uniform(-50,50),2,R.uniform(-50,50),seg=6)
 def b46(b):  # 외곽 공장: ribbed works shed, two chimneys, three storage tanks, pipes and a dock
     b.box('conc',120,1,70,0,.5,0,bev=0)
-    b.box('panel',70,22,44,-15,12,0,bev=.1,G=8);b.prism('gun',[(-50,-23),(20,-23),(20,23),(-50,23)],23,24)
+    b.box('panel',70,22,44,-15,12,0,bev=.1,G=8);siding(b,70,22,44,-15,1,0,faces='blr');b.prism('gun',[(-50,-23),(20,-23),(20,23),(-50,23)],23,24)
     for i in range(1,10):b.box('steel',.8,22,1,-50+i*7,12,-22.5,bev=0)
     b.box('dark',16,12,.5,-15,7,-22.4,bev=0);b.box('glowA',17,.3,.6,-15,13.4,-22.6,bev=0)
     chimney(b,10,12,60,3.2);chimney(b,0,16,48,2.6)
@@ -366,7 +374,10 @@ def b52(b):  # 중앙 첨탑: six chamfered tiers with brass bands and lit corne
         b.prism('gun' if k%2==0 else 'dark',cham(w,w,w*.22),y,y+h)
         b.prism('brass',cham(w+1.2,w+1.2,w*.22+.2),y+h-1.6,y+h)
         for (x,z) in cham(w,w,w*.22):b.box('glowA',.5,h-4,.5,x*1.004,y+h/2-1,z*1.004,bev=0)
-        if k<3:b.box('win',w*.4,h*.5,.4,0,y+h*.45,-w/2-.1,bev=0)
+        if k<3:
+            b.pane(w*.4,h*.5,0,y+h*.45,-w/2-.03,floor=4)
+            for sx in (-1,1):b.box('brass',.8,h*.5+.8,.8,sx*(w*.2+.4),y+h*.45,-w/2-.4,bev=0)
+            for yy in (y+h*.2-.4,y+h*.7+.4):b.box('brass',w*.4+2.4,.8,.8,0,yy,-w/2-.4,bev=0)
         y+=h
     b.lathe('brass',[(10,0),(8,8),(4,18),(.01,30)],0,y,0,seg=8);b.cyl('chrome',.4,1,40,0,y+50,0,seg=8);b.cyl('glowR',.6,.6,1,0,y+70,0,seg=8)
     lobby(b,24,12,-45.6,y=1,m='brass')
