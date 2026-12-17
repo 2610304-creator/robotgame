@@ -11,7 +11,7 @@ await p.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'te
 await p.addInitScript(()=>{window.__SHNOPRE=true;window.__SHOUT={};window.__SHREC=(bl,gx,cs)=>{window.__SHOUT[bl]=[gx,cs.map(c=>[c.x0,c.x1,c.z0,c.z1,c.y0,c.h])]}});
 await p.goto('file://'+path.resolve(html),{timeout:300000});
 // press free play until the showroom has been built (the button answers once the game has loaded)
-for(let k=0;k<2400;k++){if(await p.evaluate(()=>Object.keys(window.__SHOUT).length>0))break;try{await p.click('button[data-play=free]',{timeout:2000})}catch(e){}await p.waitForTimeout(2000)}
+for(let k=0;k<2400;k++){if(await p.evaluate(()=>Object.keys(window.__SHOUT).length>0))break;try{await p.evaluate(()=>{const b=document.querySelector('button[data-play=free]');if(b)b.click()})}catch(e){}await p.waitForTimeout(2000)}
 await p.waitForTimeout(3000);
 const R=await p.evaluate(()=>({o:window.__SHOUT,SHX:30000,SHZ:0}));await b.close();
 if(!Object.keys(R.o).length){console.log('showroom never built: nothing written');process.exit(1)}
