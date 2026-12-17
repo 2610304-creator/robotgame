@@ -144,7 +144,8 @@ let SHCD=null;function shPre(bl,gx,gz=SHZ){if(SHCD===null){SHCD=false;if(typeof 
     const u=SH_INFL(z,new Uint8Array(SH_COLS.n));SHCD={a:new Int16Array(u.buffer,u.byteOffset,u.length>>1),h:SH_COLS.h}}}
   const e=SHCD&&SHCD.h[bl];if(!e)return null;const a=SHCD.a,out=[],ox=gx-e[0];
   for(let i=e[1];i<e[1]+e[2]*6;i+=6){const x0=a[i]/2+ox,x1=a[i+1]/2+ox,z0=a[i+2]/2+gz,z1=a[i+3]/2+gz;out.push({x0,x1,z0,z1,h:a[i+5]/10,y0:a[i+4]/2,cx:(x0+x1)/2,cz:(z0+z1)/2,auto:1})}return out}
-function shGeo(b,m){const src=(r)=>b.u.subarray(b.o+r[0],b.o+r[0]+r[1]),vs=new Uint8Array(m.nv*m.st),ib=new Uint32Array(m.ni);
+// decoded once: the showroom and the open world share each mesh
+function shGeo(b,m){if(m._g)return m._g;const src=(r)=>b.u.subarray(b.o+r[0],b.o+r[0]+r[1]),vs=new Uint8Array(m.nv*m.st),ib=new Uint32Array(m.ni);
   SH_MOPT.decodeVertexBuffer(vs,m.nv,m.st,src(m.v));SH_MOPT.decodeIndexBuffer(new Uint8Array(ib.buffer),m.ni,4,src(m.i));
   const dv=new DataView(vs.buffer),n=m.nv,P=new Float32Array(n*3),C=new Uint8Array(n*3),q=b.s/32767,uvm=m.st===12,U=new Float32Array(n*2);
   for(let i=0;i<n;i++){const o=i*m.st;P[i*3]=dv.getInt16(o,true)*q;P[i*3+1]=dv.getInt16(o+2,true)*q;P[i*3+2]=dv.getInt16(o+4,true)*q;C[i*3]=C[i*3+1]=C[i*3+2]=vs[o+6];
@@ -153,7 +154,7 @@ function shGeo(b,m){const src=(r)=>b.u.subarray(b.o+r[0],b.o+r[0]+r[1]),vs=new U
   g.setAttribute('color',new THREE.BufferAttribute(C,3,true));
   if(!uvm){const N=g.attributes.normal.array;for(let i=0;i<n;i++){const ax=Math.abs(N[i*3]),ay=Math.abs(N[i*3+1]),az=Math.abs(N[i*3+2]),x=P[i*3]/8,y=P[i*3+1]/8,z=P[i*3+2]/8;
     if(ax>=ay&&ax>=az){U[i*2]=z;U[i*2+1]=y}else if(ay>=az){U[i*2]=x;U[i*2+1]=z}else{U[i*2]=x;U[i*2+1]=y}}}
-  g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.computeBoundingSphere();return g}
+  g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.computeBoundingSphere();return m._g=g}
 // lit windows: 16 x 16 cells (3 m x 4 m each), dark glass albedo + an emissive map of the lit ones
 function shWin(){if(SHW)return SHW;const N=1024,mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c},A=mk(),E=mk(),a=A.getContext('2d'),e=E.getContext('2d');let sd=11;const r=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
   a.fillStyle='#0a0e13';a.fillRect(0,0,N,N);e.fillStyle='#000';e.fillRect(0,0,N,N);const pal=['#ffd59a','#ffd59a','#ffe9c4','#fff4e0','#8fe9ff','#ffb648','#ff8ae0','#b8f7ff'];

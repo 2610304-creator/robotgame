@@ -14,6 +14,33 @@ const OW2={built:false,on:false,grp:null,bgrp:null,sky:null,lots:[],lod:[],blk:[
 function ow2Hash(i,j){let h=(i*374761393+j*668265263)^0x5bd1e995;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
 function ow2Noise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
   return lerp(lerp(ow2Hash(i,j),ow2Hash(i+1,j),u),lerp(ow2Hash(i,j+1),ow2Hash(i+1,j+1),u),v)}
+// roads in the showroom road's style: a dark deck with fine grain and glowing markings worked out from the piece's own size (box
+// geometry scaled per instance: x across, z along): cyan edge lines, an amber dashed centre line, white dashed lane lines; the
+// instance colour carries the tone (red) and the kind (green x 4): 0 two-way, 1 plain, 2 one-way, 3 street (clear at the crossings)
+function ow2RoadMat(){const m=new THREE.MeshStandardMaterial({color:0x1b212b,metalness:.3,roughness:.62,map:shRoadTex()});m.customProgramCacheKey=()=>'ow2road';
+  m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vWP;varying vec2 vRL;varying vec2 vRS;varying float vUp;\n'+s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+    {mat4 im=modelMatrix;vec3 rs=vec3(1.);
+    #ifdef USE_INSTANCING
+    im=modelMatrix*instanceMatrix;rs=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+    #endif
+    vWP=(im*vec4(transformed,1.)).xyz;vRL=vec2(position.x*rs.x,position.z*rs.z);vRS=rs.xz;vUp=normal.y;}`);
+    s.fragmentShader='varying vec3 vWP;varying vec2 vRL;varying vec2 vRS;varying float vUp;\nfloat rdL(float x,float c,float w,float f){return 1.-smoothstep(w*.5-f,w*.5+f,abs(x-c));}\n'+s.fragmentShader
+      .replace('#include <map_fragment>','{vec4 texelColor=texture2D(map,vWP.xz/8.);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;}')
+      .replace('#include <color_fragment>',`#ifdef USE_INSTANCING_COLOR
+      diffuseColor.rgb*=vColor.r;float rdK=floor(vColor.g*4.+.5);
+      #else
+      float rdK=0.;
+      #endif`)
+      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+      if(vUp>.5&&rdK!=1.){float W=vRS.x,Lb=vRS.y,u=vRL.x,v=vRL.y,au=abs(u),fu=max(fwidth(u),.02),fv=max(fwidth(v),.02),W2=W*.5;
+        float clr=rdK==3.?step(Lb*.5-W,abs(v)):0.,eL=rdL(au,W2-1.4,.4,fu)*(1.-clr),
+          stop=rdK==3.?rdL(abs(v),Lb*.5-W-1.2,.7,fv)*step(au,W2-1.6):0.,dash=smoothstep(.5-fv/10.,.5+fv/10.,fract(v/12.)),cen=0.,ln=0.;
+        if(W>=10.){float nl=max(2.,2.*floor((W-3.2)/13.)),lw=(W-3.2)/nl;
+          if(rdK!=2.)cen=rdL(u,0.,.35,fu)*dash;else ln+=rdL(u,0.,.25,fu)*dash;
+          for(float k=1.;k<8.;k++){if(k>=nl*.5)break;ln+=rdL(au,k*lw,.25,fu)*dash;}}
+        cen*=1.-clr;ln=min(ln,1.)*(1.-clr);float far=clamp(max(fu,fv)*.6,0.,.8);
+        vec3 E=vec3(.25,.9,1.)*1.7*eL+vec3(1.,.62,.16)*1.6*cen+vec3(.85,.88,.92)*(ln*.9+stop*.8);E*=1.-far;
+        diffuseColor.rgb*=1.-min(1.,eL+cen+ln+stop)*.7;totalEmissiveRadiance+=E;}`)};return m}
 // shared kit for the map and the building assets: unit pieces scaled per instance, collected per chunk, shape and material and drawn
 // as one instanced mesh each; pieces put while K.lod is 1 go to small chunks that are shown only near the camera
 function ow2Kit(G,seed,flat){
@@ -22,9 +49,9 @@ function ow2Kit(G,seed,flat){
     const tri=(c,me,ro,map=mt)=>{const m=new THREE.MeshStandardMaterial({color:c,metalness:me,roughness:ro,map});m.customProgramCacheKey=()=>'ow2tri'+(map===mt?'':'r');
       m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vWP;varying vec3 vWN;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{mat4 im=modelMatrix;\n#ifdef USE_INSTANCING\nim=modelMatrix*instanceMatrix;\n#endif\nvWP=(im*vec4(transformed,1.)).xyz;vWN=normalize(mat3(im)*objectNormal);}');
         s.fragmentShader='#define MAPS '+(m.map===mt?'16.':'8.')+'\nvarying vec3 vWP;varying vec3 vWN;\n'+s.fragmentShader.replace('#include <map_fragment>','{vec3 an=abs(vWN);vec2 uw=an.y>.5?vWP.xz:(an.x>.5?vWP.zy:vWP.xy);vec4 texelColor=texture2D(map,uw/MAPS);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;}')};return m};
-    // 0 steel 1 cyan 2 amber 3 red 4 gold 5 navy 6 rust 7 ivory 8 road 9 window white 10 magenta 11 green 12 garden 13 deck paving
+    // 0 steel 1 cyan 2 amber 3 red 4 gold 5 navy 6 rust 7 ivory 8 road 9 window white 10 magenta 11 green 12 garden 13 deck paving 14 road with markings
     OW2.MAT=[tri(0x5a5f66,.7,.45),M.glowC.clone(),M.glowA.clone(),M.glowR.clone(),tri(0xb07a30,.9,.3),tri(0x34425e,.6,.45),tri(0x7a3a2a,.55,.55),tri(0xa49e90,.4,.55),
-      tri(0x161a20,.25,.68,shRoadTex()),M.glowW.clone(),(M.glowP||M.glowM||M.glowR).clone(),M.glowG.clone(),tri(0x2c4a34,.2,.8),tri(0x30343b,.6,.55)];
+      tri(0x161a20,.25,.68,shRoadTex()),M.glowW.clone(),(M.glowP||M.glowM||M.glowR).clone(),M.glowG.clone(),tri(0x2c4a34,.2,.8),tri(0x30343b,.6,.55),ow2RoadMat()];
     // pieces: 0 box, 1 chamfered prism (15% corners), 2 regular octagon prism; unit size
     const shp=pts=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a,b])=>new THREE.Vector2(a,b))),{depth:1,bevelEnabled:false});g.rotateX(-PI/2);g.translate(0,-.5,0);return g};
     OW2.GEO=[new THREE.BoxGeometry(1,1,1),shp([[-.5,-.35],[-.35,-.5],[.35,-.5],[.5,-.35],[.5,.35],[.35,.5],[-.35,.5],[-.5,.35]]),shp([...Array(8)].map((_,i)=>{const a=PI/8+i*PI/4,r=.5/Math.cos(PI/8);return [Math.sin(a)*r,Math.cos(a)*r]}))]}
@@ -46,7 +73,7 @@ function ow2Kit(G,seed,flat){
   K.flush=()=>{const _m=new THREE.Matrix4(),_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_s=new THREE.Vector3(),col=new THREE.Color();let ni=0;
     for(let l=0;l<2;l++){for(const [key,A] of B[l]){const m=key%NM,g=((key-m)/NM)%3,ch=Math.floor(key/(NM*3)),n=NK[l],k=Math.floor(ch/n),q=ch%n,cnt=A.length/9,geo=GEO[g].clone(),mx=x0+(k+.5)*CS[l],mz=z0+(q+.5)*CS[l];ni+=cnt;
       geo.boundingSphere=new THREE.Sphere(new THREE.Vector3(mx,300,mz),CS[l]*.75+900);
-      const I=new THREE.InstancedMesh(geo,MAT[m],cnt);for(let a=0;a<cnt;a++){const o=a*9;_p.set(A[o],A[o+1],A[o+2]);_s.set(A[o+3],A[o+4],A[o+5]);_e.set(A[o+8],A[o+7],0,'YXZ');_q.setFromEuler(_e);_m.compose(_p,_q,_s);I.setMatrixAt(a,_m);col.setScalar(GL(m)?1:A[o+6]);I.setColorAt(a,col)}
+      const I=new THREE.InstancedMesh(geo,MAT[m],cnt);for(let a=0;a<cnt;a++){const o=a*9;_p.set(A[o],A[o+1],A[o+2]);_s.set(A[o+3],A[o+4],A[o+5]);_e.set(A[o+8],A[o+7],0,'YXZ');_q.setFromEuler(_e);_m.compose(_p,_q,_s);I.setMatrixAt(a,_m);if(m===14){const md=Math.floor(A[o+6]);col.setRGB(A[o+6]-md,md/4,0)}else col.setScalar(GL(m)?1:A[o+6]);I.setColorAt(a,col)}
       I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);if(flat)I.frustumCulled=false;if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}G.add(I)}if(!flat)B[l].clear()}return ni};
   K.GL=GL;K.B=B;return K}
 function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group();scene.add(G);OW2.grp=G;
@@ -75,9 +102,9 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   const TX=cx+9800,TZ=cz-6200;EX.push({x:TX,z:TZ,r:260});
   // ---- districts: Voronoi cells round seeds; street width, block and lot size and height range per type (heights in metres) ----
   const DT={core:{bx:[150,230],bz:[150,230],sw:18,lot:[50,100],h:[90,420],gap:10},mid:{bx:[90,170],bz:[90,170],sw:24,lot:[32,82],h:[24,144],gap:4},
-    old:{bx:[50,95],bz:[50,95],sw:12,lot:[20,40],h:[12,48],gap:0},slab:{bx:[55,85],bz:[180,280],sw:20,lot:[24,60],h:[48,216],gap:6},
+    old:{bx:[80,125],bz:[80,125],sw:12,lot:[20,40],h:[12,48],gap:0},slab:{bx:[86,120],bz:[180,280],sw:20,lot:[24,60],h:[48,216],gap:6},
     ind:{bx:[260,420],bz:[200,360],sw:30,h:[12,110]},hab:{bx:[240,360],bz:[240,360],sw:24,h:[60,220]},park:{bx:[200,320],bz:[200,320],sw:14,h:[0,40]}};
-  const DIS=[{x:cx,z:cz,t:'core',a:0,E:0}];for(let n=0;n<6000&&DIS.length<46;n++){const r=Math.sqrt(rnd())*CITY,a=rnd()*2*PI,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(DIS.some(d=>Math.hypot(d.x-x,d.z-z)<1150))continue;
+  OW2.cells=[];OW2.ob=[];OW2.CAN=CAN;  const DIS=[{x:cx,z:cz,t:'core',a:0,E:0}];for(let n=0;n<6000&&DIS.length<46;n++){const r=Math.sqrt(rnd())*CITY,a=rnd()*2*PI,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r;if(DIS.some(d=>Math.hypot(d.x-x,d.z-z)<1150))continue;
     const t=r<3000?pick(['core','core','slab','mid']):r<6000?pick(['mid','mid','slab','old','hab','old','ind']):pick(['ind','ind','hab','mid','park','old','mid']);
     // some districts in the middle rings are platforms: a deck on columns with a lower city under it
     DIS.push({x,z,t,a:pick([0,0,PI/4])+rr(-.35,.35),E:r>2600&&r<7200&&(t==='core'||t==='mid'||t==='old'||t==='slab')&&rnd()<.42?pick([SKY,SKY,96]):0})}
@@ -124,29 +151,30 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       box(0,px,y0,y1-2,pz,3,2.5,.5,fa);if(rnd()<.35)fine(()=>box(pick([2,9,1]),px+uz*8,y0+rr(6,14),y0+rr(24,34),pz-ux*8,1.2,.6,1,fa))}}});
   // ---- grand avenues: a plateau section on all eight; the even ones ramp down to the ground, the odd ones carry the skyways ----
   for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=2600,P=r=>[cx+ux*r,cz+uz*r];
-    const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.7]);strip(8,ax,az,bx,bz,y,y+.3,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
+    const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.7]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
     lane(700,R0,TOP);if(k%2){lane(AP[0]+10,r1,0);continue}lane(R1,r1,0);
-    const L=Math.hypot(R1-R0,TOP),tl=Math.atan2(TOP,R1-R0),[mx,mz]=P((R0+R1)/2);box(8,mx,TOP/2-2,TOP/2+2,mz,90,L,.9,a+PI,-tl);
+    const L=Math.hypot(R1-R0,TOP),tl=Math.atan2(TOP,R1-R0),[mx,mz]=P((R0+R1)/2);box(14,mx,TOP/2-2,TOP/2+2.05,mz,90,L,.9,a+PI,-tl);
     for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,TOP/2+2,TOP/2+4,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,TOP/2,TOP/2+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
     for(let r=R0+150;r<R1;r+=160){const [px,pz]=P(r),h=TOP*(R1-r)/(R1-R0)-3;prism(0,px,0,h,pz,50,12,.55,a);prism(4,px,h-1.5,h+.08,pz,54,14,1,a)}}
-  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.57:.55]);strip(8,ax,az,bx,bz,0,.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
+  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.57:.55]);strip(14,ax,az,bx,bz,0,i%2?.32:.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
   // ---- skyways: from the plateau edge down to 64 m, level across the city, down to the ground past it; piers clear of the expressways ----
   const skR=[[AP[2],TOP],[2450,SKY],[9700,SKY],[10800,0]],skY=r=>{for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1];if(r<=r1)return lerp(y0,y1,(r-r0)/(r1-r0))}return 0};
   for(let k=1;k<AV;k+=2){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),P=r=>[cx+ux*r,cz+uz*r],W=34;
-    for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(8,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,.3]);
-      for(const e of[-1,1]){const ox=uz*e,oz=-ux*e;ramp(7,ax+ox*(W/2-.6),az+oz*(W/2-.6),y0+1.8,bx+ox*(W/2-.6),bz+oz*(W/2-.6),y1+1.8,1.2,1.8,.6);fine(()=>ramp(1,ax+ox*(W/2+.2),az+oz*(W/2+.2),y0-2.2,bx+ox*(W/2+.2),bz+oz*(W/2+.2),y1-2.2,.5,.8))}}
+    for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(14,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,.3]);
+      for(const e of[-1,1]){const ox=uz*e,oz=-ux*e;ramp(7,ax+ox*(W/2-.6),az+oz*(W/2-.6),y0+1.8,bx+ox*(W/2-.6),bz+oz*(W/2-.6),y1+1.8,1.2,1.8,.6);fine(()=>ramp(1,ax+ox*(W/2-1.25),az+oz*(W/2-1.25),y0+1.16,bx+ox*(W/2-1.25),bz+oz*(W/2-1.25),y1+1.16,.1,.14));fine(()=>ramp(1,ax+ox*(W/2+.2),az+oz*(W/2+.2),y0-2.2,bx+ox*(W/2+.2),bz+oz*(W/2+.2),y1-2.2,.5,.8))}}
     for(let r=1900;r<10700;r+=240){const y=skY(r);if(y<12||Math.abs(r-RINGS[1])<50||Math.abs(r-RINGS[2])<50)continue;const [px,pz]=P(r);if(nearEX(px,pz,10))continue;
       prism(0,px,0,y-12,pz,12,12,.5,a);prism(0,px,y-12,y-5,pz,W*.85,14,.55,a);prism(4,px,y-13,y-12,pz,16,16,1,a)}}
   // ---- ring expressways over the second (double deck, 26 m and 46 m) and third ring (36 m): portal bents outside the decks, an off-ramp per side ----
   const xway=(R,decks)=>{const yt=decks[decks.length-1],y1=decks[0],Lr=y1/.08;for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1),L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,yaw=Math.atan2(ux,uz);
       let nx=uz,nz=-ux;if(nx*((ax+bx)/2-cx)+nz*((az+bz)/2-cz)<0){nx=-nx;nz=-nz}const t0=L*.15,P=(t,l)=>[ax+ux*t+nx*l,az+uz*t+nz*l];
-      for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(8,ax,az,bx,bz,y,y+.2,26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.32:.3]);
-        for(const e of[-1,1]){const seg=(ta,tb)=>{const [px,pz]=P(ta,e*13.4),[qx,qz]=P(tb,e*13.4);strip(7,px,pz,qx,qz,y,y+1.6,1.2,.6)};if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
+      OW2.ob.push([ax,az,bx,bz,40,0,yt+2]);for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(14,ax,az,bx,bz,y,y+(i%2?.22:.2),26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.32:.3]);
+        for(const e of[-1,1]){const seg=(ta,tb)=>{const [px,pz]=P(ta,e*13.4),[qx,qz]=P(tb,e*13.4);strip(7,px,pz,qx,qz,y,y+1.6,1.2,.6);fine(()=>{const [lx,lz]=P(ta,e*12.76),[mx,mz]=P(tb,e*12.76);strip(1,lx,lz,mx,mz,y+1.0,y+1.14,.1)})};
+          fine(()=>{for(let t=30;t<L-10;t+=60){const [lx,lz]=P(t,e*13.4),[hx,hz]=P(t,e*11.4);box(0,lx,y+1.6,y+11,lz,.5,.5,.6,yaw);box(0,hx,y+10.6,y+11,hz,4.4,.6,.6,yaw);box(9,hx-nx*e*1.4,y+10.45,y+10.6,hz-nz*e*1.4,1.6,.8,1,yaw)}});if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
           fine(()=>{const [px,pz]=P(0,e*14.2),[qx,qz]=P(L,e*14.2);strip(1,px,pz,qx,qz,y-2.6,y-2,.4)})}}
       for(let t=70;t<L-30;t+=140){if(Math.abs(t-t0)<40)continue;const [px,pz]=P(t,0);if(avLat(px,pz)<95||nearEX(px,pz,30))continue;
         for(const e of[-1,1]){const [qx,qz]=P(t,e*17);box(0,qx,0,yt,qz,4,6,.5,yaw)}for(const y of decks)box(0,px,y-7,y-4,pz,38,4,.55,yaw)}
-      const [qx,qz]=P(t0-7,34);box(0,qx,y1-4,y1,qz,40,14,.5,yaw);box(8,qx,y1,y1+.2,qz,40,14,.9,yaw);
-      const [rax,raz]=P(t0,48),[rbx,rbz]=P(t0+Lr,48),[pax,paz]=P(t0,53.6),[pbx,pbz]=P(t0+Lr,53.6);ramp(0,rax,raz,y1,rbx,rbz,0,12,3,.5);ramp(8,rax,raz,y1+.2,rbx,rbz,.2,11,.2,.9);ramp(7,pax,paz,y1+1.4,pbx,pbz,1.4,1.2,1.4,.6);
+      const [qx,qz]=P(t0-7,34);box(0,qx,y1-4,y1,qz,40,14,.5,yaw);{const [ox,oz]=P(t0-7,12),[px,pz]=P(t0-7,56),[rx,rz]=P(t0,50),[sx,sz]=P(t0+Lr,50);OW2.ob.push([ox,oz,px,pz,16,0,y1+2],[rx,rz,sx,sz,18,0,y1+3])}box(14,qx,y1,y1+.25,qz,40,14,1.9,yaw);
+      const [rax,raz]=P(t0,48),[rbx,rbz]=P(t0+Lr,48),[pax,paz]=P(t0,53.6),[pbx,pbz]=P(t0+Lr,53.6);ramp(0,rax,raz,y1,rbx,rbz,0,12,3,.5);ramp(14,rax,raz,y1+.2,rbx,rbz,.36,11,.2,2.9);ramp(7,pax,paz,y1+1.4,pbx,pbz,1.4,1.2,1.4,.6);
       for(let t=60;t<Lr-60;t+=110){const [px,pz]=P(t0+t,48);box(0,px,0,y1*(1-t/Lr)-3,pz,4,4,.5,yaw)}}};
   xway(RINGS[1],[26,46]);xway(RINGS[2],[36]);
   // ---- energon canals ----
@@ -155,13 +183,13 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   // ---- pass 2: streets, decks and parcels ----
   const street=(a,b,sw,tr)=>{const [ax,az]=a,[bx,bz]=b,mx=(ax+bx)/2,mz=(az+bz)/2;if(cliff(ax,az)||cliff(bx,bz)||inShaft(mx,mz,0)||nearEX(mx,mz,0))return;const y=gy(mx,mz),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
     {const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,.3])}
-    box(8,mx,y,y+.2,mz,sw,L+sw,.9,yaw);if(sw>14)box(2,mx,y+.2,y+.26,mz,.5,Math.max(1,L-sw),1,yaw);
+    box(14,mx,y,y+.335,mz,sw,L+sw,3.9,yaw);
     if(rnd()<.4)fine(()=>{const c=Math.cos(yaw),s=Math.sin(yaw),e=rnd()<.5?-1:1,px=mx+c*e*(sw/2+3),pz=mz-s*e*(sw/2+3);box(0,px,y,y+16,pz,1,1,.6);box(2,px-c*e*2.5,y+15.4,y+16.2,pz+s*e*2.5,1.4,4.5,1,yaw)})};
   const deckCell=(D,C)=>{const E=D.E,{i,j}=C,U=D.U,V=D.V,a0=U[i],a1=U[i+1],b0=V[j],b1=V[j+1],W=D.W,yaw=D.a,sw=D.T.sw,[x,z]=W((a0+a1)/2,(b0+b1)/2);
     box(13,x,E-6,E,z,a1-a0,b1-b0,.45,yaw);
     for(const [ua,va,ub,vb,du,dv,ni,nj] of[[a0,b0,a0,b1,-1,0,i-1,j],[a1,b0,a1,b1,1,0,i+1,j],[a0,b0,a1,b0,0,-1,i,j-1],[a0,b1,a1,b1,0,1,i,j+1]]){
       const nb=D.C.get(ni*1000+nj),len=Math.hypot(ub-ua,vb-va),[px,pz]=W((ua+ub)/2-du*sw/4,(va+vb)/2-dv*sw/4),[ex,ez]=W((ua+ub)/2,(va+vb)/2);
-      box(8,px,E,E+.25,pz,du?sw/2:len,du?len:sw/2,.9,yaw);{const tr=du?sw/2:0,[qa,qb]=W(du?(ua+ub)/2-du*sw/4:ua+tr,du?va+tr:(va+vb)/2-dv*sw/4),[qc,qd]=W(du?(ua+ub)/2-du*sw/4:ub-tr,du?vb-tr:(va+vb)/2-dv*sw/4);OW2.rd.push([qa,qb,qc,qd,sw/2,E,.3])}fine(()=>box(1,ex,E-6.5,E-6,ez,du?1:len*.8,du?len*.8:1,1,yaw));
+      box(14,px,E,E+.25,pz,du?sw/2:len,du?len:sw/2,1.9,yaw);{const tr=du?sw/2:0,[qa,qb]=W(du?(ua+ub)/2-du*sw/4:ua+tr,du?va+tr:(va+vb)/2-dv*sw/4),[qc,qd]=W(du?(ua+ub)/2-du*sw/4:ub-tr,du?vb-tr:(va+vb)/2-dv*sw/4);OW2.rd.push([qa,qb,qc,qd,sw/2,E,.3])}fine(()=>box(1,ex,E-6.5,E-6,ez,du?1:len*.8,du?len*.8:1,1,yaw));
       if(nb&&nb.deck)continue;const [sx,sz]=W(ua,va),[tx,tz]=W(ub,vb);if(BR.some(B=>segD(B.ax,B.az,sx,sz,tx,tz)<16))continue;
       box(7,ex,E,E+3,ez,du?1.5:len,du?len:1.5,.6,yaw);fine(()=>box(1,ex,E+3,E+3.3,ez,du?.6:len,du?len:.6,1,yaw))}
     for(const [u,v] of[[C.u0+6,C.v0+6],[C.u1-6,C.v0+6],[C.u0+6,C.v1-6],[C.u1-6,C.v1-6]]){const [px,pz]=W(u,v);box(0,px,0,E-6,pz,8,8,.5,yaw);box(4,px,E-9,E-6,pz,12,12,.9,yaw)}
@@ -175,6 +203,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     for(const C of D.C.values()){nb++;const {u0,u1,v0,v1,x,z}=C,bw=u1-u0,bd=v1-v0,r=Math.hypot(x-cx,z-cz),dens=clamp(1-r/CITY,0,1),hf=(.55+ow2Noise(x/900,z/900)*.9)*(.6+dens*.7),y0=gy(x,z);
       const hMin=Math.max(12,T.h[0]*hf),hMax=Math.max(hMin+12,T.h[1]*hf),zb={zone:D.t,yaw:D.a};
       if(C.deck)deckCell(D,C);
+      OW2.cells.push({x,z,a:D.a,w:bw,d:bd,y:y0,t:D.t,E:C.deck?E:0,top:!(C.hub||C.open||C.lift||C.well),lift:!!C.lift,r})
       // the block itself is a raised platform clad in machine-deck modules (09d2); a deck cell has one under the deck and one on it
       OW2.blk.push([x,z,D.a,bw+8,bd+8,y0]);if(C.deck)OW2.blk.push([x,z,D.a,bw+8,bd+8,E]);if(C.lift)continue;
       if(D.t==='ind'||D.t==='hab'||D.t==='park'){lot({...zb,kind:D.t,x,z,w:bw,d:bd,base:y0,hMin,hMax});continue}
@@ -194,8 +223,8 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       if(Math.hypot(Lt.x-fx,Lt.z-fz)>Math.hypot(Lt.w,Lt.d)/2+18)continue;const yb=lerp(B.ay,B.by,tc)-4;Lt.hMax=Math.min(Lt.hMax,yb-10);Lt.cap=true;if(Lt.hMin>Lt.hMax)Lt.hMin=Lt.hMax*.6;
       const c=Math.cos(Lt.yaw),s=Math.sin(Lt.yaw),ox=fx-Lt.x,oz=fz-Lt.z;if(t>0&&t<1&&Lt.kind!=='under'&&Math.abs(ox*c-oz*s)<Lt.w/2-8&&Math.abs(ox*s+oz*c)<Lt.d/2-8)B.cand.push([t*B.L,Lt,fx,fz,yb])}
     B.cand.sort((p,q)=>p[0]-q[0]);let lp=-1e9;for(const [d,Lt,fx,fz,yb] of B.cand){if(d-lp<110||d<20||d>B.L-20||Lt.kind==='pier')continue;lp=d;Lt.kind='pier';Lt.used=true;prism(0,fx,0,yb-3,fz,10,10,.5,B.yaw);prism(4,fx,yb-3,yb,fz,20,14,.9,B.yaw)}
-    const {ax,az,ay,bx,bz,by}=B,nx=dz/B.L,nz=-dx/B.L;ramp(0,ax,az,ay,bx,bz,by,24,4,.5);ramp(8,ax,az,ay+.2,bx,bz,by+.2,22,.2,.9);
-    for(const e of[-1,1]){ramp(7,ax+nx*e*11.4,az+nz*e*11.4,ay+1.4,bx+nx*e*11.4,bz+nz*e*11.4,by+1.4,1.2,1.4,.6);fine(()=>ramp(1,ax+nx*e*12.1,az+nz*e*12.1,ay-2.6,bx+nx*e*12.1,bz+nz*e*12.1,by-2.6,.4,.5))}}
+    const {ax,az,ay,bx,bz,by}=B,nx=dz/B.L,nz=-dx/B.L;ramp(0,ax,az,ay,bx,bz,by,24,4,.5);ramp(14,ax,az,ay+.2,bx,bz,by+.2,22,.2,.9);
+    for(const e of[-1,1]){ramp(7,ax+nx*e*11.4,az+nz*e*11.4,ay+1.4,bx+nx*e*11.4,bz+nz*e*11.4,by+1.4,1.2,1.4,.6);fine(()=>ramp(1,ax+nx*e*10.75,az+nz*e*10.75,ay+1.06,bx+nx*e*10.75,bz+nz*e*10.75,by+1.06,.1,.14));fine(()=>ramp(1,ax+nx*e*12.1,az+nz*e*12.1,ay-2.6,bx+nx*e*12.1,bz+nz*e*12.1,by-2.6,.4,.5))}}
   // ---- the frontier past the city: parcels for ruins, plants, reactors and masts on open ground, kept apart ----
   const FH=new Map(),fok=(x,z,r)=>{const i=Math.floor(x/400),j=Math.floor(z/400);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const [px,pz,pr] of FH.get((i+a)*100000+j+b)||[])if(Math.hypot(px-x,pz-z)<pr+r+20)return false;
     const k=i*100000+j;if(!FH.has(k))FH.set(k,[]);FH.get(k).push([x,z,r]);return true};
@@ -239,6 +268,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   lot({kind:'tether',zone:'core',x:TX,z:TZ,w:300,d:300,yaw:0,base:0,hMin:1500,hMax:1510});
   lot({kind:'spire',zone:'core',x:cx,z:cz,w:90,d:90,yaw:0,base:TOP,hMin:500,hMax:600});
   for(const sx of[-1,1])for(const sz of[-1,1])lot({kind:'obelisk',zone:'core',x:cx+sx*470,z:cz+sz*470,w:30,d:30,yaw:0,base:TOP,hMin:150,hMax:150});
+  OW2.BR=BR;ow2BldPlan();
   OW2.stat={map:K.flush(),lots:OW2.lots.length,blocks:nb,bridges:BR.length,decks:DIS.filter(D=>D.E).length};G.visible=false;
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
@@ -250,7 +280,7 @@ function ow2Tick(){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&
   // the body waits under the spectator (map arrow, area check); it never moves on its own
   const S=OW2.sp;P.pos.set(S.x,0,S.z);P.vel.set(0,0,0);P.vy=0;P.face=camYawV+PI;FIGHTERS[0].H.root.visible=false;
   // fine detail only near the camera
-  const R2=(2000*GOV.far())**2,px=camera.position.x,pz=camera.position.z;for(const L of OW2.lod)L.m.visible=(L.x-px)**2+(L.z-pz)**2<R2;ow2GroundTick()}
+  const R2=(2000*GOV.far())**2,px=camera.position.x,pz=camera.position.z;for(const L of OW2.lod)L.m.visible=(L.x-px)**2+(L.z-pz)**2<R2;ow2GroundTick();ow2BldTick()}
 // spectator camera: looks where the drag points, moves on the ground plane with the stick, climbs/sinks with the buttons
 function ow2Cam(dt){const S=OW2.sp;let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const ky=1-Math.exp(-16*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);

@@ -604,10 +604,44 @@ def _arrays(b,ao):
                 I.append(k)
         out[m]=dict(v=np.array(P,dtype=np.int64),uv=np.array(U,dtype=np.int64).reshape(-1,2) if need_uv else None,i=np.array(I,dtype=np.uint32))
     return co,out
-def export(b,meta=None):
+def _lodbm(b,small=2.6,target=7000):
+    # far copy for the open world: movers merged at rest, small loose parts dropped, flat runs of faces dissolved into one
+    bm=b.bm.copy()
+    for m in b.movers:
+        if not len(m.bm.verts):continue
+        t=m.bm.copy();bmesh.ops.translate(t,verts=t.verts[:],vec=Vector(m.pivot));me=bpy.data.meshes.new('_t');t.to_mesh(me);t.free();bm.from_mesh(me);bpy.data.meshes.remove(me)
+    bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=.002)
+    seen=set();kill=[]
+    for v in bm.verts:
+        if v in seen:continue
+        st=[v];isl=[];seen.add(v)
+        while st:
+            q=st.pop();isl.append(q)
+            for e in q.link_edges:
+                o=e.other_vert(q)
+                if o not in seen:seen.add(o);st.append(o)
+        xs=[p.co.x for p in isl];ys=[p.co.y for p in isl];zs=[p.co.z for p in isl]
+        if math.hypot(max(xs)-min(xs),max(ys)-min(ys),max(zs)-min(zs))<small:kill.extend(isl)
+    if kill:bmesh.ops.delete(bm,geom=kill,context='VERTS')
+    bmesh.ops.dissolve_limit(bm,angle_limit=math.radians(4),verts=bm.verts[:],edges=bm.edges[:],delimit={'MATERIAL','UV'})
+    bmesh.ops.triangulate(bm,faces=bm.faces[:],quad_method='BEAUTY',ngon_method='BEAUTY')
+    if len(bm.faces)>target:
+        # still heavy (interiors, furniture, containers): collapse edges down to the target
+        me=bpy.data.meshes.new('_d');bm.to_mesh(me);bm.free();o=bpy.data.objects.new('_d',me);bpy.context.scene.collection.objects.link(o)
+        md=o.modifiers.new('d','DECIMATE');md.decimate_type='COLLAPSE';md.ratio=target/len(me.polygons);md.use_collapse_triangulate=True
+        dg=bpy.context.evaluated_depsgraph_get();ev=o.evaluated_get(dg);bm=bmesh.new();bm.from_mesh(ev.to_mesh());ev.to_mesh_clear()
+        bpy.data.objects.remove(o);bpy.data.meshes.remove(me)
+    return bm
+def export(b,meta=None,lod=True):
+    lb=None
+    if lod:
+        lb=Bld(b.name+'_l');lb.bm.free();lb.bm=_lodbm(b);lb.uvl=lb.bm.loops.layers.uv.get('uv')
+    _export(b,meta)
+    if lb:_export(lb,{},flat=True)
+def _export(b,meta=None,flat=False):
     # writes out/<name>.json + .bin (raw; pack.mjs compresses)
     for x in [b]+b.movers:_prep(x)
-    aos=_bake([(b,False)]+[(m,True) for m in b.movers])
+    aos=[np.ones(len(b.bm.verts),dtype=np.float32)] if flat else _bake([(b,False)]+[(m,True) for m in b.movers])
     hdr=dict(name=b.name,meta=meta or b.meta,parts=[]);blob=bytearray()
     co_all=[];parts=[]
     for x,ao in zip([b]+b.movers,aos):

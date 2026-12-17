@@ -27,11 +27,6 @@ function ow2GroundFill(cx,cy,cz){const g=GOV.far(),R1=1100*g,R0=320*g,R1q=R1*R1,
   // highest), so every road (0.3 m) and block runs over them
   {const M=OW2.gm,N=OW2.gN,gx=OW2X-OW2H,gz=OW2Z-OW2H,i0=Math.max(0,Math.floor((cx-R1-gx)/24)),i1=Math.min(N-1,Math.floor((cx+R1-gx)/24)),j0=Math.max(0,Math.floor((cz-R1-gz)/24)),j1=Math.min(N-1,Math.floor((cz+R1-gz)/24));
     for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(M[i*N+j]===2){const h=ow2Hash(i*131,j*7+3),r=Math.floor(h*24)%4;put(Math.floor(h*6),gx+12+i*24,0,gz+12+j*24,r*PI/2,1,1,.11)}}
-  // roads: tiles of about 24 m along and across, only the stretch within reach of the camera
-  const rs=++OW2G.st;for(let i=Math.floor((cx-R1)/HS);i<=Math.floor((cx+R1)/HS);i++)for(let j=Math.floor((cz-R1)/HS);j<=Math.floor((cz+R1)/HS);j++){const A=OW2.rh.get(i*100000+j);if(!A)continue;
-    for(const k of A){if(OW2G.rseen[k]===rs)continue;OW2G.rseen[k]=rs;const [ax,az,bx,bz,w,y,top]=OW2.rd[k],Lr=Math.hypot(bx-ax,bz-az);if(Lr<1)continue;const ux=(bx-ax)/Lr,uz=(bz-az)/Lr,yaw=Math.atan2(-uz,ux);
-      const n=Math.max(1,Math.round(Lr/24)),st_=Lr/n,m=Math.max(1,Math.round(w/24)),sw_=w/m,tc=(cx-ax)*ux+(cz-az)*uz,k0=Math.max(0,Math.floor((tc-R1)/st_)),k1=Math.min(n-1,Math.ceil((tc+R1)/st_));
-      for(let p=k0;p<=k1;p++){const t=(p+.5)*st_;for(let q=0;q<m;q++){const o=-w/2+(q+.5)*sw_;let v=9,f=0;if(m===1)v=12;else if(q===m-1)f=1;else if(q>0){if(m%2&&q===(m-1)/2)v=11;else if(!(m%2)&&(q===m/2-1||q===m/2)){v=10;f=q<m/2?1:0}else v=ow2Hash(k*53+p,q*71)<.15?13:8}
-          put(v,ax+ux*t+uz*o,y,az+uz*t-ux*o,yaw+f*PI,st_/24,sw_/24,top/.3)}}}}
+  // roads are no longer tiled: the road surfaces carry their markings themselves (09d, road material)
   for(const q of L){for(const I of q.ms)I.count=q.n;q.A.needsUpdate=true}}
 function ow2GroundTick(){if(!OW2G.I)return;const p=camera.position;if((p.x-OW2G.px)**2+(p.y-OW2G.py)**2+(p.z-OW2G.pz)**2<1600)return;OW2G.px=p.x;OW2G.py=p.y;OW2G.pz=p.z;ow2GroundFill(p.x,p.y,p.z)}

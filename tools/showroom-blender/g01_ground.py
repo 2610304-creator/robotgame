@@ -207,9 +207,9 @@ if __name__=='__main__':
             if i<6:
                 for v in b.bm.verts:
                     if v.co.y>H+.15:v.co.y=H+.15+(v.co.y-H-.15)*.2
-            b.meta={};export(b)
+            b.meta={};export(b,lod=False)
     for i,f in enumerate(ROADS):
         for lo in (False,True):
             nm='b%d'%((60 if lo else 70)+i)
             if only and nm not in only:continue
-            reset();b=Bld(nm);f(b,lo);b.meta={};export(b)
+            reset();b=Bld(nm);f(b,lo);b.meta={};export(b,lod=False)
