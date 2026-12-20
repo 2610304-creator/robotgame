@@ -146,10 +146,45 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       if(ry)box(4,x+fx*(T/2-1),0,2.5,z,3,L+3);else box(4,x,0,2.5,z+fz*(T/2-1),L+3,3)}
     const lx=x-T/2+60,lz=z-T/2+60;for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0,lx+a*14,-240,60,lz+b*14,4,4,.55);for(let y=-220;y<60;y+=40)box(0,lx,y,y+2,lz,32,32,.5);box(2,lx,58,60,lz,30,30)}
   // ---- the acropolis: three terraced tiers, gilded edges, ribs and lit slots on the cliffs ----
-  const inFan=()=>0;
+  // the stepped stands round the plaza (below) bury the tier walls: their ribs are left out (draws kept)
+  const inFan=()=>1;
   AP.forEach((a,k)=>{const y0=k*TOP/3,y1=y0+TOP/3;ogon(k%2?5:0,cx,y0,y1,cz,2*a,.55);ogon(4,cx,y1-1.5,y1-.25,cz,2*a+2,1);
     for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),L=2*a*Math.tan(PI/8);for(let u=-L/2+20;u<L/2-10;u+=rr(28,46)){const px=cx+ux*(a+1)+uz*u,pz=cz+uz*(a+1)-ux*u,sk=inFan(k,i,u)||inFan(k,i,u+8);
       if(!sk)box(0,px,y0,y1-2,pz,3,2.5,.5,fa);if(rnd()<.35){const m=pick([2,9,1]),s0=rr(6,14),s1=rr(24,34);if(!sk)fine(()=>box(m,px+uz*8,y0+3*s0,y0+3*s1,pz-ux*8,1.2,.6,1,fa))}}}});
+  // ---- stepped stands round the whole plaza: steps of 3 m rise and 2.4 m depth follow the plateau edge from the top down to the ground,
+  // straight along the faces and swept round the corners; every ten steps a flat 12 m paved floor with a tactile line
+  // (after the landings of Odesa's Potemkin stairs), two aisles of 1.2 m steps with handrails per face; under the avenue
+  // decks the rows are cut down below the deck. One mesh per material ----
+  {const a=AP[2],L0=2*a*Math.tan(PI/8),SB=[],AB=[];let d=0;const band=(w,h,m)=>{SB.push([d,d+w,h,m]);d+=w};
+    for(let t=1;t<120;t++){band(2.4,TOP-3*t,7);if(t%10===0){band(2.4,TOP-3*t,13);band(1.2,TOP-3*t,4);band(8.4,TOP-3*t,13)}}
+    const D=d;OW2.stair=[cx,cz,a+D];
+    for(const [d0,d1,h,m] of SB)if(m!==7)AB.push([d0,d1,h,m]);else{const c=(d0+d1)/2;AB.push([d0,c,h+1.5,7],[c,d1,h,7])}
+    const UA=L0/4,AWd=5,MB={},q=(m,P,n)=>{const o=MB[m]||(MB[m]=[]);const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]],
+        c=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],f=c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0;const T=f?[0,2,1,0,3,2]:[0,1,2,0,2,3];for(const k of T)o.push(...P[k],...n)};
+    // bands of one strip: risers between rows, the last one down to the ground
+    const strip=(B,Pt,nr)=>{B.forEach(([d0,d1,h,m],i)=>{q(m,[Pt(d0,0,h),Pt(d0,1,h),Pt(d1,1,h),Pt(d1,0,h)],[0,1,0]);
+        const hp=i?B[i-1][2]:null;if(i&&hp!==h){const n=nr(d0),s=hp>h?1:-1;q(7,[Pt(d0,0,Math.min(h,hp)),Pt(d0,1,Math.min(h,hp)),Pt(d0,1,Math.max(h,hp)),Pt(d0,0,Math.max(h,hp))],[n[0]*s,0,n[2]*s])}});
+      const n=nr(D),h=B[B.length-1][2];q(7,[Pt(D,0,0),Pt(D,1,0),Pt(D,1,h),Pt(D,0,h)],n)};
+    const hAt=(B,r)=>{for(const c of B)if(r>=c[0]&&r<c[1])return c[2];return 0};
+    for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),W=(l,u,y)=>[cx+ux*l+uz*u,y,cz+uz*l-ux*u],N=[ux,0,uz],Tn=[uz,0,-ux],
+        cw=i%2?18:48,hb=i%2?(e=>TOP-5.3-e*(TOP-SKY)/(3300-a)):(e=>TOP-2.3-e*TOP/(3300-a)),CB=SB.map(([d0,d1,h,m])=>[d0,d1,Math.min(h,hb(d1)),m]);
+      const SG=[[-L0/2,-UA-AWd,SB],[-UA-AWd,-UA+AWd,AB],[-UA+AWd,-cw,SB],[-cw,cw,CB],[cw,UA-AWd,SB],[UA-AWd,UA+AWd,AB],[UA+AWd,L0/2,SB]];
+      SG.forEach(([u0,u1,B],g)=>{strip(B,(e,s,y)=>W(a+e,s?u1:u0,y),()=>N);
+        if(g<SG.length-1){const B2=SG[g+1][2],br=[...new Set([...B,...B2].flatMap(c=>[c[0],c[1]]))].sort((x,y)=>x-y);
+          for(let b=0;b+1<br.length;b++){const ra=br[b],rb=br[b+1],h1=hAt(B,(ra+rb)/2),h2=hAt(B2,(ra+rb)/2);if(h1===h2)continue;const s=h1>h2?1:-1,lo=Math.min(h1,h2),hi=Math.max(h1,h2);
+            q(7,[W(a+ra,u1,lo),W(a+rb,u1,lo),W(a+rb,u1,hi),W(a+ra,u1,hi)],[Tn[0]*s,0,Tn[2]*s])}}});
+      // corner: rows swept round the plateau corner
+      const V=W(a,L0/2,0),NC=10;for(let c=0;c<NC;c++){const p0=fa+c*PI/4/NC,p1=fa+(c+1)*PI/4/NC,pm=(p0+p1)/2;
+        strip(SB,(e,s,y)=>{const p=s?p1:p0;return [V[0]+Math.sin(p)*e,y,V[2]+Math.cos(p)*e]},()=>[Math.sin(pm),0,Math.cos(pm)])}
+      // handrails on both sides of each aisle
+      fine(()=>{const hN=e=>{for(const [d0,d1,h,m] of SB)if(e>=d0&&e<d1)return m!==7?h:h+3*(d1-e)/(d1-d0);return 0};
+        for(const ua of[-UA,UA])for(const sd of[-1,1]){const u=ua+sd*(AWd-.6);let e0=1;for(const [d0,d1,h,m] of SB)if(m===4||d1>=D){const e1=m===4?d0-2.4-1:D-1;
+            const [ax,,az]=W(a+e0,u,0),[bx,,bz]=W(a+e1,u,0);ramp(0,ax,az,hN(e0)+3.6,bx,bz,hN(e1)+3.6,.25,.25,.7);
+            for(let e=e0;e<=e1;e+=12){const [px,,pz]=W(a+e,u,0);box(0,px,hAt(AB,e)-.3,hN(e)+3.6,pz,.25,.25,.7,fa)}e0=d1+8.4+1;if(d1>=D)break}}
+      })}
+    for(const m in MB){const A=new Float32Array(MB[m]),n=A.length/6,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let v=0;v<n;v++){pos.set(A.subarray(v*6,v*6+3),v*3);nor.set(A.subarray(v*6+3,v*6+6),v*3)}
+      const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.computeBoundingSphere();
+      const I=new THREE.InstancedMesh(g,OW2.MAT[m],1);I.setMatrixAt(0,new THREE.Matrix4());I.setColorAt(0,new THREE.Color().setScalar(m==7?.55:m==12?.9:m==4?1:.8));I.receiveShadow=true;G.add(I)}}
   // ---- grand avenues: a plateau section on all eight; the even ones ramp down to the ground, the odd ones carry the skyways ----
   for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=3300,P=r=>[cx+ux*r,cz+uz*r];
     const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.7]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
@@ -186,7 +221,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     {const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,.3])}
     if(y>1){if(rnd()<.4)rnd();return}  // nothing on the plaza (the draws are kept, so the rest of the map stays as it was)
     box(14,mx,y,y+.335,mz,sw,L+sw,3.9,yaw);
-    if(rnd()<.4)fine(()=>{const c=Math.cos(yaw),s=Math.sin(yaw),e=rnd()<.5?-1:1,px=mx+c*e*(sw/2+3),pz=mz-s*e*(sw/2+3);box(0,px,y,y+16,pz,1,1,.6);box(2,px-c*e*2.5,y+15.4,y+16.2,pz+s*e*2.5,1.4,4.5,1,yaw)})};
+    if(rnd()<.4)fine(()=>{const c=Math.cos(yaw),s=Math.sin(yaw),e=rnd()<.5?-1:1,px=mx+c*e*(sw/2+3),pz=mz-s*e*(sw/2+3);if(octR(px,pz)<OW2.stair[2]+3)return;box(0,px,y,y+16,pz,1,1,.6);box(2,px-c*e*2.5,y+15.4,y+16.2,pz+s*e*2.5,1.4,4.5,1,yaw)})};
   const deckCell=(D,C)=>{const E=D.E,{i,j}=C,U=D.U,V=D.V,a0=U[i],a1=U[i+1],b0=V[j],b1=V[j+1],W=D.W,yaw=D.a,sw=D.T.sw,[x,z]=W((a0+a1)/2,(b0+b1)/2);
     box(13,x,E-6,E,z,a1-a0,b1-b0,.45,yaw);
     for(const [ua,va,ub,vb,du,dv,ni,nj] of[[a0,b0,a0,b1,-1,0,i-1,j],[a1,b0,a1,b1,1,0,i+1,j],[a0,b0,a1,b0,0,-1,i,j-1],[a0,b1,a1,b1,0,1,i,j+1]]){
@@ -204,10 +239,12 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     for(let j=0;j<V.length;j++)for(let i=0;i<U.length-1;i++)if(D.mine((U[i]+U[i+1])/2,V[j]))street(W(U[i],V[j]),W(U[i+1],V[j]),sw,-1);
     for(const C of D.C.values()){nb++;const {u0,u1,v0,v1,x,z}=C,bw=u1-u0,bd=v1-v0,r=Math.hypot(x-cx,z-cz),dens=clamp(1-r/CITY,0,1),hf=(.55+ow2Noise(x/900,z/900)*.9)*(.6+dens*.7),y0=gy(x,z);
       const hMin=Math.max(12,T.h[0]*hf),hMax=Math.max(hMin+12,T.h[1]*hf),zb={zone:D.t,yaw:D.a};
-      if(C.deck)deckCell(D,C);
-      OW2.cells.push({x,z,a:D.a,w:bw,d:bd,y:y0,t:D.t,E:C.deck?E:0,top:!(C.hub||C.open||C.lift||C.well),lift:!!C.lift,r})
+      // a deck that would cut into the stands round the plaza is left out (its cell is planned all the same)
+      const cut=C.deck&&[0,.25,.5,.75,1].some(p=>[0,.25,.5,.75,1].some(q=>{const [px,pz]=D.W(lerp(U[C.i],U[C.i+1],p),lerp(V[C.j],V[C.j+1],q));return octR(px,pz)<OW2.stair[2]+8}));
+      if(C.deck&&!cut)deckCell(D,C);
+      OW2.cells.push({x,z,a:D.a,w:bw,d:bd,y:y0,t:D.t,E:C.deck?E:0,top:!(C.hub||C.open||C.lift||C.well),lift:!!C.lift,r,cut})
       // the block itself is a raised platform clad in machine-deck modules (09d2); a deck cell has one under the deck and one on it
-      if(y0<1)OW2.blk.push([x,z,D.a,bw+8,bd+8,y0]);if(C.deck)OW2.blk.push([x,z,D.a,bw+8,bd+8,E]);if(C.lift)continue;
+      if(y0<1)OW2.blk.push([x,z,D.a,bw+8,bd+8,y0]);if(C.deck&&!cut)OW2.blk.push([x,z,D.a,bw+8,bd+8,E]);if(C.lift)continue;
       if(D.t==='ind'||D.t==='hab'||D.t==='park'){lot({...zb,kind:D.t,x,z,w:bw,d:bd,base:y0,hMin,hMax});continue}
       if(!E&&rnd()<.06){lot({...zb,kind:'park',x,z,w:bw,d:bd,base:y0,hMin:0,hMax:40});continue}
       if(!E&&rnd()<.04){lot({...zb,kind:'free',x,z,w:bw,d:bd,base:y0,hMin,hMax});continue}
@@ -216,8 +253,8 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
         if(w>=d){const m=a0+w*rr(.35,.65);sp(a0,b0,m,b1);sp(m,b0,a1,b1)}else{const m=b0+d*rr(.35,.65);sp(a0,b0,a1,m);sp(a0,m,a1,b1)}};sp(u0,v0,u1,v1);
       for(const [a0,b0,a1,b1] of Ls){const g=T.gap*rr(.5,1),w=a1-a0-g,d=b1-b0-g;if(w<10||d<10)continue;const [lx,lz]=W((a0+a1)/2,(b0+b1)/2);
         if(C.deck){const ua=Math.max(a0+g/2,u0+14),ub=Math.min(a1-g/2,u1-14),va=Math.max(b0+g/2,v0+14),vb=Math.min(b1-g/2,v1-14);
-          if(ub-ua>=10&&vb-va>=10){const [qx,qz]=W((ua+ub)/2,(va+vb)/2);lot({...zb,kind:'under',x:qx,z:qz,w:ub-ua,d:vb-va,base:0,hMin:12,hMax:E-6,cap:true})}
-          if(!C.hub&&!C.open)lot({...zb,kind:kindOf(D.t,w,d),x:lx,z:lz,w,d,base:E,hMin,hMax})}
+          if(ub-ua>=10&&vb-va>=10){const [qx,qz]=W((ua+ub)/2,(va+vb)/2);lot({...zb,kind:'under',x:qx,z:qz,w:ub-ua,d:vb-va,base:0,hMin:12,hMax:E-6,cap:true}).used=cut}
+          if(!C.hub&&!C.open)lot({...zb,kind:kindOf(D.t,w,d),x:lx,z:lz,w,d,base:E,hMin,hMax}).used=cut}
         else lot({...zb,kind:kindOf(D.t,w,d),x:lx,z:lz,w,d,base:y0,hMin:C.well?E+30:hMin,hMax:C.well?Math.max(hMax,E+60):hMax})}}});
   // ---- bridges: parcels under them are capped below the deck; piers stand on parcels the bridge crosses, about every 110 m ----
   // a bridge meets the skyway where it is: level at 64 m, or on its descent from the plaza (yc, the level height, still caps what stands beneath)
