@@ -64,8 +64,8 @@ function ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
     if(C.E){if(C.top)fill(C,0,0,C.w,C.d,C.E+1.1,capBR(C.x,C.z,Math.hypot(C.w,C.d)/2,hz,C.E+1.1),list,0);if(!C.lift)fill(C,0,0,C.w-12,C.d-12,C.y+1.1,C.E-10.5-C.y,OW2B_Z.under,0)}
     else if(C.top)fill(C,0,0,C.w,C.d,C.y+1.1,capBR(C.x,C.z,Math.hypot(C.w,C.d)/2,hz,C.y+1.1),list,0);
     if(C.y>1)for(let i=n0;i<P.length;i++)drop.add(i)}
-  // nor do the grounds of the amphitheatre stairs
-  for(let i=0;i<P.length;i++)if((OW2.fans||[]).some(f=>Math.hypot(P[i][5]-f[0],P[i][6]-f[1])<f[2]+T[P[i][0]].r))drop.add(i);  // the central plaza keeps no buildings (planned all the same, so every other block keeps its draw)
+  // nor does the ground under the stepped stands round the plaza
+  {const [sx,sz,sR]=OW2.stair;for(let i=0;i<P.length;i++){const a=Math.abs(P[i][5]-sx),b=Math.abs(P[i][6]-sz);if(Math.max(a,b,(a+b)/Math.SQRT2)<sR+T[P[i][0]].r+4)drop.add(i)}}  // the central plaza keeps no buildings (planned all the same, so every other block keeps its draw)
   // landmarks and frontier parcels
   const LM={arena:['b49','b26'],gate:['b50'],tether:['b51'],spire:['b52'],obelisk:['b53']};let na=0;
   for(const L of OW2.lots){if(LM[L.kind]){const k=ti(L.kind==='arena'?LM.arena[na++%2]:LM[L.kind][0]);if(k>=0)put(k,L.x,L.base+(L.base>1?1.1:0),L.z,L.yaw||0);continue}
