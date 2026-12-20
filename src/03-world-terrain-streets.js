@@ -25,7 +25,7 @@ function groundRaw(x,z){const dc=x-coastX(z);
 // expressway tunnels at the four map ends: an open cut from the mountain foot to the portal, then a tube to the map edge
 const TUNS=[];
 function tunAt(x,z){for(let k=0;k<TUNS.length;k++){const T=TUNS[k],cr=T.ax==='z'?x-T.c:z-T.c;if(cr<=-TUNW||cr>=TUNW)continue;const al=T.ax==='z'?z:x;if(al<T.a0||al>T.a1)continue;return T}return null}
-function terrH(x,z,y){if(x>20000)return 0;const T=tunAt(x,z);if(T){const al=T.ax==='z'?z:x;if(al>=T.p0&&al<=T.p1){if(y<TUNR)return 0;return Math.max(TUNH,groundRaw(x,z))}return 0}return groundRaw(x,z)}
+function terrH(x,z,y){if(x>20000)return OW2W.on&&ow2In(x)?ow2Plaza(x,z):0;const T=tunAt(x,z);if(T){const al=T.ax==='z'?z:x;if(al>=T.p0&&al<=T.p1){if(y<TUNR)return 0;return Math.max(TUNH,groundRaw(x,z))}return 0}return groundRaw(x,z)}
 function inWater(x,z,y){return y<-.5&&!tunAt(x,z)&&groundRaw(x,z)<-.95}
 function mkTun(ax,c,dir){const edge=dir<0?-HALF:HALF,g=(o,al)=>ax==='z'?groundRaw(c+o,al):groundRaw(al,c+o);
   let p=edge;for(let s=0;s<4500;s+=2){const al=edge-dir*s;if(Math.min(g(-TUNW,al),g(0,al),g(TUNW,al))>=TUNH+2)p=al;else break}
@@ -104,6 +104,6 @@ function deckH(s,x,z){const dx=s.bx-s.ax,dz=s.bz-s.az;let t=((x-s.ax)*dx+(z-s.az
   const px=s.ax+dx*t,pz=s.az+dz*t;if((x-px)**2+(z-pz)**2>s.w*s.w)return null;return s.ha+(s.hb-s.ha)*t}
 function dkAdd(ax,az,ha,bx,bz,hb,w){const s={ax,az,ha,bx,bz,hb,w,L2:(bx-ax)**2+(bz-az)**2||1};
   for(let i=Math.floor((Math.min(ax,bx)-w+HALF)/DKS);i<=Math.floor((Math.max(ax,bx)+w+HALF)/DKS);i++)for(let j=Math.floor((Math.min(az,bz)-w+HALF)/DKS);j<=Math.floor((Math.max(az,bz)+w+HALF)/DKS);j++){const k=i*1000+j;let L=DK.get(k);if(!L)DK.set(k,L=[]);L.push(s)}}
-function groundAt(x,z,y){if(x>20000)return 0;let g=terrH(x,z,y);if(g===0&&padAt(x,z))g=PAD;
+function groundAt(x,z,y){let g;if(x>20000){if(!(OW2W.on&&ow2In(x)))return 0;g=ow2Plaza(x,z)}else{g=terrH(x,z,y);if(g===0&&padAt(x,z))g=PAD}
   const L=DK.get(dkKey(x,z));if(L)for(const s of L){const h=deckH(s,x,z);if(h!==null&&h<=y+.8&&h>g)g=h}return g}
 

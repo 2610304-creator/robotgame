@@ -31,7 +31,7 @@ const sfx={shot:()=>{noise(.07,.3,3200);tone(380,.08,'square',.07,110)},big:()=>
   tf:()=>{for(let i=0;i<8;i++)noise(.035,.28,3500,i*.085);tone(260,.7,'square',.06,820)},crash:()=>{noise(.3,.6,1400);tone(90,.2,'square',.12,40)}};
 
 // ---------- collisions ----------
-function nearCols(x,z,fn,R=1){if(x>20000){const si=Math.floor((x+HALF)/SHCS),sj=Math.floor((z+HALF)/SHCS);for(let i=si-R;i<=si+R;i++)for(let j=sj-R;j<=sj+R;j++){const L=SHC.get(shcK(i,j));if(L)for(const c of L)fn(c)}const m=(R+1)*SHCS;for(const d of SHOW.dyn)if(d.on&&Math.abs(d.x-x)<m+d.rs&&Math.abs(d.z-z)<m+d.rs)for(const c of d.cs)fn(c);return}const ci=Math.floor((x+HALF)/BS),cj=Math.floor((z+HALF)/BS);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const L=cells.get(i*1024+j);if(L)for(const c of L)fn(c)}}
+function nearCols(x,z,fn,R=1){if(x>20000&&OW2W.on&&ow2In(x)){ow2Cols(x,z,fn);return}if(x>20000){const si=Math.floor((x+HALF)/SHCS),sj=Math.floor((z+HALF)/SHCS);for(let i=si-R;i<=si+R;i++)for(let j=sj-R;j<=sj+R;j++){const L=SHC.get(shcK(i,j));if(L)for(const c of L)fn(c)}const m=(R+1)*SHCS;for(const d of SHOW.dyn)if(d.on&&Math.abs(d.x-x)<m+d.rs&&Math.abs(d.z-z)<m+d.rs)for(const c of d.cs)fn(c);return}const ci=Math.floor((x+HALF)/BS),cj=Math.floor((z+HALF)/BS);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const L=cells.get(i*1024+j);if(L)for(const c of L)fn(c)}}
 function collide(p,r,step=0,bh=1.2){let hit=null;nearCols(p.x,p.z,c=>{
   if(c.cam)return;if(p.y>=(c.h??1.8)-step-.03||p.y+bh<(c.y0||0))return;
   if(c.r){const dx=p.x-c.cx,dz=p.z-c.cz,d=Math.hypot(dx,dz),m=c.r+r;if(d<m&&d>1e-4){p.x=c.cx+dx/d*m;p.z=c.cz+dz/d*m;hit={x:dx/d,z:dz/d}}return}
