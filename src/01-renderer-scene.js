@@ -36,7 +36,7 @@ scene.background=new THREE.Color(HORIZON);
 scene.add(new THREE.HemisphereLight(0xc9dcf2,0x6e6255,.62));
 const sun=new THREE.DirectionalLight(0xffe9d2,2.25);sun.castShadow=true;
 // adaptive quality: the frame rate is watched all the time and the cost is stepped down (reflection, resolution, shadow map, bloom,
-// robot detail and shadow casters, see robotLod); the resolution never drops below 75 %, where the picture would turn to mush
+// enemy shadow casters, see robotLod); the resolution never drops below 75 %, where the picture would turn to mush
 // whenever frames run long, and back up once it is smooth again, so the game stays fluid on any device
 const GOV={lv:(()=>{try{return matchMedia('(pointer:coarse)').matches?2:0}catch(e){return 0}})(),
   L:[[1,1,1,4096,1],[0,1,1,4096,1],[0,1,.9,2048,1],[0,0,.85,2048,1],[0,0,.8,1024,.8],[0,0,.75,1024,.7],[0,0,.75,1024,.6]],far(){return this.L[this.lv][4]},

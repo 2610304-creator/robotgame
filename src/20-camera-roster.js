@@ -114,7 +114,7 @@ resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5
 {const _bs=new V3(),_v1t=new V3(),_q1t=new Q4();for(const k in ALL){const H=ALL[k].H;H.root.updateMatrixWorld(true);H.DET1=[];H.DET2=[];H.SH2=[];
   H.root.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;o.matrixWorld.decompose(_v1t,_q1t,_bs);
     const r=g.boundingSphere.radius*Math.max(_bs.x,_bs.y,_bs.z)/(H.root.scale.x||1);if(r<.45)o.castShadow=false;else if(r<1&&o.castShadow)H.SH2.push(o);if(r<.35)H.DET1.push(o);else if(r<.6)H.DET2.push(o)});H.lod=0}}
-// under load (governor step 4 and up) the small details drop out at half the distance and only the big parts of the enemies cast shadows
+// under load (governor step 4 and up) only the big parts of the enemies cast shadows
 function robotLod(F){const H=F.H;if(!H.DET1||!H.root.visible)return;const ld=GOV.lv>=4,st=ld&&!F.isPlayer;if(H.shThin!==st){H.shThin=st;for(const o of H.SH2)o.castShadow=!st}
-  const k=ld?.5:1,d=camera.position.distanceTo(F.P.pos)/H.HSC,hy=H.lod?-3:3,l=d>(60+hy)*k?2:d>(26+hy)*k?1:0;if(l===H.lod)return;H.lod=l;
+  const d=camera.position.distanceTo(F.P.pos)/H.HSC,hy=H.lod?-3:3,l=d>60+hy?2:d>26+hy?1:0;if(l===H.lod)return;H.lod=l;
   for(const o of H.DET1)o.visible=l<1;for(const o of H.DET2)o.visible=l<2}
