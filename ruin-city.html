@@ -257,10 +257,11 @@ scene.background=new THREE.Color(HORIZON);
  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(es,.02).texture}
 scene.add(new THREE.HemisphereLight(0xc9dcf2,0x6e6255,.62));
 const sun=new THREE.DirectionalLight(0xffe9d2,2.25);sun.castShadow=true;
-// adaptive quality: the frame rate is watched all the time and the cost is stepped down (reflection, resolution, shadow map, bloom)
+// adaptive quality: the frame rate is watched all the time and the cost is stepped down (reflection, resolution, shadow map, bloom,
+// robot detail and shadow casters, see robotLod); the resolution never drops below 75 %, where the picture would turn to mush
 // whenever frames run long, and back up once it is smooth again, so the game stays fluid on any device
 const GOV={lv:(()=>{try{return matchMedia('(pointer:coarse)').matches?2:0}catch(e){return 0}})(),
-  L:[[1,1,1,4096,1],[0,1,1,4096,1],[0,1,.85,2048,1],[0,0,.75,2048,1],[0,0,.65,1024,.8],[0,0,.55,1024,.7],[0,0,.45,1024,.6]],far(){return this.L[this.lv][4]},
+  L:[[1,1,1,4096,1],[0,1,1,4096,1],[0,1,.9,2048,1],[0,0,.85,2048,1],[0,0,.8,1024,.8],[0,0,.75,1024,.7],[0,0,.75,1024,.6]],far(){return this.L[this.lv][4]},
   refl(){return!!this.L[this.lv][0]},bloom(){return!!this.L[this.lv][1]},prs(){return this.L[this.lv][2]},sm(){return this.L[this.lv][3]}};
 const SM=(devicePixelRatio||1)>1.5&&innerWidth<1000?1024:2048;sun.shadow.mapSize.set(SM,SM);
 Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:240});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;
@@ -8180,10 +8181,12 @@ const bn_=(F,k,s)=>F.H.bn[k][s];
 resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);
 
 // ---------- performance: small robot parts cast no shadow, and far robots hide their small details (two levels) ----------
-{const _bs=new V3(),_v1t=new V3(),_q1t=new Q4();for(const k in ALL){const H=ALL[k].H;H.root.updateMatrixWorld(true);H.DET1=[];H.DET2=[];
+{const _bs=new V3(),_v1t=new V3(),_q1t=new Q4();for(const k in ALL){const H=ALL[k].H;H.root.updateMatrixWorld(true);H.DET1=[];H.DET2=[];H.SH2=[];
   H.root.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;o.matrixWorld.decompose(_v1t,_q1t,_bs);
-    const r=g.boundingSphere.radius*Math.max(_bs.x,_bs.y,_bs.z)/(H.root.scale.x||1);if(r<.45)o.castShadow=false;if(r<.35)H.DET1.push(o);else if(r<.6)H.DET2.push(o)});H.lod=0}}
-function robotLod(F){const H=F.H;if(!H.DET1||!H.root.visible)return;const d=camera.position.distanceTo(F.P.pos)/H.HSC,hy=H.lod?-3:3,l=d>60+hy?2:d>26+hy?1:0;if(l===H.lod)return;H.lod=l;
+    const r=g.boundingSphere.radius*Math.max(_bs.x,_bs.y,_bs.z)/(H.root.scale.x||1);if(r<.45)o.castShadow=false;else if(r<1&&o.castShadow)H.SH2.push(o);if(r<.35)H.DET1.push(o);else if(r<.6)H.DET2.push(o)});H.lod=0}}
+// under load (governor step 4 and up) the small details drop out at half the distance and only the big parts of the enemies cast shadows
+function robotLod(F){const H=F.H;if(!H.DET1||!H.root.visible)return;const ld=GOV.lv>=4,st=ld&&!F.isPlayer;if(H.shThin!==st){H.shThin=st;for(const o of H.SH2)o.castShadow=!st}
+  const k=ld?.5:1,d=camera.position.distanceTo(F.P.pos)/H.HSC,hy=H.lod?-3:3,l=d>(60+hy)*k?2:d>(26+hy)*k?1:0;if(l===H.lod)return;H.lod=l;
   for(const o of H.DET1)o.visible=l<1;for(const o of H.DET2)o.visible=l<2}
 const ROBOT_TEXTURE=false;// set true to bring back the scratches / grime shader on robots
 // ---------- surface detail for robot materials (shader patch, no textures needed) ----------
