@@ -151,14 +151,14 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   AP.forEach((a,k)=>{const y0=k*TOP/3,y1=y0+TOP/3;ogon(k%2?5:0,cx,y0,y1,cz,2*a,.55);ogon(4,cx,y1-1.5,y1-.25,cz,2*a+2,1);
     for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),L=2*a*Math.tan(PI/8);for(let u=-L/2+20;u<L/2-10;u+=rr(28,46)){const px=cx+ux*(a+1)+uz*u,pz=cz+uz*(a+1)-ux*u,sk=inFan(k,i,u)||inFan(k,i,u+8);
       if(!sk)box(0,px,y0,y1-2,pz,3,2.5,.5,fa);if(rnd()<.35){const m=pick([2,9,1]),s0=rr(6,14),s1=rr(24,34);if(!sk)fine(()=>box(m,px+uz*8,y0+3*s0,y0+3*s1,pz-ux*8,1.2,.6,1,fa))}}}});
-  // ---- stepped stands round the whole plaza, after a sunken city square: curved seat terraces (2.4 m rise, 3 m deep, every third row
-  // planted) follow the plateau edge from the top down to the ground, straight along the faces and swept round the corners; landings
-  // with a yellow tactile line and lamps at the old tier levels, two aisles of 1.2 m steps with handrails per face; under the avenue
+  // ---- stepped stands round the whole plaza: steps of 3 m rise and 2.4 m depth follow the plateau edge from the top down to the ground,
+  // straight along the faces and swept round the corners; every ten steps a flat 12 m paved floor with a tactile line and lamps
+  // (after the landings of Odesa's Potemkin stairs), two aisles of 1.2 m steps with handrails per face; under the avenue
   // decks the rows are cut down below the deck. One mesh per material ----
   {const a=AP[2],L0=2*a*Math.tan(PI/8),SB=[],AB=[];let d=0;const band=(w,h,m)=>{SB.push([d,d+w,h,m]);d+=w};
-    for(let t=1;t<150;t++){if(t%50===0){band(2.4,TOP-2.4*t,7);band(1.2,TOP-2.4*t,4);band(3.6,TOP-2.4*t,7);continue}band(3,TOP-2.4*t,t%3?7:12)}
+    for(let t=1;t<120;t++){band(2.4,TOP-3*t,7);if(t%10===0){band(2.4,TOP-3*t,13);band(1.2,TOP-3*t,4);band(8.4,TOP-3*t,13)}}
     const D=d;OW2.stair=[cx,cz,a+D];
-    for(const [d0,d1,h,m] of SB)if(m===4||(h%120===0))AB.push([d0,d1,h,7]);else{const c=(d0+d1)/2;AB.push([d0,c,h+1.2,7],[c,d1,h,7])}
+    for(const [d0,d1,h,m] of SB)if(m!==7)AB.push([d0,d1,h,m]);else{const c=(d0+d1)/2;AB.push([d0,c,h+1.5,7],[c,d1,h,7])}
     const UA=L0/4,AWd=5,MB={},q=(m,P,n)=>{const o=MB[m]||(MB[m]=[]);const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]],
         c=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],f=c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0;const T=f?[0,2,1,0,3,2]:[0,1,2,0,2,3];for(const k of T)o.push(...P[k],...n)};
     // bands of one strip: risers between rows, the last one down to the ground
@@ -177,10 +177,10 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       const V=W(a,L0/2,0),NC=10;for(let c=0;c<NC;c++){const p0=fa+c*PI/4/NC,p1=fa+(c+1)*PI/4/NC,pm=(p0+p1)/2;
         strip(SB,(e,s,y)=>{const p=s?p1:p0;return [V[0]+Math.sin(p)*e,y,V[2]+Math.cos(p)*e]},()=>[Math.sin(pm),0,Math.cos(pm)])}
       // handrails on both sides of each aisle, lamps along the landings
-      fine(()=>{const hN=e=>{for(const [d0,d1,h] of SB)if(e>=d0&&e<d1)return h%120===0?h:h+2.4*(d1-e)/(d1-d0);return 0};
+      fine(()=>{const hN=e=>{for(const [d0,d1,h,m] of SB)if(e>=d0&&e<d1)return m!==7?h:h+3*(d1-e)/(d1-d0);return 0};
         for(const ua of[-UA,UA])for(const sd of[-1,1]){const u=ua+sd*(AWd-.6);let e0=1;for(const [d0,d1,h,m] of SB)if(m===4||d1>=D){const e1=m===4?d0-2.4-1:D-1;
             const [ax,,az]=W(a+e0,u,0),[bx,,bz]=W(a+e1,u,0);ramp(0,ax,az,hN(e0)+3.6,bx,bz,hN(e1)+3.6,.25,.25,.7);
-            for(let e=e0;e<=e1;e+=12){const [px,,pz]=W(a+e,u,0);box(0,px,hAt(AB,e)-.3,hN(e)+3.6,pz,.25,.25,.7,fa)}e0=d1+3.6+1;if(d1>=D)break}}
+            for(let e=e0;e<=e1;e+=12){const [px,,pz]=W(a+e,u,0);box(0,px,hAt(AB,e)-.3,hN(e)+3.6,pz,.25,.25,.7,fa)}e0=d1+8.4+1;if(d1>=D)break}}
         for(const [d0,,h,m] of SB)if(m===4)for(let u=-L0/2+60;u<L0/2-40;u+=150){if(Math.abs(Math.abs(u)-UA)<12||Math.abs(u)<cw+6)continue;const [px,,pz]=W(a+d0+2.4,u,0);box(0,px,h-.3,h+10,pz,.5,.5,.6,fa);box(9,px,h+9.6,h+10.4,pz,1.4,1.4,1,fa)}})}
     for(const m in MB){const A=new Float32Array(MB[m]),n=A.length/6,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let v=0;v<n;v++){pos.set(A.subarray(v*6,v*6+3),v*3);nor.set(A.subarray(v*6+3,v*6+6),v*3)}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.computeBoundingSphere();
