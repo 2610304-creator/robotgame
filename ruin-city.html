@@ -5988,10 +5988,10 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   // ---- plan ----
   const RINGS=[2200,4800,7800,11000],AV=8,TOP=360,AP0=[1780,1720,1660],CITY=8500,SKY=64;
   // the stands' rows round the plaza (distance out from the plateau edge, height, material): a person's stair at the robot's scale,
-  // 0.6 m rise and 1 m tread, and a flat 12 m floor every ten steps. They end where the city plan leaves room for them (AP0, the
-  // footprint every street, block and parcel is planned round), so the plateau top is what is left (AP)
-  const RS=.6,SB=[];{let d=0;const band=(w,h,m)=>{SB.push([d,d+w,h,m]);d+=w};for(let t=1;t<600;t++){const h=TOP-TOP*t/600;band(1,h,7);if(t%10===0){band(2.4,h,13);band(1.2,h,4);band(8.4,h,13)}}}
-  const AP=(a=>[a+120,a+60,a])(AP0[2]+417.6-SB[SB.length-1][1]);OW2.oct.AP=AP;
+  // 0.6 m rise and 1 m tread, and a 4.8 m landing every fifteen steps. The plateau top (AP) and the stands both sit inside the
+  // footprint the city plan leaves for them (AP0 and SO, which every street, block, deck and parcel is planned round)
+  const RS=.6,SB=[];{let d=0;const band=(w,h,m)=>{SB.push([d,d+w,h,m]);d+=w};for(let t=1;t<600;t++){const h=TOP-TOP*t/600;band(1,h,7);if(t%15===0){band(2.4,h,13);band(1.2,h,4);band(1.2,h,13)}}}
+  const SO=AP0[2]+417.6,AP=(a=>[a+120,a+60,a])(770.6);OW2.oct.AP=AP;
   // the skyway profile (the skyways are built further down; the stands follow it under their decks)
   const skR=[[AP[2],TOP],[3300,SKY],[9700,SKY],[10800,0]],skY=r=>{for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1];if(r<=r1)return lerp(y0,y1,(r-r0)/(r1-r0))}return 0};
   const octR=(x,z)=>{const a=Math.abs(x-cx),b=Math.abs(z-cz);return Math.max(a,b,(a+b)/Math.SQRT2)},octP=(R,i)=>{const a=PI/8+i*PI/4,r=R/Math.cos(PI/8);return [cx+Math.sin(a)*r,cz+Math.cos(a)*r]};
@@ -6058,7 +6058,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   AP.forEach((a,k)=>{const y0=k*TOP/3,y1=y0+TOP/3;ogon(k%2?5:0,cx,y0,y1,cz,2*a,.55);ogon(4,cx,y1-1.5,y1-.25,cz,2*a+2,1);
     for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),L=2*AP0[k]*Math.tan(PI/8);for(let u=-L/2+20;u<L/2-10;u+=rr(28,46)){const px=cx+ux*(a+1)+uz*u,pz=cz+uz*(a+1)-ux*u,sk=inFan(k,i,u)||inFan(k,i,u+8);
       if(!sk)box(0,px,y0,y1-2,pz,3,2.5,.5,fa);if(rnd()<.35){const m=pick([2,9,1]),s0=rr(6,14),s1=rr(24,34);if(!sk)fine(()=>box(m,px+uz*8,y0+3*s0,y0+3*s1,pz-ux*8,1.2,.6,1,fa))}}}});
-  // ---- stepped stands round the whole plaza: the rows of SB (0.6 m steps, a 12 m floor every ten) follow the plateau edge from the
+  // ---- stepped stands round the whole plaza: the rows of SB (0.6 m steps, a landing every fifteen) follow the plateau edge from the
   // top down to the ground, straight along the faces and swept round the corners; each floor has a tactile line (after the landings
   // of Odesa's Potemkin stairs); two pairs of handrails per face; under the avenue decks the rows are cut down below the deck.
   // One mesh per material and sector (a face and the corner after it): near the camera every step, further out each flight as one
@@ -6095,11 +6095,11 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       fine(()=>{const hN=e=>{for(const [d0,d1,h,m] of SB)if(e>=d0&&e<d1)return m!==7?h:h+RS*(d1-e)/(d1-d0);return 0},hT=e=>{for(const c of SB)if(e>=c[0]&&e<c[1])return c[2];return 0};
         for(const ua of[-L0/4,L0/4])for(const sd of[-1,1]){const u=ua+sd*4.4;let e0=.5;for(const [d0,d1,h,m] of SB)if(m===4||d1>=D){const e1=m===4?d0-2.4-.5:D-.5;
             const [ax,,az]=W(a+e0,u,0),[bx,,bz]=W(a+e1,u,0);ramp(0,ax,az,hN(e0)+3.6,bx,bz,hN(e1)+3.6,.25,.25,.7);
-            const E=[];for(let e=e0;e<e1-.01;e+=3)E.push(e);E.push(e1);for(const e of E){const [px,,pz]=W(a+e,u,0);box(0,px,hT(e)-.3,hN(e)+3.6,pz,.25,.25,.7,fa)}e0=d1+8.4+.5;if(d1>=D)break}}})}}
+            const E=[];for(let e=e0;e<e1-.01;e+=3)E.push(e);E.push(e1);for(const e of E){const [px,,pz]=W(a+e,u,0);box(0,px,hT(e)-.3,hN(e)+3.6,pz,.25,.25,.7,fa)}e0=d1+1.2+.5;if(d1>=D)break}}})}}
   // ---- grand avenues: a plateau section on all eight; the even ones ramp down to the ground, the odd ones carry the skyways ----
   for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=3300,P=r=>[cx+ux*r,cz+uz*r];
     const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.7]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
-    lane(700,R0,TOP);if(k%2){lane(AP0[0]+10,r1,0);continue}lane(R1,r1,0);OW2.sl.push([...P(R0),TOP+2,...P(R1),2,45]);
+    lane(700,R0,TOP);if(k%2){lane(OW2.stair[2]-2,r1,0);continue}lane(R1,r1,0);OW2.sl.push([...P(R0),TOP+2,...P(R1),2,45]);
     const L=Math.hypot(R1-R0,TOP),tl=Math.atan2(TOP,R1-R0),[mx,mz]=P((R0+R1)/2);box(14,mx,TOP/2-2,TOP/2+2.05,mz,90,L,.9,a+PI,-tl);
     for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,TOP/2+2,TOP/2+5.6,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,TOP/2,TOP/2+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
     for(let r=R0+150;r<R1;r+=160){const [px,pz]=P(r),h=TOP*(R1-r)/(R1-R0)-3;prism(0,px,0,h,pz,50,12,.55,a);prism(4,px,h-1.5,h+.08,pz,54,14,1,a)}}
@@ -6152,7 +6152,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     for(const C of D.C.values()){nb++;const {u0,u1,v0,v1,x,z}=C,bw=u1-u0,bd=v1-v0,r=Math.hypot(x-cx,z-cz),dens=clamp(1-r/CITY,0,1),hf=(.55+ow2Noise(x/900,z/900)*.9)*(.6+dens*.7),y0=gy(x,z);
       const hMin=Math.max(12,T.h[0]*hf),hMax=Math.max(hMin+12,T.h[1]*hf),zb={zone:D.t,yaw:D.a};
       // a deck that would cut into the stands round the plaza is left out (its cell is planned all the same)
-      const cut=C.deck&&[0,.25,.5,.75,1].some(p=>[0,.25,.5,.75,1].some(q=>{const [px,pz]=D.W(lerp(U[C.i],U[C.i+1],p),lerp(V[C.j],V[C.j+1],q));return octR(px,pz)<OW2.stair[2]+8}));
+      const cut=C.deck&&[0,.25,.5,.75,1].some(p=>[0,.25,.5,.75,1].some(q=>{const [px,pz]=D.W(lerp(U[C.i],U[C.i+1],p),lerp(V[C.j],V[C.j+1],q));return octR(px,pz)<SO+8}));
       if(C.deck&&!cut)deckCell(D,C);
       OW2.cells.push({x,z,a:D.a,w:bw,d:bd,y:y0,t:D.t,E:C.deck?E:0,top:!(C.hub||C.open||C.lift||C.well),lift:!!C.lift,r,cut})
       // the block itself is a raised platform clad in machine-deck modules (09d2); a deck cell has one under the deck and one on it
@@ -6201,7 +6201,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     mark=(x,z,r,f)=>{for(let i=Math.max(0,ci(x-r));i<=Math.min(NG-1,ci(x+r));i++)for(let j=Math.max(0,cj(z-r));j<=Math.min(NG-1,cj(z+r));j++)if(!M[i*NG+j]&&f(x0+12+i*24,z0+12+j*24))M[i*NG+j]=1};
     for(const [bx,bz,a,w,d,y] of OW2.blk){if(y>1)continue;const c=Math.cos(a),s=Math.sin(a);mark(bx,bz,Math.hypot(w,d)/2,(x,z)=>{const dx=x-bx,dz=z-bz;const m=a?17:11.9;return Math.abs(dx*c-dz*s)<w/2-m&&Math.abs(dx*s+dz*c)<d/2-m})}
     for(const [ax,az,bx,bz,w,y] of OW2.rd){if(y>1)continue;const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/200),r=w/2-17;if(r<=0)continue;for(let k=0;k<n;k++){const sx=lerp(ax,bx,k/n),sz=lerp(az,bz,k/n),ex=lerp(ax,bx,(k+1)/n),ez=lerp(az,bz,(k+1)/n);mark((sx+ex)/2,(sz+ez)/2,L/n/2+r,(x,z)=>segD(x,z,sx,sz,ex,ez)<r)}}
-    for(let i=0;i<NG;i++)for(let j=0;j<NG;j++){if(M[i*NG+j])continue;const x=x0+12+i*24,z=z0+12+j*24;if(gy(x,z)||cliff(x,z,12)||inShaft(x,z,12)||nearEX(x,z,0))continue;M[i*NG+j]=2}
+    for(let i=0;i<NG;i++)for(let j=0;j<NG;j++){if(M[i*NG+j])continue;const x=x0+12+i*24,z=z0+12+j*24;if(octR(x,z)<OW2.stair[2]-12||inShaft(x,z,12)||nearEX(x,z,0))continue;M[i*NG+j]=2}
     // kept as the mask itself (2 = a sunk tile): 09d2 walks the cells around the camera
     OW2.gm=M;OW2.gN=NG;let g=0;for(const v of M)g+=v===2;OW2.gapStat=[g,Math.round(performance.now()-t0)]}
   OW2.bh=new Map();OW2.blk.forEach(([x,z,a,w,d],k)=>{const r=Math.hypot(w,d)/2;for(let i=Math.floor((x-r)/300);i<=Math.floor((x+r)/300);i++)for(let j=Math.floor((z-r)/300);j<=Math.floor((z+r)/300);j++){const q=i*100000+j;if(!OW2.bh.has(q))OW2.bh.set(q,[]);OW2.bh.get(q).push(k)}});
