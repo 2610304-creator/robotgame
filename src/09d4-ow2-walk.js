@@ -25,7 +25,7 @@ function ow2Plaza(x,z){const O=OW2.oct,SB=OW2.stSB;if(!O||!SB)return 0;const a=O
     const ex=bx-ax,ez=bz-az,t=clamp(((dx-ax)*ex+(dz-az)*ez)/(ex*ex+ez*ez),0,1),q=Math.hypot(dx-ax-ex*t,dz-az-ez*t),fa=i*Math.PI/4+Math.PI/4,sg=dx*Math.sin(fa)+dz*Math.cos(fa)-a;
     si=Math.max(si,sg);qm=Math.min(qm,q)}
   const d=si>0?qm:si;
-  if(d<.8)return O.TOP+1.1;for(const [d0,d1,h,m] of SB)if(d>=d0&&d<d1)return m!==7?h:h+3*(d1-d)/(d1-d0);return 0}
+  if(d<.8)return O.TOP+1.1;for(const [d0,d1,h,m] of SB)if(d>=d0&&d<d1)return m!==7?h:h+OW2.stRS*(d1-d)/(d1-d0);return 0}
 function ow2Walk(on){on=!!on;if(OW2W.on===on)return;const F=FIGHTERS[0],P=F.P,S=OW2.sp;OW2W.on=on;document.body.classList.toggle('ow2w',on);$('ow2m').textContent=on?'관전':'캐릭터';
   if(on){ow2WalkInit();const y=Math.max(groundAt(S.x,S.z,S.y),colTopAt(S.x,S.z,S.y,1.4));P.pos.set(S.x,y,S.z);P.vel.set(0,0,0);P.vy=0;P.face=camYawV+PI;F.H.root.visible=true;camYaw=camYawV;camPitch=camPitchV=.3}
   else{S.x=P.pos.x;S.y=P.pos.y+25;S.z=P.pos.z;F.H.root.visible=false}}
