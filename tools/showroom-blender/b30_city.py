@@ -369,10 +369,10 @@ def b51(b):  # 궤도 엘리베이터: stepped pyramid with a front stair, a 1.5
         for a in range(4):
             with b.at((0,74,0),a*PI/2):b.beam('steel',(0,0,-30),(0,60,-4),2.4)
 def b52(b):  # 중앙 첨탑: six chamfered tiers with brass bands and lit corners, gilded crown and mast
-    b.box('conc',100,1,100,0,.5,0,bev=0);y=1
+    b.box('conc',100,2.2,100,0,-.1,0,bev=0);y=1  # the base reaches 1.2 m below the floor, so it sits into a paved or tiled floor
     for k,(w,h) in enumerate(((90,40),(72,40),(56,36),(42,32),(30,28),(20,24))):
         b.prism('gun' if k%2==0 else 'dark',cham(w,w,w*.22),y,y+h)
-        b.prism('brass',cham(w+1.2,w+1.2,w*.22+.2),y+h-1.6,y+h)
+        b.prism('brass',cham(w+1.2,w+1.2,w*.22+.2),y+h-1.9,y+h-.3)  # band under the tier's top edge, never level with it
         for (x,z) in cham(w,w,w*.22):b.box('glowA',.5,h-4,.5,x*1.004,y+h/2-1,z*1.004,bev=0)
         if k<3:
             b.pane(w*.4,h*.5,0,y+h*.45,-w/2-.03,floor=4)
@@ -382,7 +382,7 @@ def b52(b):  # 중앙 첨탑: six chamfered tiers with brass bands and lit corne
     b.lathe('brass',[(10,0),(8,8),(4,18),(.01,30)],0,y,0,seg=8);b.cyl('chrome',.4,1,40,0,y+50,0,seg=8);b.cyl('glowR',.6,.6,1,0,y+70,0,seg=8)
     lobby(b,24,12,-45.6,y=1,m='brass')
 def b53(b):  # 오벨리스크: stepped plinth, tapering shaft with lit edges, gilded pyramidion
-    for k,w in enumerate((30,24,18)):b.box('conc',w,4,w,0,2+4*k,0,bev=.1)
+    for k,w in enumerate((30,24,18)):b.box('conc',w,4+(1.2 if k==0 else 0),w,0,2+4*k-(.6 if k==0 else 0),0,bev=.1)  # lowest step reaches 1.2 m below the floor
     b.box('glowC',18.4,.3,18.4,0,11.6,0,bev=0)
     w0,w1,y0,y1=10,6,12,104
     b.hull('dark',[(sx*w0/2,y0,sz*w0/2) for sx in (-1,1) for sz in (-1,1)]+[(sx*w1/2,y1,sz*w1/2) for sx in (-1,1) for sz in (-1,1)])

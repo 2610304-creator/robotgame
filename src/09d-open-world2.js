@@ -86,7 +86,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     g.fillStyle=gr;g.fillRect(0,0,4,512);OW2.sky=new THREE.Mesh(new THREE.SphereGeometry(4000,32,24),new THREE.MeshBasicMaterial({map:Object.assign(new THREE.CanvasTexture(cv),{encoding:THREE.sRGBEncoding}),side:THREE.BackSide,fog:false,depthWrite:false}));
     OW2.sky.renderOrder=-1;OW2.sky.frustumCulled=false;G.add(OW2.sky)}
   // ---- plan ----
-  const RINGS=[2200,4800,7800,11000],AV=8,TOP=120,AP=[1780,1720,1660],CITY=8500,SKY=64;
+  const RINGS=[2200,4800,7800,11000],AV=8,TOP=360,AP=[1780,1720,1660],CITY=8500,SKY=64;
   const octR=(x,z)=>{const a=Math.abs(x-cx),b=Math.abs(z-cz);return Math.max(a,b,(a+b)/Math.SQRT2)},octP=(R,i)=>{const a=PI/8+i*PI/4,r=R/Math.cos(PI/8);return [cx+Math.sin(a)*r,cz+Math.cos(a)*r]};
   const gy=(x,z)=>octR(x,z)<AP[2]?TOP:0,cliff=(x,z,m=0)=>{const o=octR(x,z);return o>AP[2]-90-m&&o<AP[0]+110+m};
   const avLat=(x,z)=>{const dx=x-cx,dz=z-cz;let b=1e9;for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a);if(dx*ux+dz*uz>0)b=Math.min(b,Math.abs(dx*uz-dz*ux))}return b};
@@ -136,7 +136,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       const ax=H.x+ex*lo,az=H.z+ez*lo,L=L0-lo;if(L>2400||L<20)continue;let ok=true;
       for(let s=lo+5;s<L0&&ok;s+=20){const x=H.x+ex*s,z=H.z+ez*s,o=owner(x,z);if((o!==di&&DIS[o].E)||nearEX(x,z,40)||octR(x,z)<AP[0]+200||inShaft(x,z,30))ok=false}
       if(!ok||BR.some(B=>segX([ax,az],[fx,fz],[B.ax,B.az],[B.bx,B.bz])||segD(fx,fz,B.ax,B.az,B.bx,B.bz)<40))continue;
-      BR.push({ax,az,ay:D.E,bx:fx,bz:fz,by:SKY,L,yaw:Math.atan2(ex,ez),cand:[]});break}});
+      BR.push({ax,az,ay:D.E,bx:fx,bz:fz,by:SKY,yc:SKY,t,L,yaw:Math.atan2(ex,ez),cand:[]});break}});
   // ---- ground plane: the deck slab, open over the shafts; stepped shaft walls and a lift tower in each shaft ----
   for(let i=0;i<NT;i++)for(let j=0;j<NT;j++){const x=x0+(i+.5)*T,z=z0+(j+.5)*T;
     if(!shaft.has(i*NT+j)){box(8,x,-20,0,z,T,T,.42+ow2Hash(i,j)*.08);continue}
@@ -146,11 +146,34 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       if(ry)box(4,x+fx*(T/2-1),0,2.5,z,3,L+3);else box(4,x,0,2.5,z+fz*(T/2-1),L+3,3)}
     const lx=x-T/2+60,lz=z-T/2+60;for(const [a,b] of[[-1,-1],[1,-1],[-1,1],[1,1]])box(0,lx+a*14,-240,60,lz+b*14,4,4,.55);for(let y=-220;y<60;y+=40)box(0,lx,y,y+2,lz,32,32,.5);box(2,lx,58,60,lz,30,30)}
   // ---- the acropolis: three terraced tiers, gilded edges, ribs and lit slots on the cliffs ----
-  AP.forEach((a,k)=>{const y0=k*40,y1=y0+40;ogon(k%2?5:0,cx,y0,y1,cz,2*a,.55);ogon(4,cx,y1-1.5,y1-.25,cz,2*a+2,1);
-    for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),L=2*a*Math.tan(PI/8);for(let u=-L/2+20;u<L/2-10;u+=rr(28,46)){const px=cx+ux*(a+1)+uz*u,pz=cz+uz*(a+1)-ux*u;
-      box(0,px,y0,y1-2,pz,3,2.5,.5,fa);if(rnd()<.35)fine(()=>box(pick([2,9,1]),px+uz*8,y0+rr(6,14),y0+rr(24,34),pz-ux*8,1.2,.6,1,fa))}}});
+  const SU=250,SW=24,SR=1.2,SRUN=2.4,SN=Math.round(TOP/3/SR),SL=SN*SRUN,inStair=u=>u>SU-SW-3&&u<SU+SL+SW+3;
+  AP.forEach((a,k)=>{const y0=k*TOP/3,y1=y0+TOP/3;ogon(k%2?5:0,cx,y0,y1,cz,2*a,.55);ogon(4,cx,y1-1.5,y1-.25,cz,2*a+2,1);
+    for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),L=2*a*Math.tan(PI/8);for(let u=-L/2+20;u<L/2-10;u+=rr(28,46)){const px=cx+ux*(a+1)+uz*u,pz=cz+uz*(a+1)-ux*u,sk=inStair(u)||inStair(u+8);
+      if(!sk)box(0,px,y0,y1-2,pz,3,2.5,.5,fa);if(rnd()<.35){const m=pick([2,9,1]),s0=rr(6,14),s1=rr(24,34);if(!sk)fine(()=>box(m,px+uz*8,y0+3*s0,y0+3*s1,pz-ux*8,1.2,.6,1,fa))}}}});
+  // ---- grand stairs: on every face of the acropolis three switchback flights climb the tiers against their walls, ground to plaza;
+  // 1.2 m risers and 2.4 m treads with stone nosings, lit edges, a sloped parapet with gilded coping and lamps, and a landing tower
+  // at each turn whose paving runs across the ledge to the next flight ----
+  for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),W=(l,u)=>[cx+ux*l+uz*u,cz+uz*l-ux*u];
+    const flight=(a,yb,u0,dir,inner)=>{const lc=a+SW/2,top=yb+SN*SR,uE=u0+dir*SL;
+      for(let k=0;k<SN;k++){const yt=yb+(k+1)*SR,[x,z]=W(lc,u0+dir*(k+.5)*SRUN);box(7,x,yb,yt,z,SRUN,SW,.42,fa);
+        fine(()=>{const [qx,qz]=W(lc,u0+dir*(k*SRUN+(SRUN-.15)/2));box(7,qx,yt,yt+.15,qz,SRUN+.15,SW,.62,fa);if(k%2===0){const [lx,lz]=W(lc,u0+dir*(k*SRUN-.03));box(1,lx,yt-.3,yt-.18,lz,.06,SW-4,1,fa)}})}
+      // dark buttresses on the open side of the stepped mass every 24 m, a lit stringer line along it
+      for(let s=12;s<SL;s+=24){const [px,pz]=W(a+SW+.4,u0+dir*s);box(13,px,yb,yb+(s/SRUN)*SR-1.5,pz,2.4,1.2,.8,fa)}
+      {const [ax,az]=W(a+SW+.1,u0),[bx,bz]=W(a+SW+.1,u0+dir*SL);fine(()=>ramp(1,ax,az,yb+SR-2.2,bx,bz,yb+SR+SN*SR-2.2,.25,.12))}
+      // parapet on the open side, following the nosing line; a lit rail along the wall
+      {const [ax,az]=W(a+SW-.6,u0),[bx,bz]=W(a+SW-.6,uE);ramp(13,ax,az,yb+SR+1.6,bx,bz,top+SR+1.6,1.2,1.6+SR+.25,.7);
+        fine(()=>{ramp(4,ax,az,yb+SR+1.75,bx,bz,top+SR+1.75,1.5,.15,1);const [cx_,cz_]=W(a+.3,u0),[dx_,dz_]=W(a+.3,uE);ramp(1,cx_,cz_,yb+SR+2.5,dx_,dz_,top+SR+2.5,.6,.12)})
+        fine(()=>{for(let s=20;s<SL;s+=40){const yy=yb+SR+s*SR/SRUN+1.1,[px,pz]=W(a+SW-.6,u0+dir*s),[hx,hz]=W(a+SW-2.4,u0+dir*s),[gx,gz]=W(a+SW-4,u0+dir*s);
+          box(0,px,yy,yy+9,pz,.4,.4,.6,fa);box(0,hx,yy+8.6,yy+9,hz,.5,3.6,.6,fa);box(9,gx,yy+8.45,yy+8.6,gz,1.6,.8,1,fa)}})}
+      // landing tower past the top step, paved across to the next tier's wall
+      {const [tx,tz]=W(lc,uE+dir*SW/2);box(7,tx,yb,top,tz,SW,SW,.42,fa);fine(()=>box(4,tx,top-1.5,top-.25,tz,SW+.4,SW+.4,1,fa));
+        const l0=inner,l1=a+SW,[px,pz]=W((l0+l1)/2,uE+dir*SW/2);box(7,px,top,top+(top>TOP-1?1.1:.2),pz,SW,l1-l0,.45,fa)}};
+    // forecourt at the foot, then ground to the first ledge, ledge to ledge, ledge to the plaza
+    {const [fx,fz]=W(AP[0]+(SW+8)/2,SU-SW/2);box(7,fx,0,.2,fz,SW,SW+8,.45,fa);
+      fine(()=>{for(const e of[1,SW+7]){const [px,pz]=W(AP[0]+e,SU-SW+.6);box(0,px,.2,12,pz,1,1,.6,fa);box(9,px,11.6,12.4,pz,1.6,1.6,1,fa)}})}
+    flight(AP[0],0,SU,1,AP[1]);flight(AP[1],TOP/3,SU+SL,-1,AP[2]);flight(AP[2],2*TOP/3,SU,1,AP[2])}
   // ---- grand avenues: a plateau section on all eight; the even ones ramp down to the ground, the odd ones carry the skyways ----
-  for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=2600,P=r=>[cx+ux*r,cz+uz*r];
+  for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=3300,P=r=>[cx+ux*r,cz+uz*r];
     const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.7]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
     lane(700,R0,TOP);if(k%2){lane(AP[0]+10,r1,0);continue}lane(R1,r1,0);
     const L=Math.hypot(R1-R0,TOP),tl=Math.atan2(TOP,R1-R0),[mx,mz]=P((R0+R1)/2);box(14,mx,TOP/2-2,TOP/2+2.05,mz,90,L,.9,a+PI,-tl);
@@ -158,7 +181,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
     for(let r=R0+150;r<R1;r+=160){const [px,pz]=P(r),h=TOP*(R1-r)/(R1-R0)-3;prism(0,px,0,h,pz,50,12,.55,a);prism(4,px,h-1.5,h+.08,pz,54,14,1,a)}}
   for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.57:.55]);strip(14,ax,az,bx,bz,0,i%2?.32:.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
   // ---- skyways: from the plateau edge down to 64 m, level across the city, down to the ground past it; piers clear of the expressways ----
-  const skR=[[AP[2],TOP],[2450,SKY],[9700,SKY],[10800,0]],skY=r=>{for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1];if(r<=r1)return lerp(y0,y1,(r-r0)/(r1-r0))}return 0};
+  const skR=[[AP[2],TOP],[3300,SKY],[9700,SKY],[10800,0]],skY=r=>{for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1];if(r<=r1)return lerp(y0,y1,(r-r0)/(r1-r0))}return 0};
   for(let k=1;k<AV;k+=2){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),P=r=>[cx+ux*r,cz+uz*r],W=34;
     for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(14,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,.3]);
       for(const e of[-1,1]){const ox=uz*e,oz=-ux*e;ramp(7,ax+ox*(W/2-.6),az+oz*(W/2-.6),y0+1.8,bx+ox*(W/2-.6),bz+oz*(W/2-.6),y1+1.8,1.2,1.8,.6);fine(()=>ramp(1,ax+ox*(W/2-1.25),az+oz*(W/2-1.25),y0+1.16,bx+ox*(W/2-1.25),bz+oz*(W/2-1.25),y1+1.16,.1,.14));fine(()=>ramp(1,ax+ox*(W/2+.2),az+oz*(W/2+.2),y0-2.2,bx+ox*(W/2+.2),bz+oz*(W/2+.2),y1-2.2,.5,.8))}}
@@ -183,6 +206,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
   // ---- pass 2: streets, decks and parcels ----
   const street=(a,b,sw,tr)=>{const [ax,az]=a,[bx,bz]=b,mx=(ax+bx)/2,mz=(az+bz)/2;if(cliff(ax,az)||cliff(bx,bz)||inShaft(mx,mz,0)||nearEX(mx,mz,0))return;const y=gy(mx,mz),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
     {const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,.3])}
+    if(y>1){if(rnd()<.4)rnd();return}  // nothing on the plaza (the draws are kept, so the rest of the map stays as it was)
     box(14,mx,y,y+.335,mz,sw,L+sw,3.9,yaw);
     if(rnd()<.4)fine(()=>{const c=Math.cos(yaw),s=Math.sin(yaw),e=rnd()<.5?-1:1,px=mx+c*e*(sw/2+3),pz=mz-s*e*(sw/2+3);box(0,px,y,y+16,pz,1,1,.6);box(2,px-c*e*2.5,y+15.4,y+16.2,pz+s*e*2.5,1.4,4.5,1,yaw)})};
   const deckCell=(D,C)=>{const E=D.E,{i,j}=C,U=D.U,V=D.V,a0=U[i],a1=U[i+1],b0=V[j],b1=V[j+1],W=D.W,yaw=D.a,sw=D.T.sw,[x,z]=W((a0+a1)/2,(b0+b1)/2);
@@ -205,7 +229,7 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
       if(C.deck)deckCell(D,C);
       OW2.cells.push({x,z,a:D.a,w:bw,d:bd,y:y0,t:D.t,E:C.deck?E:0,top:!(C.hub||C.open||C.lift||C.well),lift:!!C.lift,r})
       // the block itself is a raised platform clad in machine-deck modules (09d2); a deck cell has one under the deck and one on it
-      OW2.blk.push([x,z,D.a,bw+8,bd+8,y0]);if(C.deck)OW2.blk.push([x,z,D.a,bw+8,bd+8,E]);if(C.lift)continue;
+      if(y0<1)OW2.blk.push([x,z,D.a,bw+8,bd+8,y0]);if(C.deck)OW2.blk.push([x,z,D.a,bw+8,bd+8,E]);if(C.lift)continue;
       if(D.t==='ind'||D.t==='hab'||D.t==='park'){lot({...zb,kind:D.t,x,z,w:bw,d:bd,base:y0,hMin,hMax});continue}
       if(!E&&rnd()<.06){lot({...zb,kind:'park',x,z,w:bw,d:bd,base:y0,hMin:0,hMax:40});continue}
       if(!E&&rnd()<.04){lot({...zb,kind:'free',x,z,w:bw,d:bd,base:y0,hMin,hMax});continue}
@@ -218,7 +242,8 @@ function ow2Build(){if(OW2.built)return;OW2.built=true;const G=new THREE.Group()
           if(!C.hub&&!C.open)lot({...zb,kind:kindOf(D.t,w,d),x:lx,z:lz,w,d,base:E,hMin,hMax})}
         else lot({...zb,kind:kindOf(D.t,w,d),x:lx,z:lz,w,d,base:y0,hMin:C.well?E+30:hMin,hMax:C.well?Math.max(hMax,E+60):hMax})}}});
   // ---- bridges: parcels under them are capped below the deck; piers stand on parcels the bridge crosses, about every 110 m ----
-  for(const B of BR){const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz;
+  // a bridge meets the skyway where it is: level at 64 m, or on its descent from the plaza (yc, the level height, still caps what stands beneath)
+  for(const B of BR){B.by=skY(B.t);const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz;
     for(const Lt of OW2.lots){if(Lt.base>0)continue;const t=((Lt.x-B.ax)*dx+(Lt.z-B.az)*dz)/L2;if(t<-.1||t>1.1)continue;const tc=clamp(t,0,1),fx=B.ax+dx*tc,fz=B.az+dz*tc;
       if(Math.hypot(Lt.x-fx,Lt.z-fz)>Math.hypot(Lt.w,Lt.d)/2+18)continue;const yb=lerp(B.ay,B.by,tc)-4;Lt.hMax=Math.min(Lt.hMax,yb-10);Lt.cap=true;if(Lt.hMin>Lt.hMax)Lt.hMin=Lt.hMax*.6;
       const c=Math.cos(Lt.yaw),s=Math.sin(Lt.yaw),ox=fx-Lt.x,oz=fz-Lt.z;if(t>0&&t<1&&Lt.kind!=='under'&&Math.abs(ox*c-oz*s)<Lt.w/2-8&&Math.abs(ox*s+oz*c)<Lt.d/2-8)B.cand.push([t*B.L,Lt,fx,fz,yb])}
@@ -295,4 +320,4 @@ addEventListener('keydown',e=>{if(e.code==='Space')OW2.upK=1});addEventListener(
   d.querySelectorAll('b').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();OW2[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
     const off=()=>{OW2[k]=0;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)})}
 function startFree2(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,OW2X,OW2Z+40,0);resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
-  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=camYawV=0;camPitch=camPitchV=.35;OW2.sp={x:OW2X,y:170,z:OW2Z+1100}}
+  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=camYawV=0;camPitch=camPitchV=.35;OW2.sp={x:OW2X,y:410,z:OW2Z+1100}}

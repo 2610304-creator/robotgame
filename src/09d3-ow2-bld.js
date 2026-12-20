@@ -45,7 +45,7 @@ function ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
     for(let t=.18;t<.9;t+=.16){const x=ax+ux*L*t,z=az+uz*L*t;if(nearRoad(x,z,110)||XB.some(([qx,qz])=>Math.hypot(qx-x,qz-z)<600))continue;XB.push([x,z]);put(kb,x,0,z,Math.atan2(ux,uz))}}
   const nearXB=(x,z,r)=>XB.some(([qx,qz])=>Math.hypot(qx-x,qz-z)<r+110);
   // height under a bridge from a platform to a skyway
-  const capBR=(x,z,r,h,y)=>{for(const B of OW2.BR||[]){const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz,t=clamp(((x-B.ax)*dx+(z-B.az)*dz)/L2,0,1);if(Math.hypot(B.ax+dx*t-x,B.az+dz*t-z)<r+20)h=Math.min(h,lerp(B.ay,B.by,t)-16-y)}return h};
+  const capBR=(x,z,r,h,y)=>{for(const B of OW2.BR||[]){const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz,t=clamp(((x-B.ax)*dx+(z-B.az)*dz)/L2,0,1);if(Math.hypot(B.ax+dx*t-x,B.az+dz*t-z)<r+20)h=Math.min(h,lerp(B.ay,B.yc??B.by,t)-16-y)}return h};
   // fill part of a block: (u,v) its centre and (w,d) its size in the block's frame, (BW,BD) the block's size
   const fill=(C,u,v,w,d,y,hMax,list,dep)=>{const c=Math.cos(C.a),s=Math.sin(C.a),x=C.x+u*c+v*s,z=C.z-u*s+v*c;if(nearXB(x,z,Math.hypot(w,d)/2))return;
     const e=[[C.d/2+v,0],[C.d/2-v,PI],[C.w/2+u,PI/2],[C.w/2-u,-PI/2]].sort((p,q)=>p[0]-q[0]),cand=[];
@@ -59,14 +59,17 @@ function ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
     while(pool.length){let tot=0;for(const q of pool)tot+=wt(q);let r=rnd()*tot,pi=0;for(;pi<pool.length-1;pi++){r-=wt(pool[pi]);if(r<=0)break}const pk=pool.splice(pi,1)[0];
       if(!hit(pk[0],x,y,z,C.a+pk[1])){put(pk[0],x,y,z,C.a+pk[1]);return}}
     if(dep<4&&Math.max(w,d)>=60){if(w>=d){fill(C,u-w/4,v,w/2,d,y,hMax,list,dep+1);fill(C,u+w/4,v,w/2,d,y,hMax,list,dep+1)}else{fill(C,u,v-d/4,w,d/2,y,hMax,list,dep+1);fill(C,u,v+d/4,w,d/2,y,hMax,list,dep+1)}}};
-  for(const C of OW2.cells){const list=OW2B_Z[C.t]||OW2B_Z.mid,hz=(OW2B_H[C.t]||170)*(C.r<3200?1:C.r<6000?.85:.65);
+  const drop=new Set();
+  for(const C of OW2.cells){const n0=P.length,list=OW2B_Z[C.t]||OW2B_Z.mid,hz=(OW2B_H[C.t]||170)*(C.r<3200?1:C.r<6000?.85:.65);
     if(C.E){if(C.top)fill(C,0,0,C.w,C.d,C.E+1.1,capBR(C.x,C.z,Math.hypot(C.w,C.d)/2,hz,C.E+1.1),list,0);if(!C.lift)fill(C,0,0,C.w-12,C.d-12,C.y+1.1,C.E-10.5-C.y,OW2B_Z.under,0)}
-    else if(C.top)fill(C,0,0,C.w,C.d,C.y+1.1,capBR(C.x,C.z,Math.hypot(C.w,C.d)/2,hz,C.y+1.1),list,0)}
+    else if(C.top)fill(C,0,0,C.w,C.d,C.y+1.1,capBR(C.x,C.z,Math.hypot(C.w,C.d)/2,hz,C.y+1.1),list,0);
+    if(C.y>1)for(let i=n0;i<P.length;i++)drop.add(i)}  // the central plaza keeps no buildings (planned all the same, so every other block keeps its draw)
   // landmarks and frontier parcels
   const LM={arena:['b49','b26'],gate:['b50'],tether:['b51'],spire:['b52'],obelisk:['b53']};let na=0;
-  for(const L of OW2.lots){if(LM[L.kind]){const k=ti(L.kind==='arena'?LM.arena[na++%2]:LM[L.kind][0]);if(k>=0)put(k,L.x,L.base,L.z,L.yaw||0);continue}
+  for(const L of OW2.lots){if(LM[L.kind]){const k=ti(L.kind==='arena'?LM.arena[na++%2]:LM[L.kind][0]);if(k>=0)put(k,L.x,L.base+(L.base>1?1.1:0),L.z,L.yaw||0);continue}
     const list=L.zone==='fr'&&OW2B_Z[L.kind];if(!list)continue;const R=Math.hypot(L.w,L.d)/2+30,ok=list.map(ti).filter(k=>k>=0&&T[k].r<=R);
     while(ok.length){const k=ok.splice(Math.floor(rnd()*ok.length),1)[0],yaw=(L.yaw||0)+Math.floor(rnd()*4)*PI/2;if(!hit(k,L.x,L.base,L.z,yaw)){put(k,L.x,L.base,L.z,yaw);break}}}
+  if(drop.size){const Q=P.filter((_,i)=>!drop.has(i));OW2BL.plaza=[...drop].map(i=>T[P[i][0]].bl).join(' ');P.length=0;for(const p of Q)P.push(p);for(const t of T)t.n=0;for(const p of P)T[p[0]].n++}
   // spatial hash (400 m) and the instanced meshes: per building a near set (full model, per material) and a far set
   for(let i=0;i<P.length;i++){const q=Math.floor(P[i][5]/400)*100000+Math.floor(P[i][6]/400);if(!OW2BL.H.has(q))OW2BL.H.set(q,[]);OW2BL.H.get(q).push(i)}
   const G=OW2BL.G=new THREE.Group();OW2.grp.add(G);const MP=shMatsP(),mk=(geo,mat,A,cap)=>{const I=new THREE.InstancedMesh(geo,mat,cap);I.instanceMatrix=A;I.count=0;I.visible=false;I.frustumCulled=false;
