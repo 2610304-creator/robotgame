@@ -8,7 +8,7 @@ p.on('pageerror',e=>console.log('ERR',e.message));
 await p.route('**/three.min.js',r=>r.fulfill({path:three,contentType:'application/javascript'}));
 await p.route('**/rapier.es.js',r=>r.fulfill({path:rapier,contentType:'application/javascript'}));
 await p.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
-await p.addInitScript(()=>{window.__SHNOPRE=true;window.__SHOUT={};window.__SHREC=(bl,gx,cs)=>{window.__SHOUT[bl]=[gx,cs.map(c=>[c.x0,c.x1,c.z0,c.z1,c.y0,c.h])]}});
+await p.addInitScript(()=>{window.__SHNOPRE=true;window.__SHOUT={};window.__SHREC=(bl,gx,cs,gz)=>{window.__SHOUT[bl]=[gx,gz,cs.map(c=>[c.x0,c.x1,c.z0,c.z1,c.y0,c.h])]}});
 await p.goto('file://'+path.resolve(html),{timeout:300000});
 // press free play until the showroom has been built (the button answers once the game has loaded)
 for(let k=0;k<2400;k++){if(await p.evaluate(()=>Object.keys(window.__SHOUT).length>0))break;try{await p.evaluate(()=>{const b=document.querySelector('button[data-play=free]');if(b)b.click()})}catch(e){}await p.waitForTimeout(2000)}
@@ -16,7 +16,7 @@ await p.waitForTimeout(3000);
 const R=await p.evaluate(()=>({o:window.__SHOUT,SHX:30000,SHZ:0}));await b.close();
 if(!Object.keys(R.o).length){console.log('showroom never built: nothing written');process.exit(1)}
 const H={},A=[];let bad=0;
-for(const [bl,[gx,cs]] of Object.entries(R.o).sort()){H[bl]=[gx,A.length,cs.length];
+for(const [bl,[gx,gz,cs]] of Object.entries(R.o).sort()){H[bl]=[gx,A.length,cs.length,gz];
   for(const [x0,x1,z0,z1,y0,h] of cs){const v=[(x0-R.SHX)*2,(x1-R.SHX)*2,(z0-R.SHZ)*2,(z1-R.SHZ)*2,y0*2,h*10];
     for(let i=0;i<6;i++){const q=Math.round(v[i]);if(Math.abs(q-v[i])>1e-4||Math.abs(q)>32767)bad++;A.push(q)}}}
 if(bad){console.log('values off the grid:',bad);process.exit(1)}

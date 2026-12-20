@@ -142,8 +142,9 @@ function shData(){if(SHD)return SHD;const t=atob(SH_DATA.d),z=new Uint8Array(t.l
 // colliders of the Blender buildings worked out offline in this same layout (tools/showroom-blender/cols.mjs); a building that moved is rasterised as before
 let SHCD=null;function shPre(bl,gx,gz=SHZ){if(SHCD===null){SHCD=false;if(typeof SH_COLS!=='undefined'&&!window.__SHNOPRE){const t=atob(SH_COLS.d),z=new Uint8Array(t.length);for(let i=0;i<t.length;i++)z[i]=t.charCodeAt(i);
     const u=SH_INFL(z,new Uint8Array(SH_COLS.n));SHCD={a:new Int16Array(u.buffer,u.byteOffset,u.length>>1),h:SH_COLS.h}}}
-  const e=SHCD&&SHCD.h[bl];if(!e)return null;const a=SHCD.a,out=[],ox=gx-e[0];
-  for(let i=e[1];i<e[1]+e[2]*6;i+=6){const x0=a[i]/2+ox,x1=a[i+1]/2+ox,z0=a[i+2]/2+gz,z1=a[i+3]/2+gz;out.push({x0,x1,z0,z1,h:a[i+5]/10,y0:a[i+4]/2,cx:(x0+x1)/2,cz:(z0+z1)/2,auto:1})}return out}
+  // boxes of building bl with its origin at (gx,gz) (0,0: the building's own frame)
+  const e=SHCD&&SHCD.h[bl];if(!e)return null;const a=SHCD.a,out=[],ox=gx-e[0],oz=gz-(e[3]||0);
+  for(let i=e[1];i<e[1]+e[2]*6;i+=6){const x0=a[i]/2+ox,x1=a[i+1]/2+ox,z0=a[i+2]/2+oz,z1=a[i+3]/2+oz;out.push({x0,x1,z0,z1,h:a[i+5]/10,y0:a[i+4]/2,cx:(x0+x1)/2,cz:(z0+z1)/2,auto:1})}return out}
 // decoded once: the showroom and the open world share each mesh
 function shGeo(b,m){if(m._g)return m._g;const src=(r)=>b.u.subarray(b.o+r[0],b.o+r[0]+r[1]),vs=new Uint8Array(m.nv*m.st),ib=new Uint32Array(m.ni);
   SH_MOPT.decodeVertexBuffer(vs,m.nv,m.st,src(m.v));SH_MOPT.decodeIndexBuffer(new Uint8Array(ib.buffer),m.ni,4,src(m.i));
@@ -407,7 +408,7 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   SHP.forEach((p,i)=>{let g,sc=1,K=null,w,gc={};const n0=SHOW.cols.length;const r=Math.floor(i*3/SHP.length);if(r!==row){row=r;rz=zMax+160;x=SHX+40;SHOW.rows.push(rz)}
     if(p.bl){g=shBlender(p);g.updateMatrixWorld(true);const b0=new THREE.Box3().setFromObject(g);w=b0.max.x-b0.min.x;x-=b0.min.x;g.position.set(x,0,rz);G.add(g);
       for(const m of g.children)if(m.isMesh&&m.material.type==='MeshBasicMaterial'&&m.material.color&&!m.material.map)gc[m.material.color.getHex()]=(gc[m.material.color.getHex()]||0)+m.geometry.attributes.position.count;
-      SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,1,shPre(p.bl,g.position.x,rz));if(window.__SHREC)window.__SHREC(p.bl,g.position.x-SHX,SHOW.cols.slice(n0).map(c=>c[1]))}
+      SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,1,shPre(p.bl,g.position.x,rz));if(window.__SHREC)window.__SHREC(p.bl,g.position.x-SHX,SHOW.cols.slice(n0).map(c=>c[1]),rz-SHZ)}
     else if(p.ow2){g=new THREE.Group();const Q=ow2Kit(g,0x51ed270b+i*7919,true);ow2Assets(Q)[p.ow2.kind]({x:0,z:0,...p.ow2});Q.flush();const b=Q.bb;w=b[1]-b[0];x-=b[0];
       // set back so the front stands behind the walkway; colliders from the solid upright pieces
       const oz=Math.max(0,SHWZ+20-b[2]-SHZ);g.position.set(x,0,rz+oz);G.add(g);p.bb=[b[0]+x,b[1]+x,b[2]+rz+oz,b[3]+rz+oz,b[4]];
@@ -475,7 +476,7 @@ function shLights(){const c=camera.position,D=it=>Math.hypot(it.x-c.x,it.lp.z-c.
   const n=SHOW.lights.length,dn=L[n]?D(L[n]):1e9;
   // a light fades in/out as its building enters/leaves the nearest six, so swapping never pops the lighting
   SHOW.lights.forEach((l,k)=>{const it=L[k];if(!it){l.intensity=0;return}l.position.copy(it.lp);l.color.setHex(it.lc);l.distance=it.lr+30;l.intensity=1.6*Math.min(1,Math.max(0,(dn-D(it))/40))})}
-function shTick(dt=1/60){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>20000&&P.pos.x<60000);shSet(on);if(!on){if(shBtn)shBtn.classList.remove('show');if(shBeam)shBeam.visible=false;return}shKiosk(dt);shLights();const t=time,cx=camera.position.x;
+function shTick(dt=1/60){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>20000&&P.pos.x<60000);shSet(on);m1SpecTick();if(!on){if(shBtn)shBtn.classList.remove('show');if(shBeam)shBeam.visible=false;return}shKiosk(dt);shLights();const t=time,cx=camera.position.x;
   // buildings far down the row (past the fog) are hidden and their moving parts rest
   for(const it of SHOW.items){const v=Math.abs(it.cx-cx)-it.hw<950;if(it.g.visible!==v)it.g.visible=v}
   for(const a of SHOW.anim){if(a[2]&&!a[2].visible)continue;a[1](a[0],t)}shDynTick()}

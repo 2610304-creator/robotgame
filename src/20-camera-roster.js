@@ -1,7 +1,7 @@
 // ---------- camera: behind the player, turning to keep the opponent in view ----------
 const camT=new V3(),camDir=new V3(),camL=new V3(),_cl=new V3();let camYawV=0,camPitchV=.3,camDist=10;
 let camFallP=0;const _pvB=new THREE.Box3(),PVZ={z:1};
-function updCam(dt){if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
+function updCam(dt){if(OW2.on&&started&&!OW2W.on)return ow2Cam(dt);if(M1S.on&&started)return ow2Cam(dt,M1S.sp,M1S.B);const PL=FIGHTERS[0],P=PL.P,O=opp(PL).P,s=PL.H.HSC;
   const k=ease(P.K);camT.set(P.pos.x,P.pos.y+lerp(3.4,3.5,k)*s,P.pos.z);
   let want=lerp(11.5,10.5,k)*(1+(s-1)*1.25)*SET.dist*.014;
   const dx=P.pos.x-O.pos.x,dz=P.pos.z-O.pos.z,d=Math.hypot(dx,dz);

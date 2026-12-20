@@ -1,15 +1,17 @@
 // ---------- open world 2 on foot: a switch beside the exit between the spectator camera and the robot ----------
 // On foot the robot stands on the map's own surfaces: the plaza and its stands (the steps as their nosing slope, the floors flat),
 // every road and deck (09d OW2.rd, at their surface height), the ramps, skyways and bridges (OW2.sl); buildings, deck cells and
-// lift towers are box colliders in a 64 m grid that nearCols reads while the robot is in map 2.
+// lift towers are box colliders in a 64 m grid that nearCols reads while the robot is in map 2. A building is the same one as in
+// map 1: the grid lists it once, and near the robot it is read as its own showroom colliders (shPre in its frame, 8 m cells),
+// turned and moved to where it stands, so its doors, halls and gaps are walked as there.
 const OW2W={on:false,grid:null,CS:64};
 function ow2In(x){return OW2.on&&x>OW2X-OW2H-600&&x<OW2X+OW2H+600}
 function ow2WalkInit(){if(OW2W.grid)return;const g=OW2W.grid=new Map(),CS=OW2W.CS,x0=OW2X-OW2H-600,z0=OW2Z-OW2H-600;
   const add=c=>{const e=Math.abs(c.hx*c.c)+Math.abs(c.hz*c.s),f=Math.abs(c.hx*c.s)+Math.abs(c.hz*c.c);
     for(let i=Math.floor((c.cx-e-x0)/CS);i<=Math.floor((c.cx+e-x0)/CS);i++)for(let j=Math.floor((c.cz-f-z0)/CS);j<=Math.floor((c.cz+f-z0)/CS);j++){const k=i*4096+j;let A=g.get(k);if(!A)g.set(k,A=[]);A.push(c)}};
   const rb=(cx,cz,w,d,yaw,y0,h)=>add({rb:true,cx,cz,hx:w/2,hz:d/2,c:Math.cos(yaw),s:Math.sin(yaw),y0,h});
-  // buildings: their bounding boxes
-  const T=OW2BL.T;for(const p of OW2BL.P){const t=T[p[0]];rb(p[5],p[6],t.w,t.d,p[4],p[2],p[2]+t.h)}
+  // buildings: listed by their bounds, read in detail by ow2Cols
+  const T=OW2BL.T;OW2BL.P.forEach((p,i)=>{const t=T[p[0]];add({pl:i,cx:p[5],cz:p[6],hx:t.w/2,hz:t.d/2,c:Math.cos(p[4]),s:Math.sin(p[4])})})
   // raised decks (with their edge streets) and lift towers
   for(const C of OW2.cells){if(C.E>0&&!C.cut)rb(C.x,C.z,C.w+16,C.d+16,C.a,C.E-6,C.E+.25);if(C.lift&&C.E>0)rb(C.x,C.z,24,24,C.a,0,C.E+30)}
   // city blocks: low platforms clad in deck modules (about 0.95 m high as drawn)
@@ -17,8 +19,19 @@ function ow2WalkInit(){if(OW2W.grid)return;const g=OW2W.grid=new Map(),CS=OW2W.C
   // walking surfaces: roads and decks at their surface height, the slopes as they climb
   for(const [ax,az,bx,bz,w,y,h] of OW2.rd)dkAdd(ax,az,y+h,bx,bz,y+h,w/2);
   for(const [ax,az,ya,bx,bz,yb,hw] of OW2.sl)dkAdd(ax,az,ya,bx,bz,yb,hw)}
+// a building's showroom colliders in its own frame, in 8 m cells (made once per model)
+const OW2LC=new Map();function ow2Local(bl){let L=OW2LC.get(bl);if(L!==undefined)return L;const B=shPre(bl,0,0);L=null;
+  if(B){const C=new Map();B.forEach((b,k)=>{for(let i=Math.floor(b.x0/8);i<=Math.floor(b.x1/8);i++)for(let j=Math.floor(b.z0/8);j<=Math.floor(b.z1/8);j++){const q=i*4096+j;let A=C.get(q);if(!A)C.set(q,A=[]);A.push(k)}});L={B,C}}
+  OW2LC.set(bl,L);return L}
+// placed copies: rotated boxes made when the robot first comes near, kept per placement
+const OW2PB=new Map();
+function ow2Bld(i,x,z,fn,seen){const p=OW2BL.P[i],L=ow2Local(OW2BL.T[p[0]].bl);if(!L)return;const c=Math.cos(p[4]),s=Math.sin(p[4]),dx=x-p[1],dz=z-p[3],lx=dx*c-dz*s,lz=dx*s+dz*c;
+  let R=OW2PB.get(i);if(!R)OW2PB.set(i,R=[]);const ci=Math.floor(lx/8),cj=Math.floor(lz/8);
+  for(let a=ci-1;a<=ci+1;a++)for(let b=cj-1;b<=cj+1;b++){const A=L.C.get(a*4096+b);if(A)for(const k of A){let q=R[k];
+    if(!q){const o=L.B[k],ux=(o.x0+o.x1)/2,uz=(o.z0+o.z1)/2;q=R[k]={rb:true,cx:p[1]+ux*c+uz*s,cz:p[3]-ux*s+uz*c,hx:(o.x1-o.x0)/2,hz:(o.z1-o.z0)/2,c,s,y0:o.y0+p[2],h:o.h+p[2]}}
+    if(!seen.has(q)){seen.add(q);fn(q)}}}}
 function ow2Cols(x,z,fn){const g=OW2W.grid;if(!g)return;const CS=OW2W.CS,i=Math.floor((x-OW2X+OW2H+600)/CS),j=Math.floor((z-OW2Z+OW2H+600)/CS),seen=new Set();
-  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=g.get(a*4096+b);if(L)for(const c of L)if(!seen.has(c)){seen.add(c);fn(c)}}}
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=g.get(a*4096+b);if(L)for(const c of L)if(!seen.has(c)){seen.add(c);if(c.pl!==undefined)ow2Bld(c.pl,x,z,fn,seen);else fn(c)}}}
 // the plaza and its stands: distance out from the plateau octagon picks the height (steps as their nosing line, floors flat)
 function ow2Plaza(x,z){const O=OW2.oct,SB=OW2.stSB;if(!O||!SB)return 0;const a=O.AP[2],dx=x-O.cx,dz=z-O.cz;let si=-1e9,qm=1e9;
   const R=a/Math.cos(Math.PI/8);for(let i=0;i<8;i++){const p0=Math.PI/8+i*Math.PI/4,p1=p0+Math.PI/4,ax=Math.sin(p0)*R,az=Math.cos(p0)*R,bx=Math.sin(p1)*R,bz=Math.cos(p1)*R;
