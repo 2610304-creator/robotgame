@@ -329,13 +329,13 @@ def b49(b):  # 대형 경기장: octagonal bowl of nine seating tiers, open fron
         b.prism('conc',oct_(160),0,1);b.prism('grass',oct_(90),1,1.4)
         for r in (40,80):b.torus('glowW',r,.25,0,1.45,0,seg=48,sides=4)
         b.box('glowW',.6,.1,170,0,1.45,0,bev=0)
-        for k in range(9):
-            R=95+6*k;L=2*R*math.tan(PI/8);y=1+k*4
+        for k in range(24):
+            R=95+2.25*k;L=2*R*math.tan(PI/8);y=1+k*1.5
             for i in range(8):
-                a=PI/8+i*PI/4+PI/8;cx,cz=math.cos(a)*(R+3),math.sin(a)*(R+3)
-                if k<6 and abs(a-1.5*PI)<.2:continue
-                b.box('conc' if k%2 else 'gun',L+4,4,6,cx,y+2,cz,ry=-a+PI/2,bev=0,G=8)
-                b.box('red' if k%3==0 else 'blue',L+2,.6,2,cx-math.cos(a)*1.6,y+4.3,cz-math.sin(a)*1.6,ry=-a+PI/2,bev=0,G=8)
+                a=PI/8+i*PI/4+PI/8;cx,cz=math.cos(a)*(R+1.125),math.sin(a)*(R+1.125)
+                if k<16 and abs(a-1.5*PI)<.2:continue
+                b.box('conc' if k%2 else 'gun',L+1.5,1.5,2.25,cx,y+.75,cz,ry=-a+PI/2,bev=0,G=8)
+                b.box('red' if k%3==0 else 'blue',L,.2,.8,cx-math.cos(a)*.55,y+1.6,cz-math.sin(a)*.55,ry=-a+PI/2,bev=0,G=8)
         for i in range(8):
             a=PI/4+i*PI/4;R=152;L=2*R*math.tan(PI/8)
             if abs(a-1.5*PI)<.2:
@@ -362,7 +362,7 @@ def b51(b):  # 궤도 엘리베이터: stepped pyramid with a front stair, a 1.5
         for k,(w,h) in enumerate(((300,20),(220,20),(140,20),(70,14))):
             y=sum(hh for _,hh in ((300,20),(220,20),(140,20),(70,14))[:k])
             b.box('conc' if k%2==0 else 'gun',w,h,w,0,y+h/2,0,bev=.2,G=10);b.box('glowC',w+.4,.4,w+.4,0,y+h-1,0,bev=0,G=10)
-        for k in range(3):b.stairs(24,2,3,10,0,20*k,-150+40*k,m='conc')
+        for k in range(3):b.stairs(24,.625,.9375,32,0,20*k,-150+40*k,m='conc')
         b.cyl('chrome',3,5,1500,0,74+750,0,seg=12)
         for y in range(120,1574,60):b.torus('glowC',5,.5,0,y,0,seg=16,sides=4)
         b.cyl('gun',10,10,14,0,340,0,seg=16);b.torus('glowA',10.2,.4,0,346,0,seg=24,sides=4)
