@@ -217,7 +217,7 @@ function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   G.state='intro';G.t=0;G.timer=99;banner('ROUND '+G.round);camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;sfx.bell()}
-function startMatch(){G.wins=[0,0];G.round=1;$('result').classList.add('hide');pips();startRound()}
+function startMatch(){dmgWarm(FIGHTERS);G.wins=[0,0];G.round=1;$('result').classList.add('hide');pips();startRound()}
 function koEvent(T){if(G.state!=='fight')return;G.state='ko';G.t=0;slowmo=.45;banner('K.O.','ko');sfx.ko();G.winner=FIGHTERS.indexOf(opp(T))}
 function pips(){for(let i=0;i<2;i++)$('pips'+i).innerHTML=[0,1].map(k=>`<b class="${G.wins[i]>k?'on':''}"></b>`).join('')}
 function finishSquadBattle(won){if(G.state!=='fight')return;G.state='end';slowmo=1;banner(won?'부대 격파!':'전투 실패','ko');

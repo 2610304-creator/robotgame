@@ -72,6 +72,8 @@ function meshArea(m){const g=m.geometry,P=g.attributes&&g.attributes.position;le
     ux=A[j]-A[i],uy=A[j+1]-A[i+1],uz=A[j+2]-A[i+2],vx=A[k]-A[i],vy=A[k+1]-A[i+1],vz=A[k+2]-A[i+2];a+=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)/2}}
   else if(g.tris)for(const t of g.tris){const[A,B,C]=t;const ux=B[0]-A[0],uy=B[1]-A[1],uz=B[2]-A[2],vx=C[0]-A[0],vy=C[1]-A[1],vz=C[2]-A[2];a+=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)/2}
   const sc=m.scale;return a*Math.abs(sc.x*sc.y*sc.z)**(2/3)}
+// the damage map of every robot is built ahead (warm-up, start of a fight: one robot per frame), never on the first hit or death
+function dmgWarm(L){const q=L.filter(F=>F&&!F.H.DM),run=()=>{const F=q.shift();if(!F)return;try{dmgInit(F)}catch(e){}if(q.length)requestAnimationFrame(run)};if(q.length)requestAnimationFrame(run)}
 function dmgInit(T){const H=T.H;if(H.DM)return H.DM;const area=new Map(),pm=[];
   H.parts.forEach(p=>{const ms=[];p.g.traverse(o=>{if(o.isMesh&&!o.userData.keep&&o.material&&!Array.isArray(o.material)){ms.push(o);area.set(o.material,(area.get(o.material)||0)+meshArea(o))}});pm.push(ms)});
   let paint=null,best=0;for(const[m,a]of area)if(a>best){best=a;paint=m}
@@ -100,10 +102,13 @@ function smoothNormals(G){const A=G.attributes.position.array,n=A.length/3;if(!G
   for(let v=0;v<n;v++){const g=gi[v]*3,q=v*3;S[g]+=N[q];S[g+1]+=N[q+1];S[g+2]+=N[q+2]}
   for(let v=0;v<n;v++){const g=gi[v]*3,q=v*3,l=Math.hypot(S[g],S[g+1],S[g+2])||1,x=S[g]/l,y=S[g+1]/l,z=S[g+2]/l;if(N[q]*x+N[q+1]*y+N[q+2]*z>.7){N[q]=x;N[q+1]=y;N[q+2]=z}}G.attributes.normal.needsUpdate=true}
 const _dh=(x,y,z,s)=>{const h=Math.sin(Math.round(x*997)*12.9898+Math.round(y*997)*78.233+Math.round(z*997)*37.719+s*13.7)*43758.5453;return h-Math.floor(h)-.5};
+// the vertex-coloured copy a dented panel is drawn with: one per material, shared, made at load (see scorchPrep), never disposed
+const VCM=new Map();
+function dentMat(m){let c=VCM.get(m);if(!c){c=m.clone();c.vertexColors=true;c.flatShading=false;redetail(c);c.userData.shared=1;VCM.set(m,c)}return c}
 function dentMesh(m,hit,dir,depth,seed){const g=m.geometry,P=g.attributes&&g.attributes.position;if(!P||!P.array)return;
   m.updateMatrixWorld(true);const sc=m.matrixWorld.getMaxScaleOnAxis?m.matrixWorld.getMaxScaleOnAxis():1,isc=1/(sc||1);
   if(!m.userData.orig){m.userData.orig=g;m.geometry=tessellate(g,.32*isc,1600);
-    const mat=m.material;if(mat&&!Array.isArray(mat)&&mat.clone){m.userData.origMat=mat;const c=mat.clone();c.vertexColors=true;c.flatShading=false;m.material=redetail(c)}}
+    const mat=m.material;if(mat&&!Array.isArray(mat)&&mat.clone){m.userData.origMat=mat;m.material=dentMat(mat)}}
   const G2=m.geometry,A=G2.attributes.position.array,Cc=G2.attributes.color?G2.attributes.color.array:null;_dkM.copy(m.matrixWorld).invert();
   const hl=_dkP.copy(hit).applyMatrix4(_dkM),dl=_dkV.copy(dir).transformDirection(_dkM);
   let nx=0,ny=0,nz=0,bd=1e9;for(let q=0;q<A.length;q+=3){const d=(A[q]-hl.x)**2+(A[q+1]-hl.y)**2+(A[q+2]-hl.z)**2;if(d<bd){bd=d;nx=A[q];ny=A[q+1];nz=A[q+2]}}
@@ -126,7 +131,7 @@ function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const D
   C.slice(0,3).forEach(([d,e],k)=>{const amt=dmg*(k?.5:1);e.dmg+=amt;
     if(e.dents<16){e.dents++;const dep=Math.min(.45,.06+amt*.006)*s;for(const m of e.ms)dentMesh(m,hit,dir,dep,Math.random())}
     if(e.det&&DM.lost<60&&e.dmg>135&&(e.dmg>270||Math.random()<(e.dmg-135)/190+(amt>=60?.2:0)))tearOff(T,e,dir)})}
-function resetDamage(F){limbReset(F);const DM=F.H.DM;if(!DM)return;for(const e of DM.P){e.dmg=0;e.dents=0;for(const m of e.ms){if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}if(m.userData.origMat){const c=m.material;m.material=m.userData.origMat;m.userData.origMat=null;c.dispose&&c.dispose()}}
+function resetDamage(F){limbReset(F);const DM=F.H.DM;if(!DM)return;for(const e of DM.P){e.dmg=0;e.dents=0;for(const m of e.ms){if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}if(m.userData.origMat){const c=m.material;m.material=m.userData.origMat;m.userData.origMat=null;if(!c.userData.shared)c.dispose&&c.dispose()}}
   for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0}
 function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.position;L.t+=dt;
   if(L.phys){if(L.rb&&L.t>9)physDel(L.rb);if(!L.rb){if(!dropRest(L,q,dt)&&L.t>9)q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}continue}

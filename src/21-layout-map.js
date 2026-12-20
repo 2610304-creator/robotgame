@@ -64,7 +64,7 @@ function assignSquad(count){const A=ALL[pick],keys=Object.keys(ALL).filter(k=>k!
   FIGHTERS.length=0;FIGHTERS.push(A);A.isPlayer=true;A.H.root.visible=true;
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F===A)continue;F.isPlayer=false;F.H.root.visible=chosen.includes(k);if(chosen.includes(k))FIGHTERS.push(F);else resetFighter(F,90000,90000,0)}
   G.squadCount=chosen.length;G.squadBattle=true;document.body.dataset.hero=pick;}
-function startSquadBattle(){const A=FIGHTERS[0],enemies=FIGHTERS.slice(1);setArena(true);$('result').classList.add('hide');clearFx();
+function startSquadBattle(){const A=FIGHTERS[0],enemies=FIGHTERS.slice(1);dmgWarm(FIGHTERS);setArena(true);$('result').classList.add('hide');clearFx();
   resetFighter(A,FC.x,FC.z+9*MSCALE,PI);
   const gap=9*MSCALE,zr=FC.z-16*MSCALE;enemies.forEach((F,i)=>{const x=FC.x+(i-(enemies.length-1)/2)*gap;resetFighter(F,x,zr,Math.atan2(A.P.pos.x-x,A.P.pos.z-zr))});
   G.free=false;G.squadBattle=true;G.squadCount=enemies.length;G.timer=0;G.state='intro';G.t=0;G.winner=-1;G.scored=false;slowmo=1;
