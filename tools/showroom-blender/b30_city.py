@@ -216,7 +216,7 @@ def b41(b):  # 화물 야적장: four tracks, robot-scale container stacks, two 
             for i in range(9):
                 x=-120+i*30;z=10+row*34;n=R.randint(1,4)
                 for k in range(n):
-                    with b.at((x,1+k*6.2,z),R.choice((0,PI)),sc=(2.4,2.4,2.4)):b.container(0,0,0,col=R.choice(cols),logo=R.choice(('cargo1','cargo2',None)))
+                    with b.at((x,1+k*2.4*CONT_H,z),R.choice((0,PI)),sc=(2.4,2.4,2.4)):b.container(0,0,0,col=R.choice(cols),logo=R.choice(('cargo1','cargo2',None)))
         for x in (-60,70):
             for sz in (-1,1):
                 b.truss((x-14,1,sz*60-20),(x-14,48,sz*60-20),w=3);b.truss((x+14,1,sz*60-20),(x+14,48,sz*60-20),w=3)

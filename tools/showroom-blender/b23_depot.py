@@ -15,7 +15,7 @@ def build():
                 x=bx-13+i*13;h=1+R.randrange(3)
                 for lv in range(h):
                     lg=(['cargo1','cargo2'][R.randrange(2)]) if (z in (-24.6,-6.4) and lv==h-1-R.randrange(h)) else None
-                    b.container(x,.3+lv*2.58,z,col=CL[R.randrange(len(CL))],logo=lg)
+                    b.container(x,.3+lv*CONT_H,z,col=CL[R.randrange(len(CL))],logo=lg)
     # crane rails
     for z in (-33,3):
         b.box('steel',108,.3,.8,0,.45,z,bev=0)
@@ -42,8 +42,8 @@ def build():
     b.box('gun',3,2.6,2.6,34.5,2.0,-12.5,bev=.2);b.box('glass',.1,1.0,2.2,36.04,2.6,-12.5,bev=0)
     b.box('dark',13,.6,2.4,26.7,1.35,-12.5,bev=0)
     for x in (35,29,24):
-        for sz in (-1,1):b.cyl('dark',.55,.55,.4,x,.85,-12.5+sz*1.1,rx=PI/2,seg=12)
-    b.container(26.5,1.62,-12.5,col='blue',logo='cargo2')
+        for sz in (-1,1):b.cyl('dark',.55,.55,.4,x,.85,-12.5+sz*1.13,rx=PI/2,seg=12)
+    b.container(26.5,1.645,-12.5,col='blue',logo='cargo2')
     b.box('glowW',.1,.3,.5,36.04,1.3,-13.5,bev=0);b.box('glowW',.1,.3,.5,36.04,1.3,-11.5,bev=0)
     # light masts and robot-size guard booth
     for x,z in ((-53,-34.3),(53,-34.3)):

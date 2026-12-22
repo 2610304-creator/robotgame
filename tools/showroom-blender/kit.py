@@ -61,6 +61,7 @@ _pack()
 def sign_uv(id):
     x,y,w,h=SIGNS[id]['r'];return (x+1)/2048,1-(y+h-1)/2048,(x+w-1)/2048,1-(y+1)/2048
 # ---------------- builder ----------------
+CONT_H=2.595
 class Bld:
     def __init__(s,name):
         s.name=name;s.bm=bmesh.new();s.uvl=s.bm.loops.layers.uv.new('uv');s.M=Matrix.Identity(4);s.st=[];s.movers=[];s.meta={};s.pivot=[0,0,0]
@@ -380,15 +381,28 @@ class Bld:
             s.cyl('gun',.22,.32,.5,0,.25,0,seg=8);s.cyl('steel',.1,.16,h,0,h/2,0,seg=8)
             s.beam('steel',(0,h-.1,0),(0,h+.1,-arm),.16);s.box('gun',.5,.25,1.2,0,h+.05,-arm,bev=0);s.box(m,.36,.06,1.0,0,h-.1,-arm,bev=0)
     def container(s,x,y,z,ry=0,L_=12.2,col='red',logo=None):
-        # shipping box 12.2 x 2.6 x 2.4 with corrugation and doors
+        # shipping box 12.2 x 2.6 x 2.5: painted corrugated skin set back behind a steel frame (rails, posts, corner blocks). No two
+        # faces share a plane: skin 1.19, ribs 1.215, posts 1.235, rails 1.25, corner blocks 1.265 from the centre line.
+        # stacks are CONT_H apart (the corner blocks of the lower box carry the upper one)
         with s.at((x,y,z),ry):
-            s.box(col,L_,2.6,2.44,0,1.3,0,bev=.06)
+            X=L_/2;W=1.25
+            s.box(col,L_-.12,2.40,2.38,0,1.30,0,bev=0)
             n=int(L_/.6)
             for k in range(1,n):
-                for sz in (-1,1):s.box(col,.18,2.2,.06,-L_/2+k*L_/n,1.3,sz*1.25,bev=0)
-            for sx in (-1,1):s.box('dark',.08,2.3,2.2,sx*(L_/2+.02),1.3,0,bev=0)
-            s.box('steel',L_+.04,.16,2.5,0,.08,0,bev=0);s.box('steel',L_+.04,.16,2.5,0,2.52,0,bev=0)
-            if logo:s.quad('sign',4,1.0,0,1.5,-1.29,uv=sign_uv(logo))
+                px=-X+k*L_/n
+                for sz in (-1,1):s.box(col,.18,2.26,.05,px,1.30,sz*1.19,bev=0)
+                s.box(col,.18,.05,2.26,px,2.50,0,bev=0)
+            for sz in (-1,1):
+                s.box('steel',L_,.17,.14,0,.115,sz*(W-.07),bev=0);s.box('steel',L_,.15,.14,0,2.495,sz*(W-.07),bev=0)
+            for sx in (-1,1):
+                s.box('steel',.14,.17,2*W-.28,sx*(X-.07),.115,0,bev=0);s.box('steel',.14,.15,2*W-.28,sx*(X-.07),2.495,0,bev=0)
+                for sz in (-1,1):
+                    s.box('steel',.16,2.22,.16,sx*(X-.095),1.31,sz*(W-.095),bev=0)
+                    for yy,hh in ((.1,.18),(2.505,.19)):s.box('dark',.24,hh,.2,sx*(X-.1),yy,sz*(W-.085),bev=0)
+                    # door leaf with two locking bars
+                    s.box('dark',.06,2.18,1.0,sx*(X-.05),1.31,sz*.53,bev=0)
+                    for q in (.3,.76):s.box('steel',.04,2.1,.05,sx*(X-.005),1.31,sz*q,bev=0)
+            if logo:s.quad('sign',4,1.0,0,1.5,-1.24,uv=sign_uv(logo))
     def truss(s,p0,p1,w=1.2,m='gun',chord=.28,diag=.14,n=None,up=(0,1,0)):
         # square lattice girder: four chords and zig-zag bracing on every side
         a=Vector(p0);b=Vector(p1);d=b-a;L_=d.length;f=d/L_;u=Vector(up)
