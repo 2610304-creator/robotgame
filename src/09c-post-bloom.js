@@ -17,12 +17,12 @@ function bloomSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2()),
 function bloomPass(m,src,dst,dx,dy){BLOOM.quad.material=m;if(m===BLOOM.blur){m.uniforms.tD.value=src;m.uniforms.dir.value.set(dx,dy)}renderer.setRenderTarget(dst);renderer.render(BLOOM.scn,BLOOM.cam)}
 function renderFrame(){reflRender();
   if(!BLOOM.on||!GOV.bloom()){renderer.render(scene,camera);return}
-  renderer.render(scene,camera);
+  renderer.render(scene,camera);scene.autoUpdate=false;MECH_LO.v=true;
   bloomSize();const bg=scene.background,fog=scene.fog,ov=scene.overrideMaterial,au=renderer.shadowMap.autoUpdate,ac=renderer.autoClear,lm=camera.layers.mask,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
   renderer.shadowMap.autoUpdate=false;scene.background=null;scene.fog=null;renderer.setClearColor(0,1);
   renderer.setRenderTarget(BLOOM.rt);renderer.clear();scene.overrideMaterial=BLOOM.blk;renderer.render(scene,camera);
   scene.overrideMaterial=ov;renderer.autoClear=false;camera.layers.set(1);renderer.render(scene,camera);camera.layers.mask=lm;renderer.autoClear=ac;
-  scene.background=bg;scene.fog=fog;
+  scene.background=bg;scene.fog=fog;scene.autoUpdate=true;MECH_LO.v=false;
   // blur chain: each level downsamples the previous one and blurs it horizontally then vertically
   let src=BLOOM.rt.texture;for(const [a,b,w,h] of BLOOM.lv){bloomPass(BLOOM.blur,src,a,1/w,0);bloomPass(BLOOM.blur,a.texture,b,0,1/h);bloomPass(BLOOM.blur,b.texture,a,2/w,0);bloomPass(BLOOM.blur,a.texture,b,0,2/h);src=b.texture}
   renderer.setRenderTarget(null);renderer.setClearColor(cc,ca);const C=BLOOM.comp.uniforms;C.t0.value=BLOOM.lv[0][1].texture;C.t1.value=BLOOM.lv[1][1].texture;C.t2.value=BLOOM.lv[2][1].texture;C.k.value=BLOOM.strength;
@@ -59,5 +59,5 @@ function reflRender(){if(!REFL.on||!GOV.refl()||!REFL.mesh||!REFL.mesh.visible||
   m.lookAt(m.position.x+_rd.x,m.position.y-_rd.y,m.position.z+_rd.z);m.updateMatrixWorld();
   REFL.tm.set(.5,0,0,.5, 0,.5,0,.5, 0,0,.5,.5, 0,0,0,1).multiply(m.projectionMatrix).multiply(m.matrixWorldInverse);REFL.mat.uniforms.tm.value.copy(REFL.tm);
   const au=renderer.shadowMap.autoUpdate;renderer.shadowMap.autoUpdate=false;REFL.mesh.visible=false;const fl=SHOW.floor;if(fl)fl.visible=false;
-  renderer.setRenderTarget(REFL.rt);renderer.clear();renderer.render(scene,m);renderer.setRenderTarget(null);
+  renderer.setRenderTarget(REFL.rt);renderer.clear();MECH_LO.v=true;renderer.render(scene,m);MECH_LO.v=false;renderer.setRenderTarget(null);
   REFL.mesh.visible=true;if(fl)fl.visible=true;renderer.shadowMap.autoUpdate=au}

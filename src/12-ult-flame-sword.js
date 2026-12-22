@@ -111,7 +111,7 @@ function fwBuild(w){const N=24,W=w.w,s=w.F&&w.F.H?w.F.H.HSC:1,yaw=Math.atan2(w.d
 function fwFree(w){for(const m of[...(w.M||[]),w.trail])if(m){scene.remove(m);m.geometry.dispose();m.material.dispose()}if(w.patches)for(const q of w.patches){scene.remove(q.m);if(q.own)q.m.material.dispose()}if(w.pg)w.pg.dispose();w.M=null;w.trail=null;w.patches=null;w.pg=null}
 const fwDown=T=>T.P.state==='down'||T.P.state==='getup';/* flames burn enemies that are already on the ground too */
 function fwClear(){for(const w of FWAVES)fwFree(w);FWAVES.length=0}
-function fwWarm(){try{const w={F:null,x:camera.position.x,y:camera.position.y-2,z:camera.position.z,dx:0,dz:1,w:1,arc:1};fwBuild(w);const w2={...w,arc:0};fwBuild(w2);renderer.compile(scene,camera);fwFree(w);fwFree(w2)}catch(e){}}
+function fwWarm(f){try{const w={F:null,x:camera.position.x,y:camera.position.y-2,z:camera.position.z,dx:0,dz:1,w:1,arc:1};fwBuild(w);const w2={...w,arc:0};fwBuild(w2);f();fwFree(w);fwFree(w2)}catch(e){}}
 function updFWaves(dt){for(let i=FWAVES.length-1;i>=0;i--){const w=FWAVES[i];if(!w.M)fwBuild(w);w.t+=dt;const life=w.life||.75;
     const fin=w.end!=null,fo=fin?Math.max(0,1-(w.t-w.end)/.3):1,fi=Math.min(1,w.t/.05);
     if(!fin){const sp=(w.arc?44:34)*dt;w.x+=w.dx*sp;w.z+=w.dz*sp;if(!w.arc)w.y=groundAt(w.x,w.z,w.y+2)}

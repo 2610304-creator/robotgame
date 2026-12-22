@@ -42,17 +42,17 @@ function updExplo(dt){for(const f of EXF){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){
 // warm-up (runs once at load): adding a light or first using an effect material later would compile shaders mid-fight and freeze a frame
 function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);exLight.position.set(0,-500,0);scene.add(exLight)}sparkInit();
   const c=camera.position,f=new V3();camera.getWorldDirection(f);const x=c.x+f.x*6,y=c.y+f.y*6,z=c.z+f.z*6;
-  exSprite(x,y,z,0,0,0,.01,.2,false);exSprite(x,y,z,0,0,0,.01,.2,true);fireFx(x,y,z,.01,0);sparks2(x,y,z,0,1,0,2,1,.1);chipInit();fwWarm()}catch(e){}
-  // pre-compile every shader variant the fight can need (dented = vertex colours, cut in half = clipping plane, both),
-  // plus the arena, so no frame ever waits for a shader compile during play
-  try{renderer.localClippingEnabled=true;const tmp=new THREE.Group(),geo=new THREE.BoxGeometry(.01,.01,.01),pl=new THREE.Plane(new V3(0,1,0),0),seen=new Set();
+  exSprite(x,y,z,0,0,0,.01,.2,false);exSprite(x,y,z,0,0,0,.01,.2,true);fireFx(x,y,z,.01,0);sparks2(x,y,z,0,1,0,2,1,.1);chipInit()}catch(e){}}
+// every shader variant the fight can need (dented = vertex colours, cut in half = clipping plane, both) on tiny hidden boxes: compiled in the
+// background and drawn once (bootWarm), so no frame ever waits for a shader compile during play
+function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE.Group(),geo=new THREE.BoxGeometry(.01,.01,.01),pl=new THREE.Plane(new V3(0,1,0),0),seen=new Set();
     geo.setAttribute('color',new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count*3).fill(1),3));
     const add=m=>{const o=new THREE.Mesh(geo,m);o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)};
     for(const k in ALL){scorchPrep(ALL[k].H);for(const d of ALL[k].H.SCM.values())add(d)}
     for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);
       const vc=dentMat(m);add(vc);
       for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;add(c)}}});
-    scene.add(tmp);const av=ARENA_G.visible;ARENA_G.visible=true;renderer.compile(scene,camera);renderer.render(scene,camera);ARENA_G.visible=av;scene.remove(tmp);geo.dispose()}catch(e){}}
+    return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
   // small blast from the chest: a few flame licks, a little see-through smoke, sparks
   for(let k=0;k<4;k++)exSprite(x+(Math.random()-.5)*.4*sc,y+(Math.random()-.5)*.4*sc,z+(Math.random()-.5)*.4*sc,(Math.random()-.5)*2,1+Math.random(),(Math.random()-.5)*2,(1+Math.random()*.6)*sc,.3+Math.random()*.12,false);

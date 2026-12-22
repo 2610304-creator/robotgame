@@ -3,17 +3,17 @@
 // are drawn at 45% of their modelled height): armoured skirts and
 // corners on its rim, 24 m modules inside, stretched a little to fit and turned by a hashed quarter turn. The modules are drawn
 // as instances round the camera: the detailed models (b90-b97) near it, their reduced masses (b80-b87) further out, nothing past
-// that; the instances are refilled whenever the camera has moved 40 m. Every road (OW2.rd: avenues 0.7 m, rings 0.55 m, streets
+// that; the lists are refilled whenever the camera has moved 40 m, and of these only the ones in view are handed to the card. Every road (OW2.rd: avenues 0.7 m, rings 0.55 m, streets
 // 0.3 m, so crossings never share a surface) is paved the same way with asphalt road tiles (b70-b75 / b60-b65): kerb tiles on
 // the two sides, a double yellow line on the centre, lane tiles between, now and then one with a manhole.
-const OW2G={I:null,px:1e9,py:1e9,pz:1e9,st:0,seen:null};
+const OW2G={I:null,px:1e9,py:1e9,pz:1e9,st:0,seen:null,v:[1e9,0,0,0,0,0]};
 function ow2GroundInit(G){if(OW2G.I)return;const D=shData().B,MB=shMatsB(),CAP=[[1500,1500,1500,1500,1500,1500,3500,1400,1400,600,300,200,700,300],[7000,7000,7000,7000,7000,7000,14000,5000,7000,3000,1500,800,3500,1500]],NV=14;OW2G.I=[];
   for(let lo=0;lo<2;lo++)for(let v=0;v<NV;v++){const b=D['b'+(v<8?(lo?80:90)+v:(lo?60:70)+v-8)],cap=CAP[lo][v],A=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16),C=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3),ms=[];
     A.setUsage(THREE.DynamicDrawUsage);
     for(const part of b.parts)for(const m of part.mats){const mat=MB[m.m]||MB.gun,I=new THREE.InstancedMesh(shGeo(b,m),mat,cap);I.instanceMatrix=A;I.instanceColor=C;I.count=0;I.frustumCulled=false;I.receiveShadow=mat.type!=='MeshBasicMaterial';G.add(I);ms.push(I)}
-    OW2G.I.push({A,ms,cap,n:0})}}
+    OW2G.I.push({A,ms,cap,n:0,S:new Float32Array(cap*16)})}}
 function ow2GroundFill(cx,cy,cz){const g=GOV.far(),R1=1100*g,R0=320*g,R1q=R1*R1,R0q=R0*R0,L=OW2G.I,B=OW2.blk,HS=300;for(const q of L)q.n=0;
-  const put=(v,x,y,z,yaw,sx,sz,sy=.45)=>{const dq=(x-cx)**2+(y-cy)**2+(z-cz)**2;if(dq>R1q)return;const q=L[(dq<R0q?0:14)+v];if(q.n>=q.cap)return;const e=q.A.array,o=q.n++*16,c=Math.cos(yaw),s=Math.sin(yaw);
+  const put=(v,x,y,z,yaw,sx,sz,sy=.45)=>{const dq=(x-cx)**2+(y-cy)**2+(z-cz)**2;if(dq>R1q)return;const q=L[(dq<R0q?0:14)+v];if(q.n>=q.cap)return;const e=q.S,o=q.n++*16,c=Math.cos(yaw),s=Math.sin(yaw);
     e[o]=c*sx;e[o+1]=0;e[o+2]=-s*sx;e[o+3]=0;e[o+4]=0;e[o+5]=sy;e[o+6]=0;e[o+7]=0;e[o+8]=s*sz;e[o+9]=0;e[o+10]=c*sz;e[o+11]=0;e[o+12]=x;e[o+13]=y;e[o+14]=z;e[o+15]=1};
   if(!OW2G.seen||OW2G.seen.length<B.length)OW2G.seen=new Uint32Array(B.length);if(!OW2G.rseen)OW2G.rseen=new Uint32Array(OW2.rd.length);const seen=OW2G.seen,st=++OW2G.st;
   for(let i=Math.floor((cx-R1)/HS);i<=Math.floor((cx+R1)/HS);i++)for(let j=Math.floor((cz-R1)/HS);j<=Math.floor((cz+R1)/HS);j++){const A=OW2.bh.get(i*100000+j);if(!A)continue;
@@ -28,5 +28,14 @@ function ow2GroundFill(cx,cy,cz){const g=GOV.far(),R1=1100*g,R0=320*g,R1q=R1*R1,
   {const M=OW2.gm,N=OW2.gN,gx=OW2X-OW2H,gz=OW2Z-OW2H,i0=Math.max(0,Math.floor((cx-R1-gx)/24)),i1=Math.min(N-1,Math.floor((cx+R1-gx)/24)),j0=Math.max(0,Math.floor((cz-R1-gz)/24)),j1=Math.min(N-1,Math.floor((cz+R1-gz)/24));
     for(let i=i0;i<=i1;i++)for(let j=j0;j<=j1;j++)if(M[i*N+j]===2){const h=ow2Hash(i*131,j*7+3),r=Math.floor(h*24)%4;put(Math.floor(h*6),gx+12+i*24,0,gz+12+j*24,r*PI/2,1,1,.11)}}
   // roads are no longer tiled: the road surfaces carry their markings themselves (09d, road material)
-  for(const q of L){for(const I of q.ms)I.count=q.n;q.A.needsUpdate=true}}
-function ow2GroundTick(){if(!OW2G.I)return;const p=camera.position;if((p.x-OW2G.px)**2+(p.y-OW2G.py)**2+(p.z-OW2G.pz)**2<1600)return;OW2G.px=p.x;OW2G.py=p.y;OW2G.pz=p.z;ow2GroundFill(p.x,p.y,p.z)}
+  OW2G.v[0]=1e9}
+// hand over the modules in view: a sphere round each against the four side planes, wide enough for the turn (1.1 deg) or step (5 m) that brings the next pass
+const _gpm=new THREE.Matrix4(),_gfr=new THREE.Frustum();
+function ow2GroundCull(){const c=camera.position,V=OW2G.v;camera.updateMatrixWorld();const m=camera.matrixWorld.elements,k=camera.projectionMatrix.elements[0];
+  if((c.x-V[0])**2+(c.y-V[1])**2+(c.z-V[2])**2<25&&m[8]*V[3]+m[9]*V[4]+m[10]*V[5]>.99982&&k===V[6])return;V[0]=c.x;V[1]=c.y;V[2]=c.z;V[3]=m[8];V[4]=m[9];V[5]=m[10];V[6]=k;
+  _gfr.setFromProjectionMatrix(_gpm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));const [a,b,d,e]=_gfr.planes,an=a.normal,bn=b.normal,dn=d.normal,en=e.normal;
+  for(const q of OW2G.I){const S=q.S,T=q.A.array;let n=0;for(let i=0,o=0;i<q.n;i++,o+=16){const x=S[o+12],y=S[o+13],z=S[o+14],r=-(32+.025*(Math.abs(x-c.x)+Math.abs(z-c.z)));
+      if(an.x*x+an.y*y+an.z*z+a.constant<r||bn.x*x+bn.y*y+bn.z*z+b.constant<r||dn.x*x+dn.y*y+dn.z*z+d.constant<r||en.x*x+en.y*y+en.z*z+e.constant<r)continue;
+      const t=n++*16;for(let j=0;j<16;j++)T[t+j]=S[o+j]}
+    for(const I of q.ms){I.count=n;I.visible=n>0}if(n){q.A.updateRange.offset=0;q.A.updateRange.count=n*16;q.A.needsUpdate=true}}}
+function ow2GroundTick(){if(!OW2G.I)return;const p=camera.position;if((p.x-OW2G.px)**2+(p.y-OW2G.py)**2+(p.z-OW2G.pz)**2>=1600){OW2G.px=p.x;OW2G.py=p.y;OW2G.pz=p.z;ow2GroundFill(p.x,p.y,p.z)}ow2GroundCull()}

@@ -21,5 +21,6 @@ function mechMat(tint,env){if(!MECH_TX){const A=new Uint8Array(16*32*4),R=new Ui
     const T=d=>{const t=new THREE.DataTexture(d,16,32,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t};MECH_TX=[T(A),T(R)];MECH_TX[0].encoding=THREE.sRGBEncoding}
   const m=new THREE.MeshStandardMaterial({color:tint||0xffffff,map:MECH_TX[0],roughnessMap:MECH_TX[1],metalnessMap:MECH_TX[1],roughness:1,metalness:1,envMapIntensity:env||1.25});m.userData.detailOn=1;m.userData.satin=1;m.userData.mech=1;return m}
 // the full version is drawn close to the camera; shadows and far robots use the light one (the index holds both, one after the other)
-const MECH_ON=function(){const g=this.geometry,q=g.userData.mech;if(q&&this.userData.far!==1)g.setDrawRange(0,q[0])},MECH_OFF=function(){const g=this.geometry,q=g.userData.mech;if(q)g.setDrawRange(q[0],q[1])};
+const MECH_LO={v:false};/* light version in the reflection and glow passes */
+const MECH_ON=function(){const g=this.geometry,q=g.userData.mech;if(q&&!MECH_LO.v&&this.userData.far!==1)g.setDrawRange(0,q[0])},MECH_OFF=function(){const g=this.geometry,q=g.userData.mech;if(q)g.setDrawRange(q[0],q[1])};
 function mechMesh(k,mir,mat,p){const g=mechGeo(k,mir);if(!g)return null;const m=new THREE.Mesh(g,mat);m.castShadow=m.receiveShadow=true;m.userData.hard=m.userData.mech=m.userData.keep=1;m.onBeforeRender=MECH_ON;m.onAfterRender=MECH_OFF;p.add(m);return m}

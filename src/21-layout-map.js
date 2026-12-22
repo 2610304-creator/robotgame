@@ -127,7 +127,7 @@ $('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||Math.abs(PREV.P.
 $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSet').addEventListener('click',()=>{initAudio();showM('mSet')});
 document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>{battleEnemyCount=+b.dataset.enemies;syncBattleCount()}));
 syncBattleCount();
-$('battleStart').addEventListener('click',()=>{initAudio();goFull();PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');startSquadBattle()});
+$('battleStart').addEventListener('click',async()=>{initAudio();goFull();if(!await bootNeed('fight'))return;PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');startSquadBattle()});
 {let pd=null;const st=$('start'),PT=new Map();
 // robot preview zoom: mouse wheel or two-finger pinch
 st.addEventListener('wheel',e=>{if(!PREV||e.target.closest('.mm'))return;e.preventDefault();PVZ.z=clamp(PVZ.z*(e.deltaY>0?1.12:1/1.12),.35,1.8)},{passive:false});
@@ -142,8 +142,8 @@ $('oppBtn').addEventListener('click',()=>{OPP=OPPS[(OPPS.indexOf(OPP)+1)%OPPS.le
 function oppSync(){if(OPP===pick){OPP='random';try{localStorage.setItem('ruinOpp',OPP)}catch(e){}}oppLabel();document.querySelectorAll('#oppPick button').forEach(c=>{c.classList.toggle('sel',c.dataset.o===OPP);c.disabled=c.dataset.o===pick})}
 document.querySelectorAll('#oppPick button').forEach(b=>b.addEventListener('click',()=>{if(b.disabled)return;OPP=b.dataset.o;try{localStorage.setItem('ruinOpp',OPP)}catch(e){}oppSync()}));
 renderStats();
-document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',()=>{initAudio();if(b.dataset.play==='fight'){syncBattleCount();showM('mBattle');return}
-  goFull();PREV=null;assign(true);menuPos();started=true;$('start').classList.add('hide');document.body.classList.add('playing');G.squadBattle=false;if(b.dataset.play==='free')startFree();else if(b.dataset.play==='free2')startFree2()}));
+document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',async()=>{initAudio();if(b.dataset.play==='fight'){syncBattleCount();showM('mBattle');return}
+  goFull();if(!await bootNeed(b.dataset.play))return;PREV=null;assign(true);menuPos();started=true;$('start').classList.add('hide');document.body.classList.add('playing');G.squadBattle=false;if(b.dataset.play==='free')startFree();else if(b.dataset.play==='free2')startFree2()}));
 {let at=0;const xb=$('exitBtn');xb.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-at<2200){at=0;xb.classList.remove('arm');xb.textContent='나가기';$('menuBtn').dispatchEvent(new Event('click'))}else{at=performance.now();xb.classList.add('arm');xb.textContent='한 번 더 누르면 나가요';setTimeout(()=>{if(performance.now()-at>=2150){xb.classList.remove('arm');xb.textContent='나가기'}},2200)}})}
 $('again').addEventListener('click',()=>{if(G.squadBattle){assignSquad(battleEnemyCount);started=true;startSquadBattle()}else startMatch()});
 $('menuBtn').addEventListener('click',()=>{restoreMenuRoster();$('result').classList.add('hide');$('start').classList.remove('hide');showM('mMain');document.body.classList.remove('playing');started=false;G.state='menu';G.squadBattle=false;banner('')});

@@ -38,7 +38,7 @@ const sun=new THREE.DirectionalLight(0xffe9d2,2.25);sun.castShadow=true;
 // adaptive quality: the frame rate is watched all the time and the cost is stepped down (reflection, resolution, shadow map, bloom)
 // whenever frames run long; the resolution never drops below 75 %, where the picture would turn to mush
 // whenever frames run long, and back up once it is smooth again, so the game stays fluid on any device
-const GOV={lv:(()=>{try{return matchMedia('(pointer:coarse)').matches?2:0}catch(e){return 0}})(),
+const GOV={lv:(()=>{try{const s=localStorage.getItem('ruinGov');if(s!==null&&+s>=0&&+s<=6)return +s|0;return matchMedia('(pointer:coarse)').matches?2:0}catch(e){return 0}})(),
   L:[[1,1,1,4096,1],[0,1,1,4096,1],[0,1,.9,2048,1],[0,0,.85,2048,1],[0,0,.8,1024,.8],[0,0,.75,1024,.7],[0,0,.75,1024,.6]],far(){return this.L[this.lv][4]},
   refl(){return!!this.L[this.lv][0]},bloom(){return!!this.L[this.lv][1]},prs(){return this.L[this.lv][2]},sm(){return this.L[this.lv][3]}};
 const SM=(devicePixelRatio||1)>1.5&&innerWidth<1000?1024:2048;sun.shadow.mapSize.set(SM,SM);

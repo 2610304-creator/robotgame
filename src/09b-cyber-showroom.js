@@ -397,7 +397,9 @@ function shLabel(n,name,sub){const c=document.createElement('canvas');c.width=64
   x.fillStyle='#ffb648';x.font="900 46px 'Noto Sans KR',sans-serif";x.fillText(String(n).padStart(2,'0'),28,78);
   x.fillStyle='#ffffff';x.font="900 54px 'Noto Sans KR',sans-serif";x.fillText(name,108,80);x.fillStyle='#bfe9ff';x.font="700 27px 'Noto Sans KR',sans-serif";x.fillText(sub,30,150);
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return new THREE.Mesh(new THREE.PlaneGeometry(16,5),new THREE.MeshBasicMaterial({map:t,toneMapped:false,side:THREE.DoubleSide}))}
-function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks=[];const G=new THREE.Group();scene.add(G);SHOW.grp=G;const M=shMats();
+// the build runs in slices (one building at a time) while the start screen or the loading screen is up; shBuild() finishes whatever is left
+function shBuild(){if(!SHOW.built)genEnd(SHOW)}
+SHOW.make=function*(){SHOW.cols=[];SHOW.kiosks=[];const G=new THREE.Group();G.visible=false;scene.add(G);SHOW.grp=G;const M=shMats();
     // soft contact shadow under each building, and a pool of neon spill lights that follow the camera to the nearest buildings
   const aoT=(()=>{const c=document.createElement('canvas');c.width=c.height=256;const q=c.getContext('2d');q.filter='blur(22px)';q.fillStyle='#000';q.beginPath();q.roundRect?q.roundRect(40,40,176,176,40):q.rect(40,40,176,176);q.fill();return new THREE.CanvasTexture(c)})();
   const aoM=new THREE.MeshBasicMaterial({color:0,map:aoT,transparent:true,opacity:.8,depthWrite:false,fog:false});
@@ -405,7 +407,7 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   // three rows, one after another down the list; each row starts at the left again, behind the deepest building of the one before,
   // with its own walkway 100 m in front
   let x=SHX+40,row=0,rz=SHZ,zMax=-1e9,xEnd=x;SHOW.rows=[SHZ];
-  SHP.forEach((p,i)=>{let g,sc=1,K=null,w,gc={};const n0=SHOW.cols.length;const r=Math.floor(i*3/SHP.length);if(r!==row){row=r;rz=zMax+160;x=SHX+40;SHOW.rows.push(rz)}
+  for(let i=0;i<SHP.length;i++){yield;const p=SHP[i];let g,sc=1,K=null,w,gc={};const n0=SHOW.cols.length;const r=Math.floor(i*3/SHP.length);if(r!==row){row=r;rz=zMax+160;x=SHX+40;SHOW.rows.push(rz)}
     if(p.bl){g=shBlender(p);g.updateMatrixWorld(true);const b0=new THREE.Box3().setFromObject(g);w=b0.max.x-b0.min.x;x-=b0.min.x;g.position.set(x,0,rz);G.add(g);
       for(const m of g.children)if(m.isMesh&&m.material.type==='MeshBasicMaterial'&&m.material.color&&!m.material.map)gc[m.material.color.getHex()]=(gc[m.material.color.getHex()]||0)+m.geometry.attributes.position.count;
       SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,1,shPre(p.bl,g.position.x,rz));if(window.__SHREC)window.__SHREC(p.bl,g.position.x-SHX,SHOW.cols.slice(n0).map(c=>c[1]),rz-SHZ)}
@@ -425,11 +427,11 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
     // exact deck colliders (rotated boxes; the ramp's deck is kept out of the column raster)
     if(K&&K.rcols)for(const [cx,cz,yaw,hx,hz,h,y0] of K.rcols){const c=Math.cos(yaw),s=Math.sin(yaw),q={rb:1,cx:cx*sc+x,cz:cz*sc+rz,c,s,hx:hx*sc,hz:hz*sc,h:h*sc,y0:y0*sc},ex=Math.abs(q.hx*c)+Math.abs(q.hz*s),ez=Math.abs(q.hx*s)+Math.abs(q.hz*c);
       q.x0=q.cx-ex;q.x1=q.cx+ex;q.z0=q.cz-ez;q.z1=q.cz+ez;shcAdd(q);SHOW.cols.push([0,q])}
-    x=p.bl||p.ow2?bb.max.x+SHGAP:x+w/2+SHGAP;xEnd=Math.max(xEnd,x)});
+    x=p.bl||p.ow2?bb.max.x+SHGAP:x+w/2+SHGAP;xEnd=Math.max(xEnd,x)}yield;
   // a row of its own behind the others: one petal of map 2's plaza wall, its open side towards the walkway
   {rz=zMax+160;const g=new THREE.Group(),px=SHX+450;SHOW.rows.push(rz);G.add(g);SHOW.pw=pwAdd(g,[{x:px,y:0,z:rz-325,a:0}]);zMax=rz+425;xEnd=Math.max(xEnd,px+420);
     SHOW.items.push({x:px,z:rz,w:800,g,cx:px,hw:400,name:'광장 성벽',lc:0x6ff3ff,lp:new THREE.Vector3(px,16,rz+330),lr:60})}
-  x=xEnd;SHOW.end=x;SHOW.zEnd=zMax+260;
+  yield;x=xEnd;SHOW.end=x;SHOW.zEnd=zMax+260;
   // the transparent floor: tinted glass over nothing, with a glowing grid and a lit walkway in front of the row
   const L=x-SHX+200,cx=(SHX+x)/2,FD=SHOW.zEnd-(SHZ-260),fz=(SHOW.zEnd+SHZ-260)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,FD),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,fz);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
   {const r=new THREE.Mesh(new THREE.PlaneGeometry(L,FD),REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,fz);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
@@ -439,7 +441,9 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
   for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}
   for(let ax=SHX+20;ax<x;ax+=24){const a=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,3),M.glowA);a.rotation.set(-PI/2,0,-PI/2);a.position.set(ax,.05,wz);a.scale.y=.05;G.add(a)}}
   for(const a of SHOW.anim){let o=a[0];while(o.parent&&o.parent!==G)o=o.parent;a[2]=o.parent===G?o:null}
-  bloomTag(G);G.visible=false}
+  bloomTag(G);yield;G.updateMatrixWorld(true);{const mv=new Map();for(const a of SHOW.anim)if(a[2]){if(!mv.has(a[2]))mv.set(a[2],[]);mv.get(a[2]).push(a[0])}
+    for(const it of SHOW.items){yield;stillGroup(it.g,mv.get(it.g))}hideRest(G)}
+  SHOW.built=true};
 // cyber sky: night-blue gradient with stars and far tower silhouettes with lit windows
 let SKY_OLD=null,SKY_CY=null;
 function shSky(){if(SKY_CY)return SKY_CY;const W=2048,H=1024,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
@@ -450,7 +454,8 @@ function shSky(){if(SKY_CY)return SKY_CY;const W=2048,H=1024,c=document.createEl
   const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;SKY_CY=t;return t}
 const HEMI=scene.children.find(o=>o.isHemisphereLight);
 // the showroom lights and environment change every material's shader: compile them all at once now, not one by one mid-game
-function shWarm(){try{renderer.compile(scene,camera)}catch(e){}}
+let WARMING=false;/* set while the loader compiles in the background itself */
+function shWarm(){if(WARMING)return;try{renderer.compile(scene,camera)}catch(e){}}
 // the night-city environment (sky, fog, lights, bloom) is shared by the showroom and open world 2: on while either of them is
 const CYE=new Set();
 function cyEnv(k,on){const was=CYE.size>0;if(on)CYE.add(k);else CYE.delete(k);const now=CYE.size>0;if(was===now)return;

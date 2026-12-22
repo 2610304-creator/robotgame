@@ -27,7 +27,11 @@ function segDist(px,pz,a,b){const dx=b.x-a.x,dz=b.z-a.z,l2=dx*dx+dz*dz||1;let t=
 function segX2(a,b,c,d){const r1=b.x-a.x,r2=b.z-a.z,s1=d.x-c.x,s2=d.z-c.z,den=r1*s2-r2*s1;if(Math.abs(den)<1e-9)return null;
   const t=((c.x-a.x)*s2-(c.z-a.z)*s1)/den,u=((c.x-a.x)*r2-(c.z-a.z)*r1)/den;if(t<0||t>1||u<0||u>1)return null;return[t,u]}
 function orgMinDist(P,roads,skipEnds){let m=1e9;for(let q=0;q<P.length;q++){if(skipEnds&&(q<skipEnds||q>P.length-1-skipEnds))continue;const p=P[q];
-  for(const r of roads){if(p.x<r.bx0-60||p.x>r.bx1+60||p.z<r.bz0-60||p.z>r.bz1+60)continue;for(let k=0;k<r.P.length-1;k++){const d=segDist(p.x,p.z,r.P[k],r.P[k+1])[0]-r.w/2;if(d<m)m=d}}}return m}
+  for(const r of roads){if(p.x<r.bx0-60||p.x>r.bx1+60||p.z<r.bz0-60||p.z>r.bz1+60)continue;const R=r.P,h=r.w/2,g=m+h;let g2=g>0?g*g:0;
+      // squared distances; a piece whose ends both lie further off along one axis than the best so far cannot be nearer
+      for(let k=0,A=R[0];k<R.length-1;k++){const B=R[k+1],ax=A.x-p.x,bx=B.x-p.x,az=A.z-p.z,bz=B.z-p.z;A=B;const gx=ax>0&&bx>0?Math.min(ax,bx):ax<0&&bx<0?Math.max(ax,bx):0,gz=az>0&&bz>0?Math.min(az,bz):az<0&&bz<0?Math.max(az,bz):0;if(gx*gx>=g2||gz*gz>=g2)continue;
+        const dx=bx-ax,dz=bz-az;let t=-(ax*dx+az*dz)/(dx*dx+dz*dz||1);t=t<0?0:t>1?1:t;const x=ax+dx*t,z=az+dz*t,q=x*x+z*z;if(q<g2)g2=q}
+      if(g2<(g>0?g*g:0))m=Math.sqrt(g2)-h}}return m}
 
 // ----- roads -----
 function orgRoad(cell,raw,w,kind,closed=false){const P=orgResample(raw,6,closed);if(P.length<2)return null;

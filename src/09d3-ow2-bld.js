@@ -23,7 +23,7 @@ function ow2BFar(L){const MP=shMatsP(),G={};if(!OW2BL.FM)OW2BL.FM={a:new THREE.M
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));
     g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(new THREE.BufferAttribute(nv<65536?Uint16Array.from(I):I,1));g.computeBoundingSphere();out.push([g,OW2BL.FM[k]])}
   return out}
-function ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=OW2BL.P;let sd=4242;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
+function*ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=OW2BL.P;let sd=4242;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
   // type info from the far version: footprint, height, centre of the footprint in model space
   const ti=bl=>{if(bl in TI)return TI[bl];const L=D[bl+'_l'];if(!L||!D[bl])return TI[bl]=-1;const far=ow2BFar(L),bb=new THREE.Box3();for(const [g] of far){g.computeBoundingBox();bb.union(g.boundingBox)}
     T.push({bl,far,w:bb.max.x-bb.min.x,d:bb.max.z-bb.min.z,h:bb.max.y,ox:(bb.min.x+bb.max.x)/2,oz:(bb.min.z+bb.max.z)/2,r:Math.hypot(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/2,n:0});return TI[bl]=T.length-1};
@@ -60,7 +60,7 @@ function ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
       if(!hit(pk[0],x,y,z,C.a+pk[1])){put(pk[0],x,y,z,C.a+pk[1]);return}}
     if(dep<4&&Math.max(w,d)>=60){if(w>=d){fill(C,u-w/4,v,w/2,d,y,hMax,list,dep+1);fill(C,u+w/4,v,w/2,d,y,hMax,list,dep+1)}else{fill(C,u,v-d/4,w,d/2,y,hMax,list,dep+1);fill(C,u,v+d/4,w,d/2,y,hMax,list,dep+1)}}};
   const drop=new Set();
-  for(const C of OW2.cells){const n0=P.length,list=OW2B_Z[C.t]||OW2B_Z.mid,hz=(OW2B_H[C.t]||170)*(C.r<3200?1:C.r<6000?.85:.65);
+  let nc=0;for(const C of OW2.cells){if(++nc%12===0)yield;const n0=P.length,list=OW2B_Z[C.t]||OW2B_Z.mid,hz=(OW2B_H[C.t]||170)*(C.r<3200?1:C.r<6000?.85:.65);
     if(C.E){if(C.top)fill(C,0,0,C.w,C.d,C.E+1.1,capBR(C.x,C.z,Math.hypot(C.w,C.d)/2,hz,C.E+1.1),list,0);if(!C.lift)fill(C,0,0,C.w-12,C.d-12,C.y+1.1,C.E-10.5-C.y,OW2B_Z.under,0)}
     else if(C.top)fill(C,0,0,C.w,C.d,C.y+1.1,capBR(C.x,C.z,Math.hypot(C.w,C.d)/2,hz,C.y+1.1),list,0);
     if(C.y>1||C.cut)for(let i=n0;i<P.length;i++)drop.add(i)}
@@ -76,7 +76,7 @@ function ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
   for(let i=0;i<P.length;i++){const q=Math.floor(P[i][5]/400)*100000+Math.floor(P[i][6]/400);if(!OW2BL.H.has(q))OW2BL.H.set(q,[]);OW2BL.H.get(q).push(i)}
   const G=OW2BL.G=new THREE.Group();OW2.grp.add(G);const MP=shMatsP(),mk=(geo,mat,A,cap)=>{const I=new THREE.InstancedMesh(geo,mat,cap);I.instanceMatrix=A;I.count=0;I.visible=false;I.frustumCulled=false;
     I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);G.add(I);return I};
-  for(const t of T){if(!t.n)continue;const c0=Math.min(t.n,40),c1=Math.min(t.n,1500);t.A0=new THREE.InstancedBufferAttribute(new Float32Array(c0*16),16);t.A1=new THREE.InstancedBufferAttribute(new Float32Array(c1*16),16);
+  for(const t of T){if(!t.n)continue;yield;const c0=Math.min(t.n,40),c1=Math.min(t.n,1500);t.A0=new THREE.InstancedBufferAttribute(new Float32Array(c0*16),16);t.A1=new THREE.InstancedBufferAttribute(new Float32Array(c1*16),16);
     t.A0.setUsage(THREE.DynamicDrawUsage);t.A1.setUsage(THREE.DynamicDrawUsage);t.c0=c0;t.c1=c1;t.M0=[];t.M1=t.far.map(([g,m])=>mk(g,m,t.A1,c1));
     const B=D[t.bl];for(const part of B.parts)for(const m of part.mats){let g=shGeo(B,m);if(part.n!==B.name){g=g.clone();g.translate(part.p[0],part.p[1],part.p[2])}t.M0.push(mk(g,MP[m.m]||MP.gun,t.A0,c0))}
     t.R=Math.min(OW2BL.R1,Math.max(1300,650+t.h*4+t.r));t.R0=OW2BL.R0+t.r}
@@ -87,7 +87,7 @@ function ow2BldTick(){if(!OW2BL.G)return;const c=camera.position,L=OW2BL.last,no
   OW2BL.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);OW2BL.fr.setFromProjectionMatrix(OW2BL.pm);const T=OW2BL.T,P=OW2BL.P,fr=OW2BL.fr,sp=OW2BL.sp,R1=OW2BL.R1;
   for(const t of T){t.k0=0;t.k1=0}
   for(let i=Math.floor((c.x-R1)/400);i<=Math.floor((c.x+R1)/400);i++)for(let j=Math.floor((c.z-R1)/400);j<=Math.floor((c.z+R1)/400);j++){const A=OW2BL.H.get(i*100000+j);if(!A)continue;
-    for(const n of A){const p=P[n],t=T[p[0]],dx=p[5]-c.x,dz=p[6]-c.z,d=Math.sqrt(dx*dx+dz*dz)-t.r;if(d>t.R)continue;sp.center.set(p[5],p[2]+t.h/2,p[6]);sp.radius=Math.hypot(t.r,t.h/2)+30;if(!fr.intersectsSphere(sp))continue;
+    for(const n of A){const p=P[n],t=T[p[0]],dx=p[5]-c.x,dz=p[6]-c.z,d=Math.sqrt(dx*dx+dz*dz)-t.r;if(d>t.R)continue;sp.center.set(p[5],p[2]+t.h/2,p[6]);sp.radius=Math.hypot(t.r,t.h/2)+30+.07*Math.max(0,d);if(!fr.intersectsSphere(sp))continue;
       const near=d<t.R0&&t.k0<t.c0,a=near?t.A0.array:t.A1.array,o=(near?t.k0++:t.k1++)*16;if(!near&&t.k1>t.c1){t.k1--;continue}
       const yc=Math.cos(p[4]),ys=Math.sin(p[4]);a[o]=yc;a[o+1]=0;a[o+2]=-ys;a[o+3]=0;a[o+4]=0;a[o+5]=1;a[o+6]=0;a[o+7]=0;a[o+8]=ys;a[o+9]=0;a[o+10]=yc;a[o+11]=0;a[o+12]=p[1];a[o+13]=p[2];a[o+14]=p[3];a[o+15]=1}}
   for(const t of T){if(!t.A0)continue;for(const [A,k,M] of[[t.A0,t.k0,t.M0],[t.A1,t.k1,t.M1]]){if(k){A.updateRange.offset=0;A.updateRange.count=k*16;A.needsUpdate=true}for(const I of M){I.count=k;I.visible=k>0}}}}
