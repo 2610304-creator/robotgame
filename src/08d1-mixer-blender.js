@@ -12,14 +12,16 @@ function mixMats(){if(MIX_MAT)return MIX_MAT;
     black:cc({color:0x141518,metalness:.3,roughness:.4,clearcoat:.6,clearcoatRoughness:.12,side:D2}),
     silver:cc({color:0xb3b8bf,metalness:.85,roughness:.28,clearcoat:.5,clearcoatRoughness:.1}),
     frame:mxFrame,gun:cc({color:0x2e3136,metalness:.85,roughness:.32,clearcoat:.4,clearcoatRoughness:.2,side:D2}),
-    chrome:typeof mCarChrome!=='undefined'?mCarChrome:mChrome,glass:typeof mCarGlass!=='undefined'?mCarGlass:mGlass,dark:mDark,light:mLight,amber:mAmber,tail:mTail,plate:mPlate,
+    chrome:typeof mCarChrome!=='undefined'?mCarChrome:mChrome,glass:(()=>{if(typeof mCarGlass==='undefined')return mGlass;const g=mCarGlass.clone();g.opacity=.26;return g})(),/* the truck's panes are solid slabs: both faces are drawn, so each is half as dark */dark:mDark,light:mLight,amber:mAmber,tail:mTail,plate:mPlate,
     yellow:std(0xf0b40a,.2,.5),rubber:mRubber,eye:new THREE.MeshBasicMaterial({color:0xff2233,toneMapped:false}),bore:new THREE.MeshBasicMaterial({color:0x07070a,side:D2})}}
-function mixerTruck(parts,wheels){
+function mixerTruck(parts,wheels,root){
   if(typeof MIXER_MESH==='undefined')return;const M=mixMats(),has=n=>Object.keys(MIXER_MESH).some(k=>k.startsWith(n+'_'));
   parts.forEach((p,i)=>{const n=MIX_PN[i];if(!n||/wheel|core/.test(n))return;let src=n,mir=false;
     if(!has('t_'+n)){if(n.endsWith('L')&&has('t_'+n.slice(0,-1)+'R')){src=n.slice(0,-1)+'R';mir=true}else return}
     for(const c of[...p.g.children])p.g.remove(c);
     for(const k in MIXER_MESH)if(k.startsWith('t_'+src+'_')){const m=new THREE.Mesh(bakedMeshGeo(MIXER_MESH,k,mir),M[MIXER_MESH[k].m]||mGun);m.castShadow=true;m.receiveShadow=true;p.g.add(m)}});
+  // truck cab interior (tools/mech-blender/build_cabin.py): rides on the cab's back wall, car mode only
+  {const p=parts[MIX_PN.indexOf('backL')],e=p.carM.elements,h=new THREE.Group();p.g.add(h);(root.userData.carOnly||(root.userData.carOnly=[])).push(h);cabinIn('mixer',h,-e[12],-e[13],-e[14])}
   // truck wheels: lugged tyre and steel disc rim in place of the car wheel's spokes
   // (left-hand wheels mirrored so every hub faces outward)
   if(wheels&&has('w_truck'))for(const w of wheels){const sp=w.w.sp,pt=parts.find(p=>p.g===w.w.g),mir=!!pt&&pt.carM.elements[12]<0;for(const c of[...sp.children])sp.remove(c);

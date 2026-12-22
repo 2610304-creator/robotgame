@@ -8,7 +8,7 @@ META={}
 def make(key):
     P=STY[key]; c=Car(key+'_',P)
     build_body(c,scaledwin(c,P['win']),pillar=[(a*c.k,b*c.k) for a,b in P['pill']],dlo=P['dlo'],belt=P['belt'])
-    rocker(c,P['rocker']); interior(c)
+    rocker(c,P['rocker'])
     mirror_pod(c,key+'_mir',c.zA-.16*c.k,'paint')
     for z in (.3*c.k,-.38*c.k): handle(c,key+'_hd%d'%int(z*100),z,c.yc-.035,'door',P['handle'])
     fr,rr=FR[key]; fr(c,proj(c,c.front,(0,0,1)),key+'_f'); rr(c,proj(c,c.rear,(0,0,-1)),key+'_r')

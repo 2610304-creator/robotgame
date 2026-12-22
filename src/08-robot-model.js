@@ -559,7 +559,7 @@ for(const s of[1,-1]){
   // spare chute extensions hung under the drum -> slide onto the shoulder cannon (longer barrel in robot mode)
   CHUTE.x=[[.9,.55,-.45],[-.9,.55,-.45]].map((c,k)=>part(new THREE.Group(),c,bn.chest,[.85,1.79,.367+k*.652],[0,0,0],[1,1,1],[.8+k*.06,.92+k*.06]));
 }
-if(MIX&&typeof mixerTruck==="function")mixerTruck(parts,wheels);
+if(MIX&&typeof mixerTruck==="function")mixerTruck(parts,wheels,root);
 if(MIX&&typeof mixerLayout==="function"){mixerLayout(parts,bn);if(CHUTE.p)CHUTE.p.alt=null}
 root.traverse(o=>{if(o.isMesh){o.castShadow=true}});
 function setCarPose(){POSB.forEach(o=>{o.rotation.set(...KR[0].get(o));o.position.copy(KP[0].get(o))});for(const s of[1,-1])bn.sh[s].quaternion.setFromUnitVectors(DOWN,SDIR[s][0]);root.position.set(0,0,0);root.rotation.set(0,0,0);root.updateMatrixWorld(true)}

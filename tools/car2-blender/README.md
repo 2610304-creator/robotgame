@@ -10,7 +10,7 @@ Every piece carries one or more `panel|material` labels. The panel name (nose, h
 |---|---|
 | `kit.py` | Shared kit: grid pieces (points plus one label byte per cell), mesh pieces, preview materials, `build_objects`, and `export` to json. |
 | `chugo_body.py`, `run_chugo.py` | Chugo's body skin with pressed shut lines, rolled arch lips, and the sealed greenhouse. Pieces are `cb_*` and `cg_*`. |
-| `gcar_body.py` | The mass-production car generator. A `Car` holds the plan, side and roof profiles. `build_body` makes the skin (labelled into panels, with grooves), wells, floors, greenhouse, glass and seals. It also provides lamp, grille, mirror, handle, rocker and interior builders. |
+| `gcar_body.py` | The mass-production car generator. A `Car` holds the plan, side and roof profiles. `build_body` makes the skin (labelled into panels, with grooves), wells, floors, greenhouse, glass and seals. It also provides lamp, grille, mirror, handle and rocker builders. |
 | `gcar_styles.py` | The five original designs `g1`..`g5`: proportions, window graphic, front and rear lamp and grille sets, and wheel styles `gw1`..`gw5`. |
 | `run_g.py`, `run_gx.py` | Builds the cars (`ONLY=g1,g3`) and exports `gcars.json`. Set `SAVE=1` to also write `grunt-cars.blend`. |
 | `rg.py`, `render_scene.py`, `rall.sh` | Cycles previews: wheels placed at the four corners, with a plain tyre. |
@@ -30,7 +30,7 @@ cd ../.. && python3 build.py
 
 - `src/08c-chugo-car.js` (Chugo) loads the `cb_` and `cg_` pieces into its car, then cuts it into panels.
 - `src/08d0-grunt-car.js` (`gruntCar`) puts each `gN_` piece straight onto its panel part.
-  - The cabin interior, wheel tubs and door mirrors are shown in car mode only.
+  - The cabin interior (`tools/mech-blender/build_cabin.py`), wheel tubs and door mirrors are shown in car mode only.
   - It builds the wheels from a lathe tyre plus the `gwN_` rim pieces.
 
 ## Format and materials

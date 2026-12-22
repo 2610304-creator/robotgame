@@ -15,7 +15,7 @@ function bakeMeshes(list){const pos=[],nor=[],col=[];const v=new V3(),n=new V3()
   if(!pos.length)return null;const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));
   bg.setAttribute('color',new THREE.Float32BufferAttribute(col,3));bg.computeBoundingSphere();return bg}
 function bakeCar(F){const H=F.H;if(!THREE.Matrix3||!H.parts)return null;H.root.updateMatrixWorld(true);let inv=null;const L=[];
-  for(const p of H.parts){if(!p.g.visible)continue;p.g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material))return;for(let q=o;q&&q!==p.g;q=q.parent)if(!q.visible)return;
+  for(const p of H.parts){if(!p.g.visible)continue;p.g.traverse(o=>{if(!o.isMesh||Array.isArray(o.material)||o.userData.cabin)return;for(let q=o;q&&q!==p.g;q=q.parent)if(!q.visible)return;
     const g=o.geometry;if(!g||!g.attributes||!g.attributes.position)return;if(!g.boundingBox)g.computeBoundingBox();const b=g.boundingBox,sx=o.matrixWorld;
     const sc=Math.max(Math.hypot(sx.elements[0],sx.elements[1],sx.elements[2]),Math.hypot(sx.elements[4],sx.elements[5],sx.elements[6]),Math.hypot(sx.elements[8],sx.elements[9],sx.elements[10]));
     if(Math.max(b.max.x-b.min.x,b.max.y-b.min.y,b.max.z-b.min.z)*sc<.1)return;// skip tiny bolts and trims

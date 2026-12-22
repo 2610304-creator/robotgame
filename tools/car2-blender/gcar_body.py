@@ -2,7 +2,7 @@
 # transforming panels (every cell / piece is labelled 'part|material'). Each style (g1..g5) gives its own proportions,
 # roof line, window graphic, lamps, grille, tail lamps and wheels (gcar_styles.py).
 # Panels: nose (front fascia), hood, fender, door, window (door glass), cabin (windscreen + roof), rearWin (rear glass
-# + C-pillar), quarter, trunk, tail (rear fascia), floorF / floorM / floorR (underbody + cabin interior).
+# + C-pillar), quarter, trunk, tail (rear fascia), floorF / floorM / floorR (underbody; the cabin comes from tools/mech-blender/build_cabin.py).
 def pchip(pts):
     pts=sorted(pts); xs=[p[0] for p in pts]; ys=[p[1] for p in pts]; n=len(pts)
     h=[xs[i+1]-xs[i] for i in range(n-1)]; d=[(ys[i+1]-ys[i])/h[i] for i in range(n-1)]
@@ -384,19 +384,6 @@ def rocker(c,mat='black'):
         if z1<=z0: continue
         M=Mesh(c.key+'rock_'+pt,pt+'|'+mat,smooth=40); pts=[(z,.345) for z in zs(z0,z1,.08)]
         ribbon(M,P,pts,.032,.006); wall(M,lambda a,b,o: P(a,b,o),(sum(q[0] for q in pts)/len(pts),.345),[(z0,.313),(z1,.313),(z1,.377),(z0,.377)],0,.006)
-def interior(c,seat='seat'):
-    k=c.k; zf=c.zA-.95*k; zr=c.zB+.15
-    M=Mesh(c.key+'int','floorM|'+seat,smooth=40,mods=(('bev',.02,1),))
-    for z,(w,h) in ((zf,(.42,.5)),(zr,(.66,.46))):
-        x=.38 if w<.5 else .33
-        M.box((x,.5,z),(w/2,0,0),(0,.05,0),(0,0,.24))
-        M.box((x,.5+h/2,z-.24),(w/2-.02,0,0),(0,h/2,0),(0,0,.05))
-        if w<.5: M.box((x,.5+h+.07,z-.26),(.12,0,0),(0,.06,0),(0,0,.04))
-    D_=Mesh(c.key+'dash','floorM|cab',smooth=40); D_.box((.36,.82,c.zA-.28*k),(.36,0,0),(0,.1,0),(0,0,.16))
-    D_.box((.03,.7,c.zA-.6*k),(.03,0,0),(0,.07,0),(0,0,.32))
-    F_=Mesh(c.key+'tub','floorM|cab',smooth=False); x1=c.A(0)-.12
-    F_.f([(0,.5,c.zD1),(0,.5,c.zA-.15),(x1,.5,c.zA-.15),(x1,.5,c.zD1)])
-
 def endshape(c):
     """sculpt the nose and tail: the last LZ of the car is bent so the end faces curve back at the corners (plan),
     the bumper stands proud with a crisp shoulder, the face above leans back under the bonnet / boot lip and the

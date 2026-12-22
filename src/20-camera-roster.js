@@ -101,7 +101,9 @@ const bn_=(F,k,s)=>F.H.bn[k][s];
     p.g.traverse(o=>{if(o.isMesh&&o.visible&&!Array.isArray(o.material))src.push({o,geo:o.geometry,M:new THREE.Matrix4().multiplyMatrices(invR0,o.matrixWorld),rel:new THREE.Matrix4().multiplyMatrices(gwi,o.matrixWorld)})});
     for(const nm in MIXER_CUTS){const L=MIXER_LAYOUT[nm];if(!L)continue;const g=new THREE.Group();g.matrixAutoUpdate=false;H.root.add(g);
       for(const s of src){let geo=s.geo;for(const [nv,c] of MIXER_CUTS[nm]){if(!geo)break;geo=splitGeo(geo,s.M,new V3(...nv),c)[0]}
-        if(geo){const m=new THREE.Mesh(geo,s.o.material);m.castShadow=true;m.receiveShadow=s.o.receiveShadow;m.matrixAutoUpdate=false;m.matrix.copy(s.rel);g.add(m)}}
+        if(geo){const m=new THREE.Mesh(geo,s.o.material);m.castShadow=true;m.receiveShadow=s.o.receiveShadow;m.matrixAutoUpdate=false;m.matrix.copy(s.rel);g.add(m);
+          // the drum pedestal's front plate reaches into the driver's cab: it is there once the cab interior is gone
+          if(nm==='ped'&&s.o.material===MIX_MAT.paint)(H.root.userData.rob||(H.root.userData.rob=[])).push(m)}}
       const bone=mixerBone(H.bn,L.b),q={g,bone,w0:.3,w1:.75,name:nm,carM:p.carM.clone(),pR:new V3(...L.p),qR:new Q4(...L.q),sR:new V3(1,1,1),pC:new V3(),qC:new Q4(),sC:new V3()};
       new THREE.Matrix4().multiplyMatrices(invR0,bone.matrixWorld).invert().multiply(M0[7]).decompose(q.pC,q.qC,q.sC);pr.push(q)}
     p.skip=true;p.g.visible=false}
