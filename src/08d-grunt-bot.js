@@ -12,7 +12,7 @@ function gruntBot(root,parts,wheels,bn,VR){
   const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
   const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
   const bake=(T,pre,p,mir)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),M[T[k].m]||mG,p);m.userData.hard=1;if(T[k].m==='eye')m.castShadow=false}};
-  const mMech=mechMat(0x8f949c),fm=(k,p,mir)=>mechMesh('s_'+k,mir,mMech,p),gm=(pre,p,mir)=>bake(GRUNT_MESH,pre,p,mir);
+  const mMech=mechMat(0xc8c7c6),fm=(k,p,mir)=>mechMesh('s_'+k,mir,mMech,p),gm=(pre,p,mir)=>bake(GRUNT_MESH,pre,p,mir);
   const jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),M[JOINT_MESH[k].m]||mG,p);m.userData.hard=1;return m};
   {const C=wipe(bn.chest);fm('chest',C);gm('g_chest',C)}
   {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;

@@ -1,280 +1,308 @@
 # Inner mechanics of all robots, bone-local game coordinates (x, y up, z forward), right limbs (mirrored in the game).
-#  s_* : Chugo and the five mass-production units (one skeleton); m_* : Slabshot
+#  c_* : Chugo   s_* : the five mass-production units (one set for all)   m_* : Slabshot
 #  python3 build_mech.py [group ...]   ->  out/<group>.npz (full and light version)
+# Chugo: slim, contoured shells over twin rams and cable bundles. Mass production: one big cylinder and cooling ribs per side.
+# Slabshot: fat barrels, thick hoses and slabs. Everything runs along the limb; no lattices, no stacks of steps.
 import os,sys;D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
 from mech_kit import *
 pi=math.pi
 def lerp(a,b,t):return a+(b-a)*t
-# ---------- face styles on a limb ----------
-def seat(M,L,f,yt,yb,k,u=.8,d=0.):
-    # armour is bolted on here: solid pads up to the envelope, split by two service gaps
-    H=yt-yb;q=[(0,.31),(.335,.66),(.685,1)]
-    for a,b in q:
-        y1=yt-H*a;y0=yt-H*b;c=.03*k;hw=L.half(f,y0);M.plate(L,f,[(-u,y0+c),(-u+c/hw,y0),(u-c/hw,y0),(u,y0+c),(u,y1-c),(u-c/hw,y1),(-u+c/hw,y1),(-u,y1-c)],-.11*k,d,GRA,.008*k)
-        M.bolts(L,f,[(s*(u-.13),y) for s in (1,-1) for y in (y0+.05*k,y1-.05*k)],d,.012*k)
-def rams(M,L,f,yt,yb,k,hoses=True,flip=False,sp=.44):
-    # two hydraulic rams between yokes, a spine of stacked links between them, hoses down the edges
-    yk=.085*k;c=.025*k;ax=V(0,0,1) if f[1]=='x' else V(1,0,0)
-    for y0,y1 in ((yt-yk,yt),(yb,yb+yk)):
-        hw=L.half(f,y0);M.plate(L,f,[(-.8,y0),(.8,y0),(.8,y1-c),(.8-c/hw,y1),(-.8+c/hw,y1),(-.8,y1-c)],-.12*k,-.004*k,GRA,.008*k)
-        M.bolts(L,f,[(s*q,(y0+y1)/2) for s in (1,-1) for q in (.68,.2)],-.004*k,.011*k)
-    r=.036*k;a=yb+yk+r*.75;b=yt-yk-r*.75
+# ---------- limb: core, collars, faces ----------
+def core(M,L,yt,yb,k,ins=.1):
+    M.ring(L,[(yb,ins*k)]+[(r[0],ins*k) for r in L.R if yb+.01<r[0]<yt-.01]+[(yt,ins*k)],DRK,q=3)
+def cap(M,L,y0,y1,k,ins=.0,up=True,pal=GRA):
+    # end collar: a broad rounded band and a narrow darker one on its inner side
+    h=y1-y0;a,b=(y0,y0+h*.72) if up else (y1-h*.72,y1);M.collar(L,a,b,ins+.006*k,pal,.022*k);a,b=(y0+h*.6,y1+.012*k) if up else (y0-.012*k,y1-h*.6);M.collar(L,a,b,ins+.034*k,GUN,.012*k)
+def seat(M,L,f,yt,yb,k,u=.8,d=0.,pal=GRA):
+    # armour stands on these pads: they reach the envelope, split by two service gaps
+    H=yt-yb
+    for i,(a,b) in enumerate([(0,.31),(.335,.66),(.685,1)]):
+        y1=yt-H*a;y0=yt-H*b;g=M.shell(L,f,-u,u,y0,y1,d,pal if i!=1 else GUN,-.11*k,.035*k,.009*k)
+        if y1-y0>.12*k:M.slot(L,f,-u*.6,y0+.04*k,y1-.04*k,.013*k,g);M.slot(L,f,u*.6,y0+.04*k,y1-.04*k,.013*k,g)
+def cables(M,L,f,us,yt,yb,k,rs=(.0135,.0105,.0135),pals=(RUB,BRS,RUB),bow=.0,clamp=()):
+    # cables side by side, from collar to collar
+    for u,r,p in zip(us,rs,pals):
+        r*=k;ys=[yb-.03*k,lerp(yb,yt,.12),lerp(yb,yt,.5),lerp(yb,yt,.88),yt+.03*k];M.tube([L.pt(f,u+bow*(0,.4,1,.4,0)[j],y,-r-(.034 if j in (0,4) else .004)*k) for j,y in enumerate(ys)],r,p,8,3)
+    c=(min(us)+max(us))/2
+    for t in clamp:
+        y=lerp(yb,yt,t);w=(max(us)-min(us))/2+.075*k/L.half(f,y)*.45;M.shell(L,f,c+bow-w,c+bow+w,y-.02*k,y+.02*k,-.003,GRA,-.07*k,.012*k,.006*k,nu=3)
+def rams(M,L,f,yt,yb,k,r=.05,sp=.45,up=1,frac=.6,body=GUN):
+    r*=k
     for s in (1,-1):
-        p=L.pt(f,s*sp,a,-.044*k);q=L.pt(f,s*sp,b,-.044*k)
-        if flip:p,q=q,p
-        M.hyd(p,q,r,ax,GUN,.56)
-        # clevis pads the eyes sit in
-        for y,e in ((yb+yk,1),(yt-yk,-1)):
-            hw=L.half(f,y);w=.05*k/hw;y2=y+e*r*1.5;M.plate(L,f,[(s*sp-w,min(y,y2)),(s*sp+w,min(y,y2)),(s*sp+w,max(y,y2)),(s*sp-w,max(y,y2))],-.12*k,-.044*k-r*.45,DRK,0)
-    n=max(3,int((yt-yb-2*yk)/(.095*k)));h=(yt-yb-2*yk)/n
-    for i in range(n):
-        y0=yb+yk+h*i+h*.09;y1=y0+h*.82;hw=L.half(f,y0);w=.055*k/hw;v=w*.62
-        M.plate(L,f,[(-v,y0),(v,y0),(w,y0+h*.3),(w,y1-h*.12),(v,y1),(-v,y1),(-w,y1-h*.12),(-w,y0+h*.3)],-.12*k,-(.016 if i%2 else .03)*k,STL if i%2 else GUN,.006*k)
-        M.bolts(L,f,[(0,(y0+y1)/2)],-(.016 if i%2 else .03)*k,.011*k,CHR if i%2 else STL)
-    if hoses:
-        for s in (1,-1):
-            ys=[yb+yk*.8,lerp(yb,yt,.3),lerp(yb,yt,.62),yt-yk*.8];M.hose([L.pt(f,s*(.77 if j in (1,2) else .7),y,-(.05 if j in (0,3) else .019)*k) for j,y in enumerate(ys)],.0125*k,RUB if s>0 else BRS)
-def shingles(M,L,f,yt,yb,k,n=3,vent=True,sgn=1,d=0.):
-    # overlapping armour leaves over a ribbed bed, a louvred vent and a cable run beside them
-    H=yt-yb;h=H/n
-    for i in range(n):
-        y1=yt-h*i;y0=y1-h*1.16 if i<n-1 else yb;y0=max(y0,yb);hw=L.half(f,y0);a=.055*k/hw;c=.05*k;dd=d-(.004+.014*(n-1-i))*k
-        l,r=(-.78,.52) if sgn>0 else (-.52,.78)
-        if i==1 and vent:
-            M.vent(L,f,l+.02,r-.02,y0+.05*k,y1-.012*k,-.10*k,dd,max(3,int((y1-y0)/(.05*k))),GRA);continue
-        P=[(l,y0+c),(l+a,y0),((l+r)/2-a*.9,y0),((l+r)/2-a*.4,y0+c*.5),((l+r)/2+a*.4,y0+c*.5),((l+r)/2+a*.9,y0),(r-a,y0),(r,y0+c),(r,y1-c*.4),(r-a*.5,y1),(l+a*.5,y1),(l,y1-c*.4)]
-        M.plate(L,f,P,-.11*k,dd,GUN if i%2 else GRA,.009*k)
-        # raised inner leaf and bolts
-        if y1-y0>.13*k:
-            m=(l+r)/2;w=(r-l)*.26;M.plate(L,f,[(m-w,y0+c*1.4),(m+w,y0+c*1.4),(m+w*.7,y1-c*.9),(m-w*.7,y1-c*.9)],dd-.004*k,min(d,dd+.009*k),STL if i==0 else GUN,.005*k)
-        M.bolts(L,f,[(l+a*1.1,y0+c*1.25),(r-a*1.1,y0+c*1.25),(l+a*.9,y1-c*.7),(r-a*.9,y1-c*.7)],dd,.0115*k)
-    e=.66*sgn;ys=[yb+.01*k,lerp(yb,yt,.35),lerp(yb,yt,.7),yt-.01*k]
-    M.hose([L.pt(f,e,y,-(.055 if j in (0,3) else .028)*k) for j,y in enumerate(ys)],.015*k,RUB)
-    M.hose([L.pt(f,e+.115*sgn,y,-(.06 if j in (0,3) else .04)*k) for j,y in enumerate(ys)],.0095*k,BRS)
-def truss(M,L,f,yt,yb,k,gear=True,sgn=1):
-    # open lattice: rails and diagonals over the core, a ram along one rail, a gear pair where they cross
-    H=yt-yb;hw=L.half(f,(yt+yb)/2);w=.05*k/hw;n=max(2,round(H/(.24*k)));h=H/n
-    for s in (1,-1):M.plate(L,f,[(s*.76-w,yb),(s*.76+w*.6,yb),(s*.76+w*.6,yt),(s*.76-w,yt)],-.11*k,-.006*k,GRA,.007*k)
-    for i in range(n+1):
-        y=min(max(yb+h*i,yb+.022*k),yt-.022*k);M.plate(L,f,[(-.76,y-.02*k),(.76,y-.02*k),(.76,y+.02*k),(-.76,y+.02*k)],-.11*k,-.012*k,GUN,.006*k)
-        M.bolts(L,f,[(s*.7,y) for s in (1,-1)],-.006*k,.0125*k)
-    for i in range(n):
-        y0=yb+h*i+.02*k;y1=y0+h-.04*k;s=1 if (i%2==0)==(sgn>0) else -1;t=w*.75
-        M.plate(L,f,[(-s*.7-t*s,y0),(-s*.7+t*s,y0),(s*.7+t*s,y1),(s*.7-t*s,y1)],-.11*k,-.024*k,STL,.006*k)
-        if gear:
-            c=L.pt(f,s*.36,lerp(y0,y1,.27),-.052*k);R=min(.062*k,h*.2);M.gear(c,L.out(f),R,.026*k,12,GUN if i%2 else BRS);M.disc(c+L.out(f)*.018*k,L.out(f),R*.5,.02*k,STL,10,ch=.004*k)
-            c2=L.pt(f,-s*.36,lerp(y0,y1,.73),-.056*k);M.gear(c2,L.out(f),R*.7,.022*k,9,STL);M.bolt(c2+L.out(f)*.014*k,L.out(f),.014*k,.008*k,CHR)
-def core(M,L,yt,yb,k,ins=.098,rings=()):
-    M.loft(L,sorted({yb,*[r[1] for r in L.R if yb<r[1]<yt and False],*[r[0] for r in L.R if yb<r[0]<yt],yt}),ins*k,DRK,.05*k)
-    for y in rings:M.loft(L,[y-.024*k,y+.024*k],.026*k,GRA,.05*k)
-def cap(M,L,y0,y1,k,ins=.0):
-    # end collar: a stepped ring round the limb with bolts on its flats
-    c=.05*k;M.loft(L,[y0,y1],ins+.012*k,GRA,c);M.loft(L,[lerp(y0,y1,.3),lerp(y0,y1,.7)],ins+.002*k,EDG,c)
-    for f in ('+x','-x','+z','-z'):M.bolts(L,f,[(u,(y0+y1)/2) for u in (-.5,0,.5)],-ins-.002*k,.012*k)
-def pivot(M,cy,cz,r,w,k,teeth=16,outer=None):
-    # joint across x: geared drum between friction discs, spring washers, caps with a bolt circle; w = half width, outer = half width with the caps
-    o=outer or w*1.2
-    M.lathe((-w,cy,cz),(w,cy,cz),[(0,r*.8,DRK),(2*w,r*.8,DRK)],18)
-    M.gear((0,cy,cz),(1,0,0),r,w*.5,teeth,GUN,.13)
+        a=L.pt(f,s*sp,yb-.03*k,-r*1.03-.004*k);b=L.pt(f,s*sp,yt+.03*k,-r*1.03-.004*k)
+        if up<0:a,b=b,a
+        M.ram(a,b,r,body,frac)
+def spine(M,L,f,yt,yb,k,w=.13,d=-.012,pal=GRA):
+    g=M.shell(L,f,(-w*.8,-w),(w*.8,w),yb+.012*k,yt-.012*k,d*k,pal,-.11*k,.026*k,.008*k,.01*k,4,2);M.slot(L,f,0,lerp(yb,yt,.12),lerp(yb,yt,.88),.016*k,g)
+def twin(M,L,f,yt,yb,k,sg=1,up=1,r=.05):
+    # Chugo, back of a limb: two rams with a slender spine plate between them and cables round the corners
+    rams(M,L,f,yt,yb,k,r,.46,up);spine(M,L,f,yt,yb,k)
+    for s in (1,-1):cables(M,L,f,(s*.83,s*.97) if s*sg>0 else (s*.9,),yt,yb,k)
+def muscle(M,L,f,yt,yb,k,sg=1,t=.42,side=True):
+    # Chugo, open side of a limb: two long contoured shells that meet on one slanted seam, ribs along one edge, cables along the other
+    ym=lerp(yb,yt,t);q=.05*k*sg;a,b=(-.62,.6) if sg>0 else (-.6,.62);v=.022*k
+    # upper shell: a dark base and a raised cover with three grooves
+    M.shell(L,f,(a*.86,a),(b*.8,b),ym+v,yt-.012*k,-.016*k,GUN,-.11*k,.05*k,.01*k,.026*k,6,2,(q,0))
+    g=M.shell(L,f,(a*.62,a*.74),(b*.58,b*.74),ym+v+.035*k,yt-.045*k,-.003*k,GRA,-.045*k,.04*k,.01*k,.018*k,5,2,(q*.7,0))
+    for u in (-.17,.0,.17):M.slot(L,f,(u*.8,u),lerp(ym,yt,.27+abs(u)*.35),lerp(ym,yt,.80-abs(u)*.35),.014*k,g)
+    # lower shell, small cylinders across the seam
+    M.shell(L,f,(a*.72,a*.86),(b*.86,b*.8),yb+.012*k,ym-v,-.018*k,GRA,-.11*k,.05*k,.01*k,.024*k,6,2,(0,q))
+    g=M.shell(L,f,(a*.40,a*.46),(b*.46,b*.42),yb+.05*k,ym-v-.045*k,-.006*k,GUN,-.045*k,.035*k,.01*k,.012*k,4,2,(0,q*.6));M.slot(L,f,0,lerp(yb,ym,.3),lerp(yb,ym,.7),.02*k,g)
+    for i in range(5):
+        u=a*.72+(b-a)*.72*i/4;y=ym+q*.5*(i/2-1);M.cyl(L.pt(f,u,y-.06*k,-.045*k),L.pt(f,u,y+.06*k,-.045*k),.023*k,STL if i%2 else GUN,8,.004*k)
+    if side:
+        for u in (.78,.92):M.rib(L,f,-u*sg,yb+.012*k,yt-.012*k,.028*k,-.014*k,GUN)
+        cables(M,L,f,(.76*sg,.9*sg),yt,yb,k,clamp=(.5,))
+def mono(M,L,f,yt,yb,k,sg=1,up=1,r=.082):
+    # mass production, back of a limb: one big cylinder with a strap, cooling ribs on both sides
+    r*=k;d=-r*1.05-.002*k;a=L.pt(f,0,yb-.03*k,d);b=L.pt(f,0,yt+.03*k,d)
+    if up<0:a,b=b,a
+    M.ram(a,b,r,GUN,.64,seg=16);n=nrm(b-a);l=np.linalg.norm(b-a);m=a+n*l*.68;M.cyl(m-n*.032*k,m+n*.032*k,r*1.04,GRA,16,.01*k)
+    h=L.half(f,(yt+yb)/2);u0=(r+.03*k)/h;n=3
     for s in (1,-1):
-        for q,rr,p in ((.36,.9,STL),(.5,.97,GRA),(.64,.9,BRS),(.78,.97,GRA)):M.disc((s*w*q,cy,cz),(1,0,0),r*rr,w*.09,p,20,ch=.005*k)
-        M.disc((s*(w*.93),cy,cz),(1,0,0),r*.99,w*.14,GUN,20)
-        a=(s*w,cy,cz);b=(s*o,cy,cz);E=o-w;M.lathe(a,b,[(0,r*.82,GRA),(E*.35,r*.82,EDG),(E*.5,r*.74,GUN),(E*.62,r*.5,STL),(E*.8,r*.5,EDG),(E*.9,r*.42,DRK),(E*.9001,r*.26,CHR),(E,r*.22,CHR)],18)
-        for i in range(6):
-            q=i*pi/3+.3;M.bolt((s*(w+E*.5),cy+r*.63*math.cos(q),cz+r*.63*math.sin(q)),(s,0,0),r*.085,E*.12)
+        for i in range(n):M.rib(L,f,s*lerp(u0,.96,i/(n-1)),yb+.012*k,yt-.012*k,(.97-u0)*h/n*.82,-.012*k,GRA if i==1 else GUN)
+def panel(M,L,f,yt,yb,k,sg=1):
+    # mass production, open side: one long cover with a ribbed window, a slim cylinder along each edge
+    g=M.shell(L,f,-.6,.6,yb+.012*k,yt-.012*k,-.010*k,GRA,-.11*k,.05*k,.01*k,.012*k,6,2);H=yt-yb
+    M.shell(L,f,-.38,.38,yb+H*.2,yt-H*.2,-.0085*k,DRK,-.03*k,.035*k,.003*k,.006*k,4,1)
+    for i in range(4):M.rib(L,f,-.27+.18*i,yb+H*.225,yt-H*.225,.026*k,-.004*k,GUN,.012*k)
+    for s in (1,-1):
+        r=.03*k;M.cyl(L.pt(f,s*.83,yb-.03*k,-r-.006*k),L.pt(f,s*.83,yt+.03*k,-r-.006*k),r,GUN,10,grooves=(.3,.7))
+def heavy(M,L,f,yt,yb,k,sg=1):
+    # Slabshot, open side: a thick slab with a deep window beside one fat hose
+    H=yt-yb;a,b=(-.32,.92) if sg>0 else (-.92,.32);c=(a+b)/2
+    g=M.shell(L,f,a,b,yb+.014*k,yt-.014*k,-.009*k,GRA,-.11*k,.06*k,.016*k,.01*k,6,2)
+    for y0,y1 in ((.1,.46),(.54,.9)):
+        M.shell(L,f,c-.36,c+.36,yb+H*y0,yb+H*y1,-.0075*k,DRK,-.03*k,.04*k,.003*k,.004*k,4,1);M.shell(L,f,c-.2,c+.2,yb+H*(y0+.05),yb+H*(y1-.05),-.004*k,GUN,-.03*k,.03*k,.008*k,.004*k,3,1)
+    r=.062*k;e=-.63*sg;M.conduit([L.pt(f,e,y,-r-.004*k) for y in (yb-.03*k,lerp(yb,yt,.35),lerp(yb,yt,.65),yt+.03*k)],r,RUB,14,1.9)
+def barrels(M,L,f,yt,yb,k,sg=1,up=1,r=.076):
+    # Slabshot, back: two fat barrels side by side, a thick pipe down each corner
+    rams(M,L,f,yt,yb,k,r,.38,up,.66);h=L.half(f,(yt+yb)/2)
+    for s in (1,-1):
+        rr=.028*k;M.tube([L.pt(f,s*.9,y,-rr-(.03 if j in (0,3) else .003)*k) for j,y in enumerate((yb-.03*k,lerp(yb,yt,.2),lerp(yb,yt,.8),yt+.03*k))],rr,BRS if s*sg>0 else STL,10,3)
+        a=rr/h*1.6
+        for t in (.3,.72):y=lerp(yb,yt,t);M.shell(L,f,s*.9-a,s*.9+a,y-.022*k,y+.022*k,-.003,GUN,-.06*k,.012*k,.006*k,nu=3)
+# ---------- joints ----------
+def pivot(M,cy,cz,r,w,k,sty,outer=None):
+    # joint across x: turned drum with two broad grooves, end caps; w = half width, outer = half width with the caps
+    o=outer or w*1.2;E=o-w;h=[(.0,.95,GUN),(.3,.95,GUN),(.3,.82,DRK),(.38,.82,DRK),(.38,.9,GRA),(.64,.9,GRA),(.64,.82,DRK),(.72,.82,DRK),(.72,.99,GUN),(1,.99,GUN)]
+    P=[(w-q*w,r*x,h[max(0,i-1)][2]) for i,(q,x,c) in list(enumerate(h))[:0:-1]]+[(w+q*w,r*x,c) for q,x,c in h[1:]]
+    M.turn((-w,cy,cz),(w,cy,cz),P,24,r*.05)
+    T={'c':[(0,.82,GRA),(.38,.82,GRA),(.5,.73,GRA),(.5,.64,DRK),(.2,.6,DRK),(.2,.46,GUN),(.8,.4,GUN),(1,.26,STL),(1,.02,STL)],
+       's':[(0,.82,GRA),(.34,.82,GRA),(.62,.66,GUN),(.9,.44,GUN),(1,.3,GUN),(1,.02,GUN)],
+       'e':[(0,.52,DRK),(.9,.52,GRA),(1,.4,GRA),(1,.02,GRA)],
+       'm':[(0,.92,GRA),(.8,.92,GRA),(1,.84,GRA),(1,.7,DRK),(.4,.68,DRK),(.4,.5,STL),(1,.46,STL),(1,.02,STL)]}[sty]
+    for s in (1,-1):M.turn((s*w,cy,cz),(s*o,cy,cz),[(E*q,r*x,c) for q,x,c in T],24,r*.05)
 def fork(M,s,x0,x1,cy,cz,R,yb,zh,k,pal=GRA):
-    # side plate round a pivot: octagonal head, waisted shank, inner step, bolts
-    def P(R,zh,yb):
-        a=[(cz+R*math.sin(q),cy+R*math.cos(q)) for q in [math.radians(v) for v in (-112,-67.5,-22.5,22.5,67.5,112)]];sg=1 if yb<cy else -1
-        if sg<0:a=[(z,2*cy-y) for z,y in a]
-        return a+[(cz+zh*.86,cy-sg*R*.95),(cz+zh,yb+sg*.03*k),(cz+zh*.8,yb),(cz-zh*.8,yb),(cz-zh,yb+sg*.03*k),(cz-zh*.86,cy-sg*R*.95)]
-    B=Limb([(-9,0.0001,2,0),(9,0.0001,2,0)])
-    f='+x' if s>0 else '-x'
-    M.plate(B,f,P(R,zh,yb),x0,x1,pal,.008*k)
-    if abs(yb-cy)>R*1.3:M.bolts(B,f,[(cz+q*zh*.55,lerp(yb,cy,.16)) for q in (1,-1)],x1,.013*k)
-# ---------- shared skeleton (Chugo, g1-g5) ----------
-def s_hips(M):
+    # side arm round a pivot: round head, straight shank
+    R*=.92;sg=1 if yb<cy else -1;Q=[(cy+sg*R*math.sin(a),cz+R*math.cos(a)) for a in np.linspace(-.1,pi+.1,9 if M.fine else 5)]+[(yb,cz-zh),(yb,cz+zh)]
+    M.hull([(s*x,y,z) for x in (x0,x1) for y,z in Q],pal,.012*k)
+def P(M,D,s=1):
+    return [(x*s,y,z) for x,y,z in D]
+# ---------- skeleton of Chugo (sty 'c') and the mass-production units (sty 's') ----------
+def hips(M,sty):
     # bearing collar on the pelvis belt: the waist drum turns inside it (belt top at .2)
-    M.L=Limb([(.17,.9,.5,0),(.206,.9,.5,0),(.244,.82,.46,0),(.25,.80,.445,0)])
-    M.loft(M.L,[.175,.206,.244,.25],0,GUN,.09)
-    for i in range(14):
-        a=2*pi*(i+.5)/14;x=.36*math.cos(a);z=.20*math.sin(a);M.bolt((x,.25,z),(0,1,0),.013,.006)
-def s_waist(M):
+    L=Limb([(.17,.9,.5,0),(.206,.9,.5,0),(.25,.80,.445,0)]);M.ring(L,[(.175,0),(.2,0),(.212,.003),(.236,.004),(.246,.008),(.25,.02)],GUN)
+def waist(M,sty):
     L=Limb([(-.012,.80,.445,0),(.03,.78,.45,0),(.44,.86,.46,0)])
     # turntable: drum sunk into the pelvis collar, base plate closed onto it
-    M.lathe((0,-.085,0),(0,.05,0),[(0,.2,STL),(.01,.215,DRK),(.135,.215,DRK)],24)
-    M.loft(L,[-.011,.012,.03],0,GRA,.085);M.loft(L,[.03,.05],.03,STL,.08)
-    for s in (1,-1):M.box(*sorted((s*.36,s*.43)),-.008,.05,-.15,.15,GUN,.006)     # feet the side armour stands on
-    M.loft(L,[.04,.2,.44],.085,DRK,.06);M.loft(L,[.405,.45],.02,GRA,.06)
-    # front: three rows of belly plates over tendons, on a column of links
-    for i,(y0,y1,w,w2) in enumerate(((.052,.158,.25,.275),(.172,.278,.285,.305),(.292,.398,.315,.33))):
+    M.lathe((0,-.085,0),(0,.05,0),[(0,.2,GRA),(.01,.215,DRK),(.135,.215,DRK)],24);M.ring(L,[(-.011,0),(.014,0),(.024,.004),(.03,.014)],GRA);M.collar(L,.026,.052,.03,GUN,.008)
+    for s in (1,-1):M.box(*sorted((s*.36,s*.43)),-.008,.05,-.15,.15,GUN,.01)     # feet the side armour stands on
+    core(M,L,.44,.04,1,.1);M.collar(L,.402,.45,.018,GRA,.014)
+    for s in (1,-1):   # corner rams, front and back
+        M.ram((s*.325,.045,.155),(s*.345,.42,.155),.034,GUN,.6);M.ram((s*.345,.42,-.155),(s*.325,.045,-.155),.034,GUN,.6)
+    if sty=='c':
+        # front: contoured belly plates either side of a slim ram; back: lumbar conduit between two long rams
         for s in (1,-1):
-            hw=L.half('+z',y0);U=lambda x:s*x/hw
-            M.plate(L,'+z',[(U(.052),y0+.018),(U(.075),y0),(U(w-.05),y0+.004),(U(w),y0+.045),(U(w2),y1-.012),(U(w2-.03),y1),(U(.052),y1-.02)],-.085,.012+.006*i,GRA if i!=1 else GUN,.01)
-            M.plate(L,'+z',[(U(.09),y0+.03),(U(w-.075),y0+.03),(U(w2-.09),y1-.035),(U(.09),y1-.045)],.005,.024+.006*i,STL if i==1 else GUN,.006)
-            M.bolts(L,'+z',[(U(w-.035),y0+.06),(U(.07),y1-.04)],.012+.006*i,.01)
-    for i in range(6):
-        y=.05+i*.0585;w=.038 if i%2 else .03;hw=L.half('+z',y);M.plate(L,'+z',[(-w/hw,y),(w/hw,y),(w*1.2/hw,y+.03),(w*.7/hw,y+.052),(-w*.7/hw,y+.052),(-w*1.2/hw,y+.03)],-.085,.02 if i%2 else .03,STL if i%2 else GUN,.006)
-    # corners: long rams with a hose looped round each
-    for s in (1,-1):
-        M.hyd((s*.325,.07,.155),(s*.345,.40,.155),.03,(0,0,1),GUN,.58)
-        M.hose([(s*.30,.05,.12),(s*.285,.18,.185),(s*.305,.3,.175),(s*.33,.41,.11)],.011,BRS)
-        M.hyd((s*.345,.40,-.155),(s*.325,.07,-.155),.03,(0,0,1),GUN,.58)
-    # back: lumbar vertebrae with side processes between two muscle cables
-    for i in range(5):
-        y=.052+i*.071;hw=L.half('-z',y);p=lambda x:x/hw
-        M.plate(L,'-z',[(p(-.05),y),(p(.05),y),(p(.075),y+.02),(p(.065),y+.055),(p(-.065),y+.055),(p(-.075),y+.02)],-.085,.03,GRA,.008);M.plate(L,'-z',[(p(-.024),y+.008),(p(.024),y+.008),(p(.018),y+.047),(p(-.018),y+.047)],.02,.05,STL,.006)
+            U=lambda a,b:(a,b) if s>0 else (-b,-a);lo=lambda a,b:(s*a,s*b)
+            def pair(i0,i1,o0,o1,*r,**k):
+                a,b=(s*i0,s*i1),(s*o0,s*o1);return M.shell(L,'+z',*((a,b) if s>0 else (b,a)),*r,**k)
+            g=pair(.105,.105,.58,.70,.232,.396,.024,GRA,d0=-.085,r=.035,bulge=.02,nu=5,nv=2,slant=(-.028*s,0));M.slot(L,'+z',(s*.36,s*.42),.262,.366,.014,g);M.slot(L,'+z',(s*.24,s*.27),.262,.366,.014,g)
+            g=pair(.105,.105,.48,.57,.058,.214,.018,GUN,d0=-.085,r=.035,bulge=.018,nu=5,nv=2,slant=(0,-.028*s));M.slot(L,'+z',(s*.27,s*.31),.09,.185,.016,g)
+            M.tube([(s*.27,.03,.13),(s*.268,.14,.196),(s*.29,.28,.198),(s*.315,.42,.13)],.012,RUB)
+        M.ram(L.pt('+z',0,.035,-.018),L.pt('+z',0,.42,-.018),.03,GUN,.6)
+        M.conduit([(0,.03,-.182),(0,.15,-.19),(0,.3,-.194),(0,.42,-.185)],.058,GUN,16,1.35)
         for s in (1,-1):
-            M.plate(L,'-z',[(p(s*.085),y+.012),(p(s*.2),y+.0),(p(s*.215),y+.03),(p(s*.09),y+.047)],-.085,.006,GUN,.006);M.bolts(L,'-z',[(p(s*.185),y+.017)],.006,.0105)
-    for s in (1,-1):
-        for x,r,c in ((.245,.016,RUB),(.28,.012,BRS)):M.hose([L.pt('-z',s*x/.38,.05,-.04),L.pt('-z',s*(x+.005)/.39,.16,-.012),L.pt('-z',s*(x+.012)/.4,.3,-.012),L.pt('-z',s*(x+.02)/.42,.41,-.045)],r,c)
-def s_chest(M):
-    L=Limb([(-.08,.84,.48,0),(.26,1.24,.56,0)])
-    M.loft(L,[-.08,-.045],.01,GRA,.06);M.loft(L,[-.05,.26],.06,DRK,.06);M.loft(L,[.225,.26],.004,GRA,.06)
-    # ribs: slanted blades wrapping the front corners, sternum links and rams between them
-    for s in (1,-1):
-        for i in range(4):
-            y=-.035+i*.064;hw=L.half('+z',y);a=.15;b=hw-.02
-            M.plate(L,'+z',[(s*a/hw,y+.004),(s*b/hw,y+.022),(s*b/hw,y+.052),(s*(a+.02)/hw,y+.044)],-.07,.0+.006*(i%2),GRA if i%2 else GUN,.008);M.bolts(L,'+z',[(s*(b-.05)/hw,y+.034)],.004,.011)
-            M.plate(L,'+x' if s>0 else '-x',[(-.75,y+.03),(.8,y+.022),(.8,y+.052),(-.75,y+.058)],-.07,-.004,GRA if i%2 else GUN,.007)
-            M.plate(L,'-z',[(s*.12/hw,y+.012),(s*(hw-.06)/hw,y+.018),(s*(hw-.06)/hw,y+.05),(s*.12/hw,y+.05)],-.07,-.004,GRA if i%2 else GUN,.007)
-        M.hyd(L.pt('+z',s*.1/.45,-.04,-.012),L.pt('+z',s*.115/.58,.215,-.012),.024,(1,0,0),GUN,.55)
-        M.hose([(s*.36,-.07,.17),(s*.41,.0,.262),(s*.47,.1,.285),(s*.52,.235,.24)],.012,RUB)
-    for i in range(4):
-        y=-.05+i*.068;hw=L.half('+z',y);w=.052-.004*i;M.plate(L,'+z',[(-w*.6/hw,y),(w*.6/hw,y),(w/hw,y+.025),(w*.8/hw,y+.06),(-w*.8/hw,y+.06),(-w/hw,y+.025)],-.07,.028,STL if i%2 else GUN,.008);M.plate(L,'-z',[(-.08/hw,y),(.08/hw,y),(.1/hw,y+.03),(.07/hw,y+.06),(-.07/hw,y+.06),(-.1/hw,y+.03)],-.07,.012,STL if i%2 else GUN,.008)
+            M.ram((s*.118,.035,-.19),(s*.128,.42,-.196),.042,GRA,.62)
+            for x,r,c in ((.196,.015,RUB),(.23,.012,BRS),(.262,.015,RUB)):M.tube([(s*x,.03,-.15),(s*(x+.004),.14,-.207),(s*(x+.012),.3,-.212),(s*(x+.02),.42,-.15)],r,c)
+    else:
+        # front and back alike: a broad conduit between two big cylinders, ribs out to the corners
+        for f,z in (('+z',1),('-z',-1)):
+            M.conduit([(0,.03,z*.166),(0,.22,z*.17),(0,.42,z*.172)],.072,GUN,16,1.25)
+            for s in (1,-1):
+                M.ram((s*.142,.035,z*.182),(s*.15,.42,z*.188),.052,GRA if z<0 else GUN,.62,seg=14)
+                for i in range(2):M.rib(L,f,s*(.58+.105*i),.055,.4,.034,-.004,GRA if i else GUN)
+def chest(M,sty):
+    L=Limb([(-.08,.84,.48,0),(.26,1.24,.56,0)]);M.collar(L,-.08,-.04,.008,GRA,.014);core(M,L,.26,-.06,1,.07);M.collar(L,.222,.262,.004,GRA,.014)
+    if sty=='c':
+        # flanks: long shells that sweep up and outwards, rams and cables in front of the breastbone
+        for f in ('+z','-z'):
+            for s in (1,-1):
+                def pair(i0,i1,o0,o1,*r,**k):
+                    a,b=(s*i0,s*i1),(s*o0,s*o1);return M.shell(L,f,*((a,b) if s>0 else (b,a)),*r,**k)
+                g=pair(.2,.24,.54,.56,-.036,.218,.0,GUN,d0=-.075,r=.035,bulge=.014,nu=4,nv=2);M.slot(L,f,(s*.37,s*.40),.0,.18,.016,g)
+                pair(.6,.61,1.0,1.0,-.036,.218,.004,GRA,d0=-.075,r=.035,bulge=.014,nu=6,nv=2)
+        for f in ('+x','-x'):
+            for u0,u1 in ((-.9,-.34),(-.28,.28),(.34,.9)):
+                g=M.shell(L,f,u0,u1,-.036,.218,.0,GRA if u0==-.28 else GUN,d0=-.075,r=.035,bulge=.012,nu=4,nv=2);M.slot(L,f,(u0+u1)/2,.02,.165,.016,g)
+        for s in (1,-1):M.ram((s*.05,-.07,.215),(s*.062,.25,.255),.026,GUN,.6);M.tube([(s*.022,-.07,-.222),(s*.024,.05,-.236),(s*.026,.15,-.25),(s*.028,.25,-.25)],.016,RUB);M.tube([(s*.056,-.07,-.222),(s*.06,.05,-.24),(s*.064,.15,-.254),(s*.068,.25,-.25)],.012,BRS)
+        M.tube([(0,-.07,.21),(0,.08,.236),(0,.25,.25)],.016,RUB)
+    else:
+        # flanks: cooling ribs all round between broad corner covers
+        for f in ('+z','-z'):
+            for s in (1,-1):
+                for i in range(4):M.rib(L,f,s*(.2+.125*i),-.036,.218,.05,.0,GRA if i%2 else GUN)
+                M.shell(L,f,*((.7,1.0) if s>0 else (-1.0,-.7)),-.036,.218,.004,GRA,d0=-.075,r=.035,bulge=.012,nu=5)
+            M.ram((0,-.07,.205*(1 if f=='+z' else -1)),(0,.25,.238*(1 if f=='+z' else -1)),.04,GUN,.62)
+        for f in ('+x','-x'):
+            for i in range(5):M.rib(L,f,-.7+.35*i,-.036,.218,.052,.0,GRA if i%2 else GUN)
+    for s in (1,-1):M.tube([(s*.36,-.075,.17),(s*.41,.0,.258),(s*.47,.1,.279),(s*.52,.24,.236)],.013,RUB)
     # V emblem on the sternum
-    M.hull([(-.11,.21,.27),(.11,.21,.27),(.06,.07,.27),(-.06,.07,.27),(-.1,.2,.316),(.1,.2,.316),(.055,.085,.311),(-.055,.085,.311),(0,.06,.3)],CHR)
-    # back: exhaust block with louvres and two turbines
-    B=Limb([(.34,.7,.66,0),(.78,.7,.66,0)]);M.box(-.35,.35,.34,.78,-.345,-.29,GRA,.012)
-    M.vent(B,'-z',-.5,.5,.37,.75,.005,.038,7,GUN);
-    for s in (1,-1):
-        M.lathe((s*.265,.56,-.33),(s*.265,.56,-.372),[(0,.075,GUN),(.03,.075,EDG),(.036,.068,STL),(.042,.062,STL)],18);M.gear((s*.265,.56,-.368),(0,0,1),.055,.012,10,DRK,.5);M.bolt((s*.265,.56,-.374),(0,0,-1),.018,.006,CHR)
-        for y in (.41,.71):M.bolt((s*.31,y,-.345),(0,0,-1),.016,.009)
-    # shoulder bearings: stepped races round the axle
-    for s in (1,-1):
-        M.lathe((s*.73,.72,0),(s*.99,.72,0),[(0,.17,DRK),(.025,.17,GRA),(.07,.17,EDG),(.078,.155,GUN),(.09,.155,STL),(.1,.128,DRK),(.115,.128,BRS),(.13,.11,CHR),(.25,.1,EDG),(.26,.09,CHR)],22)
-        for i in range(8):
-            a=i*pi/4+.2;M.bolt((s*.808,.72+.141*math.cos(a),.141*math.sin(a)),(s,0,0),.012,.007)
-def s_sh(M):
+    if sty=='c':M.hull([(-.11,.21,.27),(.11,.21,.27),(.06,.07,.27),(-.06,.07,.27),(-.1,.2,.316),(.1,.2,.316),(.055,.085,.311),(-.055,.085,.311),(0,.06,.3)],STL,.01)
+    # back: exhaust block
+    B=Limb([(.34,.7,.66,0),(.78,.7,.66,0)],.16);M.box(-.35,.35,.34,.78,-.345,-.29,GUN,.02)
+    if sty=='c':
+        # two round outlets and a finned duct between them
+        M.shell(B,'-z',-.52,.52,.375,.745,.022,DRK,0,.04,.006,nu=3)
+        for i in range(5):M.rib(B,'-z',-.4+.2*i,.39,.73,.05,.038,GRA,.024)
+        for s in (1,-1):M.turn((s*.265,.56,-.325),(s*.265,.56,-.374),[(0,.078,GRA),(.047,.078,GRA),(.049,.066,GRA),(.049,.058,DRK),(.03,.054,DRK),(.03,.03,GUN),(.044,.018,STL),(.044,.001,STL)],22,.004)
+    else:
+        # one round intake between plain ribs
+        M.turn((0,.56,-.325),(0,.56,-.372),[(0,.165,GRA),(.036,.165,GRA),(.046,.15,GRA),(.046,.13,DRK),(.028,.126,DRK),(.028,.085,GUN),(.042,.06,GUN),(.042,.001,GUN)],28,.006)
+        for s in (1,-1):
+            for i in range(3):M.rib(B,'-z',s*(.58+.13*i),.375,.745,.034,.036,GRA,.022)
+    # shoulder bearings: turned races round the axle
+    for s in (1,-1):M.turn((s*.73,.72,0),(s*.99,.72,0),[(0,.17,DRK),(.025,.17,GRA),(.075,.17,GRA),(.075,.155,GUN),(.095,.15,GUN),(.095,.128,DRK),(.112,.125,DRK),(.112,.108,GRA),(.25,.1,GRA),(.26,.092,STL)],22,.007)
+def shoulder(M,sty):
     B=Limb([(-.3,.4,.5,0),(.1,.44,.54,0)]);M.M=np.eye(4);M.M[0,3]=.02
-    M.loft(B,[-.3,.1],.02,GRA,.05);M.loft(B,[-.285,-.255],.0,EDG,.05)
+    M.ring(B,[(-.3,.03),(-.29,.012),(-.27,.008),(-.255,.02),(-.24,.022),(.05,.022),(.085,.034),(.1,.06)],[GRA,GRA,GRA,DRK,GUN,GUN,GUN])
     for f in ('+z','-z','-x'):
-        M.plate(B,f,[(-.7,-.22),(.7,-.22),(.74,-.05),(.5,.07),(-.5,.07),(-.74,-.05)],-.03,-.002,GUN,.009);M.bolts(B,f,[(-.55,-.17),(.55,-.17),(-.42,.03),(.42,.03)],-.002,.012)
+        g=M.shell(B,f,(-.62,-.5),(.62,.5),-.225,.075,-.002,GRA,-.04,.05,.01,.016,5,2)
+        for u in ((-.18,.18) if sty=='c' else (0,)):M.slot(B,f,u,-.16,.01,.018,g)
     M.M=np.eye(4)
-    M.lathe((0,0,-.225),(0,0,.225),[(0,.1,GUN),(.02,.118,GUN),(.05,.118,DRK),(.4,.118,GUN),(.43,.118,EDG),(.45,.1,GUN)],20)
-    for z in (-.25,.25):M.disc((0,0,z*.93),(0,0,1),.055,.05,STL,12)
-    # upper arm: biceps rams in front, triceps ram behind, banded side plates
-    L=Limb([(-.66,.28,.3,0),(-.16,.3,.32,0)]);k=.62
-    core(M,L,-.27,-.66,k,.105);cap(M,L,-.655,-.605,k);
-    rams(M,L,'+z',-.285,-.61,k,False);rams(M,L,'-z',-.285,-.61,k,False,True)
-    for f,g in (('+x',1),('-x',-1)):
-        M.plate(L,f,[(-.7,-.6),(.7,-.6),(.76,-.55),(.6,-.42),(.76,-.33),(.7,-.285),(-.7,-.285),(-.76,-.33),(-.6,-.42),(-.76,-.55)],-.07,-.012,GRA,.008)
-        M.plate(L,f,[(-.36,-.56),(.36,-.56),(.24,-.34),(-.24,-.34)],-.02,-.001,GUN,.007);M.bolts(L,f,[(-.55,-.57),(.55,-.57),(.55,-.32),(-.55,-.32)],-.012,.011);M.bolts(L,f,[(0,-.5),(0,-.4)],-.001,.012,CHR)
-def s_el(M):
-    pivot(M,.04,0,.125,.148,1,16,.2);
-    for s in (1,-1):fork(M,s,.158,.196,.04,0,.1,-.17,.1,1)
+    M.turn((0,0,-.225),(0,0,.225),[(0,.1,GUN),(.01,.118,GUN),(.05,.118,GUN),(.05,.104,DRK),(.07,.104,DRK),(.07,.118,GUN),(.38,.118,GUN),(.38,.104,DRK),(.4,.104,DRK),(.4,.118,GUN),(.44,.118,GUN),(.45,.1,GUN)],20,.008)
+    for z in (-1,1):M.cyl((0,0,z*.2),(0,0,z*.2575),.055,STL,16,.012)
+    # upper arm
+    L=Limb([(-.66,.28,.3,0),(-.16,.3,.32,0)]);k=.62;core(M,L,-.27,-.66,k,.105);cap(M,L,-.655,-.605,k)
+    if sty=='c':
+        twin(M,L,'+z',-.27,-.61,k,1,1,.056);twin(M,L,'-z',-.27,-.61,k,-1,-1,.056)
+        for f,g in (('+x',1),('-x',-1)):muscle(M,L,f,-.275,-.61,k,g,.4,False)
+    else:
+        mono(M,L,'+z',-.27,-.61,k);mono(M,L,'-z',-.27,-.61,k,1,-1)
+        for f in ('+x','-x'):panel(M,L,f,-.275,-.61,k)
+def elbow(M,sty):
+    pivot(M,.04,0,.125,.148 if sty=='c' else .132,1,sty if sty=='c' else 'e',.2)   # mass production: narrow hub, the shoulder cover's lower edge swings past it
+    for s in (1,-1):fork(M,s,.158,.196,.04,0,.1,-.17,.1,1,GRA if sty=='c' else GUN)
     L=Limb([(-.78,.44,.42,0),(-.68,.5,.48,0),(-.18,.5,.48,0),(-.06,.42,.4,0)])
-    core(M,L,-.075,-.79,1,.095);cap(M,L,-.785,-.735,1);cap(M,L,-.115,-.07,1,.012)
-    seat(M,L,'+x',-.13,-.72,1);seat(M,L,'+z',-.13,-.72,1);shingles(M,L,'-x',-.13,-.72,1,3,True,-1);seat(M,L,'-z',-.13,-.72,1,.62)
-    for s in (1,-1):M.hose([L.pt('-z',s*.74,-.12,-.05),L.pt('-z',s*.76,-.3,-.022),L.pt('-z',s*.76,-.55,-.022),L.pt('-z',s*.74,-.73,-.05)],.015,RUB if s>0 else BRS)
-    M.lathe((0,-.79,0),(0,-.805,0),[(0,.165,DRK),(.015,.15,STL)],20)
-def s_th(M):
-    H=Limb([(-.12,.5,.54,0),(.05,.43,.46,0),(.14,.3,.34,0)])
-    M.loft(H,[-.13,-.06,.0,.06,.14],.016,GRA,.06);M.loft(H,[-.035,-.005],.0,EDG,.055)
-    for f in ('+x','-x','+z','-z'):
-        M.plate(H,f,[(-.6,-.1),(.6,-.1),(.68,-.06),(.5,.045),(-.5,.045),(-.68,-.06)],-.03,-.007,GUN,.006);M.bolts(H,f,[(-.45,-.075),(.45,-.075)],-.007,.013)
+    core(M,L,-.075,-.79,1,.095);cap(M,L,-.785,-.735,1);cap(M,L,-.115,-.07,1,.012,False)
+    seat(M,L,'+x',-.13,-.72,1);seat(M,L,'+z',-.13,-.72,1);seat(M,L,'-z',-.13,-.72,1,.62)
+    if sty=='c':muscle(M,L,'-x',-.125,-.725,1,-1);cables(M,L,'-z',(.78,.92),-.125,-.725,1);cables(M,L,'-z',(-.85,),-.125,-.725,1)
+    else:
+        panel(M,L,'-x',-.125,-.725,1)
+        for s in (1,-1):M.rib(L,'-z',s*.82,-.71,-.14,.05,-.012,GUN)
+    M.turn((0,-.79,0),(0,-.805,0),[(0,.165,DRK),(.015,.15,GRA)],20)
+def thigh(M,sty):
+    H=Limb([(-.12,.5,.54,0),(.05,.43,.46,0),(.14,.3,.34,0)]);M.ring(H,[(-.13,.02),(-.11,.016),(-.04,.016),(-.035,.004),(-.012,.004),(-.005,.018),(.05,.018),(.12,.02),(.14,.04)],[GUN,GUN,GRA,GRA,GRA,GUN,GUN,GUN])
     L=Limb([(-1.2,.36,.4,0),(-1.1,.42,.46,0),(-.5,.5,.54,0),(-.06,.5,.54,0)])
-    core(M,L,-.1,-1.2,1,.1);cap(M,L,-1.19,-1.125,1);cap(M,L,-.175,-.12,1,.004)
+    core(M,L,-.1,-1.2,1,.1);cap(M,L,-1.19,-1.125,1);cap(M,L,-.175,-.12,1,.004,False)
     seat(M,L,'+z',-.185,-1.115,1);seat(M,L,'+x',-.185,-.55,1)
-    # outer side below the hip armour: vent and leaves
-    shingles(M,L,'+x',-.565,-1.115,1,3,True,1)
-    truss(M,L,'-x',-.185,-1.115,1);rams(M,L,'-z',-.185,-1.115,1,True,True)
-def s_knee(M):
-    pivot(M,0,0,.152,.2,1,18,.24)
-    for s in (1,-1):fork(M,s,.203,.246,0,0,.13,-.23,.19,1)
-    for s in (1,-1):M.hose([(s*.12,.1,-.13),(s*.125,.02,-.175),(s*.12,-.1,-.17),(s*.11,-.2,-.12)],.014,RUB if s>0 else BRS)
-def s_kn(M):
-    s_knee(M);s_shin(M)
-def s_shin(M):
+    if sty=='c':muscle(M,L,'+x',-.57,-1.12,1,1);muscle(M,L,'-x',-.18,-1.12,1,-1,.4);twin(M,L,'-z',-.18,-1.12,1,1,1,.054)
+    else:panel(M,L,'+x',-.57,-1.12,1);panel(M,L,'-x',-.18,-1.12,1);mono(M,L,'-z',-.18,-1.12,1)
+def knee(M,sty):
+    pivot(M,0,0,.152,.2,1,sty,.24)
+    for s in (1,-1):fork(M,s,.203,.246,0,0,.13,-.23,.13,1,GRA if sty=='c' else GUN)
+    for s in (1,-1):
+        for i,(r,c) in enumerate(((.015,RUB),(.012,BRS)) if sty=='c' else ((.02,RUB),)):x=s*(.115-.036*i);M.tube([(x,.1,-.12),(x,.03,-.172),(x,-.1,-.172),(x,-.2,-.11)],r,c)
+    # shin
     L=Limb([(-1.35,.44,.46,0),(-.95,.56,.6,-.04),(-.5,.6,.68,-.06),(-.12,.48,.5,0)])
-    core(M,L,-.125,-1.35,1,.105);cap(M,L,-1.345,-1.275,1);cap(M,L,-.19,-.13,1,.006)
-    seat(M,L,'+z',-.2,-1.265,1);seat(M,L,'+x',-.2,-1.265,1);truss(M,L,'-x',-.2,-.62,1,True);shingles(M,L,'-x',-.635,-1.265,1,3,True,-1)
-    # calf: three overlapping leaves over the muscle rams, achilles ram and hoses below
-    for i,(y1,y0,w,d) in enumerate(((-.21,-.46,.2,.0),(-.40,-.68,.235,.022),(-.62,-.90,.215,.036))):
-        hw=L.half('-z',y0);p=lambda x:x/hw
-        M.plate(L,'-z',[(p(-w*.62),y0+.03),(p(-.035),y0),(p(.035),y0),(p(w*.62),y0+.03),(p(w),y0+.12),(p(w*.93),y1-.03),(p(w*.7),y1),(p(-w*.7),y1),(p(-w*.93),y1-.03),(p(-w),y0+.12)],-.11,d,GRA if i%2==0 else GUN,.011)
-        M.plate(L,'-z',[(p(-.045),y0+.05),(p(.045),y0+.05),(p(.07),y1-.05),(p(-.07),y1-.05)],d-.01,d+.014,STL if i==1 else GUN,.007)
-        M.bolts(L,'-z',[(p(s*w*.72),y) for s in (1,-1) for y in (y0+.12,y1-.05)],d,.014)
-    M.hyd(L.pt('-z',0,-1.225,-.04),L.pt('-z',0,-.86,-.045),.04,(1,0,0),GUN,.5)
+    core(M,L,-.125,-1.35,1,.105);cap(M,L,-1.345,-1.275,1);cap(M,L,-.19,-.13,1,.006,False)
+    seat(M,L,'+z',-.2,-1.265,1);seat(M,L,'+x',-.2,-1.265,1)
+    if sty=='c':
+        muscle(M,L,'-x',-.195,-1.27,1,-1,.5)
+        # calf: two long muscle plates over the Achilles rams
+        for s in (1,-1):
+            a,b=(s*.07,s*.07),(s*.62,s*.72);g=M.shell(L,'-z',*((a,b) if s>0 else (b,a)),-.84,-.215,.03,GRA,-.11,.06,.012,.05,5,3,(.06*s,0));M.slot(L,'-z',(s*.3,s*.34),-.7,-.36,.018,g)
+            M.ram(L.pt('-z',s*.24,-1.3,-.05),L.pt('-z',s*.28,-.76,-.06),.046,GUN,.5);cables(M,L,'-z',(s*.8,s*.93) if s>0 else (s*.86,),-.195,-1.27,1)
+        M.tube([L.pt('-z',0,y,-.03-d) for y,d in ((-1.3,.03),(-1.1,0),(-.95,0),(-.78,.03))],.02,RUB)
+    else:
+        panel(M,L,'-x',-.195,-1.27,1)
+        # calf: one big cylinder under a round cover, ribs beside it
+        g=M.shell(L,'-z',(-.42,-.5),(.42,.5),-.72,-.215,.034,GRA,-.11,.07,.012,.05,6,3)
+        for u in (-.16,.16):M.slot(L,'-z',u,-.6,-.34,.02,g)
+        M.ram(L.pt('-z',0,-1.3,-.09),L.pt('-z',0,-.66,-.09),.085,GUN,.52,seg=16)
+        for s in (1,-1):
+            for u,c in ((.66,GUN),(.82,GRA)):M.rib(L,'-z',s*u,-1.255,-.21,.042,-.012,c)
+            M.rib(L,'-z',s*.49,-1.255,-.74,.042,-.012,GUN)
+def foot(M,sty):
+    pivot(M,.04,0,.102,.17,1,sty,.212)
+    for s in (1,-1):fork(M,s,.178,.218,.04,0,.09,-.07,.1,1)
+    # sole: rubber pads under a dark plate with a rounded edge strip
+    M.box(-.285,.285,-.118,-.052,-.49,.64,DRK,.0)
+    for i in range(5):
+        z=-.48+i*.226
+        for s in (1,-1):M.box(*sorted((s*.02,s*.29)),-.13,-.1,z,z+.205,RUB,0)
+    for s in (1,-1):M.box(*sorted((s*.27,s*.322)),-.112,-.066,-.43,.6,GUN,.016)
+    # instep: one smooth cover from the ankle to the toes over a dark heel block, rams and pipes along its sides
+    M.hull([(x,y,z) for x in (-.24,.24) for y,z in ((-.06,-.42),(-.06,.34),(.02,.34),(.06,.1),(.06,-.2),(.02,-.42))],DRK,.012)
+    M.hull([(x*w,y,z) for x in (-1,1) for w,y,z in ((.25,-.06,-.44),(.25,-.06,-.2),(.235,.08,-.21),(.2,.092,-.3),(.21,.05,-.41),(.23,.0,-.44))],GUN,.018)
+    w0,w1=(.15,.225) if sty=='c' else (.17,.215);C=[(-.17,-.05),(-.17,.11),(-.145,.148),(-.06,.158),(.03,.127),(.17,.08),(.31,.034),(.35,.005),(.35,-.05)]
+    W=lambda z:lerp(w0,w1,(z+.17)/.52);M.hull([(s*W(z)*(1 if y<.0 else .97),min(y,.03),z) for s in (1,-1) for z,y in C]+[(s*W(z)*.7,y,z) for s in (1,-1) for z,y in C],GRA,.012)
+    if sty=='c':
+        M.hull([(s*x,y+dy,z) for s in (1,-1) for (z,y),x in zip(C[2:7],(.05,.055,.062,.07,.08)) for dy in (-.02,.012)],GUN,.008)
+        for s in (1,-1):M.ram((s*.262,-.03,.33),(s*.262,.05,-.14),.026,GUN,.55);M.tube([(s*.19,-.03,-.4),(s*.262,.02,-.34),(s*.258,.09,-.23),(s*.2,.11,-.13)],.013,RUB)
+    else:
+        for s in (1,-1):
+            M.hull([(s*x,y+dy,z) for (z,y),x0 in zip(C[3:7],(.05,.055,.06,.066)) for x in (x0,x0+.045) for dy in (-.02,.01)],GUN,.008)
+            M.ram((s*.258,-.028,.33),(s*.258,.05,-.14),.03,GUN,.6)
     for s in (1,-1):
-        M.hyd(L.pt('-z',s*.5,-1.235,-.05),L.pt('-z',s*.52,-.83,-.05),.026,(1,0,0),GUN,.5)
-        M.hose([L.pt('-z',s*.76,-.2,-.06),L.pt('-z',s*.8,-.5,-.03),L.pt('-z',s*.8,-.9,-.03),L.pt('-z',s*.74,-1.27,-.05)],.015,RUB if s>0 else BRS)
-    M.plate(L,'-z',[(-.8,-1.275),(.8,-1.275),(.7,-1.215),(-.7,-1.215)],-.11,-.01,GRA,.008)
-def s_ft(M):
-    pivot(M,.04,0,.102,.17,1,14,.212)
-    for s in (1,-1):fork(M,s,.178,.218,.04,0,.09,-.07,.13,1)
-    # sole: treaded pads in a steel edge
-    S=lambda x0,x1,z0,z1,y0,y1,p,c=.01:M.box(x0,x1,y0,y1,z0,z1,p,c)
-    S(-.285,.285,-.49,.64,-.118,-.052,DRK)
-    for i in range(7):
-        z=-.48+i*.163;S(-.29,-.015,z,z+.145,-.13,-.1,RUB,.012);S(.015,.29,z,z+.145,-.13,-.1,RUB,.012)
-    for s in (1,-1):S(*sorted((s*.28,s*.322)),-.43,.6,-.112,-.066,STL,.01)
-    # instep: stacked wedges over two toe rams, ankle block with side rams
-    M.hull([(x,y,z) for x in (-.24,.24) for y,z in ((-.06,-.42),(-.06,.34),(.03,.34),(.1,.1),(.1,-.2),(.02,-.42))],DRK)
-    M.hull([(x*w,y,z) for x in (-1,1) for w,y,z in ((.25,-.06,-.44),(.25,-.06,-.2),(.24,.09,-.21),(.2,.095,-.3),(.22,.03,-.44))],GRA)
-    for i,(z0,z1,yb,yt,w) in enumerate(((-.17,.02,.0,.165,.17),(.03,.17,-.01,.13,.2),(.18,.35,-.03,.085,.235))):
-        P=[]
-        for x in (-w,w):
-            a=.025 if x<0 else -.025;P+=[(x,-.05,z0),(x,-.05,z1),(x,yt-.045,z1),(x,yt-.03,z0),(x+a,yt-.012,z1-.008),(x+a,yt,z0+.012)]
-        M.hull(P,GRA if i%2==0 else GUN);
-        for s in (1,-1):M.bolt((s*(w-.045),yt-.018,(z0+z1)/2),(0,1,-.0),.013,.012)
-    for s in (1,-1):
-        M.hyd((s*.262,-.03,.3),(s*.262,.035,-.05),.024,(1,0,0),GUN,.5)
-        M.box(*sorted((s*.235,s*.275)),-.06,.0,.28,.345,GRA,.008)
-        # ankle guard with its inset
-        G=Limb([(-9,0.0001,2,0),(9,0.0001,2,0)]);f='+x' if s>0 else '-x'
-        M.plate(G,f,[(-.17,-.04),(-.08,-.055),(.08,-.055),(.13,-.02),(.08,.15),(-.12,.16)],.238,.292,GRA,.01);M.plate(G,f,[(-.12,-.01),(.07,-.01),(.04,.115),(-.09,.12)],.285,.306,GUN,.008);M.bolts(G,f,[(-.095,.012),(.045,.012),(-.025,.095)],.306,.012)
-        M.hose([(s*.2,-.03,-.38),(s*.262,.03,-.33),(s*.255,.1,-.22),(s*.2,.12,-.14)],.013,RUB if s>0 else BRS)
-def s_collar(M):
-    # socket the neck rises from: bolted ring segments with a V notch in front
-    pts=[(.095,.14),(.2,.1),(.255,.0),(.262,-.12),(.2,-.22),(.09,-.245)]
+        M.box(*sorted((s*.232,s*.278)),-.06,.0,.29,.35,GUN,.012)
+        # ankle guard
+        G=[(-.17,-.04),(-.08,-.055),(.08,-.055),(.13,-.02),(.12,.05),(.08,.14),(.0,.16),(-.12,.155),(-.165,.08)];M.hull([(s*x,y,z) for z,y in G for x in (.238,.284)]+[(s*.298,.05+(y-.05)*.72,(z+.02)*.72-.02) for z,y in G],GRA if sty=='c' else GUN,.012)
+        if sty=='c':M.cyl((s*.29,.05,-.02),(s*.306,.05,-.02),.05,GUN,18,.008)
+def collar(M,sty):
+    # socket the neck rises from: smooth ring segments with a V notch in front
+    pts=[(.095,.14),(.2,.1),(.255,.0),(.262,-.12),(.2,-.22),(.09,-.245)];c=V(0,0,-.04)
     for s in (1,-1):
         for i in range(5):
-            a=V(s*pts[i][0],0,pts[i][1]);b=V(s*pts[i+1][0],0,pts[i+1][1]);c=V(0,0,-.04);g=(b-a)*.04;a=a+g;b=b-g;ia=c+(a-c)*.62;ib=c+(b-c)*.62;top=.118 if i else .1
-            ta=c+(a-c)*.74;tb=c+(b-c)*.74;M.hull([p+V(0,y,0) for p,y in ((a,-.04),(b,-.04),(ia,-.04),(ib,-.04),(a,.05),(b,.05),(ta,top),(tb,top),(ia,top),(ib,top))],GRA if i%2 else GUN)
-            m=(a+b)/2;n=nrm(m-c);M.bolt(m+V(0,.02,0),n,.014,.009);M.bolt((ta+tb+ia+ib)/4+V(0,top,0),(0,1,0),.01,.006)
-    M.lathe((0,-.04,-.04),(0,.1,-.04),[(0,.152,DRK),(.14,.152,STL)],20,cap=False)
-def s_neck(M):
+            a=V(s*pts[i][0],0,pts[i][1]);b=V(s*pts[i+1][0],0,pts[i+1][1]);g=(b-a)*.025;a=a+g;b=b-g;ia=c+(a-c)*.62;ib=c+(b-c)*.62;top=.118 if i else .1;ta=c+(a-c)*.74;tb=c+(b-c)*.74
+            M.hull([p+V(0,y,0) for p,y in ((a,-.04),(b,-.04),(ia,-.04),(ib,-.04),(a,.05),(b,.05),(ta,top),(tb,top),(ia,top),(ib,top))],GRA if sty=='c' and i in (1,3) else GUN,.014)
+    M.lathe((0,-.04,-.04),(0,.1,-.04),[(0,.152,DRK),(.14,.152,GUN)],20,cap=False)
+def neck(M,sty):
     M.lathe((0,-.12,-.04),(0,.32,-.04),[(0,.07,DRK),(.44,.07,DRK)],14)
-    for i in range(6):
-        y=.035+i*.043;r=.122-.004*i;M.lathe((0,y,-.04),(0,y+.034,-.04),[(0,r-.02,GUN),(.008,r,GRA if i%2 else GUN),(.02,r,EDG),(.026,r-.012,STL),(.034,r-.02,STL)],14)
-    for i,(yt,w) in enumerate(((.14,.1),(.195,.09),(.25,.08))):
-        yb=yt-.075;zf=.085+.006*i;P=[(w,yt,zf-.012),(w*.55,yt-.035,zf+.006),(0,yb,zf+.022),(w,yt,zf-.036),(0,yb,zf-.004),(w*.55,yt-.035,zf-.022),(0,yt-.01,zf-.03),(0,yt-.01,zf+.004)];M.hull(P+[(-x,y,z) for x,y,z in P],STL if i%2 else GRA)
-    for s in (1,-1):
-        M.hyd((s*.145,.03,-.05),(s*.112,.29,-.05),.02,(0,0,1),GUN,.5)
-        M.hose([(s*.09,.0,-.135),(s*.115,.1,-.15),(s*.1,.2,-.145),(s*.07,.3,-.11)],.012,RUB);M.hose([(s*.055,.0,-.15),(s*.07,.1,-.165),(s*.065,.2,-.16),(s*.045,.3,-.13)],.009,BRS)
+    if sty=='c':
+        # armoured column, two throat rams and a smooth larynx plate, cables at the back
+        M.conduit([(0,.02,-.045),(0,.15,-.045),(0,.31,-.045)],.1,GUN,18,.6)
+        for s in (1,-1):
+            M.ram((s*.062,.005,.055),(s*.05,.305,.045),.024,GUN,.58);M.ram((s*.143,.02,-.05),(s*.112,.3,-.05),.022,GUN,.55)
+            M.tube([(s*.085,.0,-.135),(s*.105,.1,-.148),(s*.09,.2,-.144),(s*.065,.3,-.11)],.013,RUB);M.tube([(s*.045,.0,-.148),(s*.058,.1,-.16),(s*.052,.2,-.156),(s*.036,.3,-.125)],.011,BRS)
+        M.hull([(s*x,y,z) for s in (1,-1) for x,y,z in ((.012,.075,.07),(.034,.12,.066),(.034,.24,.06),(.018,.275,.058),(.008,.09,.1),(.02,.125,.102),(.02,.23,.094),(.01,.262,.088))],GRA,.006)
+    else:
+        # plain turned column with one ram each side
+        M.turn((0,.02,-.04),(0,.31,-.04),[(0,.12,GUN),(.05,.12,GUN),(.05,.095,DRK),(.075,.095,DRK),(.075,.114,GRA),(.135,.112,GRA),(.135,.092,DRK),(.16,.092,DRK),(.16,.108,GUN),(.22,.104,GUN),(.22,.086,DRK),(.29,.084,DRK)],20,.01)
+        for s in (1,-1):M.ram((s*.143,.02,-.05),(s*.112,.3,-.05),.024,GUN,.58);M.tube([(s*.07,.0,-.14),(s*.09,.1,-.156),(s*.08,.2,-.15),(s*.055,.3,-.115)],.016,RUB)
 # ---------- hands: same joint chains as before (the game swaps an open and a closed set) ----------
 def mat(T=(0,0,0),R=None):
     A=np.eye(4);A[:3,3]=T
     if R is not None:A[:3,:3]=R
     return A
-def phalanx(M,J,L,w,d,tip):
-    # x: curl direction (palm side -x), z: finger width; knuckle barrel with pins, side links, a small ram under an armoured back
+def phalanx(M,J,L,w,d,tip,sty):
+    # x: curl direction (palm side -x), z: finger width; round knuckle, slim dark link, smooth back plate
     M.M=J;t=w/2;h=d/2
-    M.lathe((0,0,-h*1.04),(0,0,h*1.04),[(0,.022,STL),(.006,.03,GUN),(d*.3,.03,EDG),(d*.33,.024,DRK),(d*.7,.024,EDG),(d*.73,.03,GUN),(d*1.04-.006,.03,STL),(d*1.04,.022,STL)],10)
-    e=.86 if tip else 1
-    M.hull([(x*a,y,z*a) for a,y in ((1,-.018),(e,-L+(.03 if tip else .02))) for x in (-t*.72,t*.35) for z in (-h*.6,h*.6)],DRK)
-    for s in (1,-1):M.box(-t*.45,t*.3,-L+.028,-.012,*sorted((s*h*.58,s*h*.94)),GRA,.005)
-    b=[(t*.3,-.026,h*.72),(t*.95,-.036,h*.55),(t+.006,-.045,0),(t*.3,-L+.026,h*.72*e),(t*.9*e,-L+.034,h*.5*e),(t*.98*e,-L+.04,0)]
-    M.hull(b+[(x,y,-z) for x,y,z in b],GRA)
-    if tip:M.hull([(x,y,z) for x,y,z in ((-t*.7,-L+.04,h*.6),(t*.75,-L+.04,h*.6),(-t*.5,-L+.004,h*.42),(t*.2,-L,h*.4))]+[(x,y,-z) for x,y,z in ((-t*.7,-L+.04,h*.6),(t*.75,-L+.04,h*.6),(-t*.5,-L+.004,h*.42),(t*.2,-L,h*.4))],STL)
-    else:M.box(-t*.9,-t*.6,-L+.035,-.03,-h*.45,h*.45,RUB,.004)
-def fingers(M,fist):
+    if M.fine:M.lathe((0,0,-h*1.04),(0,0,h*1.04),[(0,.022,STL),(.006,.0295,GUN),(d*.32,.0295,GUN),(d*.35,.025,DRK),(d*.69,.025,DRK),(d*.72,.0295,GUN),(d*1.04-.006,.0295,GUN),(d*1.04,.022,STL)],12)
+    else:M.lathe((0,0,-h*1.04),(0,0,h*1.04),[(0,.029,GUN),(d*1.04,.029,GUN)],12)
+    e=.86 if tip else 1;zm=lambda P:P+[(x,y,-z) for x,y,z in P]
+    M.hull(zm([(x*a,y,h*.66*a) for a,y in ((1,-.018),(e,-L+(.03 if tip else .02))) for x in (-t*.78,t*.35)]),DRK,.007)
+    if sty=='m':b=[(t*.2,-.026,h*.92),(t*.95,-.036,h*.7),(t*.2,-L+.026,h*.92*e),(t*.9*e,-L+.034,h*.66*e)]
+    elif sty=='s':b=[(t*.25,-.028,h*.8),(t*.96,-.038,h*.5),(t*.25,-L+.026,h*.8*e),(t*.94*e,-L+.036,h*.46*e)]
+    else:b=[(t*.25,-.026,h*.8),(t*.8,-.032,h*.6),(t+.004,-.05,h*.12),(t*.25,-L+.026,h*.76*e),(t*.78*e,-L+.03,h*.56*e),(t*.98*e,-L+.044,h*.1)]
+    M.hull(zm(b),GRA,.007)
+    if tip:M.hull(zm([(-t*.7,-L+.04,h*.6),(t*.75,-L+.04,h*.6),(-t*.5,-L+.004,h*.42),(t*.2,-L,h*.4)]),GUN,.008)
+def fingers(M,fist,sty):
     FZ=[.16,.053,-.053,-.16];FL=[[.12,.095,.08],[.13,.1,.085],[.125,.095,.08],[.105,.08,.07]]
     def chain(base,rx,ang,lens,w,d):
         A=mat(base)@mat(R=rot('X',rx))
         for i,a in enumerate(ang):
-            J=A@mat(R=rot('Z',-a));k=1-.07*i;phalanx(M,J,lens[i],w*k,d*k,i==len(ang)-1);A=J@mat((0,-lens[i],0))
+            J=A@mat(R=rot('Z',-a));k=1-.07*i;phalanx(M,J,lens[i],w*k,d*k,i==len(ang)-1,sty);A=J@mat((0,-lens[i],0))
     for f,z in enumerate(FZ):
         d=.08 if f==3 else .092
         if fist:chain((-.01,-.3,z),0,[1.45,1.6,1.2],FL[f],.085,d)
@@ -282,67 +310,75 @@ def fingers(M,fist):
     if fist:chain((-.17,-.33,.22),1.5,[.12,.1],[.1,.085],.085,.085)
     else:chain((-.07,-.17,.18),-.05,[.12,.12],[.17,.09],.09,.09)
     M.M=np.eye(4)
-def s_ho(M):fingers(M,False)
-def s_hf(M):fingers(M,True)
-def s_hb(M):
+def palm(M,sty):
     zm=lambda P:P+[(x,y,-z) for x,y,z in P]
-    M.hull(zm([(-.06,-.07,.185),(-.06,-.29,.2),(-.045,-.31,.195),(.06,-.31,.195),(.066,-.29,.2),(.066,-.07,.185),(.05,-.04,.16),(-.05,-.04,.16)]),DRK)
-    # metacarpals: four links from the wrist to the knuckles, palm pads between them, tendons on the edges
+    M.hull(zm([(-.06,-.07,.185),(-.06,-.29,.2),(-.045,-.31,.195),(.06,-.31,.195),(.066,-.29,.2),(.066,-.07,.185),(.05,-.04,.16),(-.05,-.04,.16)]),DRK,.012)
+    # four tendon covers from the wrist to the knuckles, soft pads on the palm
     for z in (.16,.053,-.053,-.16):
-        q=z*.62;M.hull([(x,y,a+s*w) for y,a,w in ((-.055,q,.028),(-.285,z,.036)) for s in (1,-1) for x in (-.076,.05)],GRA)
-        M.hull([(-.074,-.12,q+.0+s*.02) for s in (1,-1)]+[(-.074,-.265,z+s*.028) for s in (1,-1)]+[(-.094,-.135,q+s*.013) for s in (1,-1)]+[(-.094,-.25,z+s*.02) for s in (1,-1)],RUB)
-        M.box(.04,.112,-.316,-.264,z-.043,z+.043,STL,.008);M.box(.1,.127,-.308,-.272,z-.032,z+.032,GUN,.007);M.bolt((.127,-.29,z),(1,0,0),.012,.005,CHR)
-    M.hull([(0,-.07,.13),(0,-.07,.215),(-.1,-.09,.13),(-.1,-.09,.205),(-.118,-.2,.13),(-.118,-.2,.23),(-.1,-.268,.13),(-.1,-.268,.215),(0,-.268,.13),(0,-.268,.236)],GRA)
-    M.disc((-.07,-.17,.225),(0,0,1),.036,.03,STL,12)
-    # wrist: geared drum across z in a yoke, twin rams up into the gauntlet
-    M.lathe((0,-.01,-.15),(0,-.01,.15),[(0,.035,CHR),(.012,.05,STL),(.03,.062,GUN),(.05,.062,EDG),(.056,.045,DRK),(.12,.045,DRK),(.18,.045,DRK),(.244,.045,EDG),(.25,.062,GUN),(.27,.062,STL),(.288,.05,CHR),(.3,.035,CHR)],16)
-    M.gear((0,-.01,0),(0,0,1),.06,.05,14,BRS)
-    M.box(-.055,.055,.03,.13,-.09,.09,GRA,.012)
-    for s in (1,-1):M.box(-.04,.04,-.03,.1,*sorted((s*.066,s*.092)),GUN,.007);M.rod((.045,-.05,s*.05),(.03,.12,s*.05),.013,CHR,8);M.rod((-.045,-.05,s*.05),(-.03,.12,s*.05),.013,CHR,8)
-# ---------- Slabshot: same workshop, heavier build ----------
-def m_hips(M):
-    # crotch column behind the codpiece: leaves on the sides, rams at the back
-    L=Limb([(-.36,.16,.4,.03),(-.2,.16,.56,.03),(.07,.16,.62,.03)]);M.loft(L,[-.35,-.2,.065],.03,DRK,.02);M.loft(L,[-.36,-.325],.0,GRA,.03);M.loft(L,[.03,.07],.0,GRA,.03)
-    for f in ('+x','-x'):shingles(M,L,f,.02,-.315,.42,3,True,1 if f=='+x' else -1)
-    B=Limb([(-.32,.16,.44,.03),(.07,.16,.62,.03)]);M.hyd((0,-.29,-.17),(0,.01,-.245),.034,(1,0,0),GUN,.55);M.hyd((0,-.29,.21),(0,.01,.3),.034,(1,0,0),GUN,.55)
-    # hip housings: layered side plates between bolted rims
+        q=z*.62;M.hull([(x,y,a+s*w) for y,a,w in ((-.055,q,.028),(-.285,z,.036)) for s in (1,-1) for x in (-.076,.05)],GUN,.01)
+        M.hull([(-.074,-.12,q+s*.02) for s in (1,-1)]+[(-.074,-.265,z+s*.028) for s in (1,-1)]+[(-.094,-.135,q+s*.013) for s in (1,-1)]+[(-.094,-.25,z+s*.02) for s in (1,-1)],RUB,.007)
+        if sty=='c':M.cyl((.084,-.29,z-.043),(.084,-.29,z+.043),.038,GRA,14,.01)
+        else:M.box(.04,.122,-.316,-.264,z-.043,z+.043,GRA if sty=='m' else GUN,.016)
+    M.hull([(0,-.07,.13),(0,-.07,.215),(-.1,-.09,.13),(-.1,-.09,.205),(-.118,-.2,.13),(-.118,-.2,.23),(-.1,-.268,.13),(-.1,-.268,.215),(0,-.268,.13),(0,-.268,.236)],GRA,.014)
+    M.cyl((-.07,-.17,.21),(-.07,-.17,.24),.036,GUN,14,.008)
+    # wrist: turned drum across z in a yoke, rods up into the gauntlet
+    M.turn((0,-.01,-.15),(0,-.01,.15),[(0,.05,STL),(.02,.06,GUN),(.055,.06,GUN),(.055,.045,DRK),(.12,.045,DRK),(.12,.058,GRA),(.18,.058,GRA),(.18,.045,DRK),(.245,.045,DRK),(.245,.06,GUN),(.28,.06,GUN),(.3,.05,STL)],18,.007)
+    M.box(-.055,.055,.03,.13,-.09,.09,GUN,.018)
     for s in (1,-1):
-        M.M=np.eye(4);M.M[0,3]=s*.655;S=Limb([(-.3,.09,.36,0),(-.2,.09,.44,0),(.2,.09,.44,0)]);M.loft(S,[-.29,-.2,.2],.016,DRK,.02);M.loft(S,[-.3,-.255],0,GRA,.02);M.loft(S,[.15,.2],0,GRA,.02)
+        M.box(-.04,.04,-.03,.1,*sorted((s*.066,s*.092)),GRA,.012)
+        if M.fine:
+            for x in (1,-1):M.lathe((x*.045,-.05,s*.05),(x*.03,.12,s*.05),[(0,.013,CHR),(.17,.013,CHR)],8,cap=False)
+# ---------- Slabshot ----------
+def m_hips(M):
+    # crotch column behind the codpiece: smooth covers on the sides, rams at the front and back
+    L=Limb([(-.36,.16,.4,.03),(-.2,.16,.56,.03),(.07,.16,.62,.03)]);core(M,L,.065,-.35,.42,.09);M.collar(L,-.36,-.32,0,GRA,.012);M.collar(L,.03,.07,0,GRA,.012)
+    for f in ('+x','-x'):
+        for u0,u1,c in ((-.8,-.3,GUN),(-.24,.24,GRA),(.3,.8,GUN)):
+            g=M.shell(L,f,u0,u1,-.312,.022,-.002,c,-.045,.03,.009,.008,4,2)
+            if c==GRA:M.slot(L,f,0,-.26,-.03,.02,g)
+    M.ram((0,-.34,-.145),(0,.05,-.255),.036,GUN,.6);M.ram((0,-.34,.2),(0,.045,.299),.036,GUN,.6)
+    # hip housings: thick rounded blocks
+    for s in (1,-1):
+        M.M=np.eye(4);M.M[0,3]=s*.655;S=Limb([(-.3,.09,.36,0),(-.2,.09,.44,0),(.2,.09,.44,0)]);core(M,S,.2,-.29,.2,.08);M.collar(S,-.3,-.25,0,GRA,.012);M.collar(S,.15,.2,0,GRA,.012)
         for f in ('+x','-x'):
-            for u in (-1,1):M.plate(S,f,[(u*.93,-.24),(u*.93,.135),(u*.5,.135),(u*.34,.04),(u*.34,-.12),(u*.6,-.24)],-.03,-.003,GRA if u>0 else GUN,.007);M.bolts(S,f,[(u*.8,-.2),(u*.8,.1),(u*.48,-.05)],-.003,.012)
-            M.plate(S,f,[(-.28,-.24),(.28,-.24),(.24,-.03),(-.24,-.03)],-.03,-.008,STL,.006);M.vent(S,f,-.26,.26,.0,.135,-.028,-.003,4,GUN)
+            for u in (-1,1):M.shell(S,f,*sorted((u*.94,u*.42)),-.242,.142,-.003,GUN,-.03,.03,.008,nu=4,nv=2)
+            M.shell(S,f,-.34,.34,-.242,.142,-.012,DRK,-.03,.02,.004,nu=2)
+            for u in (-.22,0,.22):M.rib(S,f,u,-.23,.13,.036,-.003,GRA,.012)
     M.M=np.eye(4)
 def m_waist(M):
-    L=Limb([(-.12,.72,.54,-.01),(.31,.72,.54,-.01)]);k=1.05
-    M.lathe((0,-.16,0),(0,.31,0),[(0,.27,DRK),(.47,.27,DRK)],24)
-    for y,r,p in ((-.125,.315,GUN),(-.075,.31,STL),(.255,.335,GUN)):M.lathe((0,y-.0275,0),(0,y+.0275,0),[(0,r-.012,EDG),(.012,r,p),(.043,r,EDG),(.055,r-.012,p)],26)
-    for i in range(3):
-        y=-.012+i*.09;S=Limb([(y,.76,.56,-.01),(y+.062,.76,.56,-.01)]);M.loft(S,[y,y+.062],.0,GRA if i%2 else GUN,.1);M.loft(S,[y+.022,y+.04],-.004,EDG,.1)
-        for a in range(10):
-            q=2*pi*(a+.5)/10;M.bolt((.27*math.cos(q),y+.062,.2*math.sin(q)-.01),(0,1,0),.014,.006)
-    for s in (1,-1):
-        M.hyd((s*.33,-.09,-.19),(s*.33,.24,-.19),.036,(0,0,1),GUN,.55)
-def m_sh(M):
-    L=Limb([(-.72,.5,.56,0),(-.17,.5,.56,0)]);core(M,L,-.17,-.72,1,.1);cap(M,L,-.715,-.66,1);cap(M,L,-.235,-.175,1)
-    for f in ('+z','-z'):seat(M,L,f,-.245,-.65,1)
-    seat(M,L,'+x',-.245,-.65,1);rams(M,L,'-x',-.245,-.65,.9)
+    # turret waist: a dark core inside a ring of fat cylinders, a cover front and back
+    L=Limb([(-.12,.76,.56,-.01),(.31,.76,.56,-.01)]);M.lathe((0,-.16,0),(0,.31,0),[(0,.25,DRK),(.47,.25,DRK)],24)
+    M.turn((0,-.153,0),(0,-.047,0),[(0,.3,GUN),(.055,.315,GUN),(.055,.3,DRK),(.066,.3,DRK),(.066,.31,GRA),(.106,.305,GRA)],28,.01);M.turn((0,.226,0),(0,.283,0),[(0,.32,GUN),(.057,.335,GUN)],28,.012)
+    M.collar(L,-.012,.03,.0,GRA,.014);M.collar(L,.19,.232,.0,GRA,.014);core(M,L,.2,.0,1,.1)
+    for f in ('+z','-z'):
+        g=M.shell(L,f,-.34,.34,.034,.186,-.004,GRA,-.1,.035,.01,.014,5,2)
+        for u in (-.16,0,.16):M.slot(L,f,u,.062,.158,.018,g)
+        for s in (1,-1):p=[L.pt(f,s*.56,y,-.056) for y in (.01,.21)];M.cyl(p[0],p[1],.05,GUN,14,grooves=(.3,.7))
+    for f in ('+x','-x'):
+        for u in (-.45,0,.45):p=[L.pt(f,u,y,-.056) for y in (.01,.21)];M.cyl(p[0],p[1],.05,GUN if u else GRA,14,grooves=(.3,.7))
+    for f in ('+z','-z'):
+        for s in (1,-1):p=[L.pt(f,s*.95,y,-.03) for y in (.0,.22)];M.tube([p[0],(p[0]+p[1])/2,p[1]],.026,RUB,10,2)
+    for s in (1,-1):M.ram((s*.33,-.1,-.19),(s*.33,.02,-.19),.036,GUN,.4)
 def m_limb(M,L,yt,yb,k,sty):
-    core(M,L,yt,yb,k,.105);cap(M,L,yb+.005,yb+.075*k,k);cap(M,L,yt-.07*k,yt-.005,k);a=yt-.08*k;b=yb+.085*k
-    for f,g in sty.items():
-        if g=='seat':seat(M,L,f,a,b,k)
-        elif g=='rams':rams(M,L,f,a,b,k)
-        elif g=='leaf':shingles(M,L,f,a,b,k,3,True,1)
-        else:truss(M,L,f,a,b,k)
+    core(M,L,yt,yb,k,.105);cap(M,L,yb+.005,yb+.075*k,k);cap(M,L,yt-.07*k,yt-.005,k,0,False);a=yt-.075*k;b=yb+.08*k
+    for f,g in sty.items():g(M,L,f,a,b,k)
+def m_sh(M):
+    L=Limb([(-.72,.5,.56,0),(-.17,.5,.56,0)]);core(M,L,-.17,-.72,1,.1);cap(M,L,-.715,-.66,1);cap(M,L,-.235,-.175,1,0,False)
+    for f in ('+z','-z','+x'):seat(M,L,f,-.245,-.65,1)
+    barrels(M,L,'-x',-.24,-.655,.9)
 def m_el(M):
-    pivot(M,0,0,.17,.17,1,18,.203)
-    m_limb(M,Limb([(-1.03,.5,.56,-.02),(-.9,.6,.62,-.01),(-.3,.6,.62,-.01),(-.14,.52,.5,-.02)]),-.145,-1.02,1.15,{'+z':'seat','-z':'rams','+x':'seat','-x':'leaf'})
+    pivot(M,0,0,.17,.17,1,'m',.203)
+    m_limb(M,Limb([(-1.03,.5,.56,-.02),(-.9,.6,.62,-.01),(-.3,.6,.62,-.01),(-.14,.52,.5,-.02)]),-.145,-1.02,1.15,{'+z':seat,'-z':barrels,'+x':seat,'-x':heavy})
 def m_th(M):
-    m_limb(M,Limb([(-1.45,.56,.6,0),(-.3,.56,.6,0),(-.16,.4,.56,0)]),-.17,-1.445,1.15,{'+z':'seat','-z':'rams','+x':'seat','-x':'truss'})
+    m_limb(M,Limb([(-1.45,.56,.6,0),(-.3,.56,.6,0),(-.16,.4,.56,0)]),-.17,-1.445,1.15,{'+z':seat,'-z':barrels,'+x':seat,'-x':heavy})
 def m_kn(M):
-    pivot(M,0,0,.18,.19,1.1,20,.223);m_shin(M)
-def m_shin(M):
-    m_limb(M,Limb([(-1.59,.68,.6,-.02),(-.4,.68,.6,-.02),(-.15,.56,.5,-.05)]),-.155,-1.585,1.2,{'+z':'seat','-z':'rams','+x':'seat','-x':'truss'})
-G={k:v for k,v in list(globals().items()) if k[:2] in ('s_','m_') and callable(v) and k not in ('s_knee','s_shin','m_shin','m_limb')}
+    pivot(M,0,0,.18,.19,1.1,'m',.223)
+    m_limb(M,Limb([(-1.59,.68,.6,-.02),(-.4,.68,.6,-.02),(-.15,.56,.5,-.05)]),-.155,-1.585,1.2,{'+z':seat,'-z':barrels,'+x':seat,'-x':heavy})
+G={k:globals()[k] for k in ('m_hips','m_waist','m_sh','m_el','m_th','m_kn')}
+for q in 'cs':
+    for n,fn in dict(hips=hips,waist=waist,chest=chest,sh=shoulder,el=elbow,th=thigh,kn=knee,ft=foot,collar=collar,neck=neck).items():G[q+'_'+n]=lambda M,fn=fn,q=q:fn(M,q)
+for q in 'csm':
+    G[q+'_hb']=lambda M,q=q:palm(M,q);G[q+'_ho']=lambda M,q=q:fingers(M,False,q);G[q+'_hf']=lambda M,q=q:fingers(M,True,q)
 if __name__=='__main__':
     os.makedirs(os.path.join(D,'out'),exist_ok=True)
     for n in sys.argv[1:] or G:

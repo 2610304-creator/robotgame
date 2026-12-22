@@ -248,11 +248,16 @@ function chugoCar(root,parts,wheels,bn){
     M.multiplyMatrices(Ci,o.matrixWorld);NM3.getNormalMatrix(M);const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,r=tagOf(o);
     // big faces (under tray, long trims) are subdivided first so every piece lands on the right panel
     const put=(q,d)=>{const e=Math.max(q[0].p.distanceTo(q[1].p),q[1].p.distanceTo(q[2].p),q[2].p.distanceTo(q[0].p));
-      // triangles straddling a panel border are split much finer, so panel edges come out clean instead of saw-toothed
-      const cut=e>.22&&d<7||e>.03&&d<11&&(()=>{const c0=cls(q[0].p.x,q[0].p.y,q[0].p.z,r,o.material);return cls(q[1].p.x,q[1].p.y,q[1].p.z,r,o.material)!==c0||cls(q[2].p.x,q[2].p.y,q[2].p.z,r,o.material)!==c0})();
+      // a triangle that straddles a panel border is split small, then cut exactly along the border, so panel edges are clean lines
+      const gx=(q[0].p.x+q[1].p.x+q[2].p.x)/3,gy=(q[0].p.y+q[1].p.y+q[2].p.y)/3,gz=(q[0].p.z+q[1].p.z+q[2].p.z)/3,cp=w=>cls(w.x+(gx-w.x)*.004,w.y+(gy-w.y)*.004,w.z+(gz-w.z)*.004,r,o.material);
+      const big=e>.22&&d<7,k0=big?0:cp(q[0].p),k1=big?0:cp(q[1].p),k2=big?0:cp(q[2].p),mix=!big&&(k0!==k1||k1!==k2),cut=big||mix&&e>.07&&d<11;
       if(cut){const m=(a,b)=>({p:a.p.clone().add(b.p).multiplyScalar(.5),n:a.n.clone().add(b.n).normalize(),u:[(a.u[0]+b.u[0])/2,(a.u[1]+b.u[1])/2]}),ab=m(q[0],q[1]),bc=m(q[1],q[2]),ca=m(q[2],q[0]);
         put([q[0],ab,ca],d+1);put([ab,q[1],bc],d+1);put([ca,bc,q[2]],d+1);put([ab,bc,ca],d+1);return}
-      const reg=cls((q[0].p.x+q[1].p.x+q[2].p.x)/3,(q[0].p.y+q[1].p.y+q[2].p.y)/3,(q[0].p.z+q[1].p.z+q[2].p.z)/3,r,o.material);if(!acc.has(reg))acc.set(reg,new Map());const bm=acc.get(reg);if(!bm.has(o.material))bm.set(o.material,{p:[],n:[],u:[]});const B=bm.get(o.material);
+      if(mix&&(k0===k1||k1===k2||k2===k0)){const i=k1===k2?0:k2===k0?1:2,A=q[i],B=q[(i+1)%3],D=q[(i+2)%3],ka=[k0,k1,k2][i],kb=[k0,k1,k2][(i+1)%3],
+          mid=E=>{let lo=0,hi=1;for(let n=0;n<14;n++){const t=(lo+hi)/2;if(cls(A.p.x+(E.p.x-A.p.x)*t,A.p.y+(E.p.y-A.p.y)*t,A.p.z+(E.p.z-A.p.z)*t,r,o.material)===ka)lo=t;else hi=t}
+            const t=(lo+hi)/2;return{t,p:A.p.clone().lerp(E.p,t),n:A.n.clone().lerp(E.n,t).normalize(),u:[A.u[0]+(E.u[0]-A.u[0])*t,A.u[1]+(E.u[1]-A.u[1])*t]}},S=mid(B),W=mid(D);
+        if(S.t>.01||W.t>.01)emit([A,S,W],ka);if(S.t<.99)emit([S,B,D],kb);if(W.t<.99&&S.t+W.t>.01)emit([S,D,W],kb);return}
+      emit(q,cls(gx,gy,gz,r,o.material))},emit=(q,reg)=>{if(!acc.has(reg))acc.set(reg,new Map());const bm=acc.get(reg);if(!bm.has(o.material))bm.set(o.material,{p:[],n:[],u:[]});const B=bm.get(o.material);
       for(const w of q){B.p.push(w.p.x,w.p.y,w.p.z);B.n.push(w.n.x,w.n.y,w.n.z);B.u.push(w.u[0],w.u[1])}};
     for(let t=0;t<P.count;t+=3){const q=[];for(let k=0;k<3;k++){const pp=new V3().fromBufferAttribute(P,t+k).applyMatrix4(M),nn=N?new V3().fromBufferAttribute(N,t+k).applyMatrix3(NM3).normalize():new V3(0,1,0);q.push({p:pp,n:nn,u:U?[U.getX(t+k),U.getY(t+k)]:[0,0]})}put(q,0)}});
   for(const [reg,bm] of acc){const p=parts[idx(reg)];if(!p)continue;const e=p.carM.elements,ox=e[12],oy=e[13],oz=e[14];
@@ -405,7 +410,7 @@ function chugoCar(root,parts,wheels,bn){
 
     // inner mechanics (rams, gears, hoses, layered plates under the red armour) are modelled in Blender: tools/mech-blender, one mesh per bone,
     // limb groups mirrored for the left side
-    const FM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},mMech=mechMat(0xffffff),mech=(k,p,mir)=>mechMesh('s_'+k,mir,mMech,p),fm=(pre,p,mir,T)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),FM[T[k].m]||mSk,p);m.userData.hard=1}};
+    const FM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},mMech=mechMat(0xffffff),mech=(k,p,mir)=>mechMesh('c_'+k,mir,mMech,p),fm=(pre,p,mir,T)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),FM[T[k].m]||mSk,p);m.userData.hard=1}};
     // red armour is modelled in Blender too (ARMOR_MESH): same silhouettes as before, with cut panel lines, inset panels, louvred vents and silver trims
     const am=(pre,p,mir)=>fm(pre,p,mir,ARMOR_MESH);
     // ---- chest: car-paint shell behind the bumper, V-tapering into a keeled graphite rib block; collar plates frame the head ----
