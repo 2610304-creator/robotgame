@@ -67,7 +67,7 @@ function ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
   // nor does the ground under the stepped stands round the plaza
   {const [sx,sz,sR]=OW2.stair;for(let i=0;i<P.length;i++){const a=Math.abs(P[i][5]-sx),b=Math.abs(P[i][6]-sz);if(Math.max(a,b,(a+b)/Math.SQRT2)<sR+T[P[i][0]].r+4)drop.add(i)}}  // the central plaza keeps no buildings (planned all the same, so every other block keeps its draw)
   // landmarks and frontier parcels
-  const LM={arena:['b49','b26'],gate:['b50'],tether:['b51'],spire:['b52'],obelisk:['b53']};let na=0;
+  const LM={arena:['b49','b26'],gate:['b50'],tether:['b51'],obelisk:['b53']};let na=0;
   for(const L of OW2.lots){if(LM[L.kind]){const k=ti(L.kind==='arena'?LM.arena[na++%2]:LM[L.kind][0]);if(k>=0)put(k,L.x,L.base+(L.base>1?1.1:0),L.z,L.yaw||0);continue}
     const list=L.zone==='fr'&&OW2B_Z[L.kind];if(!list)continue;const R=Math.hypot(L.w,L.d)/2+30,ok=list.map(ti).filter(k=>k>=0&&T[k].r<=R);
     while(ok.length){const k=ok.splice(Math.floor(rnd()*ok.length),1)[0],yaw=(L.yaw||0)+Math.floor(rnd()*4)*PI/2;if(!hit(k,L.x,L.base,L.z,yaw)){put(k,L.x,L.base,L.z,yaw);break}}}

@@ -428,7 +428,7 @@ class Bld:
             elif kind=='plant':
                 s.box('conc',2.4,1.8,2.4,0,.9,1.2,bev=0);s.cyl('glowG',1.0,.6,3.0,0,3.3,1.2,seg=8)
             elif kind=='shelf':
-                s.box('dark',6.0,7.0,.3,0,3.5,1.45,bev=0)
+                s.box('dark',5.9,6.96,.3,0,3.5,1.42,bev=0)
                 for sx in (-1,1):s.box('steel',.3,7.0,1.6,sx*2.85,3.5,.8,bev=0)
                 for k,yy in enumerate((1.2,3.5,5.8)):
                     s.box('gun',5.4,.2,1.6,0,yy,.8,bev=0)
@@ -449,7 +449,7 @@ class Bld:
                 for sx in (-1,1):s.box('gun',.4,3.25,2.0,sx*2.2,1.63,1.2,bev=0)
                 s.box('dark',2.6,1.6,.2,0,4.6,1.9,bev=0);s.box('glowC',2.3,1.3,.06,0,4.6,1.77,bev=0)
             elif kind=='machine':
-                s.box('gun',5.0,5.0,4.0,0,2.5,2.0,bev=0);s.box('glowA',3.0,.3,.06,0,3.6,-.03,bev=0);s.box('steel',1.0,3.0,1.0,0,6.5,2.0,bev=0);s.box('red',3.4,.8,.8,-1.2,7.6,2.0,bev=0)
+                s.box('gun',5.0,5.0,4.0,0,2.5,2.0,bev=0);s.box('glowA',3.0,.3,.06,0,3.6,-.03,bev=0);s.box('steel',1.0,3.0,1.0,0,6.5,2.0,bev=0);s.box('red',3.3,.8,.8,-1.2,7.55,2.0,bev=0)
             elif kind=='console':
                 s.box('gun',6.0,3.2,2.0,0,1.6,1.0,bev=0);s.box('glowC',5.4,.06,1.4,0,3.23,1.0,bev=0);s.box('dark',6.0,2.4,.3,0,5.4,1.85,bev=0);s.box('glowC',5.6,2.0,.06,0,5.4,1.68,bev=0)
             elif kind=='bench':

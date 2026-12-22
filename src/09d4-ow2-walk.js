@@ -31,7 +31,7 @@ function ow2Bld(i,x,z,fn,seen){const p=OW2BL.P[i],L=ow2Local(OW2BL.T[p[0]].bl);i
     if(!q){const o=L.B[k],ux=(o.x0+o.x1)/2,uz=(o.z0+o.z1)/2;q=R[k]={rb:true,cx:p[1]+ux*c+uz*s,cz:p[3]-ux*s+uz*c,hx:(o.x1-o.x0)/2,hz:(o.z1-o.z0)/2,c,s,y0:o.y0+p[2],h:o.h+p[2]}}
     if(!seen.has(q)){seen.add(q);fn(q)}}}}
 function ow2Cols(x,z,fn){const g=OW2W.grid;if(!g)return;const CS=OW2W.CS,i=Math.floor((x-OW2X+OW2H+600)/CS),j=Math.floor((z-OW2Z+OW2H+600)/CS),seen=new Set();
-  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=g.get(a*4096+b);if(L)for(const c of L)if(!seen.has(c)){seen.add(c);if(c.pl!==undefined)ow2Bld(c.pl,x,z,fn,seen);else fn(c)}}}
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=g.get(a*4096+b);if(L)for(const c of L)if(!seen.has(c)){seen.add(c);if(c.pl!==undefined)ow2Bld(c.pl,x,z,fn,seen);else fn(c)}}pwCols(OW2.pw,x,z,fn)}
 // the plaza and its stands: distance out from the plateau octagon picks the height (steps as their nosing line, floors flat)
 function ow2Plaza(x,z){const O=OW2.oct,SB=OW2.stSB;if(!O||!SB)return 0;const a=O.AP[2],dx=x-O.cx,dz=z-O.cz;let si=-1e9,qm=1e9;
   const R=a/Math.cos(Math.PI/8);for(let i=0;i<8;i++){const p0=Math.PI/8+i*Math.PI/4,p1=p0+Math.PI/4,ax=Math.sin(p0)*R,az=Math.cos(p0)*R,bx=Math.sin(p1)*R,bz=Math.cos(p1)*R;
@@ -40,7 +40,7 @@ function ow2Plaza(x,z){const O=OW2.oct,SB=OW2.stSB;if(!O||!SB)return 0;const a=O
   const d=si>0?qm:si;
   if(d<.8)return O.TOP+1.1;for(const [d0,d1,h,m] of SB)if(d>=d0&&d<d1)return m!==7?h:h+OW2.stRS*(d1-d)/(d1-d0);return 0}
 function ow2Walk(on){on=!!on;if(OW2W.on===on)return;const F=FIGHTERS[0],P=F.P,S=OW2.sp;OW2W.on=on;document.body.classList.toggle('ow2w',on);$('ow2m').textContent=on?'관전':'캐릭터';
-  if(on){ow2WalkInit();const y=Math.max(groundAt(S.x,S.z,S.y),colTopAt(S.x,S.z,S.y,1.4));P.pos.set(S.x,y,S.z);P.vel.set(0,0,0);P.vy=0;P.face=camYawV+PI;F.H.root.visible=true;camYaw=camYawV;camPitch=camPitchV=.3}
+  if(on){ow2WalkInit();P.pos.set(S.x,S.y,S.z);const y=Math.max(groundAt(S.x,S.z,S.y),colTopAt(S.x,S.z,S.y,1.4));P.pos.set(S.x,y,S.z);P.vel.set(0,0,0);P.vy=0;P.face=camYawV+PI;F.H.root.visible=true;camYaw=camYawV;camPitch=camPitchV=.3}
   else{S.x=P.pos.x;S.y=P.pos.y+25;S.z=P.pos.z;F.H.root.visible=false}}
 {const st=document.createElement('style');st.textContent='#ow2m{display:none;position:fixed;top:calc(var(--sat,0px) + 14px);left:calc(50% + 70px);z-index:7;padding:8px 14px;border-radius:18px;font:800 14px sans-serif;color:#fff;background:#000a;border:2px solid #ffffffb0;touch-action:manipulation;user-select:none}body.ow2.playing #ow2m{display:block}body.ow2.ow2w #ow2ud{display:none!important}';document.head.appendChild(st);
   const b=document.createElement('button');b.id='ow2m';b.textContent='캐릭터';document.body.appendChild(b);b.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();ow2Walk(!OW2W.on)})}

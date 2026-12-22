@@ -426,6 +426,9 @@ function shBuild(){if(SHOW.built)return;SHOW.built=true;SHOW.cols=[];SHOW.kiosks
     if(K&&K.rcols)for(const [cx,cz,yaw,hx,hz,h,y0] of K.rcols){const c=Math.cos(yaw),s=Math.sin(yaw),q={rb:1,cx:cx*sc+x,cz:cz*sc+rz,c,s,hx:hx*sc,hz:hz*sc,h:h*sc,y0:y0*sc},ex=Math.abs(q.hx*c)+Math.abs(q.hz*s),ez=Math.abs(q.hx*s)+Math.abs(q.hz*c);
       q.x0=q.cx-ex;q.x1=q.cx+ex;q.z0=q.cz-ez;q.z1=q.cz+ez;shcAdd(q);SHOW.cols.push([0,q])}
     x=p.bl||p.ow2?bb.max.x+SHGAP:x+w/2+SHGAP;xEnd=Math.max(xEnd,x)});
+  // a row of its own behind the others: one petal of map 2's plaza wall, its open side towards the walkway
+  {rz=zMax+160;const g=new THREE.Group(),px=SHX+450;SHOW.rows.push(rz);G.add(g);SHOW.pw=pwAdd(g,[{x:px,y:0,z:rz-325,a:0}]);zMax=rz+425;xEnd=Math.max(xEnd,px+420);
+    SHOW.items.push({x:px,z:rz,w:800,g,cx:px,hw:400,name:'광장 성벽',lc:0x6ff3ff,lp:new THREE.Vector3(px,16,rz+330),lr:60})}
   x=xEnd;SHOW.end=x;SHOW.zEnd=zMax+260;
   // the transparent floor: tinted glass over nothing, with a glowing grid and a lit walkway in front of the row
   const L=x-SHX+200,cx=(SHX+x)/2,FD=SHOW.zEnd-(SHZ-260),fz=(SHOW.zEnd+SHZ-260)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,FD),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,fz);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
@@ -479,4 +482,5 @@ function shLights(){const c=camera.position,D=it=>Math.hypot(it.x-c.x,it.lp.z-c.
 function shTick(dt=1/60){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>20000&&P.pos.x<60000);shSet(on);m1SpecTick();if(!on){if(shBtn)shBtn.classList.remove('show');if(shBeam)shBeam.visible=false;return}shKiosk(dt);shLights();const t=time,cx=camera.position.x;
   // buildings far down the row (past the fog) are hidden and their moving parts rest
   for(const it of SHOW.items){const v=Math.abs(it.cx-cx)-it.hw<950;if(it.g.visible!==v)it.g.visible=v}
+  if(SHOW.pw)pwTick(SHOW.pw);
   for(const a of SHOW.anim){if(a[2]&&!a[2].visible)continue;a[1](a[0],t)}shDynTick()}
