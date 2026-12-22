@@ -20,9 +20,12 @@ async function shReady({N,M,Q},onp){const sent=new Set(),done=p=>sent.has(p.prog
   for(const m of M)m.dispose()}
 // the first draw of a mesh uploads its buffers and textures and builds the driver's pipeline: done here a few meshes at a time behind the
 // loading bar (in every direction, not only in view), so neither the first frame nor the first look round stalls
-async function drawWarm(onp,L,n=40){const vis=()=>{const V=[];scene.traverseVisible(o=>{if(o.isMesh||o.isLine||o.isPoints||o.isSprite)V.push(o)});return V};L=L?[...L]:vis();
-  for(let i=0;i<L.length;){const t=performance.now(),V=vis(),A=L.slice(i,i+n),f=A.map(o=>[o.visible,o.frustumCulled]);i+=n;for(const o of V)o.visible=false;for(const o of A){o.visible=true;o.frustumCulled=false}
-    try{renderFrame()}finally{for(const o of V)o.visible=true;A.forEach((o,k)=>{[o.visible,o.frustumCulled]=f[k]})}onp&&onp(Math.min(1,i/L.length));if(performance.now()-t>4)await nextFrame()}}
+async function drawWarm(onp,L,n=40){const R=o=>o.isMesh||o.isLine||o.isPoints||o.isSprite,vis=()=>{const V=[];scene.traverseVisible(o=>{if(R(o))V.push(o)});return V};
+  // all of what is on show, also what is hidden in it just now: buildings further down the road, swords still sheathed, idle effects, empty instance lists
+  if(!L){L=[];for(const c of scene.children)if(c.visible||R(c))c.traverse(o=>{if(R(o))L.push(o)})}else L=[...L];
+  for(let i=0;i<L.length;){const t=performance.now(),V=vis(),A=L.slice(i,i+n),U=[];i+=n;for(const o of V)o.visible=false;
+    for(const o of A){U.push([o,o.visible,o.frustumCulled,o.count]);o.frustumCulled=false;if(o.isInstancedMesh&&!o.count)o.count=1;for(let q=o;q&&q!==scene;q=q.parent)if(!q.visible){if(q!==o)U.push([q,false,q.frustumCulled,q.count]);q.visible=true}}
+    try{renderFrame()}finally{for(let k=U.length-1;k>=0;k--){const [o,v,f,c]=U[k];o.visible=v;o.frustumCulled=f;if(o.isInstancedMesh)o.count=c}for(const o of V)o.visible=true}onp&&onp(Math.min(1,i/L.length));if(performance.now()-t>4)await nextFrame()}}
 // the stages after the start screen is up: the fight's shader variants, then the two maps with their own light set-up
 const BOOT={up:false,hold:0,want:null,done:{},drawn:{},busy:false};/* hold 1: the loop rests, 2: it runs without drawing */
 async function bootJob(k,onp){const ms=()=>BOOT.want?28:6,pause=()=>nextFrame();

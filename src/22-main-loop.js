@@ -3,7 +3,7 @@
 // the step it settles on is remembered for the next visit; going back up is tried rarely, as each step rebuilds buffers
 const GT={acc:0,n:0,last:0,up:15,lastUp:-99,skip:0};
 function govSet(t,d){GOV.lv+=d;GT.last=t;applyGfx();try{localStorage.setItem('ruinGov',GOV.lv)}catch(e){}}
-function govTick(raw){if(!(raw>0)||raw>2)return;if(performance.now()<GT.skip)return;raw=Math.min(raw,.1);GT.acc+=raw;GT.n++;if(GT.acc<.6)return;const avg=GT.acc/GT.n,t=performance.now()/1000;GT.acc=GT.n=0;
+function govTick(raw){if(!(raw>0)||raw>2)return;if(!started||BOOT.busy||performance.now()<GT.skip){GT.acc=GT.n=0;return}raw=Math.min(raw,.1);GT.acc+=raw;GT.n++;if(GT.acc<.6)return;const avg=GT.acc/GT.n,t=performance.now()/1000;GT.acc=GT.n=0;
   if(avg>1/48&&GOV.lv<GOV.L.length-1){if(t-GT.lastUp<8)GT.up=Math.min(240,GT.up*3);govSet(t,1)}
   else if(avg<1/57&&GOV.lv>0&&t-GT.last>GT.up){GT.lastUp=t;govSet(t,-1)}}
 function loop(){requestAnimationFrame(loop);if(MAPO.open)return;if(BOOT.hold===1){last=performance.now()/1000;return}const now=performance.now()/1000;govTick(now-last);let dt=Math.min(.05,now-last);last=now;if(portrait)return;

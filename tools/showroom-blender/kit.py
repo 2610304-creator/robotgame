@@ -382,16 +382,25 @@ class Bld:
             s.beam('steel',(0,h-.1,0),(0,h+.1,-arm),.16);s.box('gun',.5,.25,1.2,0,h+.05,-arm,bev=0);s.box(m,.36,.06,1.0,0,h-.1,-arm,bev=0)
     def container(s,x,y,z,ry=0,L_=12.2,col='red',logo=None):
         # shipping box 12.2 x 2.6 x 2.5: painted corrugated skin set back behind a steel frame (rails, posts, corner blocks). No two
-        # faces share a plane: skin 1.19, ribs 1.215, posts 1.235, rails 1.25, corner blocks 1.265 from the centre line.
+        # faces share a plane: skin 1.165-1.215, posts 1.235, rails 1.25, corner blocks 1.265 from the centre line.
         # stacks are CONT_H apart (the corner blocks of the lower box carry the upper one)
         with s.at((x,y,z),ry):
             X=L_/2;W=1.25
-            s.box(col,L_-.12,2.40,2.38,0,1.30,0,bev=0)
-            n=int(L_/.6)
-            for k in range(1,n):
-                px=-X+k*L_/n
-                for sz in (-1,1):s.box(col,.18,2.26,.05,px,1.30,sz*1.19,bev=0)
-                s.box(col,.18,.05,2.26,px,2.50,0,bev=0)
+            # the skin: one corrugated sheet per side and one on the roof, each starting just clear of the frame round it (points hidden
+            # inside the frame would bake black and darken the whole sheet)
+            n=max(4,int(L_/.8));xe=X-.177;pr=[]
+            for k in range(n):
+                x0=-xe+2*xe*k/n;w=2*xe/n;pr+=[(x0,0),(x0+w*.34,0),(x0+w*.46,1),(x0+w*.88,1)]
+            pr.append((xe,0))
+            def sheet(P,rows,out):
+                V=[[s.bm.verts.new(s.M@Vector(P(x,t,r))) for x,t in pr] for r in rows];F=[]
+                for A,B in zip(V,V[1:]):
+                    for i in range(len(pr)-1):F.append(s._f((A[i],A[i+1],B[i+1],B[i]),col))
+                d=s.M.to_3x3()@Vector(out);s._orient(F,lambda q:q-d)  # out: the way the sheet faces
+            for sz in (-1,1):sheet(lambda x,t,y:(x,y,sz*(1.165+.05*t)),(.202,.5,2.1,2.418),(0,0,sz))
+            sheet(lambda x,t,z:(x,2.47+.045*t,z),(-1.108,-.8,.8,1.108),(0,1,0))
+            s.box('dark',L_-.3,.04,2.2,0,.1,0,bev=0)
+            for sx in (-1,1):s.box('dark',.03,2.3,2.2,sx*(X-.12),1.31,0,bev=0)
             for sz in (-1,1):
                 s.box('steel',L_,.17,.14,0,.115,sz*(W-.07),bev=0);s.box('steel',L_,.15,.14,0,2.495,sz*(W-.07),bev=0)
             for sx in (-1,1):
