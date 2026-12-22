@@ -13,3 +13,5 @@ ears, eyes), 3 plate split and layering (centre plate pointing onto the brow, si
 border line, stepped ears), 4 details (turbine ears with light rings and forward blades, forehead sensor, crown light lines,
 side panel line, back vents, cheek intakes). Studied from Metal Cardbot faces (Red Blitz, Sky Gallop, Heavy Iron W, Blue Cop).
 `head.py` the helpers. `robot-head.blend` is the built scene for opening in Blender.
+
+Since V317 only the two eyes come from here; helmet, brow, faceplate and ears are `ac_head` in tools/mech-blender/build_armor.py.

@@ -348,9 +348,9 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
   for(const s of[1,-1]){const arm={s,segs:[]};for(let k=0;k<2;k++){const o=new THREE.Mesh(cylG(.075,1,10),mxFrame),i2=new THREE.Mesh(cylG(.05,1,8),mChrome),j=new THREE.Mesh(new THREE.SphereGeometry(.11,10,8),mGun);
       o.castShadow=i2.castShadow=j.castShadow=true;root.add(o);root.add(i2);root.add(j);arm.segs.push({o,i:i2,j})}
     const cl=new THREE.Mesh(rbox(.42,.2,.36,.05),mGun);cl.castShadow=true;root.add(cl);arm.clamp=cl;DARMS.push(arm)}
-  // hands: the shared Blender mechanics (open and fist fingers on the same joint chains) under a white back plate
-  {const mm=mechMat(0xe6ddd0);for(const s of[1,-1]){const Hd=bn.hand[s],h=bn.hands[s]=buildHand(Hd,s,mxFrame,mxWhite,mDark,mGun),m=s<0;for(const g of[Hd,h.O,h.Fi])for(const c of[...g.children])if(c.isMesh)g.remove(c);
-    mechMesh('m_hb',m,mm,Hd);mechMesh('m_ho',m,mm,h.O);mechMesh('m_hf',m,mm,h.Fi);const b=new THREE.Mesh(jointMeshGeo('hb_car',m),mxWhite);b.castShadow=b.receiveShadow=true;b.userData.hard=1;Hd.add(b)}}
+  // hands: the shared Blender mechanics (open and fist fingers on the same joint chains) under white back plates
+  {const mm=mechMat(0xe6ddd0,0,0xffb02e),mw=armorPaint(mixMats().white);for(const s of[1,-1]){const Hd=bn.hand[s],h=bn.hands[s]=buildHand(Hd,s,mxFrame,mxWhite,mDark,mGun),m=s<0;for(const g of[Hd,h.O,h.Fi])for(const c of[...g.children])if(c.isMesh)g.remove(c);
+    mechMesh('m_hb',m,mm,Hd);mechMesh('m_ho',m,mm,h.O);mechMesh('m_hf',m,mm,h.Fi);mechMesh('am_hand',m,mw,Hd)}}
 }
 // arm cannons: stowed inside the forearms, the hands tuck up and the barrels slide out
 const CAN={c:0},CN={},FLASH={},BLD={c:0},BL={};

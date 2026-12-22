@@ -26,3 +26,5 @@ Each group is bone-local (the right limb; `gruntBot` in `src/08d-grunt-bot.js` m
 The car panels' robot-mode layout is in the `if(VR)` block of `src/08-robot-model.js`: car front on the chest, bonnet
 halves flat on the chest top, roof hunched on the back, doors raised behind the shoulders as wings, front wheels behind
 the shoulders, rear wheels on the outer calves, rear bumper sliding into the pelvis.
+
+Since V317 only `g_head_eye` comes from here; the body armour and the rest of the head are `ag_*` in tools/mech-blender/build_armor.py.

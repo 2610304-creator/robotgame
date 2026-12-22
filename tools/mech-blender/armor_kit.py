@@ -1,0 +1,208 @@
+# Kit for the robots' outer armour: plates of any outline cut from a curved skin (car-panel surfaces), stacked in layers with real gaps,
+# rolled edges, louvres and metal flanges. Outlines are 2D polygons on the skin (shapely), triangulated in Blender's constrained Delaunay.
+# Faces with a tone >= 32 are paint (the robot's own colour), 40 is light; everything else uses the mechanics' palette.
+import shapely,shapely.geometry as sg,shapely.affinity as sa
+from mech_kit import *
+from mathutils.geometry import delaunay_2d_cdt
+PNT,PN2,GLW=32,33,40
+def mono(*P):
+    # monotone cubic through (x, y) points, vectorised
+    P=np.array(sorted(P),float);x,y=P[:,0],P[:,1];h=np.diff(x);d=np.diff(y)/h;m=np.zeros(len(x));m[0]=d[0];m[-1]=d[-1]
+    for i in range(1,len(x)-1):m[i]=0 if d[i-1]*d[i]<=0 else 3*(h[i-1]+h[i])/((2*h[i]+h[i-1])/d[i-1]+(h[i]+2*h[i-1])/d[i])
+    def f(q):
+        q=np.clip(np.asarray(q,float),x[0],x[-1]);i=np.clip(np.searchsorted(x,q)-1,0,len(x)-2);t=(q-x[i])/h[i]
+        return y[i]*(1+2*t)*(1-t)**2+h[i]*m[i]*t*(1-t)**2+y[i+1]*t*t*(3-2*t)+h[i]*m[i+1]*t*t*(t-1)
+    return f
+def curve(P,n=400):
+    # smooth curve through 2D/3D points, by arc length: returns (length, function of the distance along it)
+    P=np.array(P,float);Q=np.vstack([2*P[0]-P[1],P,2*P[-1]-P[-2]]);C=[]
+    for i in range(1,len(Q)-2):
+        t=np.linspace(0,1,40,endpoint=False)[:,None];a,b,c,d=Q[i-1:i+3];C.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3))
+    C=np.vstack(C+[P[-1:]]);L=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(C,axis=0),axis=1))])
+    return L[-1],lambda s:np.stack([np.interp(s,L,C[:,k]) for k in range(C.shape[1])],-1)
+class Skin:
+    # surface sampled on a dense grid; f(S,T) -> (...,3) for arrays, both parameters roughly in metres; out: a point behind the surface
+    def __init__(s,f,sr,tr,out,n=(420,260)):
+        s.s0,s.s1=sr;s.t0,s.t1=tr;s.n=n;S,T=np.meshgrid(np.linspace(*sr,n[0]),np.linspace(*tr,n[1]),indexing='ij');s.G=f(S,T)
+        a=np.gradient(s.G,axis=0);b=np.gradient(s.G,axis=1);N=np.cross(a,b);N/=np.maximum(np.linalg.norm(N,axis=-1,keepdims=True),1e-12);c=s.G[n[0]//2,n[1]//2]-np.asarray(out,float)
+        s.flip=(N[n[0]//2,n[1]//2]@c)<0;s.N=-N if s.flip else N;s.A=a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-12);s.B=b/np.maximum(np.linalg.norm(b,axis=-1,keepdims=True),1e-12)
+    def _s(s,F,x,t):
+        x=np.clip((np.asarray(x,float)-s.s0)/(s.s1-s.s0),0,1)*(s.n[0]-1);t=np.clip((np.asarray(t,float)-s.t0)/(s.t1-s.t0),0,1)*(s.n[1]-1);i=np.minimum(x.astype(int),s.n[0]-2);j=np.minimum(t.astype(int),s.n[1]-2);u=(x-i)[...,None];v=(t-j)[...,None]
+        return (F[i,j]*(1-u)+F[i+1,j]*u)*(1-v)+(F[i,j+1]*(1-u)+F[i+1,j+1]*u)*v
+    def nor(s,x,t):n=s._s(s.N,x,t);return n/np.maximum(np.linalg.norm(n,axis=-1,keepdims=True),1e-12)
+    def pt(s,x,t,h=0):return s._s(s.G,x,t)+s.nor(x,t)*np.asarray(h,float)[...,None]
+def around(rows,n=3.2,smax=None,keel=0.,kw=.12,ks=0.):
+    # skin round an upright limb: rows (y, half width, half depth, x offset, z offset); s runs from the front (0) towards +x, all the way round; n: 2 = ellipse, larger = boxier
+    R=[tuple(r)+(0,)*(5-len(r)) for r in rows];F=[mono(*[(r[0],r[k]) for r in R]) for k in (1,2,3,4)];y0,y1=min(r[0] for r in R),max(r[0] for r in R);q=np.linspace(-math.pi,math.pi,721)
+    def outline(a,b):
+        x=np.sign(np.sin(q))*np.abs(np.sin(q))**(2/n)*a;z=np.sign(np.cos(q))*np.abs(np.cos(q))**(2/n)*b;L=np.concatenate([[0],np.cumsum(np.hypot(np.diff(x),np.diff(z)))]);return x,z,L-L[360]
+    ym=(y0+y1)/2;ref=outline(float(F[0](ym)),float(F[1](ym)))[2][-1];smax=smax or ref
+    def f(S,T):
+        P=np.zeros(S.shape+(3,))
+        for j in range(S.shape[1]):
+            y=T[0,j];x,z,L=outline(float(F[0](y)),float(F[1](y)));t=S[:,j]*L[-1]/ref;px=np.interp(t,L,x);pz=np.interp(t,L,z)
+            if keel:pz=pz+keel*np.maximum(0,1-np.abs(S[:,j]-ks)/kw)**1.25*np.minimum(1,np.minimum(y-y0,y1-y)/(y1-y0)*4)
+            P[:,j]=np.stack([px+F[2](y),np.full_like(px,y),pz+F[3](y)],-1)
+        return P
+    k=Skin(f,(-smax,smax),(y0,y1),(float(F[2](ym)),ym,float(F[3](ym))));k.ref=ref;return k
+def poly(P):return P if isinstance(P,sg.base.BaseGeometry) else sg.Polygon(P)
+def spl(P,n=8,closed=False):
+    # smooth line through points
+    Q=[tuple(p) for p in P];Q=[Q[-1]]+Q+[Q[0],Q[1]] if closed else [tuple(2*np.array(Q[0])-np.array(Q[1]))]+Q+[tuple(2*np.array(Q[-1])-np.array(Q[-2]))];Q=np.array(Q,float);C=[]
+    for i in range(1,len(Q)-2):
+        for k in range(n):t=k/n;a,b,c,d=Q[i-1:i+3];C.append(tuple(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)))
+    return C if closed else C+[tuple(Q[-2])]
+def soft(P,r,q=3):
+    # rounded corners, outer and inner
+    if r<=0:return P
+    A=P.buffer(-r,quad_segs=q,join_style='mitre').buffer(r,quad_segs=q)
+    if A.is_empty:return P
+    B=A.buffer(r*.6,quad_segs=q).buffer(-r*.6,quad_segs=q,join_style='mitre');return B if not B.is_empty else A
+def parts(P):
+    if P.is_empty:return []
+    return [g for g in (P.geoms if hasattr(P,'geoms') else [P]) if g.geom_type=='Polygon' and g.area>2e-4]
+def _ring(c,g):
+    # ring without its closing point, long edges divided, near-doubles dropped
+    c=np.array(c.coords)[:-1];R=[]
+    for i in range(len(c)):
+        a,b=c[i],c[(i+1)%len(c)];l=np.linalg.norm(b-a)
+        if l<1.2e-3:continue
+        m=max(1,int(math.ceil(l/g)));R+=[a+(b-a)*k/m for k in range(m)]
+    return R
+def solid(M,S,P,h,t,pal,e=.008,crown=0.,cw=.07,gs=.075,lift=None,crease=(),back=False):
+    # one closed plate: P outline (polygon with holes) on skin S, top h above the skin, side walls t deep, edge rolled over e, crown: rise of the middle, lift(s,t): extra height
+    if not M.fine:e=0;crown=0;gs*=2.2;crease=()
+    P=sg.polygon.orient(P.simplify(.0012 if M.fine else .012),1.)
+    if P.is_empty or P.geom_type!='Polygon':return
+    V2=[];E=[];O={};B=P.boundary
+    def ring(R,mark):
+        k=len(V2);n=len(R)
+        for i,p in enumerate(R):
+            V2.append(Vector(p));E.append((k+i,k+(i+1)%n))
+            if mark:
+                a=R[i-1];b=R[(i+1)%n];u=nrm(np.append(p-a,0))+nrm(np.append(b-p,0));O[(round(p[0],5),round(p[1],5))]=nrm(np.array([u[1],-u[0]]))
+    Rg=[_ring(r,gs) for r in [P.exterior]+list(P.interiors)];Rg=[r for r in Rg if len(r)>2]
+    if not Rg:return
+    for r in Rg:ring(r,True)
+    if e:
+        for q in parts(P.buffer(-e,join_style='mitre',mitre_limit=2)):
+            for r in [q.exterior]+list(q.interiors):
+                r=_ring(r,gs)
+                if len(r)>2:ring(r,False)
+    x0,y0,x1,y1=P.bounds;I=P.buffer(-max(e*1.6,gs*.35));X=[]
+    if not I.is_empty:
+        nx=max(1,int((x1-x0)/gs));ny=max(1,int((y1-y0)/(gs*1.35)))
+        gx,gy=np.meshgrid(x0+(np.arange(nx)+.5)*(x1-x0)/nx,y0+(np.arange(ny)+.5)*(y1-y0)/ny);gx=gx+(np.arange(ny)[:,None]%2-.5)*.5*(x1-x0)/nx;gx,gy=gx.ravel(),gy.ravel();ok=shapely.contains_xy(I,gx,gy);X=[Vector((a,b)) for a,b in zip(gx[ok],gy[ok])]
+    V2+=X
+    for c in crease:
+        for l in (lambda q:q.geoms if hasattr(q,'geoms') else [q])(sg.LineString(c).segmentize(gs).intersection(P.buffer(-e*1.02))):
+            if l.geom_type!='LineString' or l.is_empty:continue
+            c_=list(l.coords);k=len(V2);V2+=[Vector(p) for p in c_];E+=[(k+i,k+i+1) for i in range(len(c_)-1)]
+    vo,_,fo,ov,_,_=delaunay_2d_cdt(V2,E,[],0,1e-5);Q=np.array([v[:] for v in vo]);F=np.array([tuple(f) for f in fo if len(f)==3]);c=Q[F].mean(1);F=F[shapely.contains_xy(P,c[:,0],c[:,1])]
+    if not len(F):return
+    a=Q[F];F=np.where(((a[:,1,0]-a[:,0,0])*(a[:,2,1]-a[:,0,1])-(a[:,1,1]-a[:,0,1])*(a[:,2,0]-a[:,0,0])>0)[:,None],F,F[:,::-1])
+    D=shapely.distance(shapely.points(Q),B)
+    def H(q,d):
+        r=np.full(len(q),float(h))+(np.where(d<e*.5,-e,0) if e else 0)
+        if crown:z=np.clip(d/cw,0,1);r=r+crown*z*(2-z)
+        if lift is not None:r=r+lift(q[:,0],q[:,1])
+        return r
+    def surf(q):return S.pt(q[:,0],q[:,1],H(q,shapely.distance(shapely.points(q),B)))
+    W=S.pt(Q[:,0],Q[:,1],H(Q,D));bd=D<1e-6;NN=S.nor(Q[:,0],Q[:,1]);inner=~bd
+    def normal(q):
+        k=2e-3;a=surf(q+[k,0])-surf(q-[k,0]);b=surf(q+[0,k])-surf(q-[0,k]);n=np.cross(a,b);n=-n if S.flip else n;return n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-12)
+    if (crown or lift is not None) and inner.any():
+        i2=inner&(D>e*1.3) if e else inner;n=normal(Q[i2]);NN[i2]=n
+    o3=np.zeros_like(NN)
+    for i in np.where(bd)[0]:
+        k=(round(Q[i,0],5),round(Q[i,1],5));o=O.get(k)
+        if o is None:j=min(O,key=lambda z:(z[0]-Q[i,0])**2+(z[1]-Q[i,1])**2);o=O[j]
+        a=S._s(S.A,Q[i,0],Q[i,1]);b=S._s(S.B,Q[i,0],Q[i,1]);o3[i]=nrm(a*o[0]+b*o[1])
+    TN=NN.copy()
+    if e:TN[bd]=(lambda n:n/np.linalg.norm(n,axis=1,keepdims=True))(NN[bd]*.5+o3[bd]*.85)
+    fl=S.flip;tri=W[F];nr=TN[F]
+    if crease and M.fine:
+        L=sg.MultiLineString([sg.LineString(c) for c in crease]);on=shapely.distance(shapely.points(Q),L)<1e-4;c=Q[F].mean(1)
+        for k in range(3):
+            i=on[F[:,k]]&~bd[F[:,k]]
+            if i.any():p=Q[F[i,k]];nr[i,k]=normal(p+(c[i]-p)*.22)
+    T=[tri];N=[nr];ed={}
+    for f in F:
+        for i in range(3):
+            a,b=f[i],f[(i+1)%3]
+            if (b,a) in ed:del ed[(b,a)]
+            else:ed[(a,b)]=1
+    ed=[(a,b) for a,b in ed];a=np.array([x for x,_ in ed]);b=np.array([y for _,y in ed]);lo=W-NN*max(t-e,.002)
+    wa=[np.stack([W[a],lo[a],lo[b]],1),np.stack([W[a],lo[b],W[b]],1)];sn=o3 if not e else (lambda n:n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9))(NN*.5+o3*.85)
+    T+=wa;N+=[np.stack([sn[a],o3[a],o3[b]],1),np.stack([sn[a],o3[b],sn[b]],1)]
+    if back:T.append((lo[F])[:,::-1]);N.append((-NN[F])[:,::-1])
+    T=np.concatenate(T);N=np.concatenate(N)
+    if fl:T=T[:,::-1];N=N[:,::-1]
+    l=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1);ok=l>1e-9;T=T[ok]@M.M[:3,:3].T+M.M[:3,3];N=N[ok]@M.M[:3,:3].T
+    if np.linalg.det(M.M[:3,:3])<0:T=T[:,::-1];N=N[:,::-1]
+    M.T.append(T);M.N.append(N);M.C+=[pal]*len(T)
+def cutline(c,g):return sg.LineString(c).buffer(g/2,cap_style='flat',join_style='mitre',mitre_limit=3)
+def plate(M,S,P,h,t,pal=PNT,e=.009,r=.025,cuts=(),g=.013,holes=(),crown=0.,cw=.07,gs=.075,lift=None,crease=(),back=False,r2=.007):
+    # plate with rounded corners, split along the cut lines, with openings
+    P=soft(poly(P),r if M.fine else 0)
+    if M.fine:
+        for c in cuts:P=P.difference(cutline(c,g))
+        for q in holes:P=P.difference(poly(q))
+    for q in parts(P):
+        if M.fine and cuts:q=max(parts(soft(q,r2)) or [q],key=lambda z:z.area)
+        solid(M,S,q,h,t,pal,e,crown,cw,gs,lift,crease,back)
+    return P
+def armor(M,S,P,h=.03,pal=PNT,cuts=(),g=.013,vents=(),flange=.013,fp=GUN,step=.02,deep=.05,e=.009,r=.028,crown=.006,cw=.08,crease=(),back=False,gs=.075,slots=(),lights=(),hole=None):
+    # painted plate on a slightly larger metal under-plate that shows as a rim round it and at the bottom of every gap
+    Q=soft(poly(P),r if M.fine else 0);holes=[v[0] for v in vents]+list(slots)+list(lights)
+    if M.fine:
+        F=Q.buffer(flange,quad_segs=2);plate(M,S,F if hole is None else F.difference(hole),h-step,deep,fp,.005,0,gs=gs,back=back)
+        plate(M,S,Q,h,step+.004,pal,e,0,cuts,g,holes,crown,cw,gs,crease=crease)
+        for v,n,a in vents:louvre(M,S,v,n,a,h)
+        for l in lights:solid(M,S,soft(poly(l),.004).buffer(-.003),h-.006,.016,GLW,.002)
+    else:plate(M,S,Q.buffer(flange*.6) if hole is None else Q.difference(hole),h,deep+step,pal,0,0,gs=gs,back=back)
+    return Q
+def louvre(M,S,V_,n,ang,h,pal=GRA,depth=.017):
+    # n slanted blades across an opening; ang: direction of the blades in the skin's plane (degrees)
+    if not M.fine:return
+    V_=poly(V_);c=V_.centroid;R=sa.rotate(V_,-ang,origin=c);x0,y0,x1,y1=R.bounds;w=(y1-y0)/n;q=math.radians(ang)
+    for i in range(n):
+        a=y0+w*(i+.12);b=y0+w*(i+.84);B=sa.rotate(R.buffer(-.003).intersection(sg.box(x0-1,a,x1+1,b)),ang,origin=c)
+        def lift(s,t,a=a,b=b):v=-(s-c.x)*math.sin(q)+(t-c.y)*math.cos(q)+c.y;return (np.clip((v-a)/(b-a),0,1)-1)*depth*.62
+        for p in parts(B):solid(M,S,p,h-.003,.014,pal,.0025,gs=.12,lift=lift)
+def slot(c,l,w,ang=0):
+    # round-ended slot
+    q=math.radians(ang);d=(math.cos(q)*(l-w)/2,math.sin(q)*(l-w)/2);return sg.LineString([(c[0]-d[0],c[1]-d[1]),(c[0]+d[0],c[1]+d[1])]).buffer(w/2,quad_segs=3)
+def slots(c,l,w,n,gap,ang=0,shift=0.,grow=0.):
+    # a row of parallel slots
+    q=math.radians(ang);r=[]
+    for i in range(n):k=i-(n-1)/2;r.append(slot((c[0]-math.sin(q)*k*gap+math.cos(q)*k*shift,c[1]+math.cos(q)*k*gap+math.sin(q)*k*shift),l+k*grow,w,ang))
+    return r
+def band(M,S,P,line,w,h,pal=STL,t=.02,e=.004):
+    # metal strip along a line, kept inside P
+    q=sg.LineString(line).buffer(w/2,cap_style='flat',join_style='round');q=q.intersection(P) if P is not None else q
+    for p in parts(q):solid(M,S,soft(p,min(.3*w,.006)) if M.fine else p,h,t,pal,e if w>3*e else w*.25)
+def bow(P,b=.03,n=4):
+    # polygon whose edges are slightly curved (b: rise as a fraction of the edge's length, one value or one per edge, + = outwards); corners stay crisp
+    P=[tuple(p) for p in P];A=sum(P[i][0]*P[(i+1)%len(P)][1]-P[(i+1)%len(P)][0]*P[i][1] for i in range(len(P)));sg_=1 if A>0 else -1;R=[]
+    for i,p in enumerate(P):
+        q=P[(i+1)%len(P)];d=np.subtract(q,p);k=(b[i%len(b)] if isinstance(b,(list,tuple)) else b)*sg_;o=np.array([d[1],-d[0]]);R.append(p)
+        if k:R+=[tuple(np.add(p,d*t)+o*k*4*t*(1-t)) for t in np.linspace(0,1,n+1)[1:-1]]
+    return R
+def stack(M,S,P,h=.03,top=.05,inset=.03,dh=.012,**k):
+    # armour with a second painted layer on top, inset from its outline: a stepped car panel
+    Q=armor(M,S,P,h,**k)
+    if M.fine:plate(M,S,Q.buffer(-inset,join_style='mitre'),h+dh,dh+.006,k.get('pal',PNT),.006,.01)
+    return Q
+def uv(S,P):
+    # skin coordinates of the surface points nearest to the given 3D points
+    return [(lambda i:(S.s0+(S.s1-S.s0)*i[0]/(S.n[0]-1),S.t0+(S.t1-S.t0)*i[1]/(S.n[1]-1)))(np.unravel_index(np.argmin(((S.G-np.asarray(p,float))**2).sum(-1)),S.G.shape[:2])) for p in P]
+def loaf(prof,c,a,n=3.2,lim=.985):
+    # head shell: a profile (z, y) from the brow over the crown to the nape, drawn in to an ear on each side (c: ear axis z, y; a: half width); s runs sideways from the middle, t along the profile
+    L,f=curve(prof);c=np.array(c,float);q=np.linspace(-math.pi/2,math.pi/2,721);X=np.sign(np.sin(q))*np.abs(np.sin(q))**(2/n)*a;r=np.abs(np.cos(q))**(2/n);R=float(np.linalg.norm(f(np.linspace(0,L,60))-c,axis=1).mean())
+    l=np.concatenate([[0],np.cumsum(np.hypot(np.diff(X),np.diff(r)*R))]);l-=l[360];m=l[-1]*lim
+    def g(S,T):
+        P=np.zeros(S.shape+(3,))
+        for j in range(S.shape[1]):p=f(np.array([T[0,j]]))[0];k=np.interp(S[:,j],l,r);P[:,j]=np.stack([np.interp(S[:,j],l,X),c[1]+k*(p[1]-c[1]),c[0]+k*(p[0]-c[0])],-1)
+        return P
+    K=Skin(g,(-m,m),(0,L),(0,c[1],c[0]));K.len=L;K.m=m;return K

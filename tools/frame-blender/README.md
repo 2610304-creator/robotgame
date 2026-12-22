@@ -42,3 +42,5 @@ and small bevels. Groups:
 - chest shell with side vents and collar towers
 
 Bevels are one segment, which keeps the file small (about 150 KB of mesh data).
+
+Not used by the game since V317: the outer armour is built in tools/mech-blender/build_armor.py.

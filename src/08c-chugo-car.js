@@ -410,17 +410,12 @@ function chugoCar(root,parts,wheels,bn){
 
     // inner mechanics (rams, gears, hoses, layered plates under the red armour) are modelled in Blender: tools/mech-blender, one mesh per bone,
     // limb groups mirrored for the left side
-    const FM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},mMech=mechMat(0xffffff),mech=(k,p,mir)=>mechMesh('c_'+k,mir,mMech,p),fm=(pre,p,mir,T)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),FM[T[k].m]||mSk,p);m.userData.hard=1}};
-    // red armour is modelled in Blender too (ARMOR_MESH): same silhouettes as before, with cut panel lines, inset panels, louvred vents and silver trims
-    const am=(pre,p,mir)=>fm(pre,p,mir,ARMOR_MESH);
+    const FM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},mMech=mechMat(0xffffff,0,0x2fd0ff),mArm=armorPaint(mCar),mech=(k,p,mir)=>{const m=mechMesh('c_'+k,mir,mMech,p);if(MECH_T['ac_'+k])am(k,p,mir);return m},fm=(pre,p,mir,T)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),FM[T[k].m]||mSk,p);m.userData.hard=1}};
+    // red armour: curved, layered car-panel plates over the mechanics (tools/mech-blender/build_armor.py); their bare metal and light strips are part of the mechanics' mesh
+    const am=(k,p,mir)=>mechMesh('ac_'+k,mir,mArm,p);
     // ---- chest: car-paint shell behind the bumper, V-tapering into a keeled graphite rib block; collar plates frame the head ----
     {const C=wipe(bn.chest);
-      am('a_chest',C);// chest shell with louvred side vents and panel lines, collar towers with silver caps
-      mech('chest',C);// rib block with stepped rib grooves and a silver V emblem, back vent with louvres, faceted shoulder sockets
-      led(C,.42,.022,.02,-.18,.13,.31,0,0,.24);led(C,.42,.022,.02,.18,.13,.31,0,0,-.24);
-      for(const k of[1,-1]){
-        // collar plates: angled towers either side of the neck, red outside / graphite inside, silver capping
-        L([[.82,.08,.38,.02,0,0,-.05,k*.26],[1.0,.06,.3,.02,0,0,-.08,k*.32]],mSk,C)}}
+      mech('chest',C)}// rib block, vented side shells, collar guards either side of the head
     // ---- neck: modelled in Blender: a faceted socket collar rises out of the chest top (fixed to the chest) around a column
     // of vertebra rings, overlapping chevron throat plates and side struts (moves with the neck); the head sits down on it with the neck tucked in ----
     const JM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),JM[JOINT_MESH[k].m]||mSk,p);m.userData.hard=1;return m};
@@ -430,50 +425,33 @@ function chugoCar(root,parts,wheels,bn){
     // faces: layered armour over a dark inner head, a centre plate pointing onto a silver V brow, deep-set pupil-less eyes, a small
     // faceplate framed by a V jaw guard, turbine ears with light rings and forward blades, light lines along the crown ----
     {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(.95);H.position.y=-.045;H0.add(H);
-      const mFace=ccMat({color:0x7d848e,metalness:.85,roughness:.3,clearcoat:.5,clearcoatRoughness:.15});
-      const HM={car:mCar,silver:mFace,eye:mAmb,graphite:mSk,dark:mSkD};
+      const HM={eye:mAmb};mech('head',H);// layered helmet, brow, faceplate, ears (ac_head)
       for(const k in HEAD_MESH){const g=headMeshGeo(k),m=mk(g,HM[HEAD_MESH[k].m]||mSk,H);m.userData.hard=1;if(HEAD_MESH[k].m==='eye')m.castShadow=false}
       if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.1,.33,.24,.18,0x2fd0ff,.45)}
     // ---- waist: wider than before but still the narrow point of the V: dark core, layered ab plates, red obliques ----
     {const W=wipe(bn.waist);
-      mech('waist',W);led(W,.02,.12,.02,0,.12,.28);// dark core, three rows of abdominal plates on a silver spine, side actuators, lumbar plate
-      am('a_waist',W);// red obliques with louvred vents
-}
+      mech('waist',W)}// dark core with abdominal plates, two lapped plates round each side
     // ---- pelvis: one-piece T in car paint (belt bar over a keeled crotch stem), hinge housings for the thighs ----
     {const H=wipe(bn.hips);
-      // red side skirts hide the hip joints; the red T crotch stays in front (belt lines, silver hex emblem, inset skirt panels)
-      am('a_hips',H);mech('hips',H)}// bearing collar on the belt that the waist drum turns in
+      mech('hips',H)}// closed pelvis: belt with buckle and hip guards, pointed crotch plate, bearing collar for the waist drum
     for(const s of[1,-1]){
       // ---- shoulder: big angular car-paint shell over a graphite block, slim armoured upper arm ----
-      {const S=wipe(bn.sh[s]);mech('sh',S,s<0);// hinge, inner block, upper arm with inset front panel and a piston at the back
-        // shoulder shell (V line, louvred vents front and back, top grooves, outer inset, silver stripe), swept fin, bicep plate
-        am('a_sh',S,s<0)}
+      {const S=wipe(bn.sh[s]);mech('sh',S,s<0)}// hinge and upper arm; layered pauldron with vented cheeks, bicep shield
       // ---- elbow + forearm: double hinge, pointed red elbow cap, chunky gauntlet with layered red top armour ----
-      {const E=wipe(bn.el[s]);mech('el',E,s<0);// hinge between clevis plates; gauntlet with vent, piston channel, panel lines, wrist trim
-        // elbow cap and the forearm top armour (V and cross panel lines); the door shield bolts flat onto the gauntlet's outer face
-        am('a_el',E,s<0);
-        A(rbox(.3,.36,.04,.015),mCarbon,E,0,-.42,-.26)}
+      {const E=wipe(bn.el[s]);mech('el',E,s<0)}// hinge, forearm; gauntlet in lapped plates, elbow guard (the door shield sits on the outer face)
       // ---- thigh: tapered graphite core, keeled red front plate with a gap, red hip armour on the outside ----
       {const T=wipe(bn.th[s]);
-        mech('th',T,s<0);// hip block, core with outer vent, inner inset with an actuator, hamstring pistons at the back
-        am('a_th',T,s<0);led(T,.02,.32,.02,s*.355,-.26,0)}// front plate (V, cross and side lines, silver bar), outer plate with insets
+        mech('th',T,s<0)}// hip block and rams; two lapped front plates, vented hip fender, covers behind
       // ---- knee: clevis hinge under a big pointed knee cap ----
-      {const K=wipe(bn.kn[s]);mech('kn',K,s<0);
-        am('a_kn',K,s<0)}// pointed knee cap with chevron lines and a silver keel bar
-      // ---- shin: the biggest mass on the leg; calf flares out behind, keeled red shin guard in front, ankle guards ----
-      {const K=bn.kn[s],G=vis(K);
-        am('a_sn',G,s<0);led(G,.02,.5,.02,s*.2,-.72,.33);led(G,.02,.5,.02,-s*.2,-.72,.33);// shin guard with chevron and cross lines
-}
+      {const K=wipe(bn.kn[s]);mech('kn',K,s<0)}// hinge, calf rams; knee hood and cap, shin guard with a raised spine, calf covers
       // ---- foot: long faceted foot, dark sole, sloped red toe cap, heel spur ----
-      {const F=wipe(bn.ft[s]);mech('ft',F,s<0);// ankle hinge and clevis plates, treaded sole, ankle block with panel lines, ankle guards
-        am('a_ft',F,s<0);// toe cap with three cut grooves, heel spur with a silver bar
-        led(F,.4,.02,.02,0,-.04,.75)}}
+      {const F=wipe(bn.ft[s]);mech('ft',F,s<0)}}// ankle hinge and sole; three-panel toe cap, heel spur
     // ---- hands: modelled in Blender: faceted palm and thumb root, keeled red back armour, silver knuckle guard, wrist stem with a
     // hinge barrel; every finger is a chain of faceted phalanges with hinge barrels at the knuckles, built on the game's own open
     // and fist joint chains. The left hand is the mirror of the right ----
     for(const s of[1,-1]){const Hd=wipe(bn.hand[s]),h=bn.hands[s];
       for(const g of[h.O,h.Fi])for(const c of[...g.children])g.remove(c);
-      jm('hb_car',Hd,s<0);mech('hb',Hd,s<0);mech('ho',h.O,s<0);mech('hf',h.Fi,s<0)}
+      mech('hb',Hd,s<0);am('hand',Hd,s<0);mech('ho',h.O,s<0);mech('hf',h.Fi,s<0)}
     flushD()}
   // forearm gun: drop the round side ammo drum so the door shield sits clean against the gauntlet
   if(bn)for(const s of[1,-1])for(const g of bn.el[s].children)if(g.userData&&g.userData.spin)for(const c of[...g.children])if(c.isMesh&&Math.abs(c.position.x)>.1&&c.geometry.type==='CylinderGeometry')g.remove(c);

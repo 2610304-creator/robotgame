@@ -32,7 +32,8 @@ function mixerRobot(bn){
   if(typeof MIXER_MESH==='undefined')return;const M=mixMats();
   for(const k in MIXER_MESH){const m=/^r_([a-z]+)_/.exec(k);if(!m)continue;const b=m[1],sides=bn[b]&&bn[b].isObject3D?[[bn[b],false]]:[[bn[b][1],false],[bn[b][-1],true]];
     for(const [o,mir] of sides){const me=new THREE.Mesh(bakedMeshGeo(MIXER_MESH,k,mir),M[MIXER_MESH[k].m]||mGun);me.castShadow=true;me.receiveShadow=true;o.add(me)}}
-  const mm=mechMat(0xe6ddd0);for(const b of['hips','waist','sh','el','th','kn'])for(const [o,mir] of bn[b].isObject3D?[[bn[b],false]]:[[bn[b][1],false],[bn[b][-1],true]])mechMesh('m_'+b,mir,mm,o)}
+  // inner mechanics and the armour plates over them (tools/mech-blender: m_*, am_*)
+  const mm=mechMat(0xe6ddd0,0,0xffb02e),mp=armorPaint(M.paint);for(const b of['head','chest','hips','waist','sh','el','th','kn','ft'])for(const [o,mir] of bn[b].isObject3D?[[bn[b],false]]:[[bn[b][1],false],[bn[b][-1],true]]){mechMesh('m_'+b,mir,mm,o);mechMesh('am_'+b,mir,mp,o)}}
 // robot mode layout: each truck part's bone and bone-local place (MIXER_LAYOUT, checked overlap-free in tools/mixer-blender/check_m.py)
 function mixerLayout(parts,bn){
   if(typeof MIXER_LAYOUT==='undefined')return;
