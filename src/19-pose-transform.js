@@ -96,7 +96,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   // waist and chest turn toward the target, so the upper body tracks it while the legs keep their own heading
   if(P.mode==='robot'&&P.hp>0&&!G.free&&!(P.legLost>1)&&['move','atkH','atkS','atkA','guard','hurt'].includes(P.state)&&!(P.state==='atkS'&&P.mv==='sweep')){const O=opp(F);if(O&&O.P.hp>0){const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);
     if(dd<40*F.H.HSC&&dd>.5){const tw=clamp(angD(P.face,Math.atan2(dx,dz)),-1.1,1.1)*(P.state==='hurt'?.4:1);F.tw=lerp(F.tw||0,tw,1-Math.exp(-8*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))
-    const t=F.tw||0;if(Math.abs(t)>.01){const add=(b,y)=>{const v=T[b]||(T[b]=[0,0,0]);T[b]=[v[0],v[1]+y,v[2]]};add('hips',t*.12);add('waist',t*.32);add('chest',t*.3);add('neck',t*.22)}}
+    const t=clipOn?clamp(F.tw||0,-_mA[49],_mA[48]):F.tw||0;/* never further than this frame of the motion leaves room for */if(Math.abs(t)>.01){const add=(b,y)=>{const v=T[b]||(T[b]=[0,0,0]);T[b]=[v[0],v[1]+y,v[2]]};add('hips',t*.12);if(heavy){add('waist',t*.32);add('chest',t*.3)}else add('waist',t*.62);add('neck',t*.22)}}
   else F.tw=0;
   // human-like joint chain: spine twist/bend is shared over hips-waist-chest, the head keeps the gaze level,
   // wrists flex with the elbow and trail behind fast swings
