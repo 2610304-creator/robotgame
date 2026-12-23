@@ -2,6 +2,7 @@
 // Same skeleton and height as Chugo. Under the car panels: Chugo's Blender inner mechanics (tools/mech-blender) in a darker tint, and the
 // shared armour set (ag_*, tools/mech-blender/build_armor.py): long swept plates, lapped shoulder shells and split toes in the unit's own paint;
 // the head with its lens eyes is ag_head / s_head there too (tools/mech-blender/build_heads.py).
+const YOKE={g1:[.862,.045,1.07,.95],g2:[.861,.278,.955,.865],g3:[.811,.09,1.06,.955],g4:[.837,.09,1.005,.95],g5:[.824,.07,1.07,.99]};
 function gruntBot(root,parts,wheels,bn,VR){
   const mPaint=VR.m,
     mG=ccMat({color:0x34373d,metalness:.9,roughness:.34,clearcoat:.4,clearcoatRoughness:.2}),
@@ -13,7 +14,9 @@ function gruntBot(root,parts,wheels,bn,VR){
   const mMech=mechMat(0xc8c7c6,0,0xe60408),mArm=armorPaint(typeof gcarMats==='function'?gcarMats(VR).paint:mPaint),am=(k,p,mir)=>mechMesh('ag_'+k,mir,mArm,p),fm=(k,p,mir)=>{const m=mechMesh('s_'+k,mir,mMech,p);if(MECH_T['ag_'+k])am(k,p,mir);return m};
   {const C=wipe(bn.chest);fm('chest',C)}
   {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
-    {const c=fm('collar',vis(bn.chest));c.position.copy(np);c.position.y-=HDROP;c.userData.collar=1;fm('neck',N)}}
+    {const c=fm('collar',vis(bn.chest));c.position.copy(np);c.position.y-=HDROP;c.userData.collar=1;fm('neck',N)}
+    // rim of the neck well, in the plane of this unit's bonnet: [height, pitch, width, length]
+    const Y=YOKE[Object.keys(YOKE).find(k=>GRUNT[k]===VR)],y=new THREE.Group();vis(bn.chest).add(y);fm('yoke',y);y.position.y=Y[0];y.rotation.x=Y[1];y.scale.set(Y[2],1,Y[3])}
   {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);fm('head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.07,.322,.28,.13,0xff1018,.22)}
   {const W=wipe(bn.waist);fm('waist',W)}
   {const H=wipe(bn.hips);fm('hips',H)}

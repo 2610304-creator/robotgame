@@ -22,9 +22,11 @@ function pfMesh(m,M,f){const g0=m.geometry,g=g0.index?g0.toNonIndexed():g0;if(!g
   const e=M.elements,N=g.attributes.position.count,V=new Array(N);
   for(let i=0;i<N;i++){const v=new Float64Array(st);let p=0;for(const at of A)for(let c=0;c<at.itemSize;c++)v[p++]=at.normalized?at.array[i*at.itemSize+c]:c===0?at.getX(i):c===1?at.getY(i):c===2?at.getZ(i):at.getW(i);
     const q=of.position,x=v[q],y=v[q+1],z=v[q+2];v[st-3]=e[0]*x+e[4]*y+e[8]*z+e[12];v[st-2]=e[1]*x+e[5]*y+e[9]*z+e[13];v[st-1]=e[2]*x+e[6]*y+e[10]*z+e[14];V[i]=v}
-  const L=pfCut(V,st,f),n=L.length,G=new THREE.BufferGeometry();
+  // triangles that move come first, only that part of the buffers is written again while the panel bends
+  const C=pfCut(V,st,f),mv=[],still=[],_o=[0,0,0];for(let q=0;q<C.length;q+=3){const T=[C[q],C[q+1],C[q+2]];(T.some(v=>{pfAt(f,v[st-3],v[st-2],v[st-1],_o);return Math.abs(_o[0])+Math.abs(_o[1])+Math.abs(_o[2])>2e-5})?mv:still).push(...T)}
+  const L=mv.concat(still),n=L.length,nm1=mv.length,G=new THREE.BufferGeometry();if(!nm1)return null;
   nm.forEach((k,i)=>{const at=A[i],s=at.itemSize,B=new at.array.constructor(n*s);for(let v=0;v<n;v++)for(let c=0;c<s;c++)B[v*s+c]=L[v][of[k]+c];const na=new THREE.BufferAttribute(B,s,at.normalized);if(k==='position'||k==='normal')na.setUsage(THREE.DynamicDrawUsage);G.setAttribute(k,na)});
-  const Pc=G.attributes.position.array.slice(),Pr=new Float32Array(n*3),Na=G.attributes.normal,Nc=Na?Na.array.slice():null,Nr=Na?new Float32Array(n*3):null;
+  const Pc=G.attributes.position.array.slice(),Pr=new Float32Array(n*3),Na=G.attributes.normal,Nc=Na?Na.array.slice():null,Nr=Na&&!f.s?new Float32Array(n*3):null;// f.s: a small shift, the shading stays the car's
   const I=_pfB.copy(M).invert().elements,o=[0,0,0],J=new Float64Array(9),c=[0,0,0];
   for(let v=0;v<n;v++){const q=L[v],x=q[st-3],y=q[st-2],z=q[st-1];
     if(v%3===0){const a=L[v],b=L[v+1],d=L[v+2];for(let k=0;k<3;k++){const m1=f.n[k]-1;c[k]=Math.max(0,Math.min(m1-1,Math.floor(((a[st-3+k]+b[st-3+k]+d[st-3+k])/3-f.b[k])/f.b[k+3]*m1)))}}
@@ -34,7 +36,7 @@ function pfMesh(m,M,f){const g0=m.geometry,g=g0.index?g0.toNonIndexed():g0;if(!g
       const sx=(B1*C2-B2*C1)*nx+(B2*C0-B0*C2)*ny+(B0*C1-B1*C0)*nz,sy=(A2*C1-A1*C2)*nx+(A0*C2-A2*C0)*ny+(A1*C0-A0*C1)*nz,sz=(A1*B2-A2*B1)*nx+(A2*B0-A0*B2)*ny+(A0*B1-A1*B0)*nz;
       const rx=e[0]*sx+e[1]*sy+e[2]*sz,ry=e[4]*sx+e[5]*sy+e[6]*sz,rz=e[8]*sx+e[9]*sy+e[10]*sz,l=Math.hypot(rx,ry,rz)||1;Nr[w]=rx/l;Nr[w+1]=ry/l;Nr[w+2]=rz/l}}
   {const b=new THREE.Box3().setFromArray(Pc).union(new THREE.Box3().setFromArray(Pr));G.boundingBox=b;G.boundingSphere=b.getBoundingSphere(new THREE.Sphere())}
-  Object.assign(G.userData,g0.userData);m.geometry=G;return{m,G,Pc,Pr,Nc,Nr,f,M:M.clone(),I:_pfB.clone(),at:0}}
+  Object.assign(G.userData,g0.userData);m.geometry=G;return{m,G,n:nm1*3,Pc,Pr,Nc,Nr,f,M:M.clone(),I:_pfB.clone(),at:0}}
 function panelForms(H){const D=typeof PFORM!=='undefined'&&PFORM[H.type];if(!D)return;const co=new Set(H.root.userData.carOnly||[]);H.root.updateMatrixWorld(true);
   for(const F0 of D)for(const sd of[1,-1]){const ids=sd>0?F0.r:F0.l;if(!ids)continue;const f=sd>0?F0:{...F0,b:F0.b.slice(),d:F0.d.slice()};
     if(sd<0){// mirrored lattice
@@ -46,7 +48,7 @@ function panelForms(H){const D=typeof PFORM!=='undefined'&&PFORM[H.type];if(!D)r
       W(p.g);p.fw=0}}}
 // the bent share w of a panel: 0 in the car, 1 on the robot
 function formSet(p,w){p.fw=w;for(const e of p.form){if(e.s){e.s.position.lerpVectors(e.a,e.b,w);continue}
-    const mix=(at,a,b)=>{const o=at.array;if(w===0)o.set(a);else if(w===1)o.set(b);else for(let i=0;i<o.length;i++)o[i]=a[i]+(b[i]-a[i])*w;at.needsUpdate=true};
+    const mix=(at,a,b)=>{const o=at.array,n=e.n;for(let i=0;i<n;i++)o[i]=a[i]+(b[i]-a[i])*w;at.updateRange.offset=0;at.updateRange.count=n<o.length?n:-1;at.needsUpdate=true};
     mix(e.G.attributes.position,e.Pc,e.Pr);if(e.Nr)mix(e.G.attributes.normal,e.Nc,e.Nr);
     // a dented copy keeps its dents: its points follow the same bending (in two steps, it is the dearer way)
     if(e.m.geometry!==e.G){const q=w<=0?0:w>=1?1:.5;if(q!==e.at)formDent(e,e.at,q)}e.at=w<=0?0:w>=1?1:.5}}

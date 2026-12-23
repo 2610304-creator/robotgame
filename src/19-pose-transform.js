@@ -274,8 +274,8 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     if(r.h){const t=r.h.amp*ss(r.h.a,r.h.b,K);_hA.multiply(_hB.makeTranslation(r.h.h.x,r.h.h.y,r.h.h.z)).multiply(_hB.makeRotationAxis(r.h.ax,t)).multiply(_hB.makeScale(...(r.h.sk?[1,1,1].map(()=>Math.max(.001,1-ss(r.h.sk[0],r.h.sk[1],K))):[1,1,1]))).multiply(_hB.makeTranslation(-r.h.h.x,-r.h.h.y,-r.h.h.z))}
     p.g.matrix.multiplyMatrices(_hA,r.L);p.g.matrixWorldNeedsUpdate=true}
   if(H.LINK)linkUpd(H,K);
-  // head hatch: inner hood piece drops under the outer piece and slides out of the head's way, then comes back flush
-  for(const p of parts)if(p.slide){const S=p.slide,a=ss(HT.o0,HT.o1,K)-ss(HT.c1,HT.c2,K),b=ss(HT.o1,HT.o2,K)-ss(HT.c0,HT.c1,K);
+  // head hatch: the inner hood piece drops under the outer piece and slides out of the head's way; on the robot it stays folded away there, so the neck stands in an open well
+  for(const p of parts)if(p.slide){const S=p.slide,a=ss(HT.o0,HT.o1,K),b=ss(HT.o1,HT.o2,K);S.g.visible=K<HT.c0;
     S.g.position.set(S.dn.x*a+S.out.x*b,S.dn.y*a+S.out.y*b,S.dn.z*a+S.out.z*b)}
   // drum arms: hinge on the upper back -> knuckle above the shoulder -> drum top
   if(H.DARMS.length){const vis=K>.9&&(P.dfa||0)>.05;for(const a of H.DARMS){const s=a.s,dp=parts.find(p=>p.def&&Math.sign(p.def.p.x)===s);

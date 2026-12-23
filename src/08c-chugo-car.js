@@ -318,16 +318,6 @@ function chugoCar(root,parts,wheels,bn){
       {const qp=parts[idx('quarter'+f)],qG=recut(qp,[[1,1,-.355],[1,-1,.28],[2,1,-.515],[2,-1,.865]],.11,mCarbon,[CC_AC-qp.carM.elements[13],-1.45-qp.carM.elements[14],.435,.53]),e=qp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.95,-.525,.08).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
         const tb=new THREE.Mesh(ccBar(pts,.035),mCarbon);tb.castShadow=true;qG.add(tb);
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);qG.add(c)}}}}
-  // robot mode: an angular grey bracket on the inner side of each back/shoulder wheel: a hub block on the wheel, an arm angled into the back
-  if(bn){const rob=root.userData.rob||(root.userData.rob=[]),g=new THREE.Group();bn.chest.add(g);rob.push(g);g.visible=false;g.userData.kin=[.84,.93];
-    const mBr=mCar;
-    const ad=(geo,x,y,z)=>{const m=new THREE.Mesh(geo,mBr);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;g.add(m);return m};
-    for(const k of[1,-1]){const wx=k*.68,wy=.92,wz=-.76;
-      ad(new THREE.BoxGeometry(.1,.24,.24),wx-k*.14,wy,wz);
-      const T=new V3(wx-k*.16,wy,wz),B=new V3(k*.34,wy-.1,-.4),d=T.clone().sub(B),m=ad(new THREE.BoxGeometry(.14,d.length()+.08,.16),(T.x+B.x)/2,(T.y+B.y)/2,(T.z+B.z)/2);
-      m.quaternion.setFromUnitVectors(new V3(0,1,0),d.normalize());
-      // mount plate where the arm meets the back, so the arm sits on the back plate
-      ad(new THREE.BoxGeometry(.3,.3,.08),k*.34,wy-.1,-.45)}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
   if(bn){const rg=parts[PIX.cabin].g,src=rg.children.filter(o=>o.isMesh&&!o.material.transparent),pl=new THREE.Group();
     pl.position.set(0,-.014,-.668);pl.rotation.x=-.1;pl.scale.set(.92,1,.82);rg.add(pl);
@@ -340,8 +330,9 @@ function chugoCar(root,parts,wheels,bn){
   // ---- robot layout sized to this car (same formula: nose chest, bonnet collar, doors back wings, roof backpack, wheel arches on the arms, rear haunches on the legs, tail lamps as feet) ----
   if(bn){const P=n=>parts[idx(n)],E=(p,pos,rot,ord='XYZ')=>{p.pR.set(...pos);p.qR.setFromEuler(new THREE.Euler(rot[0],rot[1],rot[2],ord))},
       basis=(p,pos,X,Z)=>{const x=new V3(...X).normalize(),z=new V3(...Z),y=new V3().crossVectors(z,x).normalize();z.crossVectors(x,y).normalize();const m=new THREE.Matrix4().makeBasis(x,y,z);m.setPosition(...pos);m.decompose(p.pR,p.qR,new V3())};
-    // split bumper: each half hinges on the front centre edge, outer end swept back, so the two halves meet in a V crease at the front (seen from above)
-    for(const[q,k]of[[P('nose'),1],[parts[NL],-1]]){E(q,[0,.66,.37],[.37,k*.14,0],'ZYX');const pv=new V3(0,-.1,.16);q.pR.add(pv.clone().applyQuaternion(new Q4().setFromEuler(new THREE.Euler(.37,0,0)))).sub(pv.clone().applyQuaternion(q.qR));if(k<0){q.pR.y-=.006;q.pR.z-=.004}}
+    // split bumper: each half hinges on the front centre edge, outer end swept back, so the two halves meet in a V crease at the front (seen from above);
+    // exact mirror images: their inner edges are drawn straight onto the middle plane by the panel's lattice (PFORM), so neither half reaches into the other
+    for(const[q,k]of[[P('nose'),1],[parts[NL],-1]]){E(q,[0,.66,.37],[.37,k*.14,0],'ZYX');const pv=new V3(0,-.1,.16);q.pR.add(pv.clone().applyQuaternion(new Q4().setFromEuler(new THREE.Euler(.37,0,0)))).sub(pv.clone().applyQuaternion(q.qR));}
     // roof folds inward like the mass-production units: roof panel flat on the back, windscreen and rear section hinge in underneath it
     {const c=P('cabin');c.w0=.3;c.w1=.62;E(c,[0,.55,-.62],[-PI/2+.12,0,0]);c.sR.set(.84,1,1);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
       const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;p.bump=undefined;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
@@ -429,7 +420,9 @@ function chugoCar(root,parts,wheels,bn){
     const am=(k,p,mir)=>mechMesh('ac_'+k,mir,mArm,p);
     // ---- chest: car-paint shell behind the bumper, V-tapering into a keeled graphite rib block; collar plates frame the head ----
     {const C=wipe(bn.chest);
-      mech('chest',C)}// rib block, vented side shells, collar guards either side of the head
+      mech('chest',C);// rib block, vented side shells, neck well with its yoke and collar guards
+      // back armour with the spine on the roof panel and the two arms that carry the front wheels (grow in when the panels are in place)
+      const B=new THREE.Group();bn.chest.add(B);B.visible=false;B.userData.kin=[.84,.93];(root.userData.rob||(root.userData.rob=[])).push(B);mech('back',B);mech('warm',B);mech('warm',B,true)}
     // ---- neck: modelled in Blender: a faceted socket collar rises out of the chest top (fixed to the chest) around a column
     // of vertebra rings, overlapping chevron throat plates and side struts (moves with the neck); the head sits down on it with the neck tucked in ----
     const JM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),JM[JOINT_MESH[k].m]||mSk,p);m.userData.hard=1;return m};

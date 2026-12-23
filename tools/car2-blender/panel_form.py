@@ -44,11 +44,17 @@ def m_guard(x,y,z,b):     # plates beside the arm and leg wheels: outer corners 
     return (-pl(x,(.5,0),(1,1))*max(pl(y,(.75,0),(1,1)),pl(y,(0,1),(.25,0)))*b[1][0]*.16,0,0)
 def m_thigh(x,y,z,b):     # thigh: the doors draw in towards the knee and a little at the hip
     k=pl(y,(0,.86),(.25,.94),(.5,1),(1,1));X=b[0][0]+x*b[1][0];Z=b[0][2]+z*b[1][2];return ((.05-X)*(1-k),0,max(0,-Z)*(1-k)*1.3)
+def seam(I):              # half of the bumper (own space): its inner edge lies straight on the robot's middle plane, whatever way the half is turned
+    A=np.linalg.inv(m4(I['B'][I['PB'][0]]))@m4(I['GM'][0]);return lambda x,y,z,b:(((-A[0,3]-A[0,1]*(b[0][1]+y*b[1][1])-A[0,2]*(b[0][2]+z*b[1][2]))/A[0,0]-b[0][0] if x==0 else 0),0,0)
+EDGE=((0,.237),(.3,.195),(.55,.163),(.65,.143),(.70,.133))   # rear edge of the bumper halves on the chest (x, z)
+def bonnet(x,y,z,b):      # bonnet half on the chest: its front edge follows the bumper's rear edge and comes level with it instead of running into it
+    X=abs(b[0][0]+x*b[1][0]);Z=b[0][2]+b[1][2];return (0,pl(z,(0,0),(.25,.003),(.5,.011),(.75,.023),(1,.040)),(pl(X,*EDGE)-.004-Z)*z+pl(X,(.41,0),(.50,.022),(.60,.046))*(1-z))   # (the rear corner clears the roof panel's folded side)
 # one set for the mass-production robots; their cars differ, so the rear window's step back, the calf's and the shin's fixed line and how far its plate may go in are set per car
 grunt=lambda rear=.03,c=.62,cap=.03,shin=.74:[dict(R=[6],L=[16],n=(2,5,5),f=g_fender),dict(R=[10],L=[20],n=(2,5,5),f=lambda x,y,z,b:c_quarter(x,y,z,b,.045,c),seat=(0,-1,cap)),dict(R=[11],L=[21],n=(5,5,2),f=lambda x,y,z,b:g_trunk(x,y,z,b,shin),seat=(2,-1,.16)),dict(R=[8],L=[18],n=(2,5,3),f=lambda x,y,z,b:g_wing(x,y,z,b),part=1,nn=(2,3,5),seat=(2,1,.03)),
       *[dict(R=[i],bx=[2,3],n=(5,5,2),f=lambda x,y,z,b,q=q:(lambda v:(v[0],v[1],v[2]-q))(back(x,y,z,b,.64,.05,.88,0))) for i,q in((2,0),(3,rear))],dict(R=[0],n=(5,3,2),f=chest)]
 FORMS={
- 'speed':[dict(R=[8],L=[18],n=(2,5,5),f=c_door,seat=(0,-1)),dict(R=[10],L=[20],n=(2,5,5),f=c_quarter),dict(R=[2,3],n=(5,5,2),f=lambda x,y,z,b:back(x,y,z,b,.62,0,1,0))],
+ 'speed':[dict(R=[8],L=[18],n=(2,5,5),f=c_door,seat=(0,-1)),dict(R=[10],L=[20],n=(2,5,5),f=c_quarter),dict(R=[2,3],n=(5,5,2),f=lambda x,y,z,b:back(x,y,z,b,.62,0,1,0)),
+  dict(R=[0],L=[25],n=(4,2,2),part=1,mk=seam,s=1),dict(R=[5],L=[15],n=(5,2,5),f=bonnet,s=1)],
  'g':grunt(),'g2':grunt(rear=-.01,cap=0,shin=.3),'g4':grunt(c=.9),
  'mixer':[dict(R=[14],L=[23],n=(2,3,5),f=m_fender),dict(R=[17],L=[26],n=(3,5,2),f=m_guard),dict(R=[18],L=[27],n=(3,5,2),f=m_guard),dict(R=[13,33],L=[22,34],n=(3,5,3),f=m_thigh)],
 }
@@ -77,13 +83,14 @@ def main(files,types):
         for m in L[:-1]:G.setdefault(m['n'],[]).append(np.array(m['t'],float).reshape(-1,3,3))
         G={n:np.concatenate(v) for n,v in G.items()};c=np.concatenate(list(G.values())).reshape(-1,3).mean(0);new=dict(G);cut=dict(G);res=[];own=set()
         for fi,fm in enumerate(FORMS.get(k) or FORMS['g']):
+            if 'mk' in fm:fm=dict(fm,f=fm['mk'](I))
             n=fm.get('nn') or fm['n'];sides=[(1,fm['R'])]+([(-1,fm['L'])] if 'L' in fm else []);box=None
             for s,ids in sides:
                 ids=[i for i in ids if 'part%d'%i in G]
                 if not ids:continue
                 M=m4(I['GM'][ids[0]] if fm.get('part') else I['B'][I['PB'][ids[0]]])@np.diag([s,1,1,1.]);Mi=np.linalg.inv(M);Q={i:mul(G['part%d'%i].reshape(-1,3),Mi).reshape(-1,3,3) for i in ids}
                 if s>0:
-                    A=np.concatenate([mul(G['part%d'%i].reshape(-1,3),Mi) for i in fm.get('bx',ids) if 'part%d'%i in G]);lo=A.min(0)-.002;box=(lo.round(4).tolist(),(A.max(0)+.002-lo).round(4).tolist());
+                    A=np.concatenate([mul(G['part%d'%i].reshape(-1,3),Mi) for i in fm.get('bx',ids) if 'part%d'%i in G]);lo=A.min(0)-(.002 if 'mk' not in fm else np.array([0,.002,.002]));box=(lo.round(4).tolist(),(A.max(0)+.002-lo).round(4).tolist());
                     off=np.zeros(3)
                     if 'seat' in fm:# push the plate against the limb until it is about to touch (3 mm left), so that no gap stays behind it
                         a,sg=fm['seat'][:2];ax=M[:3,a]*sg;W=np.concatenate([G['part%d'%i] for i in ids]).reshape(-1,3);wl,wh=W.min(0)-.25,W.max(0)+.25;rest=[tree(t[near]-c) for q,t in G.items() if q not in ['part%d'%i for i in ids] for near in [((t.max(1)>wl)&(t.min(1)<wh)).all(1)] if near.any()];l0=lattice('seat',fm['f'],box,n)[0];z0=lattice('z',lambda *a:(0,0,0),box,n)[0]
@@ -92,7 +99,7 @@ def main(files,types):
                         off[a]=sg*d;print(k,'part%s'%ids,'seated by %.3f'%d)
                     lat,disp=lattice('%s%d'%(k,fi),fm['f'],box,n,off);flat=lattice('flat',lambda *a:(0,0,0),box,n)[0]
                 for i in ids:cut['part%d'%i]=mul(bend(Q[i],flat,box,n).reshape(-1,3),M).reshape(-1,3,3);new['part%d'%i]=mul(bend(Q[i],lat,box,n).reshape(-1,3),M).reshape(-1,3,3);own.add('part%d'%i)
-            res.append(dict(r=fm['R'],l=fm.get('L',0),m=None if fm.get('part') else {str(i):[round(float(v),5) for v in (np.linalg.inv(m4(I['B'][I['PB'][i]]))@m4(I['GM'][i]))[:3].T.ravel()] for i in fm['R']+fm.get('L',[]) if 'part%d'%i in G},b=[v for q in box for v in q],n=list(n),d=[int(round(v*1e4)) for d in disp for v in d]))
+            res.append(dict(r=fm['R'],l=fm.get('L',0),m=None if fm.get('part') else {str(i):[round(float(v),5) for v in (np.linalg.inv(m4(I['B'][I['PB'][i]]))@m4(I['GM'][i]))[:3].T.ravel()] for i in fm['R']+fm.get('L',[]) if 'part%d'%i in G},b=[v for q in box for v in q],n=list(n),d=[int(round(v*1e4)) for d in disp for v in d],**({'s':1} if fm.get('s') else {})))
         out[k]=res;TO={n:tree(t-c) for n,t in cut.items()};TN={n:tree(t-c) for n,t in new.items()};seen=set()
         for a in sorted(own,key=lambda n:int(n[4:])):
             r=[]
@@ -106,7 +113,7 @@ def main(files,types):
     return out
 def save(out):
     p=os.path.join(HERE,'panel_forms.json');old=json.load(open(p)) if os.path.exists(p) else {}
-    old.update(out);json.dump(old,open(p,'w'));open(os.path.join(HERE,'../../src/08k-panel-data.js'),'w').write('// robot shape of the car panels: lattices from tools/car2-blender/panel_form.py (r, l: parts right / left, m: panel -> bone matrices, columns, null = own space of the panel, b: box, n: points, d: shifts in 0.1 mm)\nconst PFORM='+json.dumps(old,separators=(',',':'))+';\n')
+    old.update(out);json.dump(old,open(p,'w'));open(os.path.join(HERE,'../../src/08k-panel-data.js'),'w').write('// robot shape of the car panels: lattices from tools/car2-blender/panel_form.py (r, l: parts right / left, m: panel -> bone matrices, columns, null = own space of the panel, b: box, n: points, d: shifts in 0.1 mm, s: shading unchanged)\nconst PFORM='+json.dumps(old,separators=(',',':'))+';\n')
 if __name__=='__main__':# one process per robot type, three at a time
     a=sys.argv[1:];t=a[a.index('--')+1:] if '--' in a else [];f=a[:a.index('--')] if '--' in a else a
     if os.environ.get('PF_ONE'):json.dump(main(f,t),open(os.environ['PF_ONE'],'w'));sys.exit()

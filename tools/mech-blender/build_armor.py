@@ -91,22 +91,67 @@ def c_waist(M):
         # flanks: one long painted panel lapped over a metal one, both set on the frame
         pn(M,S,g([(e-.20,.16),(e+.17,.16),(e+.20,.085),(e+.10,.03),(e-.10,.03),(e-.22,.085)]),.012,.04,GRA,.009)
         pn(M,S,g([(e-.21,.305),(e+.17,.305),(e+.22,.25),(e+.15,.115),(e+.08,.085),(e-.10,.085),(e-.215,.17)]),.038,.045,PNT,.010,core=.035)
+# ------------------------------------------------ neck well: the bonnet's inner halves are folded away, a yoke frames the opening and the machinery round the neck shows ------------------------------------------------
+def sweep(M,st,sec,pal,cap=True):
+    # closed bar along a line in plan: st = [(x, z, y)], sec = [(out, up, rim)] round the section (out: away from the inside of the U), mitred at every corner
+    P=[];F=[];R=[];n=len(sec);A=np.array([(a[0],a[1]) for a in st],float);d=[nrm(b-a) for a,b in zip(A,A[1:])];nn=[V(-q[1],q[0]) for q in d]
+    for i,a in enumerate(st):
+        m=nrm(nn[max(i-1,0)]+nn[min(i,len(nn)-1)]);m=m/max(.5,m@nn[min(i,len(nn)-1)])
+        for o,u,r in sec:P.append((a[0]+m[0]*o,a[2]+u,a[1]+m[1]*o));R.append(r)
+    for i in range(len(st)-1):
+        for k in range(n):F.append((i*n+k,i*n+(k+1)%n,(i+1)*n+(k+1)%n,(i+1)*n+k))
+    F+=[tuple(range(n))[::-1],tuple((len(st)-1)*n+k for k in range(n))];M.add(P,F,pal,ang=8)
+    if pal==PNT and M.fine:
+        Q={tuple(np.round(M.M[:3,:3]@V(*p)+M.M[:3,3],5)):r for p,r in zip(P,R)};T=M.T[-1];M.E[len(M.T)-1]=np.array([[Q[tuple(np.round(v,5))] for v in t] for t in T],float)
+def both(st):return [(-x,z,y) for x,z,y in st if x>1e-6]+[q for q in st[::-1]]   # right half of a U, from the back to the middle of its front -> the whole U
+def yoke(M,st,w,H,skirt,pal=PNT):
+    # the U-shaped rim: a chamfered lip in the body's colour lying over the bonnet's edge, on a dark wall that goes down into the chest
+    e=.007;U=both(st);sweep(M,U,[(0,0,0),(0,H-e,1),(e,H,0),(w*.62,H,0),(w-e*.8,H*.42+e*.5,0),(w,H*.42,1),(w,0,0)],pal)
+    sweep(M,U,[(-.020,-skirt,0),(-.020,-.012,0),(-.012,H*.45,0),(.004,H*.45,0),(.004,-skirt,0)],GUN)
+    sweep(M,[(x,z,y-.034) for x,z,y in U],[(-.028,-.010,0),(-.028,.006,0),(-.022,.012,0),(-.016,.012,0),(-.016,-.010,0)],GRA)
+def well(M,hw,zb,zc,zf,y0,y1,ry,sty):
+    # machinery round the neck's bearing: ribbed side walls, a ram along each side, struts from the bearing to the corners, hoses that run round it
+    # hw: half width, zb / zc / zf: back, where the front corners start, front, y0 / y1: floor and rim, ry: height of the bearing
+    M.hull([(s*x,y,z) for s in (1,-1) for x,z in ((hw,zb+.07),(hw-.08,zb),(hw,zc),(hw-.125,zf)) for y in (y0-.03,y0)],GUN,.006)
+    d=y1-y0;c=V(0,ry,-.06)
+    for s in (1,-1):
+        X=s*(hw-.026);n=5
+        for i in range(n):
+            z=zb+.095+(zc-zb-.12)*i/(n-1);M.hull([(X+s*a,y,z+b) for a,y,b in ((.030,y0,.013),(.030,y0,-.013),(.030,y1-.02,.013),(.030,y1-.02,-.013),(-.008,y0,.013),(-.008,y0,-.013),(-.008,y0+d*.5,.013),(-.008,y0+d*.5,-.013))],GRA if i%2 else GUN,.004)
+        # ram beside the bearing, held by a block at either end
+        x=s*(hw-.066);y=y0+.034;a=(x,y,zb+.075);b=(x,y,zc-.005);M.ram(a,b,.023,GUN,.56,seg=16)
+        for z in (zb+.065,zc-.002):M.hull([(x+p*.030,q,z+r) for p in (1,-1) for q,r in ((y0-.004,-.024),(y0-.004,.024),(y0+.045,-.016),(y0+.045,.016))],GRA,.006)
+        # strut from the bearing's lug to the front corner, short one to the back corner
+        for g,q in ((38,(s*(hw-.095),y0+.03,zf-.045)),(142,(s*(hw-.105),y0+.03,zb+.035))):
+            t=math.radians(g);p=c+V(s*math.sin(t)*.170,-.012,math.cos(t)*.170);q=V(*q);m=p+(q-p)*.94
+            if np.linalg.norm(q-p)>.05:M.ram(p,q,.019,GUN,.52,seg=14)
+            M.hull([tuple(q+V(a*.022,b,e*.022)) for a in (1,-1) for b in (-.035,.012) for e in (1,-1)],GRA,.006)
+        # hoses from the wall over the ram and round the bearing
+        h=y0+.062
+        M.tube([(s*(hw-.02),h+.02,zb+.13),(s*(hw-.05),h+.026,zb+.145),(s*.205,h+.012,zb+.17),(s*.196,h+.004,-.02),(s*.170,h+.004,.055),(s*.118,h+.002,zf-.052 if zf<.2 else .125),(s*.05,h,zf-.034 if zf<.2 else .150),(0,h,zf-.030 if zf<.2 else .155)],.0125,RUB,10,5)
+        M.tube([(s*(hw-.02),h+.004,zc-.05),(s*(hw-.05),h+.018,zc-.06),(s*.212,h+.024,zc-.07),(s*.206,h+.022,-.06),(s*.186,h+.014,-.15),(s*.13,h+.0,zb+.03)],.010,BRS,10,5)
+    if zf>.2:
+        # room in front of the neck: a cross tube between two blocks and a finned cooler
+        z=zf-.045;M.cyl((-hw+.16,y0+.035,z),(hw-.16,y0+.035,z),.026,GRA,18,grooves=(.2,.5,.8))
+        for s in (1,-1):M.box(*sorted((s*(hw-.175),s*(hw-.115))),y0-.004,y0+.070,z-.032,z+.032,GUN,.008)
+        for i in range(7):M.box(-.105+.0325*i,-.090+.0325*i,y0-.004,y0+.062,z-.090,z-.032,GUN if i%2 else GRA,.003)
 def c_chest(M):
-    # closed inner shell between the car's front on the chest and its boot on the back, one panel with an intake on each flank, collar guards over the bonnet
+    # closed inner shell between the car's front on the chest and its boot on the back, one panel with an intake on each flank
     S=around([(.20,.67,.285),(.34,.735,.30),(.60,.765,.315),(.87,.74,.30)],5.);e=S.ref/2
     for s in (1,-1):plate(M,S,sg.box(*((e+.03,.215,e+.36,.85) if s>0 else (-e-.36,.215,-e-.03,.85))),0,.014,GUN,.003,0,back=True,gs=.14)
-    for s in (1,-1):M.box(*sorted((s*.30,s*.71)),.835,.858,-.28,.10,GUN,.006)
+    for s in (1,-1):M.hull([(s*x,y,z) for x,z in ((.30,-.28),(.71,-.28),(.71,.150),(.55,.190),(.30,.222)) for y in (.835,.862)],GUN,.006)   # the bonnet halves lie on it, it reaches in under the bumper's edge
     for s in (1,-1):
         g=(lambda P:P) if s>0 else mx
         pn(M,S,g([(e+.04,.82),(e+.23,.82),(e+.325,.70),(e+.30,.42),(e+.17,.255),(e+.05,.30)]),.022,.035,PNT,.010,vents=[(sg.Polygon(g([(e+.085,.76),(e+.19,.76),(e+.25,.69),(e+.24,.56),(e+.085,.52)])),6,0)])
-    # collar guards: a swept panel each side of the neck, carried by a bracket on the neck socket
-    def col(S_,T):
-        r=.385+.0*T;a=T/.40;h=S_;return np.stack([(r+.22*h)*np.cos(a),.985+h*.98,-.075+(r+.16*h)*np.sin(a)],-1)
+    M.hull([(s*.028,y,z) for s in (1,-1) for y,z in ((.39,.340),(.55,.402),(.68,.448),(.745,.446),(.80,.396),(.875,.255),(.860,.165),(.765,.140),(.50,.270))],DRK,.004)   # strut behind the line where the bumper halves meet: no light shows through it
+    # neck well with its yoke; on the yoke a folded collar guard each side, high behind the neck and swept down to the front
+    well(M,.283,-.250,.050,.150,.788,.955,.85,'c')
+    yoke(M,[(.205,-.255,.968),(.272,-.185,.968),(.272,.050,.968),(.160,.160,.952),(0,.178,.950)],.098,.030,.150)
+    G=[(.215,-.330),(.325,-.215),(.325,.058),(.205,.182)];T=[(.285,-.375),(.408,-.245),(.408,.082),(.265,.225)]
     for s in (1,-1):
-        flipx(M,s);Z=Skin(col,(0,.24),(-.40,.40),(.2,1.3,-.08))
-        solid(M,Z,sg.Polygon([(.006,-.30),(.09,-.37),(.150,-.31),(.135,-.10),(.075,.13),(.035,.24),(.006,.24)]),.022,.026,PNT,.008,back=True)
-        solid(M,Z,sg.Polygon([(.0,-.24),(.06,-.31),(.10,-.26),(.09,-.08),(.045,.10),(.0,.17)]),-.003,.014,GUN,.004,back=True)
-        M.hull([(x,y,z) for x,y in ((.165,.952),(.165,.964),(.27,.966),(.40,.975),(.395,1.0)) for z in (-.15,-.02)],GUN,.005)
+        flipx(M,s);K=Fold([(.985,G),(1.13,T)],out=(0,-.06))
+        solid(M,K,sg.Polygon(K.P([(.55,.975),(2.55,.975),(2.42,1.006),(1.92,1.034),(1.30,1.104),(.86,1.112),(.55,1.070)])),.016,.026,PNT,.007,crease=K.crease,gs=.06,back=True)
+        solid(M,K,sg.Polygon(K.P([(.68,.975),(2.30,.975),(1.86,1.014),(1.28,1.078),(.92,1.086),(.68,1.050)])),-.009,.016,GUN,.004,crease=K.crease,gs=.06,back=True)
     M.M=np.eye(4)
 def c_sh(M):
     # pauldron: a long cap that sweeps out over a metal guard, a lapped cheek in front and behind, metal shield on the upper arm
@@ -205,11 +250,22 @@ def g_waist(M):
         pn(M,S,g([(e-.20,.31),(e+.20,.31),(e+.24,.23),(e+.03,.14),(e-.16,.12),(e-.27,.22)]),.038,.045,PNT,.010,core=.035)
 def g_chest(M):
     # torso between the car's front and its back: a dark core with two stacked bands (the gap between them clears the inner flanges of the car's front)
-    for w,a,b,z0 in ((.46,.17,.385,-.36),(.52,.535,.735,-.38)):M.hull([(x,y,z) for x in (-w,w) for y in (a,b) for z in (z0,.26)],GUN,.02)
+    # the upper band is open in the middle: the neck well
+    W=.305;M.hull([(x,y,z) for x in (-.46,.46) for y in (.17,.385) for z in (-.36,.26)],GUN,.02);M.hull([(x,y,z) for x in (-.52,.52) for y in (.535,.600) for z in (-.38,.26)],GUN,.02)
+    for s in (1,-1):M.hull([(s*x,y,z) for x in (W,.52) for y in (.56,.735) for z in (-.38,.26)],GUN,.012)
+    M.hull([(x,y,z) for x in (-W,W) for y in (.56,.735) for z in (-.38,-.262)],GUN,.010)
+    well(M,W-.004,-.255,.120,.238,.606,.735,.70,'s')
     for s in (1,-1):M.hull([(s*x,y,z) for x,z in ((.40,-.37),(.40,-.27),(.54,-.29),(.575,-.35),(.54,-.375)) for y in (.538,.615)],GUN,.012)   # boss for the wheel's axle
     for y0,y1,hw,z0,z1,cut in ((.17,.40,.728,-.365,.285,(.200,.370)),(.505,.735,.638,-.265,.275,(.540,.705))):
         S=around([(y0,hw-.03,(z1-z0)/2-.03,0,(z0+z1)/2),(y0+.035,hw,(z1-z0)/2,0,(z0+z1)/2),(y1-.03,hw,(z1-z0)/2,0,(z0+z1)/2),(y1,hw-.025,(z1-z0)/2-.025,0,(z0+z1)/2)],9.);n=S.ref;t=np.linspace(-n,n,33)[:-1]
-        P=[tuple(q) for y in (y0+.002,y0+.035,y1-.03,y1-.002) for q in S.pt(t,np.full(32,y))];M.hull(P,GUN,.006)
+        P=[tuple(q) for y in (y0+.002,y0+.035,y1-.03,y1-.002) for q in S.pt(t,np.full(32,y))]
+        if y0<.4:M.hull(P,GUN,.006)
+        else:
+            O=[(sg.Polygon([(q[0],q[2]) for q in S.pt(t,np.full(32,y))]),y) for y in (y0+.002,y0+.035,.590,y1-.03,y1-.002)]
+            def ct(b,ys,r=.006):M.hull([(x,y,z) for o,y in O if y in ys for x,z in o.intersection(b).exterior.coords],GUN,r)
+            ct(sg.box(-2,-2,2,2),[q[1] for q in O[:3]]);up=[q[1] for q in O[2:]]
+            for s in (1,-1):ct(sg.box(*((W,-2,2,2) if s>0 else (-2,-2,-W,2))),up)
+            ct(sg.box(-W,.244,W,2),up)
         e=n/2;a,b=cut;m=(a+b)/2
         for s in (1,-1):pn(M,S,(lambda P:P if s>0 else mx(P))([(e-.17,b),(e+.13,b),(e+.17,m),(e+.10,a),(e-.20,a),(e-.23,m)]),.013,.016,PNT if a<.4 else GRA,.008)
 def g_sh(M):
@@ -333,6 +389,66 @@ def m_ft(M):
         a=.27+.03*(T+.62)/.28;h=H2(T)+.045;t=np.clip(S_/.36,-1,1)*pi/2;return np.stack([np.sign(np.sin(t))*np.abs(np.sin(t))**.6*a,-.045+np.abs(np.cos(t))**.35*h,T],-1)
     Z=Skin(g,(-.36,.36),(-.62,-.34),(0,-.1,-.45));pn(M,Z,[(-.30,-.37),(.30,-.37),(.32,-.50),(.17,-.595),(-.17,-.595),(-.32,-.50)],.014,.04,PNT,.011)
 def m_hand(M):c_hand(M)
+def planar(o,a,b,r=.6):
+    # flat skin through o, spanned by the unit directions a and b; its outside is a x b
+    o,a,b=(np.array(q,float) for q in (o,a,b));a=nrm(a);b=nrm(b-a*(a@b));n=np.cross(a,b);return Skin(lambda S_,T:o+S_[...,None]*a+T[...,None]*b,(-r,r),(-r,r),tuple(o-n),n=(40,40))
+BACK_U=line((.38,-.443),(.50,-.429),(.65,-.408),(.75,-.394),(.85,-.371),(.90,-.354),(.96,-.324))   # Chugo's back: how far back the roof panel lies (y, z), upper and lower plate
+BACK_L=line((-.06,-.439),(.10,-.434),(.25,-.426),(.30,-.415),(.37,-.394))
+def c_back(M):
+    # armour on the roof panel that makes the back: a dark spine of stacked links in the middle, a broad folded shoulder plate with a vent each side of it, a tapering plate below
+    sk=lambda f,y0,y1:Skin(lambda S_,T:np.stack([S_,T,f(T)+.36*np.maximum(0,np.abs(S_)-.45)],-1),(-.56,.56),(y0,y1),(0,(y0+y1)/2,0))
+    U=sk(BACK_U,.385,.965);L=sk(BACK_L,-.06,.372)
+    for s in (1,-1):
+        g=(lambda P:P) if s>0 else mx
+        pn(M,U,g([(.098,.940),(.455,.940),(.512,.870),(.512,.655),(.405,.462),(.150,.462),(.098,.520)]),.012,.030,GUN,.005)
+        pn(M,U,g([(.110,.928),(.448,.928),(.498,.864),(.498,.660),(.396,.476),(.156,.476),(.110,.526)]),.032,.026,PNT,.009,vents=[(sg.Polygon(g([(.170,.618),(.372,.618),(.404,.590),(.352,.508),(.170,.508)])),4,0)])
+        pn(M,L,g([(.098,.340),(.362,.340),(.378,.262),(.322,.075),(.232,-.005),(.098,-.036)]),.010,.028,GUN,.005)
+        pn(M,L,g([(.110,.328),(.352,.328),(.364,.262),(.312,.083),(.226,.007),(.110,-.022)]),.030,.026,PNT,.009)
+    # spine
+    for f,y0,y1,n,w in ((BACK_U,.42,.955,6,.066),(BACK_L,-.03,.352,4,.060)):
+        S=U if n==6 else L;pn(M,S,[(-.088,y0),(-.088,y1),(.088,y1),(.088,y0)],.004,.030,DRK,.004);h=(y1-y0)/n
+        for i in range(n):
+            a=y0+h*i+.007;b=y0+h*(i+1)-.007;q=lambda x,y,d:(x,y,float(f(np.array(y)))-d);k=1-.05*(n-1-i)*(n==4)
+            M.hull([q(s*x*k,y,d) for s in (1,-1) for x,y,d in ((w,a+.010,.0),(w,b,.0),(w,a+.018,.022),(w,b,.018),(w*.58,a,.046),(w*.58,b-.016,.038),(w*.58,a,0))],GRA if i%2 else GUN,.006)
+        for s in (1,-1):M.tube([(s*.078,y,float(f(np.array(y)))-.012) for y in np.linspace(y0+.01,y1-.01,5)],.0085,RUB,8,2)
+def c_warm(M):
+    # arm that carries a front wheel on the back: mount plate with two lugs, a boxed swing arm in the body's colour round a dark core, a damper under it, hub carrier set on the wheel
+    A=V(.330,.815,-.545);H=V(.528,.920,-.757);d=nrm(H-A);w=nrm(np.cross(d,V(0,1,0)));u=np.cross(w,d);l=np.linalg.norm(H-A)
+    U=Skin(lambda S_,T:np.stack([S_,T,BACK_U(T)+.36*np.maximum(0,np.abs(S_)-.45)],-1),(-.56,.56),(.5,.96),(0,.7,0))
+    pn(M,U,[(.205,.905),(.420,.905),(.462,.862),(.462,.715),(.420,.672),(.240,.672),(.205,.710)],.052,.030,GRA,.008)
+    pn(M,U,[(.228,.885),(.412,.885),(.442,.855),(.442,.724),(.410,.692),(.250,.692),(.228,.716)],.068,.030,GUN,.007)
+    for x in (.262,.398):M.hull([(x+p*.019,y,z) for p in (1,-1) for y,z in ((.875,-.42),(.725,-.42),(.875,-.465),(.735,-.475),(.862,-.545),(.835,-.592),(.795,-.592),(.765,-.548))],GRA,.008)
+    M.turn((.222,A[1],A[2]),(.438,A[1],A[2]),[(0,.030,STL),(.012,.034,STL),(.022,.034,GUN),(.022,.024,STL),(.194,.024,STL),(.194,.034,GUN),(.204,.034,STL),(.216,.030,STL)],20,.004)
+    # arm: local axes d (along), u (up), w (sideways)
+    p=lambda a,b,c:tuple(A+d*a+u*b+w*c)
+    M.turn((.286,A[1],A[2]),(.374,A[1],A[2]),[(0,.050,GUN),(.088,.050,GUN)],20,.006)
+    M.hull([p(a,b*s,c*q) for s in (1,-1) for q in (1,-1) for a,b,c in ((.0,.034,.030),(.06,.040,.036),(l-.02,.054,.046))],GUN,.006)
+    for s in (1,-1):   # top and bottom cover
+        M.hull([p(a,s*b,c*q) for q in (1,-1) for a,b,c in ((.055,.036,.034),(.055,.050,.024),(.085,.062,.030),(l-.075,.078,.040),(l-.055,.066,.044),(l-.055,.046,.050))],GUN,.004)
+        t=planar(p((l+.01)/2,s*.0665,0),d*s,-w,.3);tl=.078/l   # its painted face
+        P=sg.Polygon([(s*x-(0),y) for x,y in ((-.105,-.030),(-.085,-.036),(l/2-.075,-.046),(l/2-.060,-.036),(l/2-.060,.036),(l/2-.075,.046),(-.085,.036),(-.105,.030))])
+        solid(M,planar(p(l/2,s*.074,0),d+u*s*.075,-w*s,.3),P if s>0 else sa.scale(P,-1,1,origin=(0,0)),.010,.018,PNT,.006)
+    for s in (1,-1):   # side covers
+        P=sg.Polygon([(-.080,-.022),(-.055,-.032),(l/2-.085,-.041),(l/2-.060,-.024),(l/2-.060,.024),(l/2-.085,.041),(-.055,.032),(-.080,.022)])
+        solid(M,planar(p(l/2,0,s*.044),d,u*s,.3) if s>0 else planar(p(l/2,0,s*.044),d,-u,.3),P,.010,.018,PNT,.006)
+    # hub carrier: six-sided block across the wheel's axis, painted cover on the inside, turned flange on the wheel
+    hx=lambda r,x,k=0:[(x,H[1]+r*math.sin(math.radians(a)),H[2]+r*math.cos(math.radians(a))) for a in range(0,360,60)]
+    M.hull(hx(.094,.478)+hx(.112,.498)+hx(.112,.548)+hx(.100,.562),GUN,.006)
+    solid(M,planar((.478,H[1],H[2]),(0,0,1),(0,1,0),.3) ,sg.Polygon([(.084*math.cos(math.radians(a)),.084*math.sin(math.radians(a))) for a in range(0,360,60)]),.012,.020,PNT,.007)
+    M.turn((.455,H[1],H[2]),(.470,H[1],H[2]),[(0,.036,STL),(.006,.040,STL),(.015,.040,GRA)],18,.003)
+    M.turn((.560,H[1],H[2]),(.6425,H[1],H[2]),[(0,.088,GUN),(.026,.088,GUN),(.026,.112,GRA),(.050,.112,GRA),(.050,.074,DRK),(.066,.074,DRK),(.066,.098,STL),(.0825,.098,STL)],24,.005)
+    # damper from the foot of the mount plate to the carrier, hose over the arm
+    a=V(.430,.712,-.505);b=V(.512,.838,-.712);M.hull([(.430+x,y,z) for x in (.018,-.018) for y,z in ((.735,-.44),(.690,-.44),(.735,-.505),(.712,-.527),(.690,-.505))],GRA,.006)
+    M.ram(b,a,.024,GUN,.55,seg=16);M.hull([tuple(b+V(x,y,z)) for x in (.018,-.018) for y in (-.018,.045) for z in (-.022,.018)],GRA,.006)
+    M.tube([(.300,.880,-.450),(.300,.912,-.500),(.372,.940,-.580),(.450,.985,-.680),(.505,.995,-.735),(.522,.985,-.752)],.0115,RUB,10,5)
+def g_yoke(M):
+    # rim of the neck well in the plane of the bonnet (y = 0 its surface beside the opening, z = 0 above the shoulders' axis); every unit has it at its own height and pitch
+    yoke(M,[(.215,-.225,.006),(.282,-.155,.006),(.282,.125,.006),(.165,.245,.000),(0,.258,-.002)],.092,.026,.205)
+    # breast plate that closes the bonnet in front of the well, a second layer on it
+    B=[(.0,.268),(.170,.255),(.318,.150),(.318,.440),(.0,.448)];F=Skin(lambda S_,T:np.stack([S_,-.010*np.maximum(0,np.abs(S_)-.17)/.14,T],-1),(-.35,.35),(.10,.50),(0,-1,.3))
+    full=lambda P:sg.Polygon([(x,z) for x,z in P]+[(-x,z) for x,z in P[::-1] if x>0])
+    pn(M,F,full(B),-.004,.023,PNT,.008)
+    for s in (1,-1):M.hull([(s*x,y,z) for x in (.06,.215) for y,z in ((-.022,.262),(-.022,.385),(-.095,.262),(-.205,.244),(-.205,.262),(-.060,.385))],GUN,.008)
 # ---- heads: build_heads.py ----
 import build_heads as _H
 globals().update({k:v for k,v in vars(_H).items() if k in ('c_head','g_head','m_head')})

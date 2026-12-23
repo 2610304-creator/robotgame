@@ -57,3 +57,9 @@ edges folded round the arm or leg. In car mode every panel keeps its exact shape
 - `src/08l-panel-form.js` cuts the panels along the lattice lines at load, works out both shapes, and rewrites only panels in motion (20 steps);
   dents follow the same bending. Not bent: wheels, glass that only shows in the car, the bonnet halves, Chugo's nose.
 - The new contacts allowed are the thigh clips set into the hip plates.
+
+## Neck well, back armour and bumper halves (V325)
+- Neck: the bonnet's inner halves (`p.slide`) stay folded away under the outer ones on the robot, so the neck stands in an open well. `build_armor.py`: `well` (ribbed walls, rams, struts, hoses round the bearing), `yoke` (U-shaped rim), used by `c_chest` and `g_chest`; the mass-production units share one rim, `ag_yoke`, set to each unit's bonnet by `YOKE` in `src/08d-grunt-bot.js` (height, pitch, width, length). The bearing ring is `collar` in `build_mech.py`.
+- Chugo's back: `c_back` (spine, shoulder plates with vents, lower plates; they follow the roof panel, `BACK_U` / `BACK_L`) and `c_warm` (swing arm, damper, hub carrier of a front wheel; mirrored for the left).
+- Chugo's bumper halves are exact mirror images; `seam` in `panel_form.py` draws their inner edges onto the middle plane, `bonnet` ends the bonnet halves at the bumper's rear edge.
+- `src/08l-panel-form.js` rewrites only the triangles that move (they come first in the buffers).

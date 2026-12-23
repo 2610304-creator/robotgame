@@ -261,13 +261,12 @@ def foot(M,sty):
         G=[(-.17,-.04),(-.08,-.055),(.08,-.055),(.13,-.02),(.12,.05),(.08,.14),(.0,.16),(-.12,.155),(-.165,.08)];M.hull([(s*x,y,z) for z,y in G for x in (.238,.284)]+[(s*.298,.05+(y-.05)*.72,(z+.02)*.72-.02) for z,y in G],GRA if sty=='c' else GUN,.012)
         if sty=='c':M.cyl((s*.29,.05,-.02),(s*.306,.05,-.02),.05,GUN,18,.008)
 def collar(M,sty):
-    # socket the neck rises from: smooth ring segments with a V notch in front
-    pts=[(.095,.14),(.2,.1),(.255,.0),(.262,-.12),(.2,-.22),(.09,-.245)];c=V(0,0,-.04)
-    for s in (1,-1):
-        for i in range(5):
-            a=V(s*pts[i][0],0,pts[i][1]);b=V(s*pts[i+1][0],0,pts[i+1][1]);g=(b-a)*.025;a=a+g;b=b-g;ia=c+(a-c)*.62;ib=c+(b-c)*.62;top=.118 if i else .1;ta=c+(a-c)*.74;tb=c+(b-c)*.74
-            M.hull([p+V(0,y,0) for p,y in ((a,-.04),(b,-.04),(ia,-.04),(ib,-.04),(a,.05),(b,.05),(ta,top),(tb,top),(ia,top),(ib,top))],GRA if sty=='c' and i in (1,3) else GUN,.014)
-    M.lathe((0,-.04,-.04),(0,.1,-.04),[(0,.152,DRK),(.14,.152,GUN)],20,cap=False)
+    # bearing the neck turns in: a turned race on a drum, six claws hold it; low, so that the neck's rams and cables show down to their mounts
+    c=V(0,0,-.04);d=-.06 if sty=='c' else -.15
+    M.turn((0,d,-.04),(0,.05,-.04),[(0,.166,GUN),(-d-.012,.166,GUN),(-d-.012,.186,GUN),(-d+.006,.186,GUN),(-d+.006,.168,DRK),(-d+.014,.168,GRA),(-d+.014,.178,GRA),(-d+.034,.174,GRA),(-d+.034,.160,DRK),(-d+.040,.156,DRK)],32,.005)
+    for g in (0,62,118,180,242,298):
+        a=math.radians(g);u=V(math.sin(a),0,math.cos(a));w=V(u[2],0,-u[0])
+        M.hull([tuple(c+u*r+w*(q*k)+V(0,y,0)) for q in (1,-1) for r,y,k in ((.150,-.03,.024),(.206,-.03,.030),(.206,.008,.030),(.190,.046,.022),(.158,.052,.018),(.150,.030,.018))],GRA if g%180 else GUN,.006)
 def neck(M,sty):
     M.lathe((0,-.12,-.04),(0,.32,-.04),[(0,.07,DRK),(.44,.07,DRK)],14)
     if sty=='c':
