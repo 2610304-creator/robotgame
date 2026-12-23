@@ -246,7 +246,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
   if(K>0&&K<1)gcArms(H,invR);
   if(K>.9&&P.mode==='robot'){const sw=F.stair?F.stair.w:0;if(sw<.5)footPlant(F,invR,ss(.9,1,K)*(1-sw*2));if(sw>0)stairLegs(F,dt)}
-  for(const p of parts){if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);
+  for(const p of parts){if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);if(p.form&&!p.lost){const w=Math.round(e*20)/20;if(p.fw!==w)formSet(p,w)}
     if(p.ride){// glued to another part (a window sliding down into its door)
       _hC.makeTranslation(0,-.62*ss(.35,1,e),0);p.g.matrix.multiplyMatrices(p.ride.g.matrix,_hC);p.g.matrixWorldNeedsUpdate=true;continue}
     if(p.hM){// carried by a nearby host (bone, or another part) until its window, then moves across to its robot place

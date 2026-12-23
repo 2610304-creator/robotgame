@@ -43,3 +43,17 @@ cd ../.. && python3 build.py
 - `kit.py`: `soft`, `hinge` and `fillet` round the profiles, `archlo` gives a round wheel arch. The body section keeps its planes; the edges between them roll over. Chugo has the same functions twice: `chugo_surface.py` and `src/08c-chugo-car.js`, change both together.
 - Mass-production cars: `led()` lays a thin light line in a black channel, `px()` makes a row of light pixels, `mirror_pod` is a rear-view camera, handles are flush, wheels have an aero ring. No bright chrome.
 - `endshape` bends the nose and tail; on a short overhang (`g2`) it starts later (`LZ`, `ep`, `AR` in the style) so the arch stays clear of the tyre.
+
+## Panels in robot shape (V324)
+The car panels hang on the robot as armour, so while a panel moves to its place it bends into a plate that suits the limb: tapered ends, cut corners,
+edges folded round the arm or leg. In car mode every panel keeps its exact shape.
+
+- `panel_form.py dump.json ... [-- types]` holds the shapes as Blender lattices with straight interpolation (crisp folds) and writes
+  `src/08k-panel-data.js`. Shapes stand in the space of the bone that carries the panel; left panels use the mirrored lattice. `seat` pushes a plate
+  against the limb until just before it touches, so no gap stays behind it. For every panel it prints the crossings that are new against the
+  same panel cut but not bent. Run it with all types when `panel_forms.json` is missing.
+- `panel_dump.js` writes the dump: the triangles of each robot as it stands, with the bone and panel matrices. Take it from a build without the
+  bending (it needs a test page that exposes `ALL` and `pose` as `window.__R`).
+- `src/08l-panel-form.js` cuts the panels along the lattice lines at load, works out both shapes, and rewrites only panels in motion (20 steps);
+  dents follow the same bending. Not bent: wheels, glass that only shows in the car, the bonnet halves, Chugo's nose.
+- The new contacts allowed are the thigh clips set into the hip plates.

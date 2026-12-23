@@ -115,6 +115,7 @@ const bn_=(F,k,s)=>F.H.bn[k][s];
   resetFighter(F,keep[0],keep[1],keep[2])}}
 resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);
 
+for(const k in ALL)panelForms(ALL[k].H);
 // ---------- performance: small robot parts cast no shadow, and far robots hide their small details (two levels) ----------
 {const _bs=new V3(),_v1t=new V3(),_q1t=new Q4();for(const k in ALL){const H=ALL[k].H;H.root.updateMatrixWorld(true);H.DET1=[];H.DET2=[];
   H.root.traverse(o=>{if(!o.isMesh||!o.geometry)return;const g=o.geometry;if(!g.boundingSphere)g.computeBoundingSphere();if(!g.boundingSphere)return;o.matrixWorld.decompose(_v1t,_q1t,_bs);
