@@ -367,12 +367,6 @@ if(!MIX)for(const s of[1,-1]){const g=CN[s]=grp(bn.el[s],0,-.38,0);
   for(let k=0;k<3;k++)mk(cylG(.142,.03,16),mFrame,g,0,-.04-k*.07,0);
   mk(new THREE.BoxGeometry(.02,.3,.04),mGlow,g,s*.135,-.02,0);mk(new THREE.BoxGeometry(.06,.24,.05),mGun,g,0,-.02,.13)}
   if(glowTex){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x9fe8ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));f.position.set(0,VR?-.42:-.66,0);f.scale.setScalar(VR?.9:1.1);g.add(f);FLASH[s]=f}}
-if(!MIX)for(const s of[1,-1]){const g=BL[s]=grp(bn.el[s],s*.04,-.5,0);g.visible=false;
-  const L=2.0,w=.34,sh=new THREE.Shape();sh.moveTo(-w/2,0);sh.lineTo(-w/2,-L);sh.lineTo(w/2,-L+.36);sh.lineTo(w/2,0);sh.closePath();
-  const bg=new THREE.ExtrudeGeometry(sh,{depth:.03,bevelEnabled:true,bevelThickness:.012,bevelSize:.012,bevelSegments:1});bg.translate(0,0,-.015);bg.rotateY(PI/2);
-  mk(bg,mBladeS,g,0,0,0);
-  mk(new THREE.BoxGeometry(.045,L*.72,.07),mBladeD,g,0,-L*.42,.07);mk(new THREE.BoxGeometry(.05,L*.86,.02),mBladeE,g,0,-L*.45,-.16);
-  mk(rbox(.15,.3,.3,.035),mFrame,g,0,.02,0);mk(rbox(.18,.05,.34,.02),mBladeS,g,0,-.15,0);mk(cylG(.045,.2,10),mDark,g,0,.14,0,0,0,PI/2)}
 const ALLB=[bn.hips,bn.waist,bn.chest,bn.neck,bn.head];for(const s of[1,-1])ALLB.push(bn.sh[s],bn.el[s],bn.th[s],bn.kn[s],bn.ft[s]);
 const AN=new Map();ALLB.forEach(o=>AN.set(o,{x:0,y:0,z:0}));for(const s of[1,-1])AN.set(bn.hand[s],{x:0,y:0,z:0});/* wrists are articulated too */
 const POSB=[...ALLB,bn.hand[1],bn.hand[-1]];POSB.forEach(o=>o.userData.rp=o.position.clone());
@@ -626,7 +620,7 @@ if(!MIX){const BP=BODYP[VR?VR.style:'speed'],NM=['nose','floorF','cabin','rearWi
 for(const w of wheels){const sp=w.w.sp,st=w.w.st;
   for(let k=0;k<18;k++){const a=k/18*2*PI;mk(new THREE.BoxGeometry(.3,.04,.1),mRubber,sp,0,Math.cos(a)*.41,Math.sin(a)*.41,a,0,0)}
   for(let k=0;k<5;k++){const a=k/5*2*PI;mk(cylG(.018,.37,6),mChrome,sp,0,Math.cos(a)*.13,Math.sin(a)*.13,0,0,PI/2)}}
-if(!VR&&!MIX&&typeof chugoCar==='function')chugoCar(root,parts,wheels,bn);
+if(!VR&&!MIX&&typeof chugoCar==='function'){chugoCar(root,parts,wheels,bn);Object.assign(BL,root.userData.BL)}// arm blades: 19c
 if(VR&&typeof gruntCar==='function')gruntCar(root,parts,wheels,VR,type);
 if(VR&&typeof gruntBot==='function')gruntBot(root,parts,wheels,bn,VR);
 // no plain boxes on the robot: every block-shaped part gets rounded, light-catching edges (big parts get a smoother roll)

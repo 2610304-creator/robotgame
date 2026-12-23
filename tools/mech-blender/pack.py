@@ -26,6 +26,7 @@ for n in [n for n in Z if n[0]=='a']:
     for q in 'fl':m[q+'C'][m[q+'C']==40]=16
     if not len(m['fI']):continue   # all paint
     t={'c':'c_','g':'s_','m':'m_'}[n[1]]+{'hand':'hb'}.get(n[3:],n[3:]);Z[t]=join(Z[t],m) if t in Z else m
+Z={n:z for n,z in Z.items() if len(z['fI'])}   # nothing left (a piece without paint)
 for n in sorted(Z):
     z=Z[n];P=np.concatenate([z['fP'],z['lP']]);s=float(np.abs(P).max());nf=len(z['fP'])
     a=np.zeros(len(P),dtype=[('p','<i2',3),('n','u1',3),('c','u1'),('a','u1'),('z','u1')])

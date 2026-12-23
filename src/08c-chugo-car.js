@@ -443,7 +443,7 @@ function chugoCar(root,parts,wheels,bn){
       // ---- shoulder: big angular car-paint shell over a graphite block, slim armoured upper arm ----
       {const S=wipe(bn.sh[s]);mech('sh',S,s<0)}// hinge and upper arm; layered pauldron with vented cheeks, bicep shield
       // ---- elbow + forearm: double hinge, pointed red elbow cap, chunky gauntlet with layered red top armour ----
-      {const E=wipe(bn.el[s]);mech('el',E,s<0)}// hinge, forearm; gauntlet in lapped plates, elbow guard (the door shield sits on the outer face)
+      {const E=wipe(bn.el[s]);mech('el',E,s<0);(root.userData.BL||(root.userData.BL={}))[s]=armBlades(E,s,mSkD,mJ,mech)}// hinge, forearm; gauntlet in lapped plates, elbow guard (the door shield sits on the outer face)
       // ---- thigh: tapered graphite core, keeled red front plate with a gap, red hip armour on the outside ----
       {const T=wipe(bn.th[s]);
         mech('th',T,s<0)}// hip block and rams; two lapped front plates, vented hip fender, covers behind

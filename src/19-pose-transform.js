@@ -242,13 +242,12 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     if(e.cur===1)e.b0={p:e.o.position.clone(),s:e.o.scale.clone()};e.cur=s;const o=e.o,b=e.b0;
     if(s===1){o.position.copy(b.p);o.scale.copy(b.s);e.b0=null}else{o.position.copy(b.p).multiplyScalar(s);o.scale.copy(b.s).multiplyScalar(s)}}}
   if(H.hatch&&K<1){const r=HT.ld*(ss(HT.e0,HT.e1,K)-ss(HT.e2,HT.e3,K));if(r>.001){const v=_h1.set(0,-1,0).transformDirection(_hA.copy(bn.neck.matrixWorld).invert());bn.head.position.x+=v.x*r;bn.head.position.y+=v.y*r;bn.head.position.z+=v.z*r}}
-  for(const s of[1,-1]){const g=BL[s];if(g){const c=H.BLD.c;g.visible=c>.02;g.scale.set(1,Math.max(.001,ss(.05,1,c)),1)}}
   for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s]){CN[s].position.y=-.38-.6*ss(.35,1,c);CN[s].visible=c>.02}
     if(FLASH[s]){const f=FLASH[s];f.material.opacity=Math.max(0,f.material.opacity-dt*9)}}
   const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot';let cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;if(P.pos.x>20000&&P.mode==='robot'&&(cl||(P.cbw||0)>.02))cb=climbBack(F,cb,cl);P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s+(F.stair?F.stair.off:0);root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
-  {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
+  {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2);for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist;h.Fi.visible=fist}}}
   yieldShoulders(H,ss(.9,1,K));root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
   if(K>0&&K<1)gcArms(H,invR);
   if(K>.9&&P.mode==='robot'){const sw=F.stair?F.stair.w:0;if(sw<.5)footPlant(F,invR,ss(.9,1,K)*(1-sw*2));if(sw>0)stairLegs(F,dt)}
@@ -280,6 +279,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     if(r.h){const t=r.h.amp*ss(r.h.a,r.h.b,K);_hA.multiply(_hB.makeTranslation(r.h.h.x,r.h.h.y,r.h.h.z)).multiply(_hB.makeRotationAxis(r.h.ax,t)).multiply(_hB.makeScale(...(r.h.sk?[1,1,1].map(()=>Math.max(.001,1-ss(r.h.sk[0],r.h.sk[1],K))):[1,1,1]))).multiply(_hB.makeTranslation(-r.h.h.x,-r.h.h.y,-r.h.h.z))}
     p.g.matrix.multiplyMatrices(_hA,r.L);p.g.matrixWorldNeedsUpdate=true}
   yieldParts(H,ss(.9,1,K),invR);// panels and wheels slide clear of the bent joints (19a)
+  bladePose(H,invR);// the forearm shields open for the arm blades (19c)
   if(H.LINK)linkUpd(H,K);
   // head hatch: the inner hood piece drops under the outer piece and slides out of the head's way; on the robot it stays folded away there, so the neck stands in an open well
   for(const p of parts)if(p.slide){const S=p.slide,a=ss(HT.o0,HT.o1,K),b=ss(HT.o1,HT.o2,K);S.g.visible=K<HT.c0;

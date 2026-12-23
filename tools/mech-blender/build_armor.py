@@ -565,6 +565,8 @@ def m_dk(M):
 # ---- heads: build_heads.py ----
 import build_heads as _H
 globals().update({k:v for k,v in vars(_H).items() if k in ('c_head','g_head','m_head')})
+import build_blades as _B
+globals().update({k:v for k,v in vars(_B).items() if k in ('c_bb','c_bs','c_br')})
 G={{'c':'ac_','g':'ag_','m':'am_'}[k[0]]+k[2:]:v for k,v in list(globals().items()) if k[:2] in('c_','g_','m_') and callable(v)}
 def main():
     os.makedirs(os.path.join(D,'out'),exist_ok=True);occ={}
