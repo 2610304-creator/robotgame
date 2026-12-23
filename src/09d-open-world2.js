@@ -219,16 +219,16 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
             const E=[];for(let e=e0;e<e1-.01;e+=3)E.push(e);E.push(e1);for(const e of E){const [px,,pz]=W(a+e,u,0);box(0,px,hT(e)-.3,hN(e)+3.6,pz,.25,.25,.7,fa)}e0=d1+1.2+.5;if(d1>=D)break}}})}}
   yield;// ---- grand avenues: a plateau section on all eight; the even ones ramp down to the ground, the odd ones carry the skyways ----
   for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=3300,P=r=>[cx+ux*r,cz+uz*r];
-    const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.7]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
-    lane(700,R0,TOP);if(k%2){lane(OW2.stair[2]-2,r1,0);continue}lane(R1,r1,0);OW2.sl.push([...P(R0),TOP+2,...P(R1),2,45]);
-    const L=Math.hypot(R1-R0,TOP),tl=Math.atan2(TOP,R1-R0),[mx,mz]=P((R0+R1)/2);box(14,mx,TOP/2-2,TOP/2+2.05,mz,90,L,.9,a+PI,-tl);
-    for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,TOP/2+2,TOP/2+5.6,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,TOP/2,TOP/2+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
+    const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.35,90]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
+    lane(700,R0,TOP);if(k%2){lane(OW2.stair[2]-2,r1,0);continue}lane(R1,r1,0);OW2.sl.push([...P(R0),TOP+.35,...P(R1),.35,45]);
+    const RT=TOP,HM=(TOP+.7)/2-2.07,L=Math.hypot(R1-R0,RT),tl=Math.atan2(RT,R1-R0),[mx,mz]=P((R0+R1)/2);/* its surface runs from the plateau's avenue to the one below, no lip at either end */box(14,mx,HM-2,HM+2.05,mz,90,L,.9,a+PI,-tl);
+    for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,HM+2,HM+5.6,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,HM,HM+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
     for(let r=R0+150;r<R1;r+=160){const [px,pz]=P(r),h=TOP*(R1-r)/(R1-R0)-3;prism(0,px,0,h,pz,50,12,.55,a);prism(4,px,h-1.5,h+.08,pz,54,14,1,a)}}
-  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.57:.55]);strip(14,ax,az,bx,bz,0,i%2?.32:.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
+  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.32:.3,70]);strip(14,ax,az,bx,bz,0,i%2?.32:.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
   yield;// ---- skyways: from the plateau edge down to 64 m, level across the city, down to the ground past it; piers clear of the expressways
   // (over the stands they rise through the rows, as the avenue ramps' do) ----
   for(let k=1;k<AV;k+=2){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),P=r=>[cx+ux*r,cz+uz*r],W=34;
-    for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(14,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);OW2.sl.push([ax,az,y0+.2,bx,bz,y1+.2,W/2-2]);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,.3]);
+    for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(14,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);OW2.sl.push([ax,az,y0+.2,bx,bz,y1+.2,W/2-2]);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,0]);
       for(const e of[-1,1]){const ox=uz*e,oz=-ux*e;ramp(7,ax+ox*(W/2-.6),az+oz*(W/2-.6),y0+3.6,bx+ox*(W/2-.6),bz+oz*(W/2-.6),y1+3.6,1.2,3.6,.6);fine(()=>ramp(1,ax+ox*(W/2-1.25),az+oz*(W/2-1.25),y0+2.32,bx+ox*(W/2-1.25),bz+oz*(W/2-1.25),y1+2.32,.1,.14));fine(()=>ramp(1,ax+ox*(W/2+.2),az+oz*(W/2+.2),y0-2.2,bx+ox*(W/2+.2),bz+oz*(W/2+.2),y1-2.2,.5,.8))}}
     for(let r=940;r<10700;r+=240){const y=skY(r);if(y<12||Math.abs(r-RINGS[1])<50||Math.abs(r-RINGS[2])<50)continue;const [px,pz]=P(r);if(nearEX(px,pz,10))continue;
       prism(0,px,0,y-12,pz,12,12,.5,a);prism(0,px,y-12,y-5,pz,W*.85,14,.55,a);prism(4,px,y-13,y-12,pz,16,16,1,a)}}
@@ -236,7 +236,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   // barriers and parapets 3.6 m high and sign gantries 18 m (under an upper deck as high as it leaves room): a person's 1.1 m and 5.5 m at the robot's scale ----
   const xway=(R,decks)=>{const yt=decks[decks.length-1],y1=decks[0],Lr=y1/.08;for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1),L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,yaw=Math.atan2(ux,uz);
       let nx=uz,nz=-ux;if(nx*((ax+bx)/2-cx)+nz*((az+bz)/2-cz)<0){nx=-nx;nz=-nz}const t0=L*.15,P=(t,l)=>[ax+ux*t+nx*l,az+uz*t+nz*l];
-      OW2.ob.push([ax,az,bx,bz,40,0,yt+2]);for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(14,ax,az,bx,bz,y,y+(i%2?.22:.2),26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.32:.3]);
+      OW2.ob.push([ax,az,bx,bz,40,0,yt+2]);for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(14,ax,az,bx,bz,y,y+(i%2?.22:.2),26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.22:.2]);
         for(const e of[-1,1]){const seg=(ta,tb)=>{const [px,pz]=P(ta,e*13.4),[qx,qz]=P(tb,e*13.4);strip(7,px,pz,qx,qz,y,y+3.6,1.2,.6);fine(()=>{const [lx,lz]=P(ta,e*12.76),[mx,mz]=P(tb,e*12.76);strip(1,lx,lz,mx,mz,y+2.25,y+2.39,.1)})};
           fine(()=>{for(let t=30;t<L-10;t+=60){const [lx,lz]=P(t,e*13.4),[hx,hz]=P(t,e*11.4);const g=y+Math.min(18,(decks.find(v=>v>y)||1e9)-4.5-y);box(0,lx,y+3.6,g,lz,.5,.5,.6,yaw);box(0,hx,g-.4,g,hz,4.4,.6,.6,yaw);box(9,hx-nx*e*1.4,g-.55,g-.4,hz-nz*e*1.4,1.6,.8,1,yaw)}});if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
           fine(()=>{const [px,pz]=P(0,e*14.2),[qx,qz]=P(L,e*14.2);strip(1,px,pz,qx,qz,y-2.6,y-2,.4)})}}
@@ -256,15 +256,15 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
       if(segD(S[0],S[1],o[0],o[1],o[2],o[3])<m||segD(S[2],S[3],o[0],o[1],o[2],o[3])<m||segD(o[0],o[1],S[0],S[1],S[2],S[3])<m||segD(o[2],o[3],S[0],S[1],S[2],S[3])<m||(sg(S[0],S[1],o)*sg(S[2],S[3],o)<0&&sg(o[0],o[1],S)*sg(o[2],o[3],S)<0))u.add(o[5])}
     while(u.has(S[5])&&S[5]<4)S[5]++;const k=i*1e5+j;if(!SG.has(k))SG.set(k,[]);SG.get(k).push(S);return .326+S[5]*.005};
   const street=(a,b,sw,tr)=>{const [ax,az]=a,[bx,bz]=b,mx=(ax+bx)/2,mz=(az+bz)/2;if(cliff(ax,az)||cliff(bx,bz)||inShaft(mx,mz,0)||nearEX(mx,mz,0))return;const y=gy(mx,mz),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
-    if(y<1){const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,.3])}
+    let h=0;if(y<1){h=lvl(ax,az,bx,bz,sw);const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,h])}
     if(y>1){if(rnd()<.4)rnd();return}  // nothing on the plaza (the draws are kept, so the rest of the map stays as it was)
-    box(14,mx,y,y+lvl(ax,az,bx,bz,sw),mz,sw,L+sw,3.9,yaw);
+    box(14,mx,y,y+h,mz,sw,L+sw,3.9,yaw);
     if(rnd()<.4)fine(()=>{const c=Math.cos(yaw),s=Math.sin(yaw),e=rnd()<.5?-1:1,px=mx+c*e*(sw/2+3),pz=mz-s*e*(sw/2+3);if(octR(px,pz)<OW2.stair[2]+3)return;box(0,px,y,y+16,pz,1,1,.6);box(2,px-c*e*2.5,y+15.4,y+16.2,pz+s*e*2.5,1.4,4.5,1,yaw)})};
   const deckCell=(D,C)=>{const E=D.E,{i,j}=C,U=D.U,V=D.V,a0=U[i],a1=U[i+1],b0=V[j],b1=V[j+1],W=D.W,yaw=D.a,sw=D.T.sw,[x,z]=W((a0+a1)/2,(b0+b1)/2);
     box(13,x,E-6,E,z,a1-a0,b1-b0,.45,yaw);
     for(const [ua,va,ub,vb,du,dv,ni,nj] of[[a0,b0,a0,b1,-1,0,i-1,j],[a1,b0,a1,b1,1,0,i+1,j],[a0,b0,a1,b0,0,-1,i,j-1],[a0,b1,a1,b1,0,1,i,j+1]]){
       const nb=D.C.get(ni*1000+nj),len=Math.hypot(ub-ua,vb-va),[px,pz]=W((ua+ub)/2-du*sw/4,(va+vb)/2-dv*sw/4),[ex,ez]=W((ua+ub)/2,(va+vb)/2);
-      box(14,px,E,E+.25,pz,du?sw/2:len,du?len:sw/2,1.9,yaw);{const tr=du?sw/2:0,[qa,qb]=W(du?(ua+ub)/2-du*sw/4:ua+tr,du?va+tr:(va+vb)/2-dv*sw/4),[qc,qd]=W(du?(ua+ub)/2-du*sw/4:ub-tr,du?vb-tr:(va+vb)/2-dv*sw/4);OW2.rd.push([qa,qb,qc,qd,sw/2,E,.3])}fine(()=>box(1,ex,E-6.5,E-6,ez,du?1:len*.8,du?len*.8:1,1,yaw));
+      box(14,px,E,E+.25,pz,du?sw/2:len,du?len:sw/2,1.9,yaw);{const tr=du?sw/2:0,[qa,qb]=W(du?(ua+ub)/2-du*sw/4:ua+tr,du?va+tr:(va+vb)/2-dv*sw/4),[qc,qd]=W(du?(ua+ub)/2-du*sw/4:ub-tr,du?vb-tr:(va+vb)/2-dv*sw/4);OW2.rd.push([qa,qb,qc,qd,sw/2,E,.25])}fine(()=>box(1,ex,E-6.5,E-6,ez,du?1:len*.8,du?len*.8:1,1,yaw));
       if(nb&&nb.deck)continue;const [sx,sz]=W(ua,va),[tx,tz]=W(ub,vb);if(BR.some(B=>segD(B.ax,B.az,sx,sz,tx,tz)<16))continue;
       box(7,ex,E,E+3,ez,du?1.5:len,du?len:1.5,.6,yaw);fine(()=>box(1,ex,E+3,E+3.3,ez,du?.6:len,du?len:.6,1,yaw))}
     for(const [u,v] of[[C.u0+6,C.v0+6],[C.u1-6,C.v0+6],[C.u0+6,C.v1-6],[C.u1-6,C.v1-6]]){const [px,pz]=W(u,v);box(0,px,0,E-6,pz,8,8,.5,yaw);box(4,px,E-9,E-6,pz,12,12,.9,yaw)}

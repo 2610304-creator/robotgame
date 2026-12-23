@@ -100,7 +100,7 @@ function padAt(x,z){if(ORGC){const o=orgPad(x,z);if(o!==undefined)return o}const
 
 // ---------- decks: expressways, ramps, bridges, garages (walkable surfaces above the ground) ----------
 const DK=new Map(),DKS=48,dkKey=(x,z)=>Math.floor((x+HALF)/DKS)*1000+Math.floor((z+HALF)/DKS);
-function deckH(s,x,z){const dx=s.bx-s.ax,dz=s.bz-s.az;let t=((x-s.ax)*dx+(z-s.az)*dz)/s.L2;if(t<-.02||t>1.02)return null;t=clamp(t,0,1);
+function deckH(s,x,z){const dx=s.bx-s.ax,dz=s.bz-s.az;let t=((x-s.ax)*dx+(z-s.az)*dz)/s.L2;const e=Math.min(.02,1.2/Math.sqrt(s.L2));/* a little past the ends, never more than 1.2 m */if(t<-e||t>1+e)return null;t=clamp(t,0,1);
   const px=s.ax+dx*t,pz=s.az+dz*t;if((x-px)**2+(z-pz)**2>s.w*s.w)return null;return s.ha+(s.hb-s.ha)*t}
 function dkAdd(ax,az,ha,bx,bz,hb,w){const s={ax,az,ha,bx,bz,hb,w,L2:(bx-ax)**2+(bz-az)**2||1};
   for(let i=Math.floor((Math.min(ax,bx)-w+HALF)/DKS);i<=Math.floor((Math.max(ax,bx)+w+HALF)/DKS);i++)for(let j=Math.floor((Math.min(az,bz)-w+HALF)/DKS);j<=Math.floor((Math.max(az,bz)+w+HALF)/DKS);j++){const k=i*1000+j;let L=DK.get(k);if(!L)DK.set(k,L=[]);L.push(s)}}

@@ -535,7 +535,7 @@ function padAt(x,z){if(ORGC){const o=orgPad(x,z);if(o!==undefined)return o}const
 
 // ---------- decks: expressways, ramps, bridges, garages (walkable surfaces above the ground) ----------
 const DK=new Map(),DKS=48,dkKey=(x,z)=>Math.floor((x+HALF)/DKS)*1000+Math.floor((z+HALF)/DKS);
-function deckH(s,x,z){const dx=s.bx-s.ax,dz=s.bz-s.az;let t=((x-s.ax)*dx+(z-s.az)*dz)/s.L2;if(t<-.02||t>1.02)return null;t=clamp(t,0,1);
+function deckH(s,x,z){const dx=s.bx-s.ax,dz=s.bz-s.az;let t=((x-s.ax)*dx+(z-s.az)*dz)/s.L2;const e=Math.min(.02,1.2/Math.sqrt(s.L2));/* a little past the ends, never more than 1.2 m */if(t<-e||t>1+e)return null;t=clamp(t,0,1);
   const px=s.ax+dx*t,pz=s.az+dz*t;if((x-px)**2+(z-pz)**2>s.w*s.w)return null;return s.ha+(s.hb-s.ha)*t}
 function dkAdd(ax,az,ha,bx,bz,hb,w){const s={ax,az,ha,bx,bz,hb,w,L2:(bx-ax)**2+(bz-az)**2||1};
   for(let i=Math.floor((Math.min(ax,bx)-w+HALF)/DKS);i<=Math.floor((Math.max(ax,bx)+w+HALF)/DKS);i++)for(let j=Math.floor((Math.min(az,bz)-w+HALF)/DKS);j<=Math.floor((Math.max(az,bz)+w+HALF)/DKS);j++){const k=i*1000+j;let L=DK.get(k);if(!L)DK.set(k,L=[]);L.push(s)}}
@@ -6365,16 +6365,16 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
             const E=[];for(let e=e0;e<e1-.01;e+=3)E.push(e);E.push(e1);for(const e of E){const [px,,pz]=W(a+e,u,0);box(0,px,hT(e)-.3,hN(e)+3.6,pz,.25,.25,.7,fa)}e0=d1+1.2+.5;if(d1>=D)break}}})}}
   yield;// ---- grand avenues: a plateau section on all eight; the even ones ramp down to the ground, the odd ones carry the skyways ----
   for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=3300,P=r=>[cx+ux*r,cz+uz*r];
-    const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.7]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
-    lane(700,R0,TOP);if(k%2){lane(OW2.stair[2]-2,r1,0);continue}lane(R1,r1,0);OW2.sl.push([...P(R0),TOP+2,...P(R1),2,45]);
-    const L=Math.hypot(R1-R0,TOP),tl=Math.atan2(TOP,R1-R0),[mx,mz]=P((R0+R1)/2);box(14,mx,TOP/2-2,TOP/2+2.05,mz,90,L,.9,a+PI,-tl);
-    for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,TOP/2+2,TOP/2+5.6,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,TOP/2,TOP/2+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
+    const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.35,90]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
+    lane(700,R0,TOP);if(k%2){lane(OW2.stair[2]-2,r1,0);continue}lane(R1,r1,0);OW2.sl.push([...P(R0),TOP+.35,...P(R1),.35,45]);
+    const RT=TOP,HM=(TOP+.7)/2-2.07,L=Math.hypot(R1-R0,RT),tl=Math.atan2(RT,R1-R0),[mx,mz]=P((R0+R1)/2);/* its surface runs from the plateau's avenue to the one below, no lip at either end */box(14,mx,HM-2,HM+2.05,mz,90,L,.9,a+PI,-tl);
+    for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,HM+2,HM+5.6,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,HM,HM+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
     for(let r=R0+150;r<R1;r+=160){const [px,pz]=P(r),h=TOP*(R1-r)/(R1-R0)-3;prism(0,px,0,h,pz,50,12,.55,a);prism(4,px,h-1.5,h+.08,pz,54,14,1,a)}}
-  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.57:.55]);strip(14,ax,az,bx,bz,0,i%2?.32:.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
+  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.32:.3,70]);strip(14,ax,az,bx,bz,0,i%2?.32:.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
   yield;// ---- skyways: from the plateau edge down to 64 m, level across the city, down to the ground past it; piers clear of the expressways
   // (over the stands they rise through the rows, as the avenue ramps' do) ----
   for(let k=1;k<AV;k+=2){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),P=r=>[cx+ux*r,cz+uz*r],W=34;
-    for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(14,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);OW2.sl.push([ax,az,y0+.2,bx,bz,y1+.2,W/2-2]);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,.3]);
+    for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(14,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);OW2.sl.push([ax,az,y0+.2,bx,bz,y1+.2,W/2-2]);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,0]);
       for(const e of[-1,1]){const ox=uz*e,oz=-ux*e;ramp(7,ax+ox*(W/2-.6),az+oz*(W/2-.6),y0+3.6,bx+ox*(W/2-.6),bz+oz*(W/2-.6),y1+3.6,1.2,3.6,.6);fine(()=>ramp(1,ax+ox*(W/2-1.25),az+oz*(W/2-1.25),y0+2.32,bx+ox*(W/2-1.25),bz+oz*(W/2-1.25),y1+2.32,.1,.14));fine(()=>ramp(1,ax+ox*(W/2+.2),az+oz*(W/2+.2),y0-2.2,bx+ox*(W/2+.2),bz+oz*(W/2+.2),y1-2.2,.5,.8))}}
     for(let r=940;r<10700;r+=240){const y=skY(r);if(y<12||Math.abs(r-RINGS[1])<50||Math.abs(r-RINGS[2])<50)continue;const [px,pz]=P(r);if(nearEX(px,pz,10))continue;
       prism(0,px,0,y-12,pz,12,12,.5,a);prism(0,px,y-12,y-5,pz,W*.85,14,.55,a);prism(4,px,y-13,y-12,pz,16,16,1,a)}}
@@ -6382,7 +6382,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   // barriers and parapets 3.6 m high and sign gantries 18 m (under an upper deck as high as it leaves room): a person's 1.1 m and 5.5 m at the robot's scale ----
   const xway=(R,decks)=>{const yt=decks[decks.length-1],y1=decks[0],Lr=y1/.08;for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1),L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,yaw=Math.atan2(ux,uz);
       let nx=uz,nz=-ux;if(nx*((ax+bx)/2-cx)+nz*((az+bz)/2-cz)<0){nx=-nx;nz=-nz}const t0=L*.15,P=(t,l)=>[ax+ux*t+nx*l,az+uz*t+nz*l];
-      OW2.ob.push([ax,az,bx,bz,40,0,yt+2]);for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(14,ax,az,bx,bz,y,y+(i%2?.22:.2),26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.32:.3]);
+      OW2.ob.push([ax,az,bx,bz,40,0,yt+2]);for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(14,ax,az,bx,bz,y,y+(i%2?.22:.2),26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.22:.2]);
         for(const e of[-1,1]){const seg=(ta,tb)=>{const [px,pz]=P(ta,e*13.4),[qx,qz]=P(tb,e*13.4);strip(7,px,pz,qx,qz,y,y+3.6,1.2,.6);fine(()=>{const [lx,lz]=P(ta,e*12.76),[mx,mz]=P(tb,e*12.76);strip(1,lx,lz,mx,mz,y+2.25,y+2.39,.1)})};
           fine(()=>{for(let t=30;t<L-10;t+=60){const [lx,lz]=P(t,e*13.4),[hx,hz]=P(t,e*11.4);const g=y+Math.min(18,(decks.find(v=>v>y)||1e9)-4.5-y);box(0,lx,y+3.6,g,lz,.5,.5,.6,yaw);box(0,hx,g-.4,g,hz,4.4,.6,.6,yaw);box(9,hx-nx*e*1.4,g-.55,g-.4,hz-nz*e*1.4,1.6,.8,1,yaw)}});if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
           fine(()=>{const [px,pz]=P(0,e*14.2),[qx,qz]=P(L,e*14.2);strip(1,px,pz,qx,qz,y-2.6,y-2,.4)})}}
@@ -6402,15 +6402,15 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
       if(segD(S[0],S[1],o[0],o[1],o[2],o[3])<m||segD(S[2],S[3],o[0],o[1],o[2],o[3])<m||segD(o[0],o[1],S[0],S[1],S[2],S[3])<m||segD(o[2],o[3],S[0],S[1],S[2],S[3])<m||(sg(S[0],S[1],o)*sg(S[2],S[3],o)<0&&sg(o[0],o[1],S)*sg(o[2],o[3],S)<0))u.add(o[5])}
     while(u.has(S[5])&&S[5]<4)S[5]++;const k=i*1e5+j;if(!SG.has(k))SG.set(k,[]);SG.get(k).push(S);return .326+S[5]*.005};
   const street=(a,b,sw,tr)=>{const [ax,az]=a,[bx,bz]=b,mx=(ax+bx)/2,mz=(az+bz)/2;if(cliff(ax,az)||cliff(bx,bz)||inShaft(mx,mz,0)||nearEX(mx,mz,0))return;const y=gy(mx,mz),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
-    if(y<1){const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,.3])}
+    let h=0;if(y<1){h=lvl(ax,az,bx,bz,sw);const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,h])}
     if(y>1){if(rnd()<.4)rnd();return}  // nothing on the plaza (the draws are kept, so the rest of the map stays as it was)
-    box(14,mx,y,y+lvl(ax,az,bx,bz,sw),mz,sw,L+sw,3.9,yaw);
+    box(14,mx,y,y+h,mz,sw,L+sw,3.9,yaw);
     if(rnd()<.4)fine(()=>{const c=Math.cos(yaw),s=Math.sin(yaw),e=rnd()<.5?-1:1,px=mx+c*e*(sw/2+3),pz=mz-s*e*(sw/2+3);if(octR(px,pz)<OW2.stair[2]+3)return;box(0,px,y,y+16,pz,1,1,.6);box(2,px-c*e*2.5,y+15.4,y+16.2,pz+s*e*2.5,1.4,4.5,1,yaw)})};
   const deckCell=(D,C)=>{const E=D.E,{i,j}=C,U=D.U,V=D.V,a0=U[i],a1=U[i+1],b0=V[j],b1=V[j+1],W=D.W,yaw=D.a,sw=D.T.sw,[x,z]=W((a0+a1)/2,(b0+b1)/2);
     box(13,x,E-6,E,z,a1-a0,b1-b0,.45,yaw);
     for(const [ua,va,ub,vb,du,dv,ni,nj] of[[a0,b0,a0,b1,-1,0,i-1,j],[a1,b0,a1,b1,1,0,i+1,j],[a0,b0,a1,b0,0,-1,i,j-1],[a0,b1,a1,b1,0,1,i,j+1]]){
       const nb=D.C.get(ni*1000+nj),len=Math.hypot(ub-ua,vb-va),[px,pz]=W((ua+ub)/2-du*sw/4,(va+vb)/2-dv*sw/4),[ex,ez]=W((ua+ub)/2,(va+vb)/2);
-      box(14,px,E,E+.25,pz,du?sw/2:len,du?len:sw/2,1.9,yaw);{const tr=du?sw/2:0,[qa,qb]=W(du?(ua+ub)/2-du*sw/4:ua+tr,du?va+tr:(va+vb)/2-dv*sw/4),[qc,qd]=W(du?(ua+ub)/2-du*sw/4:ub-tr,du?vb-tr:(va+vb)/2-dv*sw/4);OW2.rd.push([qa,qb,qc,qd,sw/2,E,.3])}fine(()=>box(1,ex,E-6.5,E-6,ez,du?1:len*.8,du?len*.8:1,1,yaw));
+      box(14,px,E,E+.25,pz,du?sw/2:len,du?len:sw/2,1.9,yaw);{const tr=du?sw/2:0,[qa,qb]=W(du?(ua+ub)/2-du*sw/4:ua+tr,du?va+tr:(va+vb)/2-dv*sw/4),[qc,qd]=W(du?(ua+ub)/2-du*sw/4:ub-tr,du?vb-tr:(va+vb)/2-dv*sw/4);OW2.rd.push([qa,qb,qc,qd,sw/2,E,.25])}fine(()=>box(1,ex,E-6.5,E-6,ez,du?1:len*.8,du?len*.8:1,1,yaw));
       if(nb&&nb.deck)continue;const [sx,sz]=W(ua,va),[tx,tz]=W(ub,vb);if(BR.some(B=>segD(B.ax,B.az,sx,sz,tx,tz)<16))continue;
       box(7,ex,E,E+3,ez,du?1.5:len,du?len:1.5,.6,yaw);fine(()=>box(1,ex,E+3,E+3.3,ez,du?.6:len,du?len:.6,1,yaw))}
     for(const [u,v] of[[C.u0+6,C.v0+6],[C.u1-6,C.v0+6],[C.u0+6,C.v1-6],[C.u1-6,C.v1-6]]){const [px,pz]=W(u,v);box(0,px,0,E-6,pz,8,8,.5,yaw);box(4,px,E-9,E-6,pz,12,12,.9,yaw)}
@@ -6683,7 +6683,7 @@ function ow2WalkInit(){if(OW2W.grid)return;const g=OW2W.grid=new Map(),CS=OW2W.C
   // city blocks: low platforms clad in deck modules (about 0.95 m high as drawn)
   for(const [x,z,a,w,d,y] of OW2.blk)rb(x,z,w,d,a,y,y+.95);
   // walking surfaces: roads and decks at their surface height, the slopes as they climb
-  for(const [ax,az,bx,bz,w,y,h] of OW2.rd)dkAdd(ax,az,y+h,bx,bz,y+h,w/2);
+  for(const [ax,az,bx,bz,w,y,h,pw] of OW2.rd)dkAdd(ax,az,y+h,bx,bz,y+h,(pw||w)/2);// pw: the paved width where the plan keeps more room
   for(const [ax,az,ya,bx,bz,yb,hw] of OW2.sl)dkAdd(ax,az,ya,bx,bz,yb,hw)}
 // a building's showroom colliders in its own frame, in 8 m cells (made once per model)
 const OW2LC=new Map();function ow2Local(bl){let L=OW2LC.get(bl);if(L!==undefined)return L;const B=shPre(bl,0,0);L=null;
@@ -6704,7 +6704,9 @@ function ow2Plaza(x,z,flat){const O=OW2.oct,SB=OW2.stSB;if(!O||!SB)return 0;cons
     const ex=bx-ax,ez=bz-az,t=clamp(((dx-ax)*ex+(dz-az)*ez)/(ex*ex+ez*ez),0,1),q=Math.hypot(dx-ax-ex*t,dz-az-ez*t),fa=i*Math.PI/4+Math.PI/4,sg=dx*Math.sin(fa)+dz*Math.cos(fa)-a;
     si=Math.max(si,sg);qm=Math.min(qm,q)}
   const d=si>0?qm:si;
-  if(d<.8)return O.TOP+1.1;for(const [d0,d1,h,m] of SB)if(d>=d0&&d<d1)return m!==7||flat?h:h+OW2.stRS*(d1-d)/(d1-d0);return 0}
+  if(d<.8){// the plateau's plates (1.1 m); where the eight avenues leave it there are none: the road's own surface, bare floor beside it
+    const k=Math.round(Math.atan2(dx,dz)/(Math.PI/4))*Math.PI/4,al=dx*Math.sin(k)+dz*Math.cos(k),lt=Math.abs(dx*Math.cos(k)-dz*Math.sin(k));if(al>698&&lt<95)return O.TOP+lerp(1.1,lt<45?.35:.2,Math.min(1,(al-698)/2));return O.TOP+1.1}
+  for(const [d0,d1,h,m] of SB)if(d>=d0&&d<d1)return m!==7||flat?h:h+OW2.stRS*(d1-d)/(d1-d0);return 0}
 function ow2Walk(on){on=!!on;if(OW2W.on===on)return;const F=FIGHTERS[0],P=F.P,S=OW2.sp;OW2W.on=on;document.body.classList.toggle('ow2w',on);$('ow2m').textContent=on?'관전':'캐릭터';
   if(on){ow2WalkInit();P.pos.set(S.x,S.y,S.z);const y=Math.max(groundAt(S.x,S.z,S.y),colTopAt(S.x,S.z,S.y,1.4));P.pos.set(S.x,y,S.z);P.vel.set(0,0,0);P.vy=0;P.face=camYawV+PI;F.H.root.visible=true;camYaw=camYawV;camPitch=camPitchV=.3}
   else{S.x=P.pos.x;S.y=P.pos.y+25;S.z=P.pos.z;F.H.root.visible=false}}
@@ -8025,6 +8027,17 @@ function footprint(F){const P=F.P,H=F.H,md=P.mode==='car'?(P.K<.02?'car':null):(
 function collideFP(P,FP,st,bh,sk){let hit=null;const c=Math.cos(P.face),s=Math.sin(P.face);for(const [lx,lz] of FP.c){const ox=lx*c+lz*s,oz=-lx*s+lz*c;_fpW9.set(P.pos.x+ox,P.pos.y,P.pos.z+oz);
     const h=collide(_fpW9,FP.r,st,bh,sk);if(h){P.pos.x=_fpW9.x-ox;P.pos.z=_fpW9.z-oz;hit=h}}return hit}
 function climbFP(P,FP,sk){const c=Math.cos(P.face),s=Math.sin(P.face),[lx,lz]=FP.c[0];_fpW9.set(P.pos.x+lx*c+lz*s,P.pos.y,P.pos.z-lx*s+lz*c);return climbCol(_fpW9,FP.r,undefined,undefined,sk)}
+// a car stands on its own wheels: the ground under each wheel gives the nose-up angle, the sideways lean and the height of the body, on
+// ramps, decks, plaza stands, terrain and kerbs alike (the same surfaces it drives on). P.pitch nose up, P.roll left (+x) side up, P.lift height
+function carWheels(H){if(H._cw)return H._cw;let x=0,z0=0,z1=0;for(const w of H.wheels){const q=H.parts.find(p=>p.g===w.w.g),v=q&&q.carM.elements;if(v){x=Math.max(x,Math.abs(v[12]));z0=Math.min(z0,v[14]);z1=Math.max(z1,v[14])}}
+  return H._cw=x?{x,z0,z1}:{x:.86,z0:-1.45,z1:1.45}}
+function carGround(x,z,y){return Math.max(groundAt(x,z,y),colTopAt(x,z,y+.35,0))}
+function carLevel(F,dt){const P=F.P,H=F.H;let tp=0,tr=0,tl=0;
+  if((P.mode==='car'||P.K<1)&&!P.wasAir){/* while it changes too: the lean goes with the car shape (1-K) */const s=H.HSC,W=carWheels(H),f=fwd(F),x=P.pos.x,z=P.pos.z,hx=W.x*s,za=W.z0*s,zb=W.z1*s,pk=P.pitch||0,rl=P.roll||0;
+    // looked for from the height the body's present lean puts that corner at, so a long steep ramp is found under the front wheels too; a drop past an edge counts as level
+    const at=(a,b)=>{const y=P.pos.y+Math.max(0,b*Math.tan(pk)+a*Math.tan(rl)),h=carGround(x+f.z*a+f.x*b,z-f.x*a+f.z*b,y),m=.75*Math.hypot(a,b);return h<P.pos.y-m?P.pos.y:Math.min(h,P.pos.y+m)};
+    const a=at(hx,zb),b=at(-hx,zb),c=at(hx,za),d=at(-hx,za),L=zb-za,sl=(a+b-c-d)/2/L;tp=Math.atan(sl);tr=Math.atan((a+c-b-d)/4/hx*Math.cos(tp));tl=Math.max((a+b)/2-sl*zb,carGround(x,z,P.pos.y)-.1*s)-P.pos.y}
+  const k=1-Math.exp(-20*dt);P.pitch=lerp(P.pitch||0,tp,k);P.roll=lerp(P.roll||0,tr,k);P.lift=lerp(P.lift||0,tl,k)}
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3))toggleTf(F);
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
@@ -8047,7 +8060,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
     P.pos.y=gy;P.vy=0;P.wasAir=false;P.airTop=gy}else{P.wasAir=true;P.airTop=Math.max(P.airTop??P.pos.y,P.pos.y)}
   if(P.landT>0){P.landT=Math.max(0,P.landT-dt);const u=1-P.landT/P.landD,k=Math.pow(u<.6?.08:Math.max(1e-3,ss(.6,1,u)),dt*60);P.vel.x*=k;P.vel.z*=k}
   P.gy=gy;P.wet=inWater(P.pos.x,P.pos.z,P.pos.y);stairStep(F,dt);
-  {let tp=0;if(P.mode==='car'&&!P.wasAir){const f=fwd(F),y=P.pos.y+1;const gA=(x,z)=>P.pos.x>20000?Math.max(0,colTopAt(x,z,y,.3)):groundAt(x,z,y);tp=Math.atan2(gA(P.pos.x+f.x*1.9,P.pos.z+f.z*1.9)-gA(P.pos.x-f.x*1.9,P.pos.z-f.z*1.9),3.8)}P.pitch=lerp(P.pitch||0,tp,1-Math.exp(-10*dt))}
+  carLevel(F,dt);
   if(P.mode==='car'&&Math.abs(P.carSpd||0)>11){const f=fwd(F);if(breakNear(P.pos.x+f.x*2.2,P.pos.y+1,P.pos.z+f.z*2.2,1.3,f.x,f.z,Math.abs(P.carSpd))){P.carSpd*=.8;if(F.isPlayer)shake=Math.max(shake,.25)}}
   {const f=fwd(F),cv=P.mode==='car'?P.carSpd||0:0;kickSmall(P.pos.x,P.pos.z,P.mode==='car'?f.x*cv:P.vel.x,P.mode==='car'?f.z*cv:P.vel.z,(P.mode==='car'?1.5:1.1)*s)}
   const pushed=bodyPush(P.pos.x,P.pos.z,P.vel.x,P.vel.z,(P.mode==='car'?1.5:1.1)*s,P.mode==='car'?1.05:.8);
@@ -8115,7 +8128,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){wreckEnd(F);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1;
+  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
 function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
@@ -8414,7 +8427,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);if(CN[s]&&!CN[s].userData.gun){bn.hand[s].position.y+=.55*ss(0,.45,c);CN[s].position.y=-.38-.6*ss(.35,1,c);CN[s].visible=c>.02}
     if(FLASH[s]){const f=FLASH[s];f.material.opacity=Math.max(0,f.material.opacity-dt*9)}}
   cannonPose(H);const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot';let cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;if(P.pos.x>20000&&P.mode==='robot'&&(cl||(P.cbw||0)>.02))cb=climbBack(F,cb,cl);P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
-    if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s+(F.stair?F.stair.off:0);root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
+    if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s+(F.stair?F.stair.off:0);root.position.y+=(P.lift||0)*(1-P.K);root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),(P.roll||0)*(1-P.K));const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
   {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2)||(P.state==='move'&&(F.clipOn==='fight'||F.clipOn==='idle'&&!H.MIX));for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist;h.Fi.visible=fist}}}
   yieldShoulders(H,ss(.9,1,K));root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();

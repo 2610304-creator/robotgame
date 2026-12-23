@@ -17,7 +17,7 @@ function ow2WalkInit(){if(OW2W.grid)return;const g=OW2W.grid=new Map(),CS=OW2W.C
   // city blocks: low platforms clad in deck modules (about 0.95 m high as drawn)
   for(const [x,z,a,w,d,y] of OW2.blk)rb(x,z,w,d,a,y,y+.95);
   // walking surfaces: roads and decks at their surface height, the slopes as they climb
-  for(const [ax,az,bx,bz,w,y,h] of OW2.rd)dkAdd(ax,az,y+h,bx,bz,y+h,w/2);
+  for(const [ax,az,bx,bz,w,y,h,pw] of OW2.rd)dkAdd(ax,az,y+h,bx,bz,y+h,(pw||w)/2);// pw: the paved width where the plan keeps more room
   for(const [ax,az,ya,bx,bz,yb,hw] of OW2.sl)dkAdd(ax,az,ya,bx,bz,yb,hw)}
 // a building's showroom colliders in its own frame, in 8 m cells (made once per model)
 const OW2LC=new Map();function ow2Local(bl){let L=OW2LC.get(bl);if(L!==undefined)return L;const B=shPre(bl,0,0);L=null;
@@ -38,7 +38,9 @@ function ow2Plaza(x,z,flat){const O=OW2.oct,SB=OW2.stSB;if(!O||!SB)return 0;cons
     const ex=bx-ax,ez=bz-az,t=clamp(((dx-ax)*ex+(dz-az)*ez)/(ex*ex+ez*ez),0,1),q=Math.hypot(dx-ax-ex*t,dz-az-ez*t),fa=i*Math.PI/4+Math.PI/4,sg=dx*Math.sin(fa)+dz*Math.cos(fa)-a;
     si=Math.max(si,sg);qm=Math.min(qm,q)}
   const d=si>0?qm:si;
-  if(d<.8)return O.TOP+1.1;for(const [d0,d1,h,m] of SB)if(d>=d0&&d<d1)return m!==7||flat?h:h+OW2.stRS*(d1-d)/(d1-d0);return 0}
+  if(d<.8){// the plateau's plates (1.1 m); where the eight avenues leave it there are none: the road's own surface, bare floor beside it
+    const k=Math.round(Math.atan2(dx,dz)/(Math.PI/4))*Math.PI/4,al=dx*Math.sin(k)+dz*Math.cos(k),lt=Math.abs(dx*Math.cos(k)-dz*Math.sin(k));if(al>698&&lt<95)return O.TOP+lerp(1.1,lt<45?.35:.2,Math.min(1,(al-698)/2));return O.TOP+1.1}
+  for(const [d0,d1,h,m] of SB)if(d>=d0&&d<d1)return m!==7||flat?h:h+OW2.stRS*(d1-d)/(d1-d0);return 0}
 function ow2Walk(on){on=!!on;if(OW2W.on===on)return;const F=FIGHTERS[0],P=F.P,S=OW2.sp;OW2W.on=on;document.body.classList.toggle('ow2w',on);$('ow2m').textContent=on?'관전':'캐릭터';
   if(on){ow2WalkInit();P.pos.set(S.x,S.y,S.z);const y=Math.max(groundAt(S.x,S.z,S.y),colTopAt(S.x,S.z,S.y,1.4));P.pos.set(S.x,y,S.z);P.vel.set(0,0,0);P.vy=0;P.face=camYawV+PI;F.H.root.visible=true;camYaw=camYawV;camPitch=camPitchV=.3}
   else{S.x=P.pos.x;S.y=P.pos.y+25;S.z=P.pos.z;F.H.root.visible=false}}
