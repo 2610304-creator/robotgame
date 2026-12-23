@@ -13,3 +13,7 @@ Light: `src/20c-robot-env.js` gives robots in daylight a reflection with a dark 
 ## Heads in the manner of film robots (V320)
 `build_heads.py` (`c_head` Chugo, `g_head` mass-production units, `m_head` Slabshot) with the helpers in `head_kit.py`: `patch()` turns a small control cage into a plate (subdivision surface with chosen creases, thickness, bevelled rim marked as bare steel), `eye()` builds a camera eye (barrel, light ring, iris blades, lens) that sits deep under a brow and lids, `ear()` a turbine with a light ring, `blade()` fins. Dark `core()` hulls fill everything behind the plates. The eyes and their lights are part of the head group, so the old `HEAD_MESH` / `GRUNT_MESH` data is gone.
 Chugo's head sits 3 cm higher and 2 cm further back than before: the chin must clear the chest panel when the head looks down (check the motions after changing a chin).
+
+## Eyes (V321)
+
+No eyeballs: `lens(M, U, L, pal, gap, rim)` in `head_kit.py` sets a flat light plate into a dark plate between the lids. `U` and `L` are its upper and lower edge; if `U` starts at x = 0 the plate runs across the face as one visor, otherwise there is one eye per side. Chugo has two slanted eyes, the mass-production units share a slim chevron visor, Slabshot has a heavy one.

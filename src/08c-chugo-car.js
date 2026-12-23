@@ -424,7 +424,7 @@ function chugoCar(root,parts,wheels,bn){
 
     // inner mechanics (rams, gears, hoses, layered plates under the red armour) are modelled in Blender: tools/mech-blender, one mesh per bone,
     // limb groups mirrored for the left side
-    const FM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},mMech=mechMat(0xffffff,0,0x2fd0ff),mArm=armorPaint(mCar),mech=(k,p,mir)=>{const m=mechMesh('c_'+k,mir,mMech,p);if(MECH_T['ac_'+k])am(k,p,mir);return m},fm=(pre,p,mir,T)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),FM[T[k].m]||mSk,p);m.userData.hard=1}};
+    const FM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},mMech=mechMat(0xffffff,0,0x16b2f4),mArm=armorPaint(mCar),mech=(k,p,mir)=>{const m=mechMesh('c_'+k,mir,mMech,p);if(MECH_T['ac_'+k])am(k,p,mir);return m},fm=(pre,p,mir,T)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),FM[T[k].m]||mSk,p);m.userData.hard=1}};
     // red armour: curved, layered car-panel plates over the mechanics (tools/mech-blender/build_armor.py); their bare metal and light strips are part of the mechanics' mesh
     const am=(k,p,mir)=>mechMesh('ac_'+k,mir,mArm,p);
     // ---- chest: car-paint shell behind the bumper, V-tapering into a keeled graphite rib block; collar plates frame the head ----
@@ -438,7 +438,7 @@ function chugoCar(root,parts,wheels,bn){
     // ---- head: tools/mech-blender/build_heads.py; set back on the neck so the chin clears the chest panel when it looks down ----
     {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(.95);H.position.set(0,-.015,-.02);H0.add(H);
       mech('head',H);// helmet, crest, brow, lids, lens eyes, face, ears (ac_head / c_head)
-      if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.092,.337,.27,.14,0x2fd0ff,.35)}
+      if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.095,.341,.25,.13,0x2fd0ff,.22)}
     // ---- waist: wider than before but still the narrow point of the V: dark core, layered ab plates, red obliques ----
     {const W=wipe(bn.waist);
       mech('waist',W)}// dark core with abdominal plates, two lapped plates round each side

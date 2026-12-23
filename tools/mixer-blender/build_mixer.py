@@ -76,7 +76,7 @@ if want('truck'):
     NS=36   # segments per drum half (72 round)
     # ---------------- cab face -> chest: wrap-around corners, tilt-cab panel lines, chrome-framed grille, fog lamps ----------------
     g='t_cab'
-    f=chopped('cf',(-1.06,1.06,.52,1.70,2.62,2.9),symm([((1.06,1,2.78),(1,0,1.1)),((0,1.70,2.9),(0,1,1.6)),((1.06,1.7,2.8),(1,1,.4))]))
+    f=chopped('cf',(-1.06,1.06,.5225,1.70,2.62,2.9),symm([((1.06,1,2.78),(1,0,1.1)),((0,1.70,2.9),(0,1,1.6)),((1.06,1.7,2.8),(1,1,.4))]))
     rnd(f,.07,5)
     boolean(f,chopped('gr',(-.66,.66,.8,1.4,2.84,3.0),symm([((.66,1.4,0),(1,-.18,0))])))
     boolean(f,box(-.66,.66,1.515,1.59,2.885,3.0))
@@ -94,12 +94,12 @@ if want('truck'):
     put(g,'dark',box(-.66,.66,.8,1.4,2.835,2.85))
     # chrome grille surround (follows the grille's flare) and heavy louvres
     sr=chopped('gs',(-.72,.72,.75,1.45,2.885,2.915),symm([((.72,1.45,0),(1,-.18,0))]))
-    boolean(sr,chopped('gi',(-.66,.66,.8,1.4,2.8,3.0),symm([((.66,1.4,0),(1,-.18,0))]))); done(g,'gun',sr,.012,3)
+    boolean(sr,chopped('gi',(-.6575,.6575,.8025,1.3975,2.8,3.0),symm([((.6575,1.3975,0),(1,-.18,0))]))); done(g,'gun',sr,.012,3)
     for i in range(7):
         y=.84+i*.083; w=.6+.012*i
         b=hl([(-w,y-.012,2.85),(w,y-.012,2.85),(-w,y+.056,2.85),(w,y+.056,2.85),(-w,y+.0,2.895),(w,y+.0,2.895),(-w,y+.044,2.885),(w,y+.044,2.885)]); done(g,'gun',b,.006,2)
     # emblem: an original angular shield in the plate recess
-    put(g,'dark',box(-.66,.66,1.515,1.59,2.88,2.886))
+    put(g,'dark',box(-.66,.66,1.515,1.59,2.88,2.888))
     for s in (1,-1): put(g,'light',box(min(s*.19,s*.635),max(s*.19,s*.635),1.545,1.560,2.885,2.892))
     em=hl([(x,y,z) for z in (2.886,2.9) for x,y in ((-.16,1.585),(.16,1.585),(.06,1.515),(0,1.505),(-.06,1.515))]); done(g,'chrome',em,.002)
     # bumper centre: black step with tread plates, plate, tow eye, fog lamps
@@ -112,7 +112,7 @@ if want('truck'):
     # ---------------- headlight units with the bumper corners -> knee lamps ----------------
     g='t_lampR'
     bc=chopped('bc',(.56,1.08,.42,.74,2.68,2.98),[((1.08,.6,2.98),(1,0,1.3)),((.8,.42,2.98),(0,-1,.6))]); done(g,'black',bc,.04,4)
-    put(g,'gun',box(.6,1.0,.42,.46,2.72,2.9))
+    put(g,'gun',box(.6,1.0,.4175,.46,2.72,2.9))
     hh=chopped('hh',(.58,1.07,.735,1.08,2.7,2.92),[((1.07,.9,2.92),(1,0,1.2)),((.58,1.08,2.92),(0,1,.5))]); done(g,'paint',hh,.04,4)
     put(g,'dark',hl([(.62,.8,2.9),(1.0,.8,2.9),(.62,1.03,2.9),(.98,1.03,2.9),(.62,.8,2.925),(.98,.8,2.925),(.62,1.0,2.925),(.96,1.0,2.925)]))
     put(g,'light',box(.64,.965,1.0,1.012,2.9,2.93))
@@ -122,7 +122,7 @@ if want('truck'):
     put(g,'dark',cbox(.80,1.0,.535,.595,2.94,2.978,.01)); put(g,'light',box(.815,.965,.557,.573,2.95,2.982))
     # ---------------- windshield frame -> folds inside the cab: glass, rubber gasket, centre post, parked wipers ----------------
     g='t_wind'
-    fr=hl([(x,y,z) for x in (-1.06,1.06) for (y,z) in ((1.70,2.80),(2.72,2.68),(1.70,2.74),(2.72,2.62))])
+    fr=hl([(x,y,z) for x in (-1.0575,1.0575) for (y,z) in ((1.70,2.80),(2.72,2.68),(1.70,2.74),(2.72,2.62))])
     boolean(fr,hl([(x,y,z) for x in (-.93,.93) for (y,z) in ((1.8,2.85),(2.6,2.75),(1.8,2.6),(2.6,2.5))])); done(g,'paint',fr,.015,3)
     put(g,'glass',hl([(x,y,z) for x in (-.94,.94) for (y,z) in ((1.79,2.78),(2.61,2.7),(1.79,2.765),(2.61,2.685))]))
     gz=lambda y,o=0:2.78-.0976*(y-1.79)+o
@@ -152,7 +152,7 @@ if want('truck'):
     g='t_chassis'
     for s in (1,-1):
         X=lambda a,b_:(min(s*a,s*b_),max(s*a,s*b_))
-        done(g,'frame',box(*X(.48,.62),.72,.98,-3.1,1.9),.008)
+        done(g,'frame',box(*X(.4825,.62),.7225,.9775,-3.0975,1.8975),.008)
         for y in (.72,.95): put(g,'gun',box(*X(.48,.7),y,y+.03,-3.1,1.9))
         for z in [-2.9+k*.35 for k in range(14)]: put(g,'chrome',cyl('x',(.85,z),.014,*X(.62,.635),6))   # frame bolts
         # mixer subframe sill on top of the rail
@@ -230,11 +230,11 @@ if want('truck'):
             o=helix(st+1.0,-1.98,-1.62,4.0,.025,0,.16,rad=True,step=.02); put(g,'gun',o)   # mixing fins seen in the mouth
         # weld seams and the roller ring
         for z,r,w,t,m_ in ((-.8,.975,.025,.012,'frame'),(.8,.975,.025,.012,'frame'),(-1.3,.755,.02,.01,'frame'),(1.075,.855,.02,.01,'frame')):
-            put(g,m_,solid_rev('sm',[(z-w/2,r),(z+w/2,r)],-math.pi/2,math.pi/2,NS,t+.02,M))
-        put(g,'gun',solid_rev('rg',[(-.6,1.005),(-.5,1.005)],-math.pi/2,math.pi/2,NS,.05,M))
+            put(g,m_,solid_rev('sm',[(z-w/2,r),(z+w/2,r)],-math.pi/2,math.pi/2,NS,r-rz(z)+.002,M))
+        put(g,'gun',solid_rev('rg',[(-.6,1.005),(-.5,1.005)],-math.pi/2,math.pi/2,NS,.037,M))
         put(g,'chrome',solid_rev('rg2',[(-.59,1.012),(-.51,1.012)],-math.pi/2,math.pi/2,NS,.01,M))
         # front head with drive flange and bolt ring; rear neck ring; dark drum interior behind the mouth
-        put(g,'paint',solid_rev('fh',[(1.47,.7),(1.52,.66),(1.56,.4)],-math.pi/2,math.pi/2,NS,.04,M))
+        put(g,'paint',solid_rev('fh',[(1.47,.7),(1.52,.66),(1.5575,.4)],-math.pi/2,math.pi/2,NS,.04,M))
         put(g,'gun',solid_rev('fc',[(1.54,.41),(1.56,.41)],-math.pi/2,math.pi/2,NS,.4,M))
         for k in range(6):
             a=-math.pi/2+math.pi*(k+.5)/6; put(g,'chrome',hl([tuple(M@Vector((rr*math.cos(a+da),rr*math.sin(a+da),z))) for rr in (.5,.53) for da in (-.04,.04) for z in (1.5,1.53)]))
@@ -248,7 +248,7 @@ if want('truck'):
     tr=hl([(x,y,z) for z in (-.1,.95) for x,y in ((-.27,-.06),(.27,-.06),(-.23,-.24),(.23,-.24))]); done(g,'gun',tr,.025,3)
     for z in (.1,.45,.8): put(g,'frame',box(-.25,.25,-.25,-.06,z-.02,z+.02))
     for s in (1,-1):
-        for k in range(4): put(g,'yellow' if k%2==0 else 'dark',box(min(s*.2,s*.23),max(s*.2,s*.23),-.18,.18,-.05+k*.25,.2+k*.25))
+        for k in range(4): put(g,'yellow' if k%2==0 else 'dark',box(min(s*.2,s*.23),max(s*.2,s*.23),-.18,.18,-.05+k*.25,min(.2+k*.25,.9475)))
     hp=cyl('y',(0,-.35),.46,.6,.12,32,.18); hi=cyl('y',(0,-.35),.41,.62,.15,32,.14); boolean(hp,hi); done(g,'paint',hp,.012,3)
     rm_=cyl('y',(0,-.35),.48,.58,.64,32); boolean(rm_,cyl('y',(0,-.35),.43,.5,.7,32)); done(g,'gun',rm_,.006)
     rc_=cyl('y',(0,-.35),.49,.6,.62,32); boolean(rc_,cyl('y',(0,-.35),.47,.5,.7,32)); put(g,'chrome',rc_)
@@ -260,7 +260,7 @@ if want('truck'):
     for g,sx,r in (('t_chxA',1,.19),('t_chxB',-1,.165)):
         cx=sx*.9
         # hollow barrel: open bore at both ends, dark baffle deep inside so the muzzle reads as a hole
-        tb=cyl('z',(cx,.55),r,-.77,-.13,24); boolean(tb,cyl('z',(cx,.55),r-.04,-.8,-.1,24)); done(g,'paint',tb,.008)
+        tb=cyl('z',(cx,.55),r,-.7675,-.1325,24); boolean(tb,cyl('z',(cx,.55),r-.04,-.8,-.1,24)); done(g,'paint',tb,.008)
         for z0,z1 in ((-.77,-.72),(-.18,-.13)):
             rg=cyl('z',(cx,.55),r+.022,z0,z1,24); boolean(rg,cyl('z',(cx,.55),r-.02,z0-.03,z1+.03,24)); done(g,'gun',rg,.006)
         ln=cyl('z',(cx,.55),r-.04,-.765,-.135,24); boolean(ln,cyl('z',(cx,.55),r-.06,-.8,-.1,24)); put(g,'bore',ln)   # bore liner
@@ -287,17 +287,17 @@ if want('truck'):
     for y0,y1,z0,z1 in DG: boolean(dr,box(1.05,1.1,y0,y1,z0,z1))
     boolean(dr,box(1.0,1.1,1.29,1.39,1.56,1.96)); done(g,'paint',dr,.01)
     for y0,y1,z0,z1 in DG: put(g,'black',box(1.05,1.052,y0,y1,z0,z1))
-    put(g,'gun',box(1.0,1.002,1.29,1.39,1.56,1.96)); put(g,'gun',box(1.0,1.058,1.29,1.302,1.56,1.96))
+    put(g,'gun',box(1.0,1.002,1.29,1.39,1.56,1.96)); put(g,'gun',box(1.0,1.055,1.29,1.302,1.56,1.96))
     for z in (1.6,1.68,1.76,1.84,1.92): put(g,'frame',box(1.004,1.054,1.302,1.307,z,z+.02))
-    put(g,'chrome',box(1.052,1.06,1.29,1.296,1.56,1.96))
+    put(g,'chrome',box(1.052,1.0575,1.29,1.296,1.56,1.96))
     # window rubber gasket
-    for y0,y1,z0,z1 in ((1.95,1.966,1.55,2.62),(2.534,2.55,1.55,2.62),(1.95,2.55,1.55,1.566),(1.95,2.55,2.604,2.62)): put(g,'black',box(1.04,1.058,y0,y1,z0,z1))
-    put(g,'glass',box(1.04,1.045,1.95,2.55,1.55,2.62)); put(g,'dark',box(1.045,1.052,1.95,1.98,1.55,2.62))
+    for y0,y1,z0,z1 in ((1.95,1.966,1.55,2.62),(2.534,2.55,1.55,2.62),(1.95,2.55,1.55,1.566),(1.95,2.55,2.604,2.62)): put(g,'black',box(1.0375,1.058,y0,y1,z0,z1))
+    put(g,'glass',box(1.04,1.045,1.953,2.547,1.553,2.617)); put(g,'dark',box(1.045,1.052,1.953,1.98,1.553,2.617))
     put(g,'dark',box(1.045,1.05,1.95,2.55,2.31,2.33))
     for y in (1.55,1.75): put(g,'frame',box(1.058,1.064,y,y+.012,1.35,2.65))
     put(g,'dark',box(1.056,1.0625,1.67,1.77,1.53,1.77)); put(g,'chrome',cbox(1.058,1.08,1.7,1.74,1.55,1.75,.008)); put(g,'chrome',cyl('x',(1.72,1.8),.012,1.058,1.068,8))
     put(g,'chrome',cyl('y',(1.09,1.32),.018,1.3,2.5,10)); [put(g,'chrome',box(1.06,1.09,y,y+.02,1.31,1.33)) for y in (1.3,2.48)]
-    put(g,'black',box(1.0,1.18,1.2,1.25,1.5,2.0)); put(g,'gun',box(1.02,1.16,1.25,1.255,1.52,1.98))
+    put(g,'black',box(1.0,1.18,1.2025,1.25,1.5,2.0)); put(g,'gun',box(1.02,1.16,1.25,1.255,1.52,1.98))
     done(g,'gun',cbox(1.052,1.085,2.37,2.47,2.50,2.60,.008),.006,2)                                      # foot of the rear-view camera arm
     done(g,'black',hl([(1.07,y,z) for y in (2.40,2.44) for z in (2.52,2.58)]+[(1.27,y,z) for y in (2.375,2.405) for z in (2.50,2.60)]),.008,2)
     done(g,'black',hl([(1.24,2.35,2.47),(1.24,2.42,2.47),(1.24,2.35,2.60),(1.24,2.41,2.60),(1.24,2.38,2.66),(1.40,2.36,2.47),(1.40,2.41,2.47),(1.40,2.365,2.57),(1.40,2.405,2.57),(1.40,2.385,2.61)]),.014,3)
@@ -305,10 +305,10 @@ if want('truck'):
     # ---------------- cab fender with the front arch -> shoulder pad ----------------
     g='t_fenderR'
     fd=box(.95,1.1,.5,1.19,1.26,2.78); rnd(fd,.04,4); boolean(fd,cyl('x',(.5,1.95),.6,.9,1.2,36)); done(g,'black',fd,.01)
-    lp=cyl('x',(.5,1.95),.66,1.06,1.12,36); boolean(lp,cyl('x',(.5,1.95),.6,1.0,1.2,36)); boolean(lp,box(1.0,1.2,-.3,.5,0,3)); done(g,'black',lp,.008)
+    lp=cyl('x',(.5,1.95),.66,1.06,1.1175,36); boolean(lp,cyl('x',(.5,1.95),.6,1.0,1.2,36)); boolean(lp,box(1.0,1.2,-.3,.5,0,3)); done(g,'black',lp,.008)
     put(g,'amber',box(1.09,1.11,.95,1.0,2.55,2.7))
     for y in (.58,.86):
-        put(g,'black',box(1.0,1.115,y,y+.04,1.27,1.39)); put(g,'chrome',box(1.105,1.12,y,y+.04,1.27,1.39))
+        put(g,'black',box(1.0,1.115,y,y+.04,1.27,1.39)); put(g,'chrome',box(1.1145,1.12,y,y+.04,1.27,1.39))
         for k in range(3): put(g,'gun',box(1.0,1.1,y+.04,y+.045,1.29+k*.035,1.305+k*.035))
     # ---------------- side tanks: water tank (right), fuel tank (left) -> thigh armour ----------------
     g='t_tankR'
@@ -393,7 +393,7 @@ if want('robot'):
     for s in (1,-1):
         X=lambda a,b_:(min(s*a,s*b_),max(s*a,s*b_))
         done(g,'gun',cbox(*X(.72,.88),.62,.95,-.28,.2995,.02))
-        put(g,'gun',hl(octx(.17,*X(.875,1.0),.74,0))); put(g,'frame',hl(octx(.2,*X(.875,.93),.74,0)))
+        put(g,'gun',hl(octx(.17,*X(.8775,1.0),.74,0))); put(g,'frame',hl(octx(.2,*X(.875,.93),.74,0)))
         put(g,'chrome',hl(octx(.13,*X(.99,1.04),.74,0))); put(g,'gun',hl(octx(.185,*X(.96,.985),.74,0)))   # shoulder socket on the ball
         done(g,'gun',cyl('x',(.74,0),.26,*X(.885,.955),32),.01,2)                                         # heavy bolted collar
         for k in range(8):
@@ -403,7 +403,7 @@ if want('robot'):
         # drum-wing mount: knuckle on the back corner, arm running back outside the cab walls, end shaped to the drum shell
         done(g,'gun',cbox(*X(.8,1.2),.84,1.04,-.47,-.36,.015))
         put(g,'chrome',hl(octy(.035,.82,1.06,s*1.13,-.42)))
-        done(g,'frame',chopped('wa',(*X(1.07,1.19),.86,1.02,-1.2,-.36),[((s*1.07,.86,-1.026),(-.3*s,-.06,-1))]),.008)
+        done(g,'frame',chopped('wa',(*X(1.07,1.19),.86,1.02,-1.2,-.3625),[((s*1.07,.86,-1.026),(-.3*s,-.06,-1))]),.008)
         for z in (-.6,-.85): put(g,'chrome',hl(octx(.02,*X(1.185,1.2),.94,z)))
     # chute turret on the right shoulder blade
     done(g,'gun',cbox(.62,1.02,.98,1.47,-.71,-.45,.02)); put(g,'frame',hl(octy(.15,1.4,CH,.82,-.6)))
@@ -430,14 +430,14 @@ if want('robot'):
     # ---------------- forearm (el): elbow barrel, long gauntlet, wrist cuff, wheel axle ----------------
     g='r_el'
     done(g,'gun',cbox(-.26,.26,-1.05,-.99,-.28,.28,.015))
-    put(g,'gun',hl(octx(.07,.3,.418,-.5,0))); put(g,'chrome',hl(octx(.04,.29,.418,-.5,0)))
+    put(g,'gun',hl(octx(.07,.3,.4155,-.5,0))); put(g,'chrome',hl(octx(.04,.29,.418,-.5,0)))
     # ---------------- thigh (th): hip ball, long thigh armour, knee clevis ----------------
     g='r_th'
     put(g,'gun',sph(.19))
     for s in (1,-1): done(g,'gun',cbox(min(s*.23,s*.3),max(s*.23,s*.3),-1.73,-1.4,-.16,.16,.02))
     # ---------------- knee + shin (kn): barrel, lamp mount, long flared shin, wheel axle ----------------
     g='r_kn'
-    put(g,'gun',hl(octx(.07,.3,.438,-.75,.2))); put(g,'chrome',hl(octx(.04,.29,.438,-.75,.2)))
+    put(g,'gun',hl(octx(.07,.3,.4355,-.75,.2))); put(g,'chrome',hl(octx(.04,.29,.438,-.75,.2)))
     # ---------------- foot (ft): sole, armoured toe, low heel, ankle guards ----------------
     g='r_ft'
     done(g,'gun',chopped('ak',(-.24,.24,.045,.25,-.3,.26),[((0,AK,0),(0,1,AKS)),((0,.1,.26),(0,.5,1)),((0,.1,-.3),(0,.5,-1))]),.008)   # ankle housing

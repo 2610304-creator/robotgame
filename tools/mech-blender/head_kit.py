@@ -44,16 +44,14 @@ def blade(M,O,x,lean,w,pal,bev=.004,rim=0.,s0=1,taper=.35):
         o=_mesh('f',P,F);bm=bmesh.new();bm.from_mesh(o.data);bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
         if M.fine and bev:bmesh.ops.bevel(bm,geom=[e for e in bm.edges],offset=bev,segments=1,affect='EDGES',profile=.5,clamp_overlap=True)
         bm.verts.index_update();M.add([v.co[:] for v in bm.verts],[tuple(v.index for v in f.verts) for f in bm.faces],pal,ang=20);bm.free();bpy.data.meshes.remove(o.data)
-def eye(M,x,y,z,r,yaw=.25,pitch=-.06,iris=GLW):
-    """camera-like eye in a dark barrel: steel ring, thin light ring, steel iris blades and a bright lens in the middle"""
-    for s in (1,-1):
-        a=np.array([s*x,y,z]);d=nrm(np.array([s*yaw,pitch,1.]));u=nrm(np.cross([0,1,0],d));v=np.cross(d,u)
-        M.turn(a-d*.05,a+d,[(0,r*1.12,DRK),(.044,r*1.12,GUN),(.052,r*1.02,GRA),(.050,r*.92,DRK),(.040,r*.88,iris),(.040,r*.74,DRK),(.032,r*.46,DRK),(.036,r*.42,iris),(.044,r*.30,iris)],20,.0015)
-        if M.fine:
-            for k in range(7):   # iris blades: overlapping steel leaves round the lens
-                P=[]
-                for q,rr,h in ((0,.78,.040),(.74,.78,.040),(1.02,.45,.047),(.34,.45,.047)):
-                    w=2*np.pi*k/7+q;c=a-d*.05+(u*np.cos(w)+v*np.sin(w))*r*rr;P+=[c+d*(h-.006),c+d*(h+.002)]
-                M.hull(P,GRA,0)
+def lens(M,U,L,pal=GLW,gap=.012,rim=.012):
+    """light plate between an upper edge U and a lower edge L (rows of points, right half; a row that starts at x=0 makes one visor
+    across the face, else one eye per side), sharp flat facets, set into a dark plate that reaches a little past it on every side"""
+    U=[np.array(p,float) for p in U];L=[np.array(p,float) for p in L];mid=abs(U[0][0])<1e-6;n=len(U);D=[[],[]]
+    for k in range(n):
+        e=0 if mid and k==0 else (-1 if k==0 else 1 if k==n-1 else 0)
+        for q,(A,s) in enumerate(((U,1),(L,-1))):D[q].append(tuple(A[k]+np.array([e*rim,s*rim,-gap-(rim*.8 if e>0 else 0)])))
+    patch(M,D,DRK,.014,0,sub=0,edge=False)
+    patch(M,[[tuple(p) for p in U],[tuple(p) for p in L]],pal,.010,.0025,sub=0,edge=False)
 def ear(M,x,y,z,r,prof,seg=28):
     for s in (1,-1):M.turn((s*x,y,z),(s*(x+.1),y,z),[(a,b*r,c) for a,b,c in prof],seg,.003)

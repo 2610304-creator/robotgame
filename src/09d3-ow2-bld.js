@@ -85,9 +85,9 @@ function*ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
 function ow2BldTick(){if(!OW2BL.G)return;const c=camera.position,L=OW2BL.last,now=performance.now();camera.updateMatrixWorld();const e=camera.matrixWorld.elements,fx=-e[8],fy=-e[9],fz=-e[10];
   if((c.x-L.x)**2+(c.y-L.y)**2+(c.z-L.z)**2<400&&fx*OW2BL.f.x+fy*OW2BL.f.y+fz*OW2BL.f.z>.998&&now-L.t<500)return;L.x=c.x;L.y=c.y;L.z=c.z;L.t=now;OW2BL.f.set(fx,fy,fz);
   OW2BL.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);OW2BL.fr.setFromProjectionMatrix(OW2BL.pm);const T=OW2BL.T,P=OW2BL.P,fr=OW2BL.fr,sp=OW2BL.sp,R1=OW2BL.R1;
-  for(const t of T){t.k0=0;t.k1=0}
+  const ox=insO(c.x),oz=insO(c.z);for(const t of T){t.k0=0;t.k1=0}
   for(let i=Math.floor((c.x-R1)/400);i<=Math.floor((c.x+R1)/400);i++)for(let j=Math.floor((c.z-R1)/400);j<=Math.floor((c.z+R1)/400);j++){const A=OW2BL.H.get(i*100000+j);if(!A)continue;
     for(const n of A){const p=P[n],t=T[p[0]],dx=p[5]-c.x,dz=p[6]-c.z,d=Math.sqrt(dx*dx+dz*dz)-t.r;if(d>t.R)continue;sp.center.set(p[5],p[2]+t.h/2,p[6]);sp.radius=Math.hypot(t.r,t.h/2)+30+.07*Math.max(0,d);if(!fr.intersectsSphere(sp))continue;
       const near=d<t.R0&&t.k0<t.c0,a=near?t.A0.array:t.A1.array,o=(near?t.k0++:t.k1++)*16;if(!near&&t.k1>t.c1){t.k1--;continue}
-      const yc=Math.cos(p[4]),ys=Math.sin(p[4]);a[o]=yc;a[o+1]=0;a[o+2]=-ys;a[o+3]=0;a[o+4]=0;a[o+5]=1;a[o+6]=0;a[o+7]=0;a[o+8]=ys;a[o+9]=0;a[o+10]=yc;a[o+11]=0;a[o+12]=p[1];a[o+13]=p[2];a[o+14]=p[3];a[o+15]=1}}
-  for(const t of T){if(!t.A0)continue;for(const [A,k,M] of[[t.A0,t.k0,t.M0],[t.A1,t.k1,t.M1]]){if(k){A.updateRange.offset=0;A.updateRange.count=k*16;A.needsUpdate=true}for(const I of M){I.count=k;I.visible=k>0}}}}
+      const yc=Math.cos(p[4]),ys=Math.sin(p[4]);a[o]=yc;a[o+1]=0;a[o+2]=-ys;a[o+3]=0;a[o+4]=0;a[o+5]=1;a[o+6]=0;a[o+7]=0;a[o+8]=ys;a[o+9]=0;a[o+10]=yc;a[o+11]=0;a[o+12]=p[1]-ox;a[o+13]=p[2];a[o+14]=p[3]-oz;a[o+15]=1}}
+  for(const t of T){if(!t.A0)continue;for(const [A,k,M] of[[t.A0,t.k0,t.M0],[t.A1,t.k1,t.M1]]){if(k){A.updateRange.offset=0;A.updateRange.count=k*16;A.needsUpdate=true}for(const I of M){I.count=k;I.visible=k>0;insAt(I,ox,oz)}}}}

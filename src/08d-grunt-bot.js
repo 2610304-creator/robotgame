@@ -10,11 +10,11 @@ function gruntBot(root,parts,wheels,bn,VR){
   const HDROP=VR===GRUNT.g2?.1:VR===GRUNT.g1?.13:.17;
   const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
   const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
-  const mMech=mechMat(0xc8c7c6,0,0xff2233),mArm=armorPaint(typeof gcarMats==='function'?gcarMats(VR).paint:mPaint),am=(k,p,mir)=>mechMesh('ag_'+k,mir,mArm,p),fm=(k,p,mir)=>{const m=mechMesh('s_'+k,mir,mMech,p);if(MECH_T['ag_'+k])am(k,p,mir);return m};
+  const mMech=mechMat(0xc8c7c6,0,0xe60408),mArm=armorPaint(typeof gcarMats==='function'?gcarMats(VR).paint:mPaint),am=(k,p,mir)=>mechMesh('ag_'+k,mir,mArm,p),fm=(k,p,mir)=>{const m=mechMesh('s_'+k,mir,mMech,p);if(MECH_T['ag_'+k])am(k,p,mir);return m};
   {const C=wipe(bn.chest);fm('chest',C)}
   {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
     {const c=fm('collar',vis(bn.chest));c.position.copy(np);c.position.y-=HDROP;c.userData.collar=1;fm('neck',N)}}
-  {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);fm('head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.095,.322,.27,.12,0xff2233,.4)}
+  {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);fm('head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.07,.322,.28,.13,0xff1018,.22)}
   {const W=wipe(bn.waist);fm('waist',W)}
   {const H=wipe(bn.hips);fm('hips',H)}
   // robot mode: each shoulder wheel sits on a short axle out of the back (hub flange, axle, mount block on the back plate), so it never hangs loose

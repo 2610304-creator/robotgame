@@ -9,10 +9,11 @@ const BLOOM={on:false,rt:null,lv:[],w:0,h:0,blk:new THREE.MeshBasicMaterial({col
   BLOOM.comp=new THREE.ShaderMaterial({uniforms:{t0:{value:null},t1:{value:null},t2:{value:null},k:{value:1}},vertexShader:vs,depthTest:false,depthWrite:false,transparent:true,blending:THREE.AdditiveBlending,
     fragmentShader:'uniform sampler2D t0,t1,t2;uniform float k;varying vec2 vUv;void main(){vec3 c=texture2D(t0,vUv).rgb*.55+texture2D(t1,vUv).rgb*.75+texture2D(t2,vUv).rgb*1.;c*=k;c=c/(1.+c*.35);gl_FragColor=vec4(c,1.);}'});
   BLOOM.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),BLOOM.blur);BLOOM.quad.frustumCulled=false;BLOOM.scn.add(BLOOM.quad)}
+// stencilBuffer: gives the target a 24-bit depth buffer; without it three.js takes 16 bits and glow flickers against the wall behind it
 function bloomSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2()),w=Math.max(2,v.x>>1),h=Math.max(2,v.y>>1);if(w===BLOOM.w&&h===BLOOM.h&&BLOOM.rt)return;BLOOM.w=w;BLOOM.h=h;
   const mk=(a,b)=>new THREE.WebGLRenderTarget(a,b,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,depthBuffer:false});
   if(BLOOM.rt){BLOOM.rt.dispose();for(const L of BLOOM.lv){L[0].dispose();L[1].dispose()}}
-  BLOOM.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});
+  BLOOM.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:true});
   BLOOM.lv=[2,4,8].map(d=>{const a=Math.max(2,Math.round(w/d)),b=Math.max(2,Math.round(h/d));return[mk(a,b),mk(a,b),a,b]})}
 function bloomPass(m,src,dst,dx,dy){BLOOM.quad.material=m;if(m===BLOOM.blur){m.uniforms.tD.value=src;m.uniforms.dir.value.set(dx,dy)}renderer.setRenderTarget(dst);renderer.render(BLOOM.scn,BLOOM.cam)}
 function renderFrame(){robEnvTick();reflRender();
@@ -51,7 +52,8 @@ const REFL={on:false,rt:null,w:0,h:0,cam:new THREE.PerspectiveCamera(),mesh:null
       'vec3 V=normalize(cameraPosition-vW);float f=.35+.65*pow(1.-max(V.y,0.),3.);float d=length(cameraPosition.xz-vW.xz);f*=clamp(1.3-d/700.,0.,1.);'+
       'gl_FragColor=vec4(pow(max(c,0.),vec3(.4545))*k*f,1.);}'})};
 function reflSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2()),w=Math.max(2,v.x>>1),h=Math.max(2,v.y>>1);if(REFL.rt&&w===REFL.w&&h===REFL.h)return;REFL.w=w;REFL.h=h;if(REFL.rt)REFL.rt.dispose();
-  REFL.rt=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter});REFL.mat.uniforms.tR.value=REFL.rt.texture;REFL.mat.uniforms.px.value.set(1/w,1/h)}
+  // half floats: in 8 bits the dark tones of the night scene break into steps that show up as crawling dots on the floor
+  REFL.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:true});REFL.mat.uniforms.tR.value=REFL.rt.texture;REFL.mat.uniforms.px.value.set(1/w,1/h)}
 const _rd=new THREE.Vector3(),_ru=new THREE.Vector3();
 function reflRender(){if(!REFL.on||!GOV.refl()||!REFL.mesh||!REFL.mesh.visible||camera.position.y<.2)return;reflSize();const c=camera,m=REFL.cam;
   m.projectionMatrix.copy(c.projectionMatrix);m.projectionMatrixInverse.copy(c.projectionMatrixInverse);

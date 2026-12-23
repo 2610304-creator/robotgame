@@ -17,14 +17,34 @@ function ow2Noise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*
 // roads in the showroom road's style: a dark deck with fine grain and glowing markings worked out from the piece's own size (box
 // geometry scaled per instance: x across, z along): cyan edge lines, an amber dashed centre line, white dashed lane lines; the
 // instance colour carries the tone (red) and the kind (green x 4): 0 two-way, 1 plain, 2 one-way, 3 street (clear at the crossings)
+// Precision: the city lies 100 km out, where a 32-bit number on the graphics card only holds steps of 8 mm. An instance matrix with
+// such a position makes every corner jump by that much as the camera moves, and thin plates flicker through each other. So each
+// instanced mesh gets a position near its pieces (worked out in 64 bit on the CPU) and its instance matrices are relative to it; the
+// patterns laid out in world space use the relative position plus the origin's remainder (origins are multiples of 16 m, the panel size).
+const OW_WP='(mat3(modelMatrix)*(im*vec4(transformed,1.)).xyz+mod(modelMatrix[3].xyz,16.))',insO=v=>Math.round(v/16)*16;
+function insAt(I,x,z){if(I.position.x===x&&I.position.z===z)return;I.position.set(x,0,z);I.matrix.setPosition(I.position);I.matrixWorld.multiplyMatrices(I.parent.matrixWorld,I.matrix)}
+// Road tops lie millimetres apart where roads meet, and a deck can run for kilometres past the camera; the distance the graphics card
+// interpolates over such a triangle is off by centimetres. So the depth of a level top is worked out per pixel from its height and
+// the view ray. The last centimetres of the side walls are lit like the top, so the step between two decks shows no dark line.
+const _rdV=new THREE.Vector4();
 function ow2RoadMat(){const m=new THREE.MeshStandardMaterial({color:0x1b212b,metalness:.3,roughness:.62,map:shRoadTex()});m.customProgramCacheKey=()=>'ow2road';
-  m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vWP;varying vec2 vRL;varying vec2 vRS;varying float vUp;\n'+s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
-    {mat4 im=modelMatrix;vec3 rs=vec3(1.);
+  const V='varying vec3 vWP;varying vec2 vRL;varying vec2 vRS;varying float vUp;varying float vRH;\n#if __VERSION__>=300\nflat varying float vTop;flat varying vec4 vPJ;\n#else\nvarying float vTop;varying vec4 vPJ;\n#endif\n';
+  m.onBeforeCompile=s=>{s.uniforms.rdVP={get value(){return renderer.getCurrentViewport(_rdV)}};s.vertexShader=V+s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+    {mat4 im=mat4(1.);vec3 rs=vec3(1.);
     #ifdef USE_INSTANCING
-    im=modelMatrix*instanceMatrix;rs=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
+    im=instanceMatrix;rs=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
     #endif
-    vWP=(im*vec4(transformed,1.)).xyz;vRL=vec2(position.x*rs.x,position.z*rs.z);vRS=rs.xz;vUp=normal.y;}`);
-    s.fragmentShader='varying vec3 vWP;varying vec2 vRL;varying vec2 vRS;varying float vUp;\nfloat rdL(float x,float c,float w,float f){return 1.-smoothstep(w*.5-f,w*.5+f,abs(x-c));}\n'+s.fragmentShader
+    vWP=${OW_WP};vRL=vec2(position.x*rs.x,position.z*rs.z);vRS=rs.xz;vUp=normal.y;vRH=(.5-position.y)*rs.y;
+    vTop=abs(im[0].y)+abs(im[2].y)<1e-4?(modelMatrix*(im*vec4(transformed,1.))).y:-1e6;vPJ=vec4(1./projectionMatrix[0][0],1./projectionMatrix[1][1],projectionMatrix[2][0],projectionMatrix[2][1]);}`);
+    s.fragmentShader=V+'uniform vec4 rdVP;\nfloat rdL(float x,float c,float w,float f){return 1.-smoothstep(w*.5-f,w*.5+f,abs(x-c));}\n'+s.fragmentShader
+      .replace('#include <logdepthbuf_fragment>',`float rdD=0.;
+      #if defined(USE_LOGDEPTHBUF)&&defined(USE_LOGDEPTHBUF_EXT)
+      rdD=vFragDepth;if(vUp>.5&&vTop>-1e5){float ry=dot(viewMatrix[1].xyz,vec3(((gl_FragCoord.xy-rdVP.xy)/rdVP.zw*2.-1.+vPJ.zw)*vPJ.xy,-1.)),t=(vTop-cameraPosition.y)/ry;if(t>0.)rdD=1.+t;}
+      #endif
+      #define vFragDepth rdD
+      #include <logdepthbuf_fragment>
+      #undef vFragDepth`)
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(abs(vUp)<.5&&vRH<.03)normal=normalize(viewMatrix[1].xyz);')
       .replace('#include <map_fragment>','{vec4 texelColor=texture2D(map,vWP.xz/8.);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;}')
       .replace('#include <color_fragment>',`#ifdef USE_INSTANCING_COLOR
       diffuseColor.rgb*=vColor.r;float rdK=floor(vColor.g*4.+.5);
@@ -47,7 +67,7 @@ function ow2Kit(G,seed,flat){
   if(!OW2.MAT){const M=shMats(),X=shTex(),mt=X.map.clone();mt.needsUpdate=true;mt.wrapS=mt.wrapT=THREE.RepeatWrapping;
     // painted metals: the panel texture is laid out in world space on every face, so stretched pieces keep 16 m panels
     const tri=(c,me,ro,map=mt)=>{const m=new THREE.MeshStandardMaterial({color:c,metalness:me,roughness:ro,map});m.customProgramCacheKey=()=>'ow2tri'+(map===mt?'':'r');
-      m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vWP;varying vec3 vWN;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{mat4 im=modelMatrix;\n#ifdef USE_INSTANCING\nim=modelMatrix*instanceMatrix;\n#endif\nvWP=(im*vec4(transformed,1.)).xyz;vWN=normalize(mat3(im)*objectNormal);}');
+      m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vWP;varying vec3 vWN;\n'+s.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\n{mat4 im=mat4(1.);\n#ifdef USE_INSTANCING\nim=instanceMatrix;\n#endif\nvWP='+OW_WP+';vWN=normalize(mat3(modelMatrix)*(mat3(im)*objectNormal));}');
         s.fragmentShader='#define MAPS '+(m.map===mt?'16.':'8.')+'\nvarying vec3 vWP;varying vec3 vWN;\n'+s.fragmentShader.replace('#include <map_fragment>','{vec3 an=abs(vWN);vec2 uw=an.y>.5?vWP.xz:(an.x>.5?vWP.zy:vWP.xy);vec4 texelColor=texture2D(map,uw/MAPS);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;}')};return m};
     // 0 steel 1 cyan 2 amber 3 red 4 gold 5 navy 6 rust 7 ivory 8 road 9 window white 10 magenta 11 green 12 garden 13 deck paving 14 road with markings
     OW2.MAT=[tri(0x5a5f66,.7,.45),M.glowC.clone(),M.glowA.clone(),M.glowR.clone(),tri(0xb07a30,.9,.3),tri(0x34425e,.6,.45),tri(0x7a3a2a,.55,.55),tri(0xa49e90,.4,.55),
@@ -71,10 +91,10 @@ function ow2Kit(G,seed,flat){
   K.ramp=(m,ax,az,ay,bx,bz,by,w,th,t=1)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/400)),yaw=Math.atan2(bx-ax,bz-az),l=L/n,dy=(by-ay)/n,L3=Math.hypot(l,dy);
     for(let k=0;k<n;k++){const f=(k+.5)/n,my=lerp(ay,by,f);K.box(m,lerp(ax,bx,f),my-th,my,lerp(az,bz,f),w,L3,t,yaw,-Math.asin(dy/L3))}};
   K.flush=()=>{const _m=new THREE.Matrix4(),_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_s=new THREE.Vector3(),col=new THREE.Color();let ni=0;
-    for(let l=0;l<2;l++){for(const [key,A] of B[l]){const m=key%NM,g=((key-m)/NM)%3,ch=Math.floor(key/(NM*3)),n=NK[l],k=Math.floor(ch/n),q=ch%n,cnt=A.length/9,geo=GEO[g].clone(),mx=x0+(k+.5)*CS[l],mz=z0+(q+.5)*CS[l];ni+=cnt;
+    for(let l=0;l<2;l++){for(const [key,A] of B[l]){const m=key%NM,g=((key-m)/NM)%3,ch=Math.floor(key/(NM*3)),n=NK[l],k=Math.floor(ch/n),q=ch%n,cnt=A.length/9,geo=GEO[g].clone(),mx=x0+(k+.5)*CS[l],mz=z0+(q+.5)*CS[l],ox=flat?0:insO(mx),oz=flat?0:insO(mz);ni+=cnt;
       const bb=new THREE.Box3(),hv=new V3();
-      const I=new THREE.InstancedMesh(geo,MAT[m],cnt);for(let a=0;a<cnt;a++){const o=a*9;_p.set(A[o],A[o+1],A[o+2]);_s.set(A[o+3],A[o+4],A[o+5]);_e.set(A[o+8],A[o+7],0,'YXZ');_q.setFromEuler(_e);_m.compose(_p,_q,_s);I.setMatrixAt(a,_m);hv.setScalar(_s.length()*.55);bb.expandByPoint(_s.copy(_p).add(hv));bb.expandByPoint(_s.copy(_p).sub(hv));if(m===14){const md=Math.floor(A[o+6]);col.setRGB(A[o+6]-md,md/4,0)}else col.setScalar(GL(m)?1:A[o+6]);I.setColorAt(a,col)}
-      I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);/* three never culls instanced meshes by itself */geo.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());I.frustumCulled=true;if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}G.add(I)}if(!flat)B[l].clear()}return ni};
+      const I=new THREE.InstancedMesh(geo,MAT[m],cnt);for(let a=0;a<cnt;a++){const o=a*9;_p.set(A[o]-ox,A[o+1],A[o+2]-oz);_s.set(A[o+3],A[o+4],A[o+5]);_e.set(A[o+8],A[o+7],0,'YXZ');_q.setFromEuler(_e);_m.compose(_p,_q,_s);I.setMatrixAt(a,_m);hv.setScalar(_s.length()*.55);bb.expandByPoint(_s.copy(_p).add(hv));bb.expandByPoint(_s.copy(_p).sub(hv));if(m===14){const md=Math.floor(A[o+6]);col.setRGB(A[o+6]-md,md/4,0)}else col.setScalar(GL(m)?1:A[o+6]);I.setColorAt(a,col)}
+      I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);/* three never culls instanced meshes by itself */geo.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());I.frustumCulled=true;if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}I.position.set(ox,0,oz);G.add(I)}if(!flat)B[l].clear()}return ni};
   K.GL=GL;K.B=B;return K}
 function ow2Build(){if(!OW2.built)genEnd(OW2)}
 OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.grp=G;
@@ -174,9 +194,9 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
         q(m,[Pt(d0,0,h),Pt(d0,1,h),Pt(d1,1,h2),Pt(d1,0,h2)],n);
         const hp=i?hE(B[i-1]):h;if(hp!==h){const r=nr(d0),s=hp>h?1:-1,lo=Math.min(h,hp),hi=Math.max(h,hp);q(7,[Pt(d0,0,lo),Pt(d0,1,lo),Pt(d0,1,hi),Pt(d0,0,hi)],[r[0]*s,0,r[2]*s])}});
       const n=nr(D),h=hE(B[B.length-1]);q(7,[Pt(D,0,0),Pt(D,1,0),Pt(D,1,h),Pt(D,0,h)],n)};
-    const mesh=()=>{const grp=new THREE.Group();for(const m in MB){const A=new Float32Array(MB[m]),n=A.length/6,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let v=0;v<n;v++){pos.set(A.subarray(v*6,v*6+3),v*3);nor.set(A.subarray(v*6+3,v*6+6),v*3)}
+    const mesh=()=>{const grp=new THREE.Group();for(const m in MB){const A=new Float32Array(MB[m]),n=A.length/6,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let v=0;v<n;v++){pos[v*3]=MB[m][v*6]-cx;pos[v*3+1]=A[v*6+1];pos[v*3+2]=MB[m][v*6+2]-cz;nor.set(A.subarray(v*6+3,v*6+6),v*3)}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.computeBoundingSphere();
-      const I=new THREE.InstancedMesh(g,OW2.MAT[m],1);I.setMatrixAt(0,new THREE.Matrix4());I.setColorAt(0,new THREE.Color().setScalar(m==7?.55:m==12?.9:m==4?1:.8));I.receiveShadow=true;I.frustumCulled=true;grp.add(I)}G.add(grp);return grp};
+      const I=new THREE.InstancedMesh(g,OW2.MAT[m],1);I.setMatrixAt(0,new THREE.Matrix4());I.setColorAt(0,new THREE.Color().setScalar(m==7?.55:m==12?.9:m==4?1:.8));I.receiveShadow=true;I.frustumCulled=true;I.position.set(cx,0,cz);grp.add(I)}G.add(grp);return grp};
     for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),W=(l,u,y)=>[cx+ux*l+uz*u,y,cz+uz*l-ux*u],N=[ux,0,uz],Tn=[uz,0,-ux],
         cw=i%2?18:48,hb=i%2?(e=>skY(a+e)-5.3):(e=>TOP-2.3-e*TOP/(3300-a)),CB=SB.map(([d0,d1,h,m])=>[d0,d1,Math.min(h,hb(d1)),m]),V=W(a,L0/2,0),NC=10,S=[];
       for(let lod=0;lod<2;lod++){MB={};const sb=lod?far(SB):SB,cb=lod?far(CB):CB;
@@ -230,10 +250,15 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   for(const [ax,az,bx,bz] of CAN){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,n=Math.ceil(L/250);
     for(let q=0;q<n;q++){const f=(q+.5)/n,mx=lerp(ax,bx,f),mz=lerp(az,bz,f);if(onAv(mx,mz,0))continue;box(1,mx,0,.7,mz,64,L/n,1,Math.atan2(ux,uz));for(const e of[-1,1])box(4,mx+uz*e*33,0,2.2,mz-ux*e*33,2.4,L/n,1,Math.atan2(ux,uz))}}
   yield;// ---- pass 2: streets, decks and parcels ----
+  // streets that meet lie a few millimetres apart in height (five levels, the lowest free one), so no two decks share a surface
+  const SG=new Map(),lvl=(ax,az,bx,bz,w)=>{const L=Math.hypot(bx-ax,bz-az)||1,e=w/2/L,S=[ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,w,0],i=Math.floor((ax+bx)/800),j=Math.floor((az+bz)/800),u=new Set(),sg=(p,q,o)=>(o[2]-o[0])*(q-o[1])-(o[3]-o[1])*(p-o[0]);
+    for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const o of SG.get((i+a)*1e5+j+b)||[]){const m=(w+o[4])/2+.5;
+      if(segD(S[0],S[1],o[0],o[1],o[2],o[3])<m||segD(S[2],S[3],o[0],o[1],o[2],o[3])<m||segD(o[0],o[1],S[0],S[1],S[2],S[3])<m||segD(o[2],o[3],S[0],S[1],S[2],S[3])<m||(sg(S[0],S[1],o)*sg(S[2],S[3],o)<0&&sg(o[0],o[1],S)*sg(o[2],o[3],S)<0))u.add(o[5])}
+    while(u.has(S[5])&&S[5]<4)S[5]++;const k=i*1e5+j;if(!SG.has(k))SG.set(k,[]);SG.get(k).push(S);return .326+S[5]*.005};
   const street=(a,b,sw,tr)=>{const [ax,az]=a,[bx,bz]=b,mx=(ax+bx)/2,mz=(az+bz)/2;if(cliff(ax,az)||cliff(bx,bz)||inShaft(mx,mz,0)||nearEX(mx,mz,0))return;const y=gy(mx,mz),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
     if(y<1){const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,.3])}
     if(y>1){if(rnd()<.4)rnd();return}  // nothing on the plaza (the draws are kept, so the rest of the map stays as it was)
-    box(14,mx,y,y+.335,mz,sw,L+sw,3.9,yaw);
+    box(14,mx,y,y+lvl(ax,az,bx,bz,sw),mz,sw,L+sw,3.9,yaw);
     if(rnd()<.4)fine(()=>{const c=Math.cos(yaw),s=Math.sin(yaw),e=rnd()<.5?-1:1,px=mx+c*e*(sw/2+3),pz=mz-s*e*(sw/2+3);if(octR(px,pz)<OW2.stair[2]+3)return;box(0,px,y,y+16,pz,1,1,.6);box(2,px-c*e*2.5,y+15.4,y+16.2,pz+s*e*2.5,1.4,4.5,1,yaw)})};
   const deckCell=(D,C)=>{const E=D.E,{i,j}=C,U=D.U,V=D.V,a0=U[i],a1=U[i+1],b0=V[j],b1=V[j+1],W=D.W,yaw=D.a,sw=D.T.sw,[x,z]=W((a0+a1)/2,(b0+b1)/2);
     box(13,x,E-6,E,z,a1-a0,b1-b0,.45,yaw);

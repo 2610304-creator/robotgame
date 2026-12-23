@@ -54,7 +54,7 @@ for(const k of['g1','g2','g3','g4','g5']){const F=ALL[k];if(!F)continue;const P=
 {const area=new Map();for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material))return;const g=o.geometry,P=g.attributes&&g.attributes.position;if(!P||!P.array)return;
   const a=P.array,ix=g.index?(g.index.array||g.index):null,n=ix?ix.length:P.count;let sm=0;for(let q=0;q+2<n;q+=3){const A=(ix?ix[q]:q)*3,B=(ix?ix[q+1]:q+1)*3,C=(ix?ix[q+2]:q+2)*3,ux=a[B]-a[A],uy=a[B+1]-a[A+1],uz=a[B+2]-a[A+2],vx=a[C]-a[A],vy=a[C+1]-a[A+1],vz=a[C+2]-a[A+2];sm+=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,ux*vy-uy*vx)/2}
   area.set(o.material,(area.get(o.material)||0)+sm)});
- [...area].sort((x,y)=>y[1]-x[1]).forEach(([m],r)=>{m.polygonOffset=true;m.polygonOffsetFactor=-.04*r;m.polygonOffsetUnits=-1.5*r})}
+ [...area].sort((x,y)=>y[1]-x[1]).forEach(([m],r)=>{m.polygonOffset=true;m.polygonOffsetFactor=0;m.polygonOffsetUnits=-.5*r})}
 function assign(reroll){const A=ALL[pick];let o=OPP;if(o==='random'||o===pick||!ALL[o]){if(!reroll&&oppNow&&oppNow!==pick&&ALL[oppNow])o=oppNow;else{const ks=Object.keys(ALL).filter(k=>k!==pick);o=ks[Math.random()*ks.length|0]}}oppNow=o;const B=ALL[o];
   for(const k in ALL){const F=ALL[k];if(F!==A&&F!==B){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}FIGHTERS.length=0;FIGHTERS.push(A,B);A.isPlayer=true;B.isPlayer=false;G.squadBattle=false;
   $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=B.S.name+' (CPU)';document.body.dataset.hero=pick}

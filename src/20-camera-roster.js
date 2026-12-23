@@ -71,11 +71,14 @@ for(const k of['speed','g1','g2','g3','g4','g5']){const F=ALL[k];if(!F)continue;
     if(pts.length<3)continue;const sx=Math.sign(pts.reduce((a,q)=>a+q.x,0))||1,mx=Math.max(...pts.map(q=>q.x*sx)),mn=Math.min(...pts.map(q=>q.x*sx));
     const c=mn+(mx-mn)*HATCH_CUT;
     const ip=pts.filter(q=>q.x*sx<c),y0=Math.min(...ip.map(q=>q.y)),y1=Math.max(...ip.map(q=>q.y));
-    const sl=new THREE.Group();p.g.add(sl);const ginv=p.g.matrixWorld.clone().invert();let nIn=0;
+    const sl=new THREE.Group();p.g.add(sl);const ginv=p.g.matrixWorld.clone().invert();let nIn=0,vent=null;
     for(const [o,m] of meshes){if(Array.isArray(o.material))continue;const r=hatchSplit(o.geometry,m,sx,c);if(!r)continue;
       const rel=new THREE.Matrix4().multiplyMatrices(ginv,o.matrixWorld);
-      if(r[1]){const im=new THREE.Mesh(r[1],o.material);im.castShadow=o.castShadow;im.receiveShadow=o.receiveShadow;im.matrixAutoUpdate=false;im.matrix.copy?im.matrix.copy(rel):(im.matrix.elements=rel.elements.slice());sl.add(im);nIn++}
-      if(r[0])o.geometry=r[0];else o.visible=false}
+      if(r[1]){const im=new THREE.Mesh(r[1],o.material);im.castShadow=o.castShadow;im.receiveShadow=o.receiveShadow;im.matrixAutoUpdate=false;im.matrix.copy?im.matrix.copy(rel):(im.matrix.elements=rel.elements.slice());nIn++;
+        // Chugo's bonnet vent would lie squashed under the neck on the robot's chest top: it shows in car mode only
+        // (a group of its own, because the detail levels switch the meshes themselves)
+        if(k==='speed'&&o.material!==mCar&&o.material!==mCarLip){if(!vent){sl.add(vent=new THREE.Group());(H.root.userData.carOnly||(H.root.userData.carOnly=[])).push(vent)}vent.add(im)}else sl.add(im)}
+      if(r[0])o.geometry=r[0];else o.parent.remove(o)}
     // drop = straight down by the inner piece's thickness (+ a hair), then slide outward by its width (+ a hair) under the outer piece
     const gi=p.g.matrix.clone().invert(),hp=new V3(sx*c,y1,0),L=q=>q.clone().applyMatrix4(gi),h0=L(hp);
     const dn=L(hp.clone().add(new V3(0,-(y1-y0)-.02,0))).sub(h0),out=L(hp.clone().add(new V3(sx*(c-mn+.03),0,0))).sub(h0);

@@ -420,7 +420,7 @@ SHOW.make=function*(){SHOW.cols=[];SHOW.kiosks=[];const G=new THREE.Group();G.vi
     else{K=shKit();p.build(K);sc=p.sc||SHS;w=p.w*sc;x+=w/2;for(const it of K.items)if(it[1].type==='MeshBasicMaterial'&&it[1].color)gc[it[1].color.getHex()]=(gc[it[1].color.getHex()]||0)+1;
       g=shFinish(K,x,rz,sc);G.add(g);SHOW.nAuto=(SHOW.nAuto||0)+shAutoCol(g,SHG*Math.max(1,sc))}
     const bb=p.bb?new THREE.Box3(new THREE.Vector3(p.bb[0],0,p.bb[2]),new THREE.Vector3(p.bb[1],p.bb[4],p.bb[3])):new THREE.Box3().setFromObject(g),sz=bb.getSize(new THREE.Vector3());
-    const ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.45+6,sz.z*1.45+6),aoM);ao.rotation.x=-PI/2;ao.position.set((bb.min.x+bb.max.x)/2,.015,(bb.min.z+bb.max.z)/2);G.add(ao);
+    const ao=new THREE.Mesh(new THREE.PlaneGeometry(sz.x*1.45+6,sz.z*1.45+6,Math.ceil(sz.x/28),Math.ceil(sz.z/28)),aoM);ao.rotation.x=-PI/2;ao.position.set((bb.min.x+bb.max.x)/2,.015,(bb.min.z+bb.max.z)/2);G.add(ao);
     const top=Object.entries(gc).sort((a,b)=>b[1]-a[1])[0];zMax=Math.max(zMax,bb.max.z);SHOW.items.push({x,z:rz,w,g,cx:(bb.min.x+bb.max.x)/2,hw:sz.x/2,name:p.name,lc:top?+top[0]:0x6ff3ff,lp:new THREE.Vector3(x,Math.min(sz.y*.4,14)+2,bb.min.z-5),lr:Math.max(40,sz.x*1.2)});
     if(p.kiosks)for(const k of p.kiosks){k.x=k.lx+x;k.z=k.lz+rz;SHOW.kiosks.push(k)}
     if(K&&K.kiosks)for(const k of K.kiosks){k.x=k.lx*sc+x;k.z=k.lz*sc+rz;k.sc=sc;k.ly*=sc;SHOW.kiosks.push(k)}
@@ -433,12 +433,20 @@ SHOW.make=function*(){SHOW.cols=[];SHOW.kiosks=[];const G=new THREE.Group();G.vi
     SHOW.items.push({x:px,z:rz,w:800,g,cx:px,hw:400,name:'광장 성벽',lc:0x6ff3ff,lp:new THREE.Vector3(px,16,rz+330),lr:60})}
   yield;x=xEnd;SHOW.end=x;SHOW.zEnd=zMax+260;
   // the transparent floor: tinted glass over nothing, with a glowing grid and a lit walkway in front of the row
-  const L=x-SHX+200,cx=(SHX+x)/2,FD=SHOW.zEnd-(SHZ-260),fz=(SHOW.zEnd+SHZ-260)/2;const fl=new THREE.Mesh(new THREE.PlaneGeometry(L,FD),M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,fz);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
-  {const r=new THREE.Mesh(new THREE.PlaneGeometry(L,FD),REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,fz);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
-  const pts=[];for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)pts.push(gx,0,SHZ-260,gx,0,SHOW.zEnd);for(let gz=-260;gz<=SHOW.zEnd-SHZ;gz+=10)pts.push(SHX-100,0,SHZ+gz,x+100,0,SHZ+gz);
-  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));G.add(new THREE.LineSegments(lg,new THREE.LineBasicMaterial({color:0x4fd8ff,transparent:true,opacity:.22})));
-  for(const r0 of SHOW.rows){const wz=SHWZ-SHZ+r0;const wk=new THREE.Mesh(new THREE.PlaneGeometry(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6,depthWrite:false}));wk.renderOrder=-.4;wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
-  for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.PlaneGeometry(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}
+  const L=x-SHX+200,cx=(SHX+x)/2,FD=SHOW.zEnd-(SHZ-260),fz=(SHOW.zEnd+SHZ-260)/2;
+  // the big planes are cut into cells of about 40 m: across a single 2.6 km triangle the card's depth values drift by more than the
+  // gap between the layers, and shadows and light strips flicker through the floor
+  const cell=(w,d)=>new THREE.PlaneGeometry(w,d,Math.ceil(w/40),Math.ceil(d/40)),fg=cell(L,FD);const fl=new THREE.Mesh(fg,M.floor);fl.rotation.x=-PI/2;fl.position.set(cx,-.02,fz);fl.receiveShadow=true;fl.renderOrder=-1;G.add(fl);SHOW.floor=fl;
+  {const r=new THREE.Mesh(fg,REFL.mat);r.rotation.x=-PI/2;r.position.set(cx,.008,fz);r.renderOrder=-.5;r.frustumCulled=false;G.add(r);REFL.mesh=r}
+  const pts=[],ln=(x0,z0,x1,z1)=>{const n=Math.ceil(Math.hypot(x1-x0,z1-z0)/60);for(let k=0;k<n;k++)for(const t of[k/n,(k+1)/n])pts.push(lerp(x0,x1,t)-cx,0,lerp(z0,z1,t)-fz)};
+  for(let gx=Math.ceil((SHX-100)/10)*10;gx<=x+100;gx+=10)ln(gx,SHZ-260,gx,SHOW.zEnd);for(let gz=-260;gz<=SHOW.zEnd-SHZ;gz+=10)ln(SHX-100,SHZ+gz,x+100,SHZ+gz);
+  const lg=new THREE.BufferGeometry();lg.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));const lm=new THREE.LineBasicMaterial({color:0x4fd8ff,transparent:true,opacity:.22,depthWrite:false});lm.customProgramCacheKey=()=>'grid';
+  // far away the lines lie closer together than the pixels and turn into a crawling pattern: they fade out with the distance over the eye height
+  lm.onBeforeCompile=s=>{s.vertexShader='varying vec3 vGP;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nvGP=(modelMatrix*vec4(transformed,1.)).xyz-cameraPosition;');
+    s.fragmentShader='varying vec3 vGP;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float d2=dot(vGP,vGP);diffuseColor.a*=1.-smoothstep(900.,3600.,d2/max(abs(vGP.y),1.));}')};
+  const gl=new THREE.LineSegments(lg,lm);gl.position.set(cx,0,fz);gl.renderOrder=-.1;G.add(gl);  // before the contact shadows, which darken it
+  for(const r0 of SHOW.rows){const wz=SHWZ-SHZ+r0;const wk=new THREE.Mesh(cell(L-150,10),new THREE.MeshStandardMaterial({color:0x13202c,metalness:.4,roughness:.6,transparent:true,opacity:.6,depthWrite:false}));wk.renderOrder=-.4;wk.rotation.x=-PI/2;wk.position.set(cx,.01,wz);G.add(wk);
+  for(const s of[-1,1]){const e=new THREE.Mesh(cell(L-150,.3),M.glowC);e.rotation.x=-PI/2;e.position.set(cx,.02,wz+s*5);G.add(e)}
   for(let ax=SHX+20;ax<x;ax+=24){const a=new THREE.Mesh(new THREE.ConeGeometry(1,2.2,3),M.glowA);a.rotation.set(-PI/2,0,-PI/2);a.position.set(ax,.05,wz);a.scale.y=.05;G.add(a)}}
   for(const a of SHOW.anim){let o=a[0];while(o.parent&&o.parent!==G)o=o.parent;a[2]=o.parent===G?o:null}
   bloomTag(G);yield;G.updateMatrixWorld(true);{const mv=new Map();for(const a of SHOW.anim)if(a[2]){if(!mv.has(a[2]))mv.set(a[2],[]);mv.get(a[2]).push(a[0])}

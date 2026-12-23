@@ -14,6 +14,11 @@ const FROT={on:false};
     Object.defineProperty(P,kx,{configurable:true,get(){return FROT.on?dy.get.call(this):dx.get.call(this)}});
     Object.defineProperty(P,ky,{configurable:true,get(){return FROT.on?realW()-dx.get.call(this):dy.get.call(this)}})};
   for(const [P,a,b] of[[MouseEvent.prototype,'clientX','clientY'],[MouseEvent.prototype,'pageX','pageY'],[MouseEvent.prototype,'screenX','screenY'],[typeof Touch!=='undefined'?Touch.prototype:null,'clientX','clientY'],[typeof Touch!=='undefined'?Touch.prototype:null,'pageX','pageY']])if(P)remap(P,a,b)})();
+// the logarithmic depth buffer writes its own depth, so the GPU's polygonOffset does nothing: the same offset is added in the shader instead
+// (zOff, in log2 of the distance: each step is a fixed share of the distance, so it holds at every range). Read from the material when it is used.
+{const S=THREE.ShaderChunk,c='log2( vFragDepth ) * logDepthBufFC';if(S.logdepthbuf_fragment.includes(c)){S.logdepthbuf_fragment=S.logdepthbuf_fragment.replace(c,'( log2( vFragDepth ) + zOff ) * logDepthBufFC');
+  S.logdepthbuf_pars_fragment=S.logdepthbuf_pars_fragment.replace('uniform float logDepthBufFC;','uniform float logDepthBufFC;\n\tuniform float zOff;');
+  THREE.Material.prototype.onBuild=function(sh){const m=this;if(!m.isShaderMaterial&&sh.uniforms)sh.uniforms.zOff={get value(){return m.polygonOffset?m.polygonOffsetFactor*1e-5+m.polygonOffsetUnits*6e-6:0}}}}}
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
@@ -43,6 +48,12 @@ const GOV={lv:(()=>{try{const s=localStorage.getItem('ruinGov');if(s!==null&&+s>
   refl(){return!!this.L[this.lv][0]},bloom(){return!!this.L[this.lv][1]},prs(){return this.L[this.lv][2]},sm(){return this.L[this.lv][3]}};
 const SM=(devicePixelRatio||1)>1.5&&innerWidth<1000?1024:2048;sun.shadow.mapSize.set(SM,SM);
 Object.assign(sun.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:240});sun.shadow.camera.updateProjectionMatrix();sun.shadow.bias=-.0006;sun.shadow.normalBias=.04;
+// shadow lookup in the camera's space: the open worlds lie 30-100 km out, where world positions on the card are only good to 2-8 mm and
+// shadow edges crawl; the matrix (light x camera) is multiplied out in 64 bit here instead
+{const S=THREE.ShaderChunk,c='worldPosition + vec4( shadowWorldNormal * directionalLightShadows[ i ].shadowNormalBias, 0 )';if(S.shadowmap_vertex.includes(c)){
+  S.shadowmap_vertex=S.shadowmap_vertex.replace(c,'vec4( mvPosition.xyz + normalize( transformedNormal ) * directionalLightShadows[ i ].shadowNormalBias, 1. )');
+  const sh=sun.shadow,W=new THREE.Matrix4(),up=sh.updateMatrices;let cm=null;sh.updateMatrices=function(l){up.call(sh,l);W.copy(sh.matrix);if(cm)sh.matrix.multiply(cm.matrixWorld)};
+  scene.onBeforeRender=(r,s,c)=>{cm=c;sh.matrix.multiplyMatrices(W,c.matrixWorld)}}}
 scene.add(sun,sun.target);
 // sky dome: gradient, soft clouds and hazy far mountains painted on a sphere that follows the camera
 const skyDome=(()=>{const W=2048,H=1024,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');

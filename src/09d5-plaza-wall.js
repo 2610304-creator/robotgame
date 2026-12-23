@@ -24,9 +24,9 @@ function pwTypes(){if(PW.T)return PW.T;const D=shData().B,MP=shMatsP(),T=[];
     for(const s of w.mir?[1,-1]:[1]){const G=L=>s>0?L:L.map(([g,m])=>[pwMir(g),m]);T.push({w,s,n0:G(nr),f0:G(fr),c:[c.x*s,c.y,c.z],r,y0:w.y+bb.min.y,y1:w.y+bb.max.y,L:null})}}
   return PW.T=T}
 // a set of petals {x,y,z,a}: a = the angle of the petal's middle round the plaza
-function pwAdd(G,petals){const T=pwTypes(),S={E:[],T:[],petals,last:[1e9,0,0,0,0,0,0]};
+function pwAdd(G,petals){const T=pwTypes(),S={E:[],T:[],petals,ox:petals[0].x,oz:petals[0].z,last:[1e9,0,0,0,0,0,0]};
   T.forEach((t,ti)=>{const n=petals.length*t.w.at.length,mk=L=>{const A=new THREE.InstancedBufferAttribute(new Float32Array(n*16),16);A.setUsage(THREE.DynamicDrawUsage);const C=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);
-      return{A,k:0,M:L.map(([g,m])=>{const I=new THREE.InstancedMesh(g,m,n);I.instanceMatrix=A;I.instanceColor=C;I.count=0;I.visible=false;I.frustumCulled=false;I.receiveShadow=true;G.add(I);return I})}};
+      return{A,k:0,M:L.map(([g,m])=>{const I=new THREE.InstancedMesh(g,m,n);I.instanceMatrix=A;I.instanceColor=C;I.count=0;I.visible=false;I.frustumCulled=false;I.receiveShadow=true;I.position.set(S.ox,0,S.oz);G.add(I);return I})}};
     S.T.push([mk(t.n0),mk(t.f0)]);
     petals.forEach((p,pi)=>{for(const q of t.w.at){const d=q*t.s*PI/180,a=p.a+d,c=Math.cos(a),s=Math.sin(a),x=p.x+s*t.w.R,z=p.z+c*t.w.R,y=p.y+t.w.y,[cx,cy,cz]=t.c;S.E.push({ti,pi,d,c,s,a,x,y,z,wx:x+cx*c+cz*s,wy:y+cy,wz:z-cx*s+cz*c,Q:null})}})});
   for(const p of petals)p.E=S.E.filter(e=>petals[e.pi]===p);PW.sets.push(S);return S}
@@ -35,7 +35,7 @@ function pwTick(S){const c=camera.position,L=S.last,now=performance.now();camera
   if((c.x-L[0])**2+(c.y-L[1])**2+(c.z-L[2])**2<100&&e[8]*L[3]+e[9]*L[4]+e[10]*L[5]>.9995&&now-L[6]<500)return;S.last=[c.x,c.y,c.z,e[8],e[9],e[10],now];
   PW.fr.setFromProjectionMatrix(PW.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));for(const t of S.T)t[0].k=t[1].k=0;
   for(const q of S.E){const t=PW.T[q.ti],d=Math.hypot(q.wx-c.x,q.wy-c.y,q.wz-c.z)-t.r;if(d>PW.R1)continue;PW.sp.center.set(q.wx,q.wy,q.wz);PW.sp.radius=t.r+12;if(!PW.fr.intersectsSphere(PW.sp))continue;
-    const s=S.T[q.ti][d<PW.R0?0:1],a=s.A.array,o=s.k++*16;a[o]=q.c;a[o+1]=0;a[o+2]=-q.s;a[o+3]=0;a[o+4]=0;a[o+5]=1;a[o+6]=0;a[o+7]=0;a[o+8]=q.s;a[o+9]=0;a[o+10]=q.c;a[o+11]=0;a[o+12]=q.x;a[o+13]=q.y;a[o+14]=q.z;a[o+15]=1}
+    const s=S.T[q.ti][d<PW.R0?0:1],a=s.A.array,o=s.k++*16;a[o]=q.c;a[o+1]=0;a[o+2]=-q.s;a[o+3]=0;a[o+4]=0;a[o+5]=1;a[o+6]=0;a[o+7]=0;a[o+8]=q.s;a[o+9]=0;a[o+10]=q.c;a[o+11]=0;a[o+12]=q.x-S.ox;a[o+13]=q.y;a[o+14]=q.z-S.oz;a[o+15]=1}
   for(const t of S.T)for(const s of t){if(s.k){s.A.updateRange.offset=0;s.A.updateRange.count=s.k*16;s.A.needsUpdate=true}for(const I of s.M){I.count=s.k;I.visible=s.k>0}}}
 // colliders near (x,z), at the heights round the robot: each module's boxes in 8 m cells of its own frame
 function pwLocal(t){if(t.L)return t.L;const C=new Map(),B=t.w.rc.map(([x,z,hx,hz,w,y0,h])=>({x:x*t.s,z,hx,hz,w:w*t.s,y0,h}));
