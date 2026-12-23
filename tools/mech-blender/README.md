@@ -23,3 +23,8 @@ No human features: no nose, lips, cheekbones or chin pieces. Under the helmet's 
 single plain mask with two side slats and flat cheek guards, open nowhere. `head_kit.py`: `prow()` makes the mask from faces that are really
 planar (inner fold, outer edge, one depth), `flat()` a hard-faced plate, `louvre()` the side slats. The dark core behind reaches the temples, so
 no light shows through beside the eyes.
+
+## Closed-helmet faces (V323)
+A bright mask that stood out in front of the eyes read as an ape's muzzle. The lower face is now a dark plate (GRA) that stands upright or slopes
+back from the eyes to the foot, never in front of the lenses, and the painted cheek guards close in on it down to the foot. The dark cores must stay
+2-3 cm behind the plate, and the lower corners of the side slats inside the cheek guards. Its top edge keeps clear of the dark plate round the lenses.
