@@ -44,6 +44,8 @@ def m_guard(x,y,z,b):     # plates beside the arm and leg wheels: outer corners 
     return (-pl(x,(.5,0),(1,1))*max(pl(y,(.75,0),(1,1)),pl(y,(0,1),(.25,0)))*b[1][0]*.16,0,0)
 def m_thigh(x,y,z,b):     # thigh: the doors draw in towards the knee and a little at the hip
     k=pl(y,(0,.86),(.25,.94),(.5,1),(1,1));X=b[0][0]+x*b[1][0];Z=b[0][2]+z*b[1][2];return ((.05-X)*(1-k),0,max(0,-Z)*(1-k)*1.3)
+def m_belly(x,y,z,b):     # lamp and bumper corner on the belly: stomach plates that taper straight to the hips, outer edges fall back, the lower outer corner is cut
+    o=pl(x,(0,0),(.5,.30),(1,1));return (-pl(y,(0,.185),(.25,.095),(.5,.055),(.75,.025),(1,0))*o,pl(y,(0,1),(.25,0))*pl(x,(0,0),(.5,.015),(1,.080))-pl(y,(.75,0),(1,.040)),-z*(pl(x,(.5,0),(1,.070))+pl(y,(0,.085),(.25,.035),(.5,.010),(.75,0),(1,.0))))
 def seam(I):              # half of the bumper (own space): its inner edge lies straight on the robot's middle plane, whatever way the half is turned
     A=np.linalg.inv(m4(I['B'][I['PB'][0]]))@m4(I['GM'][0]);return lambda x,y,z,b:(((-A[0,3]-A[0,1]*(b[0][1]+y*b[1][1])-A[0,2]*(b[0][2]+z*b[1][2]))/A[0,0]-b[0][0] if x==0 else 0),0,0)
 EDGE=((0,.237),(.3,.195),(.55,.163),(.65,.143),(.70,.133))   # rear edge of the bumper halves on the chest (x, z)
@@ -56,7 +58,7 @@ FORMS={
  'speed':[dict(R=[8],L=[18],n=(2,5,5),f=c_door,seat=(0,-1)),dict(R=[10],L=[20],n=(2,5,5),f=c_quarter),dict(R=[2,3],n=(5,5,2),f=lambda x,y,z,b:back(x,y,z,b,.62,0,1,0)),
   dict(R=[0],L=[25],n=(4,2,2),part=1,mk=seam,s=1),dict(R=[5],L=[15],n=(5,2,5),f=bonnet,s=1)],
  'g':grunt(),'g2':grunt(rear=-.01,cap=0,shin=.3),'g4':grunt(c=.9),
- 'mixer':[dict(R=[14],L=[23],n=(2,3,5),f=m_fender),dict(R=[17],L=[26],n=(3,5,2),f=m_guard),dict(R=[18],L=[27],n=(3,5,2),f=m_guard),dict(R=[13,33],L=[22,34],n=(3,5,3),f=m_thigh)],
+ 'mixer':[dict(R=[14],L=[23],n=(2,3,5),f=m_fender),dict(R=[17],L=[26],n=(3,5,2),f=m_guard),dict(R=[18],L=[27],n=(3,5,2),f=m_guard),dict(R=[13,33],L=[22,34],n=(3,5,3),f=m_thigh),dict(R=[1],L=[2],n=(3,5,2),f=m_belly)],
 }
 def lattice(name,f,box,n,off=(0,0,0)):
     lo,sz=box;L=bpy.data.lattices.new(name);L.points_u,L.points_v,L.points_w=n;L.interpolation_type_u=L.interpolation_type_v=L.interpolation_type_w='KEY_LINEAR'

@@ -63,3 +63,6 @@ edges folded round the arm or leg. In car mode every panel keeps its exact shape
 - Chugo's back: `c_back` (spine, shoulder plates with vents, lower plates; they follow the roof panel, `BACK_U` / `BACK_L`) and `c_warm` (swing arm, damper, hub carrier of a front wheel; mirrored for the left).
 - Chugo's bumper halves are exact mirror images; `seam` in `panel_form.py` draws their inner edges onto the middle plane, `bonnet` ends the bonnet halves at the bumper's rear edge.
 - `src/08l-panel-form.js` rewrites only the triangles that move (they come first in the buffers).
+
+## Slabshot's belly (V327)
+- `m_belly` in `panel_form.py` bends the truck's lamps and bumper corners (parts 1 and 2) into stomach plates: they taper straight to the hips, the outer edges fall back, the lower outer corner is cut. Nothing is added between the halves, because the chest comes down there when the robot bends.

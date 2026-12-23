@@ -449,6 +449,31 @@ def g_yoke(M):
     full=lambda P:sg.Polygon([(x,z) for x,z in P]+[(-x,z) for x,z in P[::-1] if x>0])
     pn(M,F,full(B),-.004,.023,PNT,.008)
     for s in (1,-1):M.hull([(s*x,y,z) for x in (.06,.215) for y,z in ((-.022,.262),(-.022,.385),(-.095,.262),(-.205,.244),(-.205,.262),(-.060,.385))],GUN,.008)
+def g_back(M):
+    # slim armour on the back of the mass-production units, one design for all: a spine of links, one folded plate each side of it and a tapering one below.
+    # Modelled on a flat back (z = -.60); GBACK in src/08d-grunt-bot.js lays it onto each unit's own rear window and roof
+    F=planar((0,0,-.60),(-1,0,0),(0,1,0),.6)
+    for s in (1,-1):
+        g=(lambda P:P) if s<0 else mx   # (the skin's first axis runs to the robot's left)
+        U=[(.088,.385),(.432,.385),(.482,.332),(.462,.225),(.418,.158),(.088,.082)];D=[(.088,.058),(.398,.130),(.356,.020),(.278,-.108),(.176,-.190),(.088,-.214)]
+        for P,v in ((U,[(sg.Polygon(g([(.150,.318),(.362,.318),(.388,.288),(.350,.206),(.150,.160)])),4,0)]),(D,())):
+            q=sg.Polygon(g(P));pn(M,F,q,.010,.030,GUN,.005);pn(M,F,q.buffer(-.012,join_style='mitre'),.026,.022,PNT,.008,vents=v)
+            for h,*_ in v:pn(M,F,h.buffer(.008,join_style='mitre'),.0125,.012,DRK,.002)   # dark floor of the vent
+    # (the back folds once, at y = .07 beside the spine: no piece runs across the fold)
+    pn(M,F,[(-.074,.388),(.074,.388),(.074,.0701),(-.074,.0701)],.004,.030,DRK,.003);pn(M,F,[(-.074,.0699),(.074,.0699),(.074,-.186),(.045,-.226),(-.045,-.226),(-.074,-.186)],.004,.030,DRK,.003)
+    for i in range(8):
+        y0,h=(-.226,.074) if i<4 else (.07-.0795*4,.0795);a=y0+h*i+.006;b=y0+h*(i+1)-.006;w=.056*(.74+.26*min(1,i/3))
+        M.hull([(s*x,y,-.60-d) for s in (1,-1) for x,y,d in ((w,a+.009,-.008),(w,b,-.008),(w,a+.015,.016),(w,b,.013),(w*.56,a,.034),(w*.56,b-.013,.027),(w*.56,a,-.008))],GRA if i%2 else GUN,.005)
+def g_axle(M):
+    # arm that carries a back wheel: six-sided clamp on the chest, boxed arm with painted covers, turned hub flange on the wheel
+    a=V(math.cos(.7),0,-math.sin(.7));u=V(0,1,0);w=np.cross(a,u);c=V(1.0,.5,-.72);p=lambda t,b,q:tuple(c+a*t+u*b+w*q)
+    hx=lambda t,r:[p(t,r*math.sin(math.radians(k)),r*math.cos(math.radians(k))) for k in range(0,360,60)]
+    M.hull(hx(-.56,.108)+hx(-.545,.120)+hx(-.455,.120)+hx(-.44,.108),GUN,.006);M.hull(hx(-.45,.092)+hx(-.415,.084),GRA,.005)
+    M.hull([p(t,b*i,q*j) for i in (1,-1) for j in (1,-1) for t,b,q in ((-.44,.052,.044),(-.20,.066,.054))],GUN,.006)
+    for i in (1,-1):   # painted covers above and below, dark ones on the sides
+        M.hull([p(t,i*b,q*j) for j in (1,-1) for t,b,q in ((-.405,.040,.036),(-.405,.056,.028),(-.375,.068,.034),(-.245,.080,.044),(-.225,.072,.048),(-.225,.050,.048))],PNT,.005)
+        M.hull([p(t,b*j,i*q) for j in (1,-1) for t,b,q in ((-.400,.026,.040),(-.385,.030,.054),(-.245,.040,.064),(-.225,.036,.050))],GRA,.004)
+    f=lambda t:p(t,0,0);M.turn(f(-.225),f(-.105),[(0,.078,GUN),(.012,.092,GUN),(.034,.092,GRA),(.036,.082,DRK),(.050,.082,DRK),(.052,.130,GUN),(.062,.140,GUN),(.082,.140,GRA),(.084,.120,STL),(.12,.120,STL)],24,.004)
 # ---- heads: build_heads.py ----
 import build_heads as _H
 globals().update({k:v for k,v in vars(_H).items() if k in ('c_head','g_head','m_head')})

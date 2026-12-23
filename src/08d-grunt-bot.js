@@ -3,11 +3,16 @@
 // shared armour set (ag_*, tools/mech-blender/build_armor.py): long swept plates, lapped shoulder shells and split toes in the unit's own paint;
 // the head with its lens eyes is ag_head / s_head there too (tools/mech-blender/build_heads.py).
 const YOKE={g1:[.862,.045,1.07,.95],g2:[.861,.278,.955,.865],g3:[.811,.09,1.06,.955],g4:[.837,.09,1.005,.95],g5:[.824,.07,1.07,.99]};
+// back armour (ag_back, modelled on a flat back at z = -.60) laid onto each unit's own rear window and roof: how far back these stand at the heights .40, .07 (the fold
+// between the upper and the lower plates, whose seam rises outwards) and -.23, in mm
+const GBACK={g1:[659,572,579],g2:[626,600,567],g3:[566,563,577],g4:[634,581,598],g5:[577,567,579]},GBGEO={};
+function gBackFit(m,k){const q=k+m.geometry.uuid;if(!GBGEO[q]){const G=m.geometry.clone(),P=G.attributes.position,N=G.attributes.normal,D=GBACK[k];G.userData=m.geometry.userData;
+    for(let i=0;i<P.count;i++){const y=P.getY(i),f=y>.07+.231*Math.max(0,Math.abs(P.getX(i))-.088)?(D[0]-D[1])/.33:(D[1]-D[2])/.30;P.setZ(i,P.getZ(i)+.6-(D[1]+f*(y-.07))*.001);
+      if(N){const x=N.getX(i),z=N.getZ(i),w=N.getY(i)+f*.001*z,l=Math.hypot(x,w,z)||1;N.setXYZ(i,x/l,w/l,z/l)}}
+    G.computeBoundingBox();G.computeBoundingSphere();GBGEO[q]=G}
+  m.geometry=GBGEO[q];return m}
 function gruntBot(root,parts,wheels,bn,VR){
-  const mPaint=VR.m,
-    mG=ccMat({color:0x34373d,metalness:.9,roughness:.34,clearcoat:.4,clearcoatRoughness:.2}),
-    mD=ccMat({color:0x101114,metalness:.6,roughness:.45,clearcoat:.2,clearcoatRoughness:.3}),
-    mS=ccMat({color:0x9aa0a8,metalness:1,roughness:.2});
+  const mPaint=VR.m;
   const HDROP=VR===GRUNT.g2?.1:VR===GRUNT.g1?.13:.17;
   const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
   const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
@@ -20,14 +25,9 @@ function gruntBot(root,parts,wheels,bn,VR){
   {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);fm('head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.07,.322,.28,.13,0xff1018,.22)}
   {const W=wipe(bn.waist);fm('waist',W)}
   {const H=wipe(bn.hips);fm('hips',H)}
-  // robot mode: each shoulder wheel sits on a short axle out of the back (hub flange, axle, mount block on the back plate), so it never hangs loose
-  {const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.5,.64];(root.userData.rob||(root.userData.rob=[])).push(g);
-    const add=(geo,mat,x,y,z,q)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);if(q)m.quaternion.copy(q);m.castShadow=true;m.receiveShadow=true;m.userData.hard=1;g.add(m);return m};
-    for(const k of[1,-1]){const a=new V3(Math.cos(.7)*k,0,-Math.sin(.7)),c=new V3(k*1.0,.5,-.72),q=new Q4().setFromUnitVectors(new V3(0,1,0),a),
-        at=d=>c.clone().addScaledVector(a,d);
-      {const p=at(-.13);add(new THREE.CylinderGeometry(.16,.16,.05,24),mD,p.x,p.y,p.z,q)}
-      {const p=at(-.32);add(new THREE.CylinderGeometry(.075,.085,.34,16),mS,p.x,p.y,p.z,q)}
-      {const p=at(-.5);add(new THREE.CylinderGeometry(.12,.12,.12,6),mG,p.x,p.y,p.z,q)}}}
+  // robot mode: each shoulder wheel sits on a short boxed arm out of the back (clamp, arm, hub flange), so it never hangs loose; slim armour on the back
+  {const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.5,.64];(root.userData.rob||(root.userData.rob=[])).push(g);fm('axle',g);fm('axle',g,true)}
+  {const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.84,.93];root.userData.rob.push(g);fm('back',g);const k=Object.keys(GRUNT).find(q=>GRUNT[q]===VR);if(GBACK[k])for(const m of g.children)gBackFit(m,k)}
   for(const s of[1,-1]){const m=s<0;
     {const S=wipe(bn.sh[s]);fm('sh',S,m)}
     {const E=wipe(bn.el[s]);fm('el',E,m)}
