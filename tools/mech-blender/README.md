@@ -28,3 +28,5 @@ no light shows through beside the eyes.
 A bright mask that stood out in front of the eyes read as an ape's muzzle. The lower face is now a dark plate (GRA) that stands upright or slopes
 back from the eyes to the foot, never in front of the lenses, and the painted cheek guards close in on it down to the foot. The dark cores must stay
 2-3 cm behind the plate, and the lower corners of the side slats inside the cheek guards. Its top edge keeps clear of the dark plate round the lenses.
+
+Slabshot's head (`m_head`, V326): a wide bucket helmet with a square brim, a broad block crest, one level visor and a flat mouth plate in two tiers that stays behind the visor. `bar(M, x, w, h, path, pal)` lays a raised rail over the shell along (y, z, share of height); the two rails run into the collars of the exhaust stacks. The dark blocks under the brim and behind the side guards close every slit, look from behind and from the side after a change.
