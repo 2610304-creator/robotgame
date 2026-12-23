@@ -69,6 +69,17 @@ def _ring(c,g):
         if l<1.2e-3:continue
         m=max(1,int(math.ceil(l/g)));R+=[a+(b-a)*k/m for k in range(m)]
     return R
+def _node(P,crease):
+    if not crease:return P
+    L=sg.MultiLineString([sg.LineString(c) for c in crease])
+    def f(r):
+        r=sg.LineString(r.coords);x=r.intersection(L);x=[p for g in (x.geoms if hasattr(x,'geoms') else [x]) if not g.is_empty for p in ([g] if g.geom_type=='Point' else [sg.Point(c) for c in g.coords])]
+        d=sorted({round(r.project(p),6):(p.x,p.y) for p in x}.items());C=[(r.project(sg.Point(c)) if k else 0.,c) for k,c in enumerate(list(r.coords)[:-1])];a=0.;o=[]
+        for k,c in enumerate(list(r.coords)[:-1]):o.append((a,c));a+=math.dist(c,r.coords[k+1])
+        for t,c in d:
+            if min(abs(t-q) for q,_ in o)>2e-4 and abs(t-a)>2e-4:o.append((t,c))
+        return [c for _,c in sorted(o)]
+    return sg.Polygon(f(P.exterior),[f(q) for q in P.interiors])
 def solid(M,S,P,h,t,pal,e=.008,crown=0.,cw=.07,gs=.075,lift=None,crease=(),back=False):
     # one closed plate: P outline (polygon with holes) on skin S, top h above the skin, side walls t deep, edge rolled over e, crown: rise of the middle, lift(s,t): extra height
     if not M.fine:e=0;crown=0;gs*=2.2;crease=()
@@ -81,11 +92,12 @@ def solid(M,S,P,h,t,pal,e=.008,crown=0.,cw=.07,gs=.075,lift=None,crease=(),back=
             V2.append(Vector(p));E.append((k+i,k+(i+1)%n))
             if mark:
                 a=R[i-1];b=R[(i+1)%n];u=nrm(np.append(p-a,0))+nrm(np.append(b-p,0));O[(round(p[0],5),round(p[1],5))]=nrm(np.array([u[1],-u[0]]))
+    P=_node(P,crease)
     Rg=[_ring(r,gs) for r in [P.exterior]+list(P.interiors)];Rg=[r for r in Rg if len(r)>2]
     if not Rg:return
     for r in Rg:ring(r,True)
     if e:
-        for q in parts(P.buffer(-e,join_style='mitre',mitre_limit=2)):
+        for q in [_node(z,crease) for z in parts(P.buffer(-e,join_style='mitre',mitre_limit=2))]:
             for r in [q.exterior]+list(q.interiors):
                 r=_ring(r,gs)
                 if len(r)>2:ring(r,False)
@@ -123,9 +135,12 @@ def solid(M,S,P,h,t,pal,e=.008,crown=0.,cw=.07,gs=.075,lift=None,crease=(),back=
     fl=S.flip;tri=W[F];nr=TN[F]
     if crease and M.fine:
         L=sg.MultiLineString([sg.LineString(c) for c in crease]);on=shapely.distance(shapely.points(Q),L)<1e-4;c=Q[F].mean(1)
+        sg_=np.array([(q[i],q[i+1]) for q in crease for i in range(len(q)-1)],float)
+        def side(p,c):   # unit step off the fold, to the side the facet lies on
+            a=sg_[:,0];d=sg_[:,1]-a;l=(d**2).sum(1);t=np.clip(((p[:,None]-a)*d).sum(2)/l,0,1);j=np.argmin(((p[:,None]-a-d*t[...,None])**2).sum(2),1);u=d[j]/np.sqrt(l[j])[:,None];n=np.stack([-u[:,1],u[:,0]],1);return n*np.sign(((c-p)*n).sum(1))[:,None]
         for k in range(3):
             i=on[F[:,k]]&~bd[F[:,k]]
-            if i.any():p=Q[F[i,k]];nr[i,k]=normal(p+(c[i]-p)*.22)
+            if i.any():p=Q[F[i,k]];p=p+side(p,c[i])*max(.006,1.6*(S.s1-S.s0)/S.n[0]);nr[i,k]=normal(p) if crown or lift is not None else S.nor(p[:,0],p[:,1])
     T=[tri];N=[nr];ed={}
     for f in F:
         for i in range(3):
@@ -206,3 +221,46 @@ def loaf(prof,c,a,n=3.2,lim=.985):
         for j in range(S.shape[1]):p=f(np.array([T[0,j]]))[0];k=np.interp(S[:,j],l,r);P[:,j]=np.stack([np.interp(S[:,j],l,X),c[1]+k*(p[1]-c[1]),c[0]+k*(p[0]-c[0])],-1)
         return P
     K=Skin(g,(-m,m),(0,L),(0,c[1],c[0]));K.len=L;K.m=m;return K
+# ---------------- hard-surface plates: whole, folded sheets of flat facets; no seams inside a plate ----------------
+def hub(M,p,ax,r,d,pal=STL,core=GRA):
+    # turned joint cover: stepped ring round a sunk hub
+    p=np.asarray(p,float);a=np.asarray(ax,float);M.turn(p,p+a*.1,[(0,r,GUN),(d*.55,r,pal),(d*.80,r*.90,pal),(d*.80,r*.74,DRK),(d*.45,r*.70,DRK),(d*.45,r*.46,core),(d*.90,r*.40,core),(d,r*.30,core)],28,.004)
+class Fold(Skin):
+    # body sheet like a car panel: cross-sections (y, [(x, z), ...]) from top to bottom with the same number of corners; the surface bends smoothly round the corners, only the ones in hard stay sharp
+    # (character lines). plates are drawn in (u, y): u = corner number (fractions in between), so an edge at a constant u follows the taper
+    def __init__(K,secs,hard=(),out=None,r=.5):
+        Y=np.array([a for a,_ in secs],float);A=np.array([b for _,b in secs],float);o=np.argsort(Y);Y=Y[o];A=A[o];n=A.shape[1];ym=(Y[0]+Y[-1])/2
+        G=[[mono(*zip(Y,A[:,i,k])) if len(Y)>1 else None for k in (0,1)] for i in range(n)]
+        def sec(u,y):
+            C=np.stack([np.stack([G[i][k](y) for k in (0,1)],-1) for i in range(n)]);L=lambda q:(lambda i,w:C[i,np.arange(len(q))]*(1-w)[:,None]+C[i+1,np.arange(len(q))]*w[:,None])(np.minimum(q.astype(int),n-2),q-np.minimum(q.astype(int),n-2))
+            c=np.clip(np.round(u),0,n-1);R=np.where((c<.5)|(c>n-1.5)|np.isin(c,hard),0,r);d=u-c;b=np.abs(d)<R;p=L(u)
+            if b.any():
+                t=(d+R)[b]/(2*R[b]);ci=c[b].astype(int);i=np.where(b)[0];C2=C[:,i];LL=lambda q:(lambda k,w:C2[k,np.arange(len(q))]*(1-w)[:,None]+C2[k+1,np.arange(len(q))]*w[:,None])(np.minimum(q.astype(int),n-2),q-np.minimum(q.astype(int),n-2))
+                p[b]=((1-t)**2)[:,None]*LL(ci-R[b])+(2*t*(1-t))[:,None]*C2[ci,np.arange(len(ci))]+(t*t)[:,None]*LL(ci+R[b])
+            return p
+        q=np.linspace(0,n-1,1200);m=sec(q,np.full(1200,ym));K.us=q;K.cs=np.concatenate([[0],np.cumsum(np.linalg.norm(np.diff(m,axis=0),axis=1))])
+        def f(S_,T):
+            u=np.interp(S_,K.cs,q);p=np.stack([sec(u[:,k],T[:,k]) for k in range(T.shape[1])],1);return np.stack([p[...,0],T,p[...,1]],-1)
+        c=m.mean(0)*.2 if out is None else np.array(out,float);super().__init__(f,(0,K.cs[-1]),(Y[0],Y[-1]),(c[0],ym,c[1]),n=(500,160))
+        K.crease=[[(x,Y[0]-1),(x,Y[-1]+1)] for x in K.s(np.array(hard,float))] if len(hard) else []
+    def s(K,u):return np.interp(u,K.us,K.cs)
+    def P(K,Q):return [(float(K.s(u)),y) for u,y in Q]
+def sl(M,K,Q,h=.03,t=.035,pal=PNT,e=.009,holes=(),core=0.,r=0.):
+    # slab cut from a folded sheet: straight edges, clipped corners, chamfered rim; core: depth of the dark block that carries it
+    P=sg.Polygon(K.P(Q)) if isinstance(Q,list) else Q
+    if core:solid(M,K,P.buffer(-.028,join_style='mitre'),h-t+.002,core,GUN,.003,crease=K.crease,gs=.10)
+    if M.fine:
+        for q in holes:P=P.difference(sg.Polygon(K.P(q)) if isinstance(q,list) else q)
+    for q in parts(P):solid(M,K,q,h,t,pal,e,crease=K.crease,gs=.06)
+    return P
+def pn(M,S,P,h=.03,t=.035,pal=PNT,e=.009,core=0.,crease=(),holes=(),vents=(),gs=.06,lights=()):
+    # whole panel on a smooth skin, outline in the skin's own coordinates: crisp corners, chamfered rim; core: depth of the dark block that carries it; vents: (outline, blades, angle)
+    P=sg.Polygon(P) if isinstance(P,list) else P
+    if core:solid(M,S,P.buffer(-.028,join_style='mitre') if M.fine else P.buffer(-.03,join_style='mitre'),h-t+.002,core,GUN,.003,gs=.12)
+    if M.fine:
+        for q in list(holes)+[v[0] for v in vents]+list(lights):P=P.difference(poly(q))
+    for q in parts(P):solid(M,S,q,h,t,pal,e,crease=crease,gs=gs)
+    if M.fine:
+        for v,n,a in vents:louvre(M,S,v,n,a,h)
+        for l in lights:solid(M,S,poly(l).buffer(-.003),h-.006,.016,GLW,.002)
+    return P
