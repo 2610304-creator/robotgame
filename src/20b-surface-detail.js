@@ -41,7 +41,8 @@ function detailKindOf(m){if(!m||!m.color||m.transparent)return null;const c=m.co
   if(m.metalness>=.95&&m.roughness<.25)return 'chrome';if(l<.06)return 'inner';return 'paint'}
 function detailRobot(root){root.traverse(o=>{if(!o.isMesh)return;const ms=Array.isArray(o.material)?o.material:[o.material];for(const m of ms){const k=detailKindOf(m);if(k)applyDetail(m,k)}})}
 // materials cloned later (dents, scorch, clipped halves) keep the detail
-function redetail(c){if(c&&c.userData&&c.userData.detail){c.userData.detailOn=0;applyDetail(c,c.userData.detail)}return c}
+function redetail(c){if(c&&c.userData&&c.userData.detail){c.userData.detailOn=0;applyDetail(c,c.userData.detail)}
+  if(c&&c.userData&&c.userData.skin&&!c.userData.scrap)metalSkin(c,c.userData.skin);return c}   // a copy of the robots' steel or armour paint keeps its surface
 // applied from the main loop file once settings are loaded (skipped on the low graphics setting)
 // ---------- robot "battle-worn chrome": glossy metal with scratches to bare steel, grime, rust spots and dents ----------
 // wear follows the damage the fighter has taken (heals back when hp is restored)
@@ -76,7 +77,7 @@ function scrapMat(m,u,frame){if(!m||m.userData.scrap||m.transparent||!(m.isMeshS
          vec2 dhv=vec2(dFdx(h),dFdy(h));vec3 dSx=dFdx(-vViewPosition),dSy=dFdy(-vViewPosition),dR1=cross(dSy,normal),dR2=cross(normal,dSx);float dDet=dot(dSx,dR1);
          vec3 grad=sign(dDet)*(dhv.x*dR1+dhv.y*dR2);normal=normalize(abs(dDet)*normal-grad);}`);
     if(phys)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>','#include <lights_physical_fragment>\n material.clearcoat*=1.-sRust;');};
-  m.customProgramCacheKey=()=>'scrap-'+(frame?1:0)+(phys?'p':'s');m.extensions=m.extensions||{};m.extensions.derivatives=true;m.needsUpdate=true}
+  m.customProgramCacheKey=()=>'scrap-'+(frame?1:0)+(phys?'p':'s')+(m.userData.skin||'');m.extensions=m.extensions||{};m.extensions.derivatives=true;m.needsUpdate=true}
 function scrapRobot(H){if(H._scrapU)return;const uK={value:0},u1=uK;H._scrapU=uK;const car=new Set();
   for(const p of H.parts||[])p.g.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))car.add(m)});
   for(const w of H.wheels||[])if(w.w&&w.w.g)w.w.g.traverse(o=>{if(o.isMesh)for(const m of[].concat(o.material))car.add(m)});

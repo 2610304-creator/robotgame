@@ -11,10 +11,10 @@ function mechGeo(k,mir){const key=k+(mir?'-':'');if(MECH_G[key])return MECH_G[ke
   if(!MECH_U){const s=atob(MECH_D.d),z=new Uint8Array(s.length);for(let i=0;i<s.length;i++)z[i]=s.charCodeAt(i);MECH_U=SH_INFL(z,new Uint8Array(MECH_D.n));MECH_D.d=''}
   const [sc,nv,ni,nf,v,ix]=t,vs=new Uint8Array(nv*12),I=new Uint32Array(ni),cut=r=>MECH_U.subarray(r[0],r[0]+r[1]);
   SH_MOPT.decodeVertexBuffer(vs,nv,12,cut(v));SH_MOPT.decodeIndexBuffer(new Uint8Array(I.buffer),ni,4,cut(ix));
-  const S=new Int16Array(vs.buffer),B=new Int8Array(vs.buffer),P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),q=sc/32767,m=mir?-1:1,em=k[0]==='j',pt=k[0]==='a',C=pt?new Uint8Array(nv*3):null;
-  for(let i=0;i<nv;i++){const a=i*6,b=i*12,o=i*3;P[o]=S[a]*q*m;P[o+1]=S[a+1]*q;P[o+2]=S[a+2]*q;const x=B[b+6],y=B[b+7],z=B[b+8],l=Math.hypot(x,y,z)||1;N[o]=x/l*m;N[o+1]=y/l;N[o+2]=z/l;if(em){U[i*2]=vs[b+9]/255;U[i*2+1]=1-vs[b+10]/255}else if(pt){const e=vs[b+10]/248,c=(.2+.8*Math.pow(e,1.3))*255;C[o]=C[o+1]=C[o+2]=c;U[i*2]=(P[o]+P[o+2])*2;U[i*2+1]=(P[o+1]-P[o+2]*.6)*2}else{U[i*2]=(vs[b+9]+.5)/32;U[i*2+1]=(vs[b+10]/8+.5)/32}}
+  const S=new Int16Array(vs.buffer),P=new Float32Array(nv*3),N=new Float32Array(nv*3),U=new Float32Array(nv*2),q=sc/32767,m=mir?-1:1,em=k[0]==='j',pt=k[0]==='a',C=pt?new Uint8Array(nv*3):null,ED=pt?new Uint8Array(nv):null;
+  for(let i=0;i<nv;i++){const a=i*6,b=i*12,o=i*3;P[o]=S[a]*q*m;P[o+1]=S[a+1]*q;P[o+2]=S[a+2]*q;const e8=vs[b+8];let x=(vs[b+6]*16+(e8&15))/2047.5-1,y=(vs[b+7]*16+(e8>>4))/2047.5-1;const z=1-Math.abs(x)-Math.abs(y);if(z<0){const t=(1-Math.abs(y))*(x<0?-1:1);y=(1-Math.abs(x))*(y<0?-1:1);x=t}const l=Math.hypot(x,y,z)||1;N[o]=x/l*m;N[o+1]=y/l;N[o+2]=z/l;if(pt)ED[i]=vs[b+11];if(em){U[i*2]=vs[b+9]/255;U[i*2+1]=1-vs[b+10]/255}else if(pt){const e=vs[b+10]/248,c=(.2+.8*Math.pow(e,1.3))*255;C[o]=C[o+1]=C[o+2]=c;U[i*2]=(P[o]+P[o+2])*2;U[i*2+1]=(P[o+1]-P[o+2]*.6)*2}else{U[i*2]=(vs[b+9]+.5)/32;U[i*2+1]=(vs[b+10]/8+.5)/32}}
   if(mir)for(let i=0;i<ni;i+=3){const c=I[i+1];I[i+1]=I[i+2];I[i+2]=c}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));if(pt)g.setAttribute('color',new THREE.BufferAttribute(C,3,true));
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('uv',new THREE.BufferAttribute(U,2));if(pt){g.setAttribute('color',new THREE.BufferAttribute(C,3,true));g.setAttribute('rim',new THREE.BufferAttribute(ED,1,true))}
   g.setIndex(new THREE.BufferAttribute(nv<65536?new Uint16Array(I):I,1));g.computeBoundingSphere();g.userData.mech=[nf,ni-nf];g.setDrawRange(nf,ni-nf);return MECH_G[key]=g}
 // metal tones, dark and close together: gunmetal, graphite, steel, polished rod, rubber, dark bronze, blued, edge, recess, titanium [colour, metalness, roughness]
 const MECH_PAL=[[0x3b3f45,.6,.55],[0x595e65,.62,.53],[0x7f858d,.8,.42],[0xb4b8bd,1,.2],[0x1b1c1f,.05,.6],[0x74603f,.8,.42],[0x3b4450,.7,.45],[0x5b6067,.7,.45],[0x16171a,.4,.65],[0x7d766c,.8,.42],
@@ -27,9 +27,28 @@ function mechMat(tint,env,lit){if(!MECH_TX){const A=new Uint8Array(32*32*4),R=ne
     for(let y=0;y<32;y++)for(let x=0;x<32;x++){const p=MECH_PAL[Math.min(x,MECH_PAL.length-1)],o=(y*32+x)*4,a=y/31,k=.1+.9*Math.pow(a,1.25);c.setHex(p[0]);
       const s=Math.pow(k,1/2.2);A[o]=c.r*255*s;A[o+1]=c.g*255*s;A[o+2]=c.b*255*s*(.97+.03*a);A[o+3]=255;R[o]=a*255;R[o+1]=Math.min(1,p[2]+(1-a)*.4)*255;R[o+2]=p[1]*(.55+.45*a)*255;R[o+3]=255}
     const T=(d,h=32)=>{const t=new THREE.DataTexture(d,32,h,THREE.RGBAFormat);t.minFilter=t.magFilter=THREE.LinearFilter;t.generateMipmaps=false;t.needsUpdate=true;return t};MECH_TX=[T(A),T(R),T(E,1)];MECH_TX[0].encoding=THREE.sRGBEncoding}
-  const m=new THREE.MeshStandardMaterial({color:tint||0xffffff,map:MECH_TX[0],roughnessMap:MECH_TX[1],metalnessMap:MECH_TX[1],roughness:1,metalness:1,emissive:lit||0,emissiveMap:MECH_TX[2],emissiveIntensity:1.15,envMapIntensity:env||.95});m.userData.detailOn=1;m.userData.satin=1;m.userData.mech=1;return m}
-// a robot's car paint for its armour: the same paint with the baked occlusion as vertex colour
-const armorPaint=m=>{const c=m.clone();c.vertexColors=true;c.side=THREE.FrontSide;return c};
+  const m=new THREE.MeshStandardMaterial({color:tint||0xffffff,map:MECH_TX[0],roughnessMap:MECH_TX[1],metalnessMap:MECH_TX[1],roughness:1,metalness:1,emissive:lit||0,emissiveMap:MECH_TX[2],emissiveIntensity:1.15,envMapIntensity:env||.95});m.userData.detailOn=1;m.userData.satin=1;m.userData.mech=1;return metalSkin(m,'f')}
+// what keeps the robots from looking like clay: every surface has an uneven gloss (map baked in Blender, build_surface.py: orange peel, brushed
+// grain, broad changes of gloss), the rolled rims of the armour show bare steel (baked per vertex), and hollows do not mirror the sky
+const SURF_TX=(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,255]),1,1,THREE.RGBAFormat);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=t.magFilter=THREE.LinearFilter;t.needsUpdate=true;
+  const im=new Image();im.onload=()=>{const n=im.height,c=document.createElement('canvas');c.width=n*3;c.height=n;const x=c.getContext('2d');x.drawImage(im,0,0);const s=x.getImageData(0,0,n*3,n).data,d=new Uint8Array(n*n*4);
+    for(let y=0;y<n;y++)for(let i=0;i<n;i++){const o=(y*n+i)*4;for(let k=0;k<3;k++)d[o+k]=s[(y*n*3+i+k*n)*4];d[o+3]=255}
+    t.image={data:d,width:n,height:n};t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true};im.src='data:image/webp;base64,/*SURF*/';return t})();
+function metalSkin(m,kind){const f=kind==='f';m.userData.skin=kind;
+  m.onBeforeCompile=sh=>{sh.uniforms.tSurf={value:SURF_TX};
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMP,vMN;'+(f?'':'attribute float rim;varying float vRim;')).replace('#include <begin_vertex>','#include <begin_vertex>\nvMP=position;vMN=normal;'+(f?'':'vRim=rim;'));
+    sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMP,vMN;uniform sampler2D tSurf;'+(f?'':'varying float vRim;'))
+      .replace('#include <color_fragment>',`#include <color_fragment>
+        vec3 mA=abs(vMN);vec2 mU=mA.x>mA.y&&mA.x>mA.z?vMP.zy:mA.y>mA.z?vMP.xz:vMP.xy;vec3 mS=texture2D(tSurf,mU*2.4).rgb-.5;float mB=texture2D(tSurf,mU*.37+.31).b-.5;
+        ${f?'diffuseColor.rgb*=1.+mS.g*.2+mB*.24;':'float mR=smoothstep(.45,.8,vRim);diffuseColor.rgb=mix(diffuseColor.rgb*(1.+mB*.08),vec3(.62,.64,.67)*(.35+.65*vColor.r),mR);'}`)
+      .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
+        roughnessFactor=clamp(${f?'roughnessFactor+mS.g*.22+mB*.16+mS.r*.06':'mix(roughnessFactor+mB*.10+mS.r*.04,.24,mR)'},.05,1.);`)
+      .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>${f?'':'\n        metalnessFactor=mix(metalnessFactor,1.,mR);'}`);
+    if(!f)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
+        material.clearcoat*=(1.-mR)*smoothstep(.15,.75,vColor.r);material.clearcoatRoughness=clamp(material.clearcoatRoughness+max(mB,0.)*.16+mS.r*.02,.03,1.);`)};
+  m.customProgramCacheKey=()=>'skin-'+kind;return m}
+// a robot's car paint for its armour: the same clear-coated paint with the baked occlusion as vertex colour
+const armorPaint=m=>{const c=m.clone();c.vertexColors=true;c.side=THREE.FrontSide;c.clearcoat=1;c.clearcoatRoughness=.05;c.userData.detailOn=c.userData.satin=1;return metalSkin(c,'p')};
 // the full version is drawn close to the camera; shadows and far robots use the light one (the index holds both, one after the other)
 const MECH_LO={v:false};/* light version in the reflection and glow passes */
 const MECH_ON=function(){const g=this.geometry,q=g.userData.mech;if(q&&!MECH_LO.v&&this.userData.far!==1)g.setDrawRange(0,q[0])},MECH_OFF=function(){const g=this.geometry,q=g.userData.mech;if(q)g.setDrawRange(q[0],q[1])};

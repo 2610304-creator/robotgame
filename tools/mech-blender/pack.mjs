@@ -8,5 +8,5 @@ for(const h of H){const vb=new Uint8Array(bin.buffer.slice(bin.byteOffset+h.v,bi
   for(const p of parts){const [remap,nu]=E.reorderMesh(p,true,true);for(let i=0;i<remap.length;i++){const r=remap[i];if(r!==0xffffffff)nv.set(vb.subarray(i*12,i*12+12),(base+r)*12)}for(let i=0;i<p.length;i++)out[at++]=p[i]+base;base+=nu}
   T[h.n]=[h.s,base,h.ni,h.nf,push(E.encodeVertexBuffer(nv.slice(0,base*12),base,12)),push(E.encodeIndexBuffer(new Uint8Array(out.buffer),h.ni,4))]}
 const all=Buffer.concat(bufs),z=zlib.deflateRawSync(all,{level:9});
-const code=fs.readFileSync(D+'/mech.js','utf8').replace('/*TABLE*/',JSON.stringify(T)).replace('/*FIT*/',fs.readFileSync(D+'/out/cabin_fit.json','utf8').replace(/\s/g,'')).replace('/*N*/',all.length).replace('/*DATA*/',z.toString('base64'));
+const code=fs.readFileSync(D+'/mech.js','utf8').replace('/*TABLE*/',JSON.stringify(T)).replace('/*FIT*/',fs.readFileSync(D+'/out/cabin_fit.json','utf8').replace(/\s/g,'')).replace('/*SURF*/',fs.readFileSync(D+'/out/surface.webp').toString('base64')).replace('/*N*/',all.length).replace('/*DATA*/',z.toString('base64'));
 fs.writeFileSync(D+'/../../src/08b3-mech-mesh.js',code);console.log('src/08b3-mech-mesh.js',code.length>>10,'KB');

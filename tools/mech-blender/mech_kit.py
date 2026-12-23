@@ -1,6 +1,6 @@
 # Kit for the robots' inner mechanics: every solid is real geometry (no textures): smooth hydraulic cylinders, cables, contoured shells that
-# follow the limb, cooling ribs, round hubs. Edges are rounded with weighted normals (flat faces keep their own normal, the narrow
-# rounding runs from one to the next), so nothing shows a hard bright outline. One material for all of it: each face carries a palette index
+# follow the limb, cooling ribs, round hubs. HARD (robots): flat faces, one straight 45 degree chamfer per edge, clipped corners; without it
+# (cabins) edges are rounded with weighted normals. One material for all of it: each face carries a palette index
 # (gunmetal, steel, polished rod, rubber, bronze ...) and each vertex a baked ambient occlusion value; the game reads both from a small texture.
 import math,sys,os,json
 import numpy as np
@@ -8,6 +8,7 @@ import bpy,bmesh
 from mathutils import Vector,Matrix,Quaternion
 from mathutils.geometry import tessellate_polygon
 from mathutils.bvhtree import BVHTree
+HARD=True   # flat faces, straight chamfers and clipped corners everywhere (robots); the cabins set it to False: soft roundings
 GUN,GRA,STL,CHR,RUB,BRS,BLU,EDG,DRK,TIT=range(10)
 V=lambda *a:np.array(a,float)
 def nrm(a):
@@ -34,16 +35,31 @@ class Limb:
         while abs(u)>1:
             g,k,o=FACE[(f,1 if u>0 else -1)];u=(k*u+(o if u>0 else {('+x'):2,('-x'):-2,('+z'):2,('-z'):-2}[f]));f=g
         w,h,o=s.at(y);r=s.rc*min(w,h);a,b=(h,w) if f[1]=='x' else (w,h);l=u*(a-r+r*math.pi/4);t=a-r
-        if abs(l)<=t:p,q,m,k=l,b,0,1
+        if HARD and abs(l)>=t-1e-7:   # the corner is one straight 45 degree cut
+            sg=1 if l>0 else -1;v=(abs(l)-t)/(math.pi/4);on=v<1e-6;m,k=(sg*math.sin(math.pi/8),math.cos(math.pi/8)) if on else (sg*.5**.5,.5**.5);p,q=sg*(t+v*.5),b-v*.5
+            if on:d=d/math.cos(math.pi/8)
+        elif abs(l)<=t:p,q,m,k=l,b,0,1
         else:
             g=(abs(l)-t)/r;sg=1 if l>0 else -1;m,k=sg*math.sin(g),math.cos(g);p,q=sg*t+r*m,b-r+r*k
         p+=d*m;q+=d*k;sg=1 if f[0]=='+' else -1
         P,N=(V(sg*q,y,o+p),V(sg*k,0,m)) if f[1]=='x' else (V(p,y,o+sg*q),V(m,0,sg*k))
         return (P,N) if n else P
     def out(s,f):return OUT[f]
+def fold(US,L,f,y):
+    # columns of a plate that wraps round the limb: the nearest ones are moved onto the corners' edges, so that it folds there and is flat in between
+    w,h,_=L.at(y);r=L.rc*min(w,h);a=(h if f[1]=='x' else w)-r;H=a+r*math.pi/4;c=a/H;US=list(US);n=len(US)-1;used=set()
+    for t in (-2+c,-c,c,2-c):
+        if US[0]+1e-6<t<US[-1]-1e-6:
+            j=min((j for j in range(1,n) if j not in used),key=lambda j:abs(US[j]-t),default=None)
+            if j is not None:used.add(j);US[j]=t
+    k=[0]+sorted(used)+[n]
+    if all(US[a]<US[b] for a,b in zip(k,k[1:])):
+        for a,b in zip(k,k[1:]):
+            for j in range(a+1,b):US[j]=US[a]+(US[b]-US[a])*(j-a)/(b-a)
+    return US
 class Mech:
     def __init__(s,name,fine=True):
-        s.name=name;s.fine=fine;s.T=[];s.N=[];s.C=[];s.M=np.eye(4)
+        s.name=name;s.fine=fine;s.T=[];s.N=[];s.C=[];s.E={};s.M=np.eye(4)
     # ---- solids ----
     def add(s,P,F,pal,out=None,ang=38,main=None):
         # P points, F polygons (index lists), pal palette index per polygon or one for all; out: direction the first polygon must face, None = closed solid
@@ -90,7 +106,7 @@ class Mech:
             E=[e for e in bm.edges if len(e.link_faces)==2 and e.link_faces[0].normal.angle(e.link_faces[1].normal)>.18]
             bmesh.ops.bevel(bm,geom=E,offset=r,segments=seg,affect='EDGES',profile=.5,clamp_overlap=True);bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
         bm.verts.index_update();mn={i for i,f in enumerate(bm.faces) if any(f.normal.dot(q)>.9996 for q in nn)}
-        s.add([v.co[:] for v in bm.verts],[[v.index for v in f.verts] for f in bm.faces],pal,ang=20,main=mn if s.fine and r>0 else None);bm.free()
+        s.add([v.co[:] for v in bm.verts],[[v.index for v in f.verts] for f in bm.faces],pal,ang=20,main=mn if s.fine and r>0 and not HARD else None);bm.free()
     def box(s,x0,x1,y0,y1,z0,z1,pal,c=.01):
         s.hull([(x,y,z) for x in (x0,x1) for y in (y0,y1) for z in (z0,z1)],pal,min(c,.4*min(abs(x1-x0),abs(y1-y0),abs(z1-z0))))
     def lathe(s,a,b,prof,seg=16,cap=True,ang=50):
@@ -117,16 +133,17 @@ class Mech:
             q=V(t,r);A=V(*prof[i-1][:2]) if i else V(t,0);B=V(*prof[i+1][:2]) if i<n-1 else V(t,0);la=np.linalg.norm(A-q);lb=np.linalg.norm(B-q)
             if la<1e-9 or lb<1e-9 or nrm(q-A)@nrm(B-q)>.8:R.append((t,r,c));continue
             x=min(e,la*.42,lb*.42);p0=q+nrm(A-q)*x;p1=q+nrm(B-q)*x;m=(p0+p1)/2*.42+q*.58;pc=prof[i-1][2] if i else c
+            if HARD:R+=[(p0[0],p0[1],c),(p1[0],p1[1],c)];continue
             R+=[(p0[0],p0[1],c if not i else pc),(m[0],m[1],c),(p1[0],p1[1],c)]
-        s.lathe(a,b,R,seg,ang=52)
+        s.lathe(a,b,R,seg,ang=36 if HARD else 52)
     def cyl(s,a,b,r,pal,seg=14,e=None,grooves=(),g=.0,gp=DRK):
         # cylinder with rounded rims and optional narrow grooves at the given fractions
         a=np.asarray(a,float);b=np.asarray(b,float);L=np.linalg.norm(b-a);e=min(r*.35 if e is None else e,L*.4)
         if not s.fine:return s.lathe(a,b,[(0,r*.9,pal),(L,r*.9,pal)],seg)
-        P=[(0,r-e,pal),(e*.3,r-e*.3,pal),(e,r,pal)]
+        P=[(0,r-e,pal)]+([] if HARD else [(e*.3,r-e*.3,pal)])+[(e,r,pal)]
         for q in sorted(grooves):
             m=L*q;w=g or r*.16;P+=[(m-w,r,gp),(m-w*.7,r*.9,gp),(m+w*.7,r*.9,gp),(m+w,r,pal)]
-        s.lathe(a,b,P+[(L-e,r,pal),(L-e*.3,r-e*.3,pal),(L,r-e,pal)],seg)
+        s.lathe(a,b,P+[(L-e,r,pal)]+([] if HARD else [(L-e*.3,r-e*.3,pal)])+[(L,r-e,pal)],max(seg,12) if HARD else seg,ang=36 if HARD else 50)
     def ball(s,c,r,pal,ax=(0,1,0),seg=12):
         c=np.asarray(c,float);d=nrm(np.asarray(ax,float));s.lathe(c-d*r,c+d*r,[(r*(1-math.cos(q)),max(.02*r,r*math.sin(q)),pal) for q in np.linspace(.12,math.pi-.12,7 if s.fine else 4)],seg,ang=70)
     def ram(s,a,b,r,body=GUN,frac=.58,rod=CHR,gland=GRA,seg=12,tail=GRA):
@@ -170,12 +187,14 @@ class Mech:
     def loop(s,L,y,ins,q=4):
         # closed outline of the limb at height y, inset
         w,h,o=L.at(y);w-=ins;h-=ins;r=max(.004,min(L.rc*min(w+ins,h+ins)-ins*.5,.95*min(w,h)));P=[]
+        if HARD:q=1
         for sx,sz,a0 in ((1,1,0),(-1,1,1),(-1,-1,2),(1,-1,3)):
             for i in range(q+1):
                 a=(a0+i/q)*math.pi/2;P.append((sx*(w-r)+r*math.cos(a),y,o+sz*(h-r)+r*math.sin(a)))
         return P
     def ring(s,L,rows,pal,q=4,ang=52):
         # band round the limb: rows of (y, inset)
+        if HARD:q=1;ang=26
         if not s.fine:q=1;rows=rows if len(rows)<4 else [rows[0],min(rows[1:-1],key=lambda r:r[1]),rows[-1]]
         P=[];F=[];n=4*(q+1);C=[]
         for y,i in rows:P+=s.loop(L,y,i,q)
@@ -184,28 +203,35 @@ class Mech:
         F.append(tuple(range(n))[::-1]);F.append(tuple((len(rows)-1)*n+k for k in range(n)));C+=[C[0],C[-1]];s.add(P,F,C,ang=ang)
     def collar(s,L,y0,y1,ins,pal,e=.012):
         # rounded band
-        e=min(e,(y1-y0)*.4);s.ring(L,[(y0,ins+e),(y0+e*.3,ins+e*.3),(y0+e,ins),(y1-e,ins),(y1-e*.3,ins+e*.3),(y1,ins+e)],pal)
+        e=min(e,(y1-y0)*.4)
+        if HARD:return s.ring(L,[(y0,ins+e),(y0+e,ins),(y1-e,ins),(y1,ins+e)],pal)
+        s.ring(L,[(y0,ins+e),(y0+e*.3,ins+e*.3),(y0+e,ins),(y1-e,ins),(y1-e*.3,ins+e*.3),(y1,ins+e)],pal)
     def shell(s,L,f,u0,u1,y0,y1,d1,pal,d0=-.11,r=.03,e=.008,bulge=0.,nu=5,nv=1,slant=0.):
         # contoured plate that follows the limb: u0 / u1 its sides (a pair = at the bottom, at the top), corner radius r, edge rounding e,
         # bulge: how much lower the rim lies than the middle; slant: rise of the lower and upper edge across the plate (a pair)
         U0=u0 if isinstance(u0,(tuple,list)) else (u0,u0);U1=u1 if isinstance(u1,(tuple,list)) else (u1,u1);SL=slant if isinstance(slant,(tuple,list)) else (slant,slant)
         fine=s.fine
         if not fine:nu=2;r=0;nv=max(1,nv-1);e=0
+        if HARD:d1=d1-bulge*.6;bulge=0;TR=(0,1)
+        else:TR=(0,.3,1)
+        cor=lambda t:(1-t) if HARD else 1-math.sqrt(max(0,1-(1-t)**2))
         def grid(k,dd):
             # k: how far the outline is drawn in; dd: depth below the crown
             Y0,Y1=y0+k,y1-k;rr=max(r-k,0);rows=[]
             if rr>0:
-                for t in (0,.3,1):rows.append((Y0+rr*t,rr*(1-math.sqrt(max(0,1-(1-t)**2)))))
+                for t in TR:rows.append((Y0+rr*t,rr*cor(t)))
             else:rows.append((Y0,0))
             a,b=(Y0+rr,Y1-rr);rows+=[(a+(b-a)*i/nv,0) for i in range(1,nv)]
             if rr>0:
-                for t in (1,.3,0):rows.append((Y1-rr*t,rr*(1-math.sqrt(max(0,1-(1-t)**2)))))
+                for t in TR[::-1]:rows.append((Y1-rr*t,rr*cor(t)))
             else:rows.append((Y1,0))
             G=[]
             for y,i in rows:
                 v=(y-y0)/(y1-y0);h=L.half(f,y);a=U0[0]+(U0[1]-U0[0])*v+(k+i)/h;b=U1[0]+(U1[1]-U1[0])*v-(k+i)/h
+                US=[a+(b-a)*j/nu for j in range(nu+1)]
+                if HARD and fine:US=fold(US,L,f,y)
                 for j in range(nu+1):
-                    q=j/nu;m=(2*q-1);u=a+(b-a)*q;yy=y+(SL[0]+(SL[1]-SL[0])*v)*m*.5;w=(1-(1-m*m)*(1-(2*v-1)**2))
+                    u=US[j];q=(u-a)/(b-a);m=(2*q-1);yy=y+(SL[0]+(SL[1]-SL[0])*v)*m*.5;w=(1-(1-m*m)*(1-(2*v-1)**2))
                     G.append((u,yy,-bulge*w-dd))
             return G,len(rows)
         A,nr=grid(e,0);B,_=grid(0,e);w=nu+1;rim=[j for j in range(w)]+[i*w+nu for i in range(1,nr)]+[(nr-1)*w+j for j in range(nu-1,-1,-1)]+[i*w for i in range(nr-2,0,-1)]
@@ -219,14 +245,16 @@ class Mech:
         for i in range(m):
             j=(i+1)%m
             if fine:R.append((rim[i],n+i,n+j,rim[j]))
+            if HARD and fine:mn.add(m0+len(R)-1)
             mn.add(m0+len(R));R.append((n+i,n+m+i,n+m+j,n+j))
         # all faces wound like the crown
         k=(nr//2 if nr>2 else 0)*nu+nu//2;q=[P[i] for i in F[k]];o=L.pt(f,(A[F[k][0]][0]+A[F[k][2]][0])/2,(A[F[k][0]][1]+A[F[k][2]][1])/2,0,True)[1]
         if np.cross(q[1]-q[0],q[2]-q[0])@o<0:F=[x[::-1] for x in F]
         # rim: check one against the outward direction
-        x=R[-1 if not fine else 1];q=[P[i] for i in x];cen=sum(P[:n])/n
-        if np.cross(q[1]-q[0],q[2]-q[0])@(sum(q)/4-cen-o*((sum(q)/4-cen)@o))<0:R=[x[::-1] for x in R]
-        s._raw(P,F+R,pal,mn if fine else None)
+        cen=sum(P[:n])/n;w_=0
+        for x in R:q=[P[i] for i in x];w_+=np.cross(q[2]-q[0],q[3]-q[1])@(sum(q)/4-cen-o*((sum(q)/4-cen)@o))
+        if w_<0:R=[x[::-1] for x in R]
+        s._raw(P,F+R,pal,mn if fine else None,24 if HARD else 60)
         ys=[A[i*w+nu//2][1] for i in range(nr)]
         def depth(u,y):
             i=0
@@ -244,20 +272,24 @@ class Mech:
     def rib(s,L,f,u,y0,y1,w,d1,pal,h=None):
         # half-round cooling rib along the limb, ends rounded off; w = width, d1 = crown
         h=h or w*.6;P=[];F=[];q=4 if s.fine else 2;R=[(y0,.45),(y0+w*.35,.88),(y0+w*.8,1),(y1-w*.8,1),(y1-w*.35,.88),(y1,.45)] if s.fine else [(y0,.8),(y1,.8)]
+        if HARD and s.fine:q=5;R=[(y0,.62),(y0+w*.45,1),(y1-w*.45,1),(y1,.62)]
         for y,k in R:
             hf=L.half(f,y)
             for i in range(q+1):
-                a=math.pi*i/q;P.append(L.pt(f,u+w*.5*k*math.cos(a)/hf,y,d1-h+h*k*math.sin(a) if 0<i<q else d1-h-.02))
+                a=math.pi*i/q
+                if HARD and s.fine:x,z=((1,None),(1,.45),(.62,1),(-.62,1),(-1,.45),(-1,None))[i];P.append(L.pt(f,u+w*.5*k*x/hf,y,d1-h-.045 if z is None else d1-h+h*k*z));continue
+                P.append(L.pt(f,u+w*.5*k*math.cos(a)/hf,y,d1-h+h*k*math.sin(a) if 0<i<q else d1-h-.02))
         n=q+1
         for i in range(len(R)-1):
             for j in range(q):F.append((i*n+j,i*n+j+1,(i+1)*n+j+1,(i+1)*n+j))
-        m=len(R)-1;F.append(tuple(range(n)));F.append(tuple(m*n+j for j in range(n))[::-1]);a=[P[i] for i in F[((len(R)-1)//2)*q+q//2]];o=L.pt(f,u,(y0+y1)/2,0,True)[1]
+        m=len(R)-1;F.append(tuple(range(n))[::-1]);F.append(tuple(m*n+j for j in range(n)));a=[P[i] for i in F[((len(R)-1)//2)*q+q//2]];o=L.pt(f,u,(y0+y1)/2,0,True)[1]
         if np.cross(a[1]-a[0],a[2]-a[0])@o<0:F=[x[::-1] for x in F]
-        s._raw(P,F,pal,None)
+        s._raw(P,F,pal,None,24 if HARD else 60)
     def slot(s,L,f,u,y0,y1,w,d,pal=DRK,h=.0025):
         # narrow groove with round ends: a dark inlay just proud of the plate; d = depth of the plate, a number or the function shell() returns; u may be a pair (bottom, top)
         if not s.fine:return
         g=d if callable(d) else (lambda u,y:d);U=u if isinstance(u,(tuple,list)) else (u,u);P=[];F=[];R=[(y0,.4),(y0+w*.17,.76),(y0+w*.5,1)]+[(y0+w*.5+(y1-y0-w)*t,1) for t in (.25,.5,.75)]+[(y1-w*.5,1),(y1-w*.17,.76),(y1,.4)]
+        if HARD:R=[(y0,.55),(y0+w*.3,1)]+[(y0+w*.3+(y1-y0-w*.6)*t,1) for t in (.25,.5,.75)]+[(y1-w*.3,1),(y1,.55)]
         for y,k in R:
             hf=L.half(f,y);c=U[0]+(U[1]-U[0])*(y-y0)/(y1-y0)
             for sg in (-1,1):v=c+sg*w*.5*k/hf;P.append(L.pt(f,v,y,g(v,y)+h))
@@ -268,8 +300,8 @@ class Mech:
     # ---- finish: ambient occlusion and arrays ----
     def done(s,occ=(),rays=40,dist=.3):
         rays=int(os.environ.get("RAYS",rays))
-        T=np.concatenate(s.T);N=np.concatenate(s.N);C=np.array(s.C);P=T.reshape(-1,3);nn=N.reshape(-1,3);col=np.repeat(C,3)
-        key=np.concatenate([np.round(P*8192).astype(int),np.round(nn*40).astype(int),col[:,None]],1);_,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.reshape(-1)
+        T=np.concatenate(s.T);N=np.concatenate(s.N);C=np.array(s.C);P=T.reshape(-1,3);nn=N.reshape(-1,3);col=np.repeat(C,3);ed=np.concatenate([s.E.get(i,np.zeros(len(t)*3)).reshape(-1) for i,t in enumerate(s.T)])
+        key=np.concatenate([np.round(P*8192).astype(int),np.round(nn*40).astype(int),col[:,None],np.round(ed*8).astype(int)[:,None]],1);_,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.reshape(-1)
         VP=P[fi];VN=nn[fi];VC=col[fi];X=[tuple(p) for p in P];fs=[(i,i+1,i+2) for i in range(0,len(P),3)]
         for O in occ:
             b=len(X);X+=[tuple(p) for p in O.reshape(-1,3)];fs+=[(b+i,b+i+1,b+i+2) for i in range(0,O.size//3,3)]
@@ -289,4 +321,4 @@ class Mech:
                 if bv.ray_cast(Vector(q+n*.0015),Vector(d),5)[0] is None:see=True;break
             keep[t]=see
         I=I[keep];us,iv=np.unique(I,return_inverse=True);s.cut=int((~keep).sum())
-        s.out=(VP[us],VN[us],VC[us],ao[us],iv.reshape(-1,3));return s
+        s.out=(VP[us],VN[us],VC[us],ao[us],iv.reshape(-1,3));s.edge=ed[fi][us];return s

@@ -13,6 +13,8 @@ def mono(*P):
         q=np.clip(np.asarray(q,float),x[0],x[-1]);i=np.clip(np.searchsorted(x,q)-1,0,len(x)-2);t=(q-x[i])/h[i]
         return y[i]*(1+2*t)*(1-t)**2+h[i]*m[i]*t*(1-t)**2+y[i+1]*t*t*(3-2*t)+h[i]*m[i+1]*t*t*(t-1)
     return f
+def line(*P):
+    P=np.array(sorted(P),float);return lambda q:np.interp(q,P[:,0],P[:,1])
 def curve(P,n=400):
     # smooth curve through 2D/3D points, by arc length: returns (length, function of the distance along it)
     P=np.array(P,float);Q=np.vstack([2*P[0]-P[1],P,2*P[-1]-P[-2]]);C=[]
@@ -23,7 +25,7 @@ def curve(P,n=400):
 class Skin:
     # surface sampled on a dense grid; f(S,T) -> (...,3) for arrays, both parameters roughly in metres; out: a point behind the surface
     def __init__(s,f,sr,tr,out,n=(420,260)):
-        s.s0,s.s1=sr;s.t0,s.t1=tr;s.n=n;S,T=np.meshgrid(np.linspace(*sr,n[0]),np.linspace(*tr,n[1]),indexing='ij');s.G=f(S,T)
+        s.out=out;s.s0,s.s1=sr;s.t0,s.t1=tr;s.n=n;S,T=np.meshgrid(np.linspace(*sr,n[0]),np.linspace(*tr,n[1]),indexing='ij');s.G=f(S,T)
         a=np.gradient(s.G,axis=0);b=np.gradient(s.G,axis=1);N=np.cross(a,b);N/=np.maximum(np.linalg.norm(N,axis=-1,keepdims=True),1e-12);c=s.G[n[0]//2,n[1]//2]-np.asarray(out,float)
         s.flip=(N[n[0]//2,n[1]//2]@c)<0;s.N=-N if s.flip else N;s.A=a/np.maximum(np.linalg.norm(a,axis=-1,keepdims=True),1e-12);s.B=b/np.maximum(np.linalg.norm(b,axis=-1,keepdims=True),1e-12)
     def _s(s,F,x,t):
@@ -31,6 +33,35 @@ class Skin:
         return (F[i,j]*(1-u)+F[i+1,j]*u)*(1-v)+(F[i,j+1]*(1-u)+F[i+1,j+1]*u)*v
     def nor(s,x,t):n=s._s(s.N,x,t);return n/np.maximum(np.linalg.norm(n,axis=-1,keepdims=True),1e-12)
     def pt(s,x,t,h=0):return s._s(s.G,x,t)+s.nor(x,t)*np.asarray(h,float)[...,None]
+def facet(S,step=None,sym=True,ks=None,kt=None):
+    # the same skin as a folded sheet: flat facets between straight folds. The folds lie where the skin has turned by another `step` degrees
+    # (sideways symmetric to the middle, a flat facet in front), or at the given parameters ks / kt
+    if hasattr(S,'crease'):return S
+    n0,n1=S.n;sx,st=step or getattr(S,'step',(34.,34.))
+    def turn(N):a=np.degrees(np.arccos(np.clip((N[1:]*N[:-1]).sum(-1),-1,1)));return np.concatenate([[0],np.cumsum(a)])
+    def knots(c,x,mid,step):
+        # c: turning along x; folds so that each facet stands for the same share of it
+        t=c[-1]
+        if mid is None:m=max(1,int(round(t/step)));q=(np.arange(m)+.5)*t/m if m>1 else np.array([t/2])
+        else:
+            a=t-mid;m=max(1,int(round(a/step)));w=a/(m+.5) if m else a;r=mid+w*(np.arange(m)+.5);q=np.concatenate([2*mid-r[::-1],r])
+        return [float(np.interp(v,c+np.arange(len(c))*1e-9,x)) for v in q]
+    xs=np.linspace(S.s0,S.s1,n0);xt=np.linspace(S.t0,S.t1,n1)
+    if ks is None:
+        j=n1//2;c=turn(S.N[:,j]);ks=knots(c,xs,c[n0//2] if sym else None,sx) if c[-1]>12 else []
+    if kt is None:
+        c=max((turn(S.N[i]) for i in (n0//2,int(n0*.35))),key=lambda c:c[-1]);kt=knots(c,xt,None,st) if c[-1]>12 else []
+    A=np.array(sorted({S.s0,S.s1,*ks}));B=np.array(sorted({S.t0,S.t1,*kt}));G=S._s(S.G,*np.meshgrid(A,B,indexing='ij'))
+    # the folds stand a little proud of the skin and the facets' middles as much below it, so the part keeps its size
+    gx,gt=np.meshgrid((A[1:]+A[:-1])/2,(B[1:]+B[:-1])/2,indexing='ij');m=(G[1:,1:]+G[:-1,1:]+G[1:,:-1]+G[:-1,:-1])/4;sag=np.maximum(((S._s(S.G,gx,gt)-m)*S.nor(gx,gt)).sum(-1),0)
+    sg4=np.pad(sag,1,mode='edge');sg4=(sg4[1:,1:]+sg4[:-1,1:]+sg4[1:,:-1]+sg4[:-1,:-1])/4;G=G+S.nor(*np.meshgrid(A,B,indexing='ij'))*(sg4*.5)[...,None]
+    def f(X,T):
+        i=np.clip(np.searchsorted(A,X,side='right')-1,0,len(A)-2);j=np.clip(np.searchsorted(B,T,side='right')-1,0,len(B)-2);u=((X-A[i])/(A[i+1]-A[i]))[...,None];v=((T-B[j])/(B[j+1]-B[j]))[...,None]
+        return (G[i,j]*(1-u)+G[i+1,j]*u)*(1-v)+(G[i,j+1]*(1-u)+G[i+1,j+1]*u)*v
+    K=Skin(f,(S.s0,S.s1),(S.t0,S.t1),S.out,n=(700,420));K.crease=[[(k,S.t0-1),(k,S.t1+1)] for k in ks]+[[(S.s0-1,k),(S.s1+1,k)] for k in kt]
+    for k in ('len','m','ref'):
+        if hasattr(S,k):setattr(K,k,getattr(S,k))
+    return K
 def around(rows,n=3.2,smax=None,keel=0.,kw=.12,ks=0.):
     # skin round an upright limb: rows (y, half width, half depth, x offset, z offset); s runs from the front (0) towards +x, all the way round; n: 2 = ellipse, larger = boxier
     R=[tuple(r)+(0,)*(5-len(r)) for r in rows];F=[mono(*[(r[0],r[k]) for r in R]) for k in (1,2,3,4)];y0,y1=min(r[0] for r in R),max(r[0] for r in R);q=np.linspace(-math.pi,math.pi,721)
@@ -52,7 +83,7 @@ def spl(P,n=8,closed=False):
     for i in range(1,len(Q)-2):
         for k in range(n):t=k/n;a,b,c,d=Q[i-1:i+3];C.append(tuple(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-d)*t*t+(3*b-a-3*c+d)*t**3)))
     return C if closed else C+[tuple(Q[-2])]
-def soft(P,r,q=3):
+def soft(P,r,q=1):   # corners cut off straight
     # rounded corners, outer and inner
     if r<=0:return P
     A=P.buffer(-r,quad_segs=q,join_style='mitre').buffer(r,quad_segs=q)
@@ -82,6 +113,8 @@ def _node(P,crease):
     return sg.Polygon(f(P.exterior),[f(q) for q in P.interiors])
 def solid(M,S,P,h,t,pal,e=.008,crown=0.,cw=.07,gs=.075,lift=None,crease=(),back=False):
     # one closed plate: P outline (polygon with holes) on skin S, top h above the skin, side walls t deep, edge rolled over e, crown: rise of the middle, lift(s,t): extra height
+    if HARD:
+        S=S if hasattr(S,'crease') else S.__dict__.setdefault('_f',facet(S));crown=0;crease=list(crease)+[c for c in S.crease if c not in crease]
     if not M.fine:e=0;crown=0;gs*=2.2;crease=()
     P=sg.polygon.orient(P.simplify(.0012 if M.fine else .012),1.)
     if P.is_empty or P.geom_type!='Polygon':return
@@ -141,7 +174,10 @@ def solid(M,S,P,h,t,pal,e=.008,crown=0.,cw=.07,gs=.075,lift=None,crease=(),back=
         for k in range(3):
             i=on[F[:,k]]&~bd[F[:,k]]
             if i.any():p=Q[F[i,k]];p=p+side(p,c[i])*max(.006,1.6*(S.s1-S.s0)/S.n[0]);nr[i,k]=normal(p) if crown or lift is not None else S.nor(p[:,0],p[:,1])
-    T=[tri];N=[nr];ed={}
+    if HARD and M.fine and lift is None:   # flat faces: a corner next to a fold that took the neighbour's direction gets its own face's (it showed as a thin scratch)
+        g=np.cross(tri[:,1]-tri[:,0],tri[:,2]-tri[:,0]);l=np.linalg.norm(g,axis=1);w=np.linalg.norm(tri-np.roll(tri,1,1),axis=2).max(1);g=g/np.maximum(l,1e-12)[:,None]*(-1 if fl else 1);q=~bd[F]
+        bad=q&((nr*g[:,None]).sum(2)<.9976)&(l>.0015*w)[:,None]&(q.all(1))[:,None];nr[bad]=np.repeat(g[:,None],3,1)[bad]
+    T=[tri];N=[nr];ed={};Ed=[bd[F].astype(float)]   # Ed: 1 on the rolled rim, 0 on the plate's face and at the foot of its side
     for f in F:
         for i in range(3):
             a,b=f[i],f[(i+1)%3]
@@ -150,12 +186,14 @@ def solid(M,S,P,h,t,pal,e=.008,crown=0.,cw=.07,gs=.075,lift=None,crease=(),back=
     ed=[(a,b) for a,b in ed];a=np.array([x for x,_ in ed]);b=np.array([y for _,y in ed]);lo=W-NN*max(t-e,.002)
     wa=[np.stack([W[a],lo[a],lo[b]],1),np.stack([W[a],lo[b],W[b]],1)];sn=o3 if not e else (lambda n:n/np.maximum(np.linalg.norm(n,axis=1,keepdims=True),1e-9))(NN*.5+o3*.85)
     T+=wa;N+=[np.stack([sn[a],o3[a],o3[b]],1),np.stack([sn[a],o3[b],sn[b]],1)]
-    if back:T.append((lo[F])[:,::-1]);N.append((-NN[F])[:,::-1])
-    T=np.concatenate(T);N=np.concatenate(N)
-    if fl:T=T[:,::-1];N=N[:,::-1]
-    l=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1);ok=l>1e-9;T=T[ok]@M.M[:3,:3].T+M.M[:3,3];N=N[ok]@M.M[:3,:3].T
-    if np.linalg.det(M.M[:3,:3])<0:T=T[:,::-1];N=N[:,::-1]
-    M.T.append(T);M.N.append(N);M.C+=[pal]*len(T)
+    Ed+=[np.tile([1.,0.,0.],(len(a),1)),np.tile([1.,0.,1.],(len(a),1))]
+    if not e:Ed=[0*x for x in Ed]   # no rolled rim (light version)
+    if back:T.append((lo[F])[:,::-1]);N.append((-NN[F])[:,::-1]);Ed.append(np.zeros((len(F),3)))
+    T=np.concatenate(T);N=np.concatenate(N);Ed=np.concatenate(Ed)
+    if fl:T=T[:,::-1];N=N[:,::-1];Ed=Ed[:,::-1]
+    l=np.linalg.norm(np.cross(T[:,1]-T[:,0],T[:,2]-T[:,0]),axis=1);ok=l>1e-9;T=T[ok]@M.M[:3,:3].T+M.M[:3,3];N=N[ok]@M.M[:3,:3].T;Ed=Ed[ok]
+    if np.linalg.det(M.M[:3,:3])<0:T=T[:,::-1];N=N[:,::-1];Ed=Ed[:,::-1]
+    M.E[len(M.T)]=Ed;M.T.append(T);M.N.append(N);M.C+=[pal]*len(T)
 def cutline(c,g):return sg.LineString(c).buffer(g/2,cap_style='flat',join_style='mitre',mitre_limit=3)
 def plate(M,S,P,h,t,pal=PNT,e=.009,r=.025,cuts=(),g=.013,holes=(),crown=0.,cw=.07,gs=.075,lift=None,crease=(),back=False,r2=.007):
     # plate with rounded corners, split along the cut lines, with openings
@@ -202,7 +240,7 @@ def bow(P,b=.03,n=4):
     P=[tuple(p) for p in P];A=sum(P[i][0]*P[(i+1)%len(P)][1]-P[(i+1)%len(P)][0]*P[i][1] for i in range(len(P)));sg_=1 if A>0 else -1;R=[]
     for i,p in enumerate(P):
         q=P[(i+1)%len(P)];d=np.subtract(q,p);k=(b[i%len(b)] if isinstance(b,(list,tuple)) else b)*sg_;o=np.array([d[1],-d[0]]);R.append(p)
-        if k:R+=[tuple(np.add(p,d*t)+o*k*4*t*(1-t)) for t in np.linspace(0,1,n+1)[1:-1]]
+        if k and not HARD:R+=[tuple(np.add(p,d*t)+o*k*4*t*(1-t)) for t in np.linspace(0,1,n+1)[1:-1]]
     return R
 def stack(M,S,P,h=.03,top=.05,inset=.03,dh=.012,**k):
     # armour with a second painted layer on top, inset from its outline: a stepped car panel
@@ -212,7 +250,8 @@ def stack(M,S,P,h=.03,top=.05,inset=.03,dh=.012,**k):
 def uv(S,P):
     # skin coordinates of the surface points nearest to the given 3D points
     return [(lambda i:(S.s0+(S.s1-S.s0)*i[0]/(S.n[0]-1),S.t0+(S.t1-S.t0)*i[1]/(S.n[1]-1)))(np.unravel_index(np.argmin(((S.G-np.asarray(p,float))**2).sum(-1)),S.G.shape[:2])) for p in P]
-def loaf(prof,c,a,n=3.2,lim=.985):
+def loaf(prof,c,a,n=3.2,lim=.985,folds=None,xs=(.40,.86)):
+    # folds: where the profile is bent (z, y; the shell is flat in between), xs: the folds along it, as parts of the half width: top plane, shoulder plane, side
     # head shell: a profile (z, y) from the brow over the crown to the nape, drawn in to an ear on each side (c: ear axis z, y; a: half width); s runs sideways from the middle, t along the profile
     L,f=curve(prof);c=np.array(c,float);q=np.linspace(-math.pi/2,math.pi/2,721);X=np.sign(np.sin(q))*np.abs(np.sin(q))**(2/n)*a;r=np.abs(np.cos(q))**(2/n);R=float(np.linalg.norm(f(np.linspace(0,L,60))-c,axis=1).mean())
     l=np.concatenate([[0],np.cumsum(np.hypot(np.diff(X),np.diff(r)*R))]);l-=l[360];m=l[-1]*lim
@@ -220,20 +259,23 @@ def loaf(prof,c,a,n=3.2,lim=.985):
         P=np.zeros(S.shape+(3,))
         for j in range(S.shape[1]):p=f(np.array([T[0,j]]))[0];k=np.interp(S[:,j],l,r);P[:,j]=np.stack([np.interp(S[:,j],l,X),c[1]+k*(p[1]-c[1]),c[0]+k*(p[0]-c[0])],-1)
         return P
-    K=Skin(g,(-m,m),(0,L),(0,c[1],c[0]));K.len=L;K.m=m;return K
+    K=Skin(g,(-m,m),(0,L),(0,c[1],c[0]));K.len=L;K.m=m;K.step=(48.,46.)
+    if HARD and folds:
+        q=np.linspace(0,L,4000);p=f(q);h=[float(np.interp(x*a,X[360:],l[360:])) for x in xs];return facet(K,ks=[-x for x in h[::-1]]+h,kt=sorted(float(q[np.argmin(((p-np.array(k))**2).sum(1))]) for k in folds))
+    return K   # helmets: a few large planes
 # ---------------- hard-surface plates: whole, folded sheets of flat facets; no seams inside a plate ----------------
 def hub(M,p,ax,r,d,pal=STL,core=GRA):
     # turned joint cover: stepped ring round a sunk hub
     p=np.asarray(p,float);a=np.asarray(ax,float);M.turn(p,p+a*.1,[(0,r,GUN),(d*.55,r,pal),(d*.80,r*.90,pal),(d*.80,r*.74,DRK),(d*.45,r*.70,DRK),(d*.45,r*.46,core),(d*.90,r*.40,core),(d,r*.30,core)],28,.004)
-class Fold(Skin):
+class Fold(Skin):   # (HARD: every corner and every cross-section in between is a straight fold)
     # body sheet like a car panel: cross-sections (y, [(x, z), ...]) from top to bottom with the same number of corners; the surface bends smoothly round the corners, only the ones in hard stay sharp
     # (character lines). plates are drawn in (u, y): u = corner number (fractions in between), so an edge at a constant u follows the taper
     def __init__(K,secs,hard=(),out=None,r=.5):
         Y=np.array([a for a,_ in secs],float);A=np.array([b for _,b in secs],float);o=np.argsort(Y);Y=Y[o];A=A[o];n=A.shape[1];ym=(Y[0]+Y[-1])/2
-        G=[[mono(*zip(Y,A[:,i,k])) if len(Y)>1 else None for k in (0,1)] for i in range(n)]
+        G=[[(line if HARD else mono)(*zip(Y,A[:,i,k])) if len(Y)>1 else None for k in (0,1)] for i in range(n)]
         def sec(u,y):
             C=np.stack([np.stack([G[i][k](y) for k in (0,1)],-1) for i in range(n)]);L=lambda q:(lambda i,w:C[i,np.arange(len(q))]*(1-w)[:,None]+C[i+1,np.arange(len(q))]*w[:,None])(np.minimum(q.astype(int),n-2),q-np.minimum(q.astype(int),n-2))
-            c=np.clip(np.round(u),0,n-1);R=np.where((c<.5)|(c>n-1.5)|np.isin(c,hard),0,r);d=u-c;b=np.abs(d)<R;p=L(u)
+            r_=0 if HARD else r;c=np.clip(np.round(u),0,n-1);R=np.where((c<.5)|(c>n-1.5)|np.isin(c,hard),0,r_);d=u-c;b=np.abs(d)<R;p=L(u)
             if b.any():
                 t=(d+R)[b]/(2*R[b]);ci=c[b].astype(int);i=np.where(b)[0];C2=C[:,i];LL=lambda q:(lambda k,w:C2[k,np.arange(len(q))]*(1-w)[:,None]+C2[k+1,np.arange(len(q))]*w[:,None])(np.minimum(q.astype(int),n-2),q-np.minimum(q.astype(int),n-2))
                 p[b]=((1-t)**2)[:,None]*LL(ci-R[b])+(2*t*(1-t))[:,None]*C2[ci,np.arange(len(ci))]+(t*t)[:,None]*LL(ci+R[b])
@@ -242,7 +284,8 @@ class Fold(Skin):
         def f(S_,T):
             u=np.interp(S_,K.cs,q);p=np.stack([sec(u[:,k],T[:,k]) for k in range(T.shape[1])],1);return np.stack([p[...,0],T,p[...,1]],-1)
         c=m.mean(0)*.2 if out is None else np.array(out,float);super().__init__(f,(0,K.cs[-1]),(Y[0],Y[-1]),(c[0],ym,c[1]),n=(500,160))
-        K.crease=[[(x,Y[0]-1),(x,Y[-1]+1)] for x in K.s(np.array(hard,float))] if len(hard) else []
+        hd=range(1,n-1) if HARD else hard;K.crease=[[(x,Y[0]-1),(x,Y[-1]+1)] for x in K.s(np.array(hd,float))] if len(hd) else []
+        if HARD:K.crease+=[[(-1,y),(K.cs[-1]+1,y)] for y in Y[1:-1]]
     def s(K,u):return np.interp(u,K.us,K.cs)
     def P(K,Q):return [(float(K.s(u)),y) for u,y in Q]
 def sl(M,K,Q,h=.03,t=.035,pal=PNT,e=.009,holes=(),core=0.,r=0.):

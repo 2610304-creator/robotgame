@@ -102,7 +102,7 @@ def P(M,D,s=1):
 # ---------- skeleton of Chugo (sty 'c') and the mass-production units (sty 's') ----------
 def hips(M,sty):
     # bearing collar on the pelvis belt: the waist drum turns inside it (belt top at .2)
-    L=Limb([(.17,.9,.5,0),(.206,.9,.5,0),(.25,.80,.445,0)]);M.ring(L,[(.175,0),(.2,0),(.212,.003),(.236,.004),(.246,.008),(.25,.02)],GUN)
+    q=.0 if sty=="c" else .015;L=Limb([(.155+q,.9,.5,0),(.206,.9,.5,0),(.25,.80,.445,0)]);M.ring(L,[(.16+q,0),(.2,0),(.212,.003),(.236,.004),(.246,.008),(.25,.02)],GUN)
 def waist(M,sty):
     L=Limb([(-.012,.80,.445,0),(.03,.78,.45,0),(.44,.86,.46,0)])
     # turntable: drum sunk into the pelvis collar, base plate closed onto it
@@ -117,8 +117,8 @@ def waist(M,sty):
             U=lambda a,b:(a,b) if s>0 else (-b,-a);lo=lambda a,b:(s*a,s*b)
             def pair(i0,i1,o0,o1,*r,**k):
                 a,b=(s*i0,s*i1),(s*o0,s*o1);return M.shell(L,'+z',*((a,b) if s>0 else (b,a)),*r,**k)
-            g=pair(.105,.105,.58,.70,.232,.396,.024,GRA,d0=-.085,r=.035,bulge=.02,nu=5,nv=2,slant=(-.028*s,0));M.slot(L,'+z',(s*.36,s*.42),.262,.366,.014,g);M.slot(L,'+z',(s*.24,s*.27),.262,.366,.014,g)
-            g=pair(.105,.105,.48,.57,.058,.214,.018,GUN,d0=-.085,r=.035,bulge=.018,nu=5,nv=2,slant=(0,-.028*s));M.slot(L,'+z',(s*.27,s*.31),.09,.185,.016,g)
+            g=pair(.105,.105,.58,.70,.232,.396,.024,GRA,d0=-.100,r=.035,bulge=.02,nu=5,nv=2,slant=(-.028*s,0));M.slot(L,'+z',(s*.36,s*.42),.262,.366,.014,g);M.slot(L,'+z',(s*.24,s*.27),.262,.366,.014,g)
+            g=pair(.105,.105,.48,.57,.058,.214,.018,GUN,d0=-.100,r=.035,bulge=.018,nu=5,nv=2,slant=(0,-.028*s));M.slot(L,'+z',(s*.27,s*.31),.09,.185,.016,g)
             M.tube([(s*.27,.03,.13),(s*.268,.14,.196),(s*.29,.28,.198),(s*.315,.42,.13)],.012,RUB)
         M.ram(L.pt('+z',0,.035,-.018),L.pt('+z',0,.42,-.018),.03,GUN,.6)
         M.conduit([(0,.03,-.182),(0,.15,-.19),(0,.3,-.194),(0,.42,-.185)],.058,GUN,16,1.35)
@@ -162,9 +162,10 @@ def chest(M,sty):
     # back: exhaust block
     B=Limb([(.34,.7,.66,0),(.78,.7,.66,0)],.16);M.box(-.35,.35,.34,.78,-.345,-.29,GUN,.02)
     if sty=='c':
-        # two round outlets and a finned duct between them
+        # two round outlets and a finned duct between them, a short spine down to the breastbone
+        M.hull([(x,y,z) for x in (-.11,.11) for y,z in ((.17,-.225),(.17,-.262),(.40,-.225),(.40,-.325),(.33,-.325))],GUN,.014)
         M.shell(B,'-z',-.52,.52,.375,.745,.022,DRK,0,.04,.006,nu=3)
-        for i in range(5):M.rib(B,'-z',-.4+.2*i,.39,.73,.05,.038,GRA,.024)
+        for i in range(5):M.rib(B,'-z',-.4+.2*i,.41,.73,.05,.036,GRA,.024)
         for s in (1,-1):M.turn((s*.265,.56,-.325),(s*.265,.56,-.374),[(0,.078,GRA),(.047,.078,GRA),(.049,.066,GRA),(.049,.058,DRK),(.03,.054,DRK),(.03,.03,GUN),(.044,.018,STL),(.044,.001,STL)],22,.004)
     else:
         # one round intake between plain ribs
@@ -177,7 +178,7 @@ def shoulder(M,sty):
     B=Limb([(-.3,.4,.5,0),(.1,.44,.54,0)]);M.M=np.eye(4);M.M[0,3]=.02
     M.ring(B,[(-.3,.03),(-.29,.012),(-.27,.008),(-.255,.02),(-.24,.022),(.05,.022),(.085,.034),(.1,.06)],[GRA,GRA,GRA,DRK,GUN,GUN,GUN])
     for f in ('+z','-z','-x'):
-        g=M.shell(B,f,(-.62,-.5),(.62,.5),-.225,.075,-.002,GRA,-.04,.05,.01,.016,5,2)
+        g=M.shell(B,f,(-.62,-.5),(.62,.5),-.225,.075,-.012,GRA,-.04,.05,.01,.016,5,2)
         for u in ((-.18,.18) if sty=='c' else (0,)):M.slot(B,f,u,-.16,.01,.018,g)
     M.M=np.eye(4)
     M.turn((0,0,-.225),(0,0,.225),[(0,.1,GUN),(.01,.118,GUN),(.05,.118,GUN),(.05,.104,DRK),(.07,.104,DRK),(.07,.118,GUN),(.38,.118,GUN),(.38,.104,DRK),(.4,.104,DRK),(.4,.118,GUN),(.44,.118,GUN),(.45,.1,GUN)],20,.008)

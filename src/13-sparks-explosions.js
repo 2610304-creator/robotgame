@@ -51,7 +51,7 @@ function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE
     for(const k in ALL){scorchPrep(ALL[k].H);for(const d of ALL[k].H.SCM.values())add(d)}
     for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);
       const vc=dentMat(m);add(vc);
-      for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;add(c)}}});
+      for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;add(redetail(c))}}});
     return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
   // small blast from the chest: a few flame licks, a little see-through smoke, sparks

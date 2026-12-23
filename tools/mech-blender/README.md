@@ -4,3 +4,8 @@
 `armor_kit.py` + `build_armor.py`: every section of the body carries one or two large whole plates with flat faces, hard folds and chamfered rims; no cut lines inside a plate. Plates lap over each other at clearly different heights, metal guards show under and between them, and wide openings leave the mechanics visible.
 `Fold` + `sl()` cut slabs from a folded sheet, `pn()` cuts panels from a smooth skin (`core`: the dark block that carries the plate on the frame). Sets: Chugo (`ac_*`), the five mass-production units (`ag_*`, one set), Slabshot (`am_*`).
 `python3 build_armor.py [group ...] && python3 pack.py && node pack.mjs`, then `python3 build.py` in the root. `pack.py` merges the bare metal and the lights into the mechanics of the same bone, the paint stays its own group.
+
+## Metal instead of clay, flat instead of round (V319)
+Shape: `HARD=True` in `mech_kit.py` gives every solid flat faces, straight chamfers and clipped corners (cabins switch it off). In `armor_kit.py` `facet()` turns a smooth skin into flat facets with hard folds; `loaf(..., folds=, xs=)` places the folds of a helmet by hand. Plates that carry a block (`core`) or a hull must reach the body: no gaps.
+Surface: `build_surface.py` bakes a tileable map in Blender (`out/surface.webp`: brushed grain, fine and broad unevenness); `metalSkin()` in `mech.js` lays it over steel and armour paint, so the gloss is never even. `rim` (one byte per vertex) marks the rolled edge of a plate, drawn as bare steel. Normals are octahedral, 12 bits per axis: flat faces mirror without waves.
+Light: `src/20c-robot-env.js` gives robots in daylight a reflection with a dark ground, a bright horizon and buildings; the map's own pale one made paint look like clay. Car mode and the night maps keep theirs.

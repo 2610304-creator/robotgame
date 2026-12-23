@@ -5,6 +5,7 @@
 import os,sys,math,json
 import numpy as np
 D=os.path.dirname(os.path.abspath(__file__));sys.path.insert(0,D)
+import mech_kit;mech_kit.HARD=False
 from mech_kit import *
 SHL,SFT,LEA,PNO,CRP,ACC=range(10,16)   # light satin shell, dark suede, grey leather, piano black, carpet, satin accent metal
 PI=math.pi
