@@ -298,13 +298,13 @@ def aim(S, u, f):
     return {'sh' + S: (math.atan2(-Z[1], Z[2]), math.asin(max(-1, min(1, Z[0]))), math.atan2(-Y[0], X[0])), 'el' + S: (-math.acos(max(-1, min(1, c))), 0, 0)}
 
 
-# standing: plain and upright, knees straight (hips at full height, both feet level), feet at shoulder width, arms hanging at the sides; the same with an opponent near (fight). Only small differences
-# between the characters: the mass-production units a little loose, Slabshot a little wider because of his bulk
+# standing: plain and upright, knees straight (hips at full height, both feet level), feet at shoulder width, arms straight down at the sides; the same with an opponent near (fight). The arms
+# open only as far as the panels need (door / fender on the elbow of the mass-production units, tank on Slabshot)
 _ST = dict(hips=(0, 0, 0), waist=(0, 0, 0), chest=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0))
-HERO = P(_ST, hp=(0, 0, 0), shR=(.02, 0, .20), elR=-.16, shL=(.02, 0, .20), elL=-.16, fR=foot(.12, 0, yaw=.16), fL=foot(.12, 0, yaw=.16))
-THUG = P(_ST, hp=(0, 0, 0), shR=(-.03, 0, .20), elR=-.22, shL=(-.01, 0, .20), elL=-.18,
+HERO = P(_ST, hp=(0, 0, 0), shR=(0, 0, .06), elR=-.04, shL=(0, 0, .06), elL=-.04, fR=foot(.12, 0, yaw=.16), fL=foot(.12, 0, yaw=.16))
+THUG = P(_ST, hp=(0, 0, 0), shR=(0, 0, .09), elR=-.04, shL=(0, 0, .09), elL=-.04,
          fR=foot(.12, 0, yaw=.18), fL=foot(.12, 0, yaw=.18))
-VILLAIN = P(_ST, hp=(0, 0, 0), shR=(-.03, 0, .27), elR=-.22, shL=(-.03, 0, .27), elL=-.22, fR=foot(.16, 0, yaw=.18), fL=foot(.16, 0, yaw=.18))
+VILLAIN = P(_ST, hp=(0, 0, 0), shR=(0, 0, .09), elR=-.04, shL=(0, 0, .09), elL=-.04, fR=foot(.16, 0, yaw=.18), fL=foot(.16, 0, yaw=.18))
 # blade stance: lead side R forward, low and wide, blades crossed in an X in front of the chest
 SB = dict(hp=(0, -.3, 0), hips=(0, -.15, 0), waist=(.06, .05, 0), chest=(.18, .25, 0),
           shR=(-1.15, 0, -.5), elR=-1.0, shL=(-1.15, 0, -.5), elL=-1.0,
