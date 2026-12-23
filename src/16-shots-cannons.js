@@ -20,7 +20,7 @@ function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.po
   let best=null,bd=45;for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&e>1&&(ex*f.x+ez*f.z)/e>.55){bd=e;best=p}}
   if(best)return new V3(best.pos.x-m.x,best.pos.y-m.y,best.pos.z-m.z).normalize();{const t=worldTarget(P.pos.x,P.pos.z,f.x,f.z,60);if(t)return new V3(t.x-m.x,t.y-m.y,t.z-m.z).normalize()}return new V3(f.x,-.045,f.z).normalize()}
 function faceOpp(F,k=.5){const O=opp(F),P=F.P;if((G.free||O.P.hp<=0||O.P.pos.distanceTo(P.pos)>50)&&F.isPlayer){if(F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);return}P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),k)}
-function fire(F,s,big){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cut)s=-s;if(LB['arm'+s]&&LB['arm'+s].cut)return}const H=F.H;H.root.updateMatrixWorld(true);const m=H.bn.el[s].localToWorld(new V3(0,-1.3,0)),dir=gunAim(F,m);
+function fire(F,s,big){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cut)s=-s;if(LB['arm'+s]&&LB['arm'+s].cut)return}const H=F.H;H.root.updateMatrixWorld(true);const m=H.bn.el[s].localToWorld(new V3(0,H.CN&&H.CN[s]&&H.CN[s].userData.gun?CNG.muz:-1.3,0)),dir=gunAim(F,m);
   if(big){dir.x+=(Math.random()-.5)*.07;dir.y+=(Math.random()-.5)*.03;dir.z+=(Math.random()-.5)*.07;dir.normalize()}
   const spd=big?110:100,wall=rayDist(m,dir,110),gr=dir.y<0?m.y/-dir.y:1e9,dist=Math.min(wall,gr,110);
   const g=new THREE.Group();g.add(new THREE.Mesh(big?slugBigG:slugG,mSlug));g.add(new THREE.Mesh(big?slugBigTipG:slugTipG,mSlugTip));

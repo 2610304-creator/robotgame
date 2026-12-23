@@ -69,6 +69,8 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   else{// standing: breathing and a slow weight shift; in a fight a light bounce in a loose guard
     const t=time+(heavy?1.3:0)+(F.idleO??(F.idleO=Math.random()*9)),OO=opp(F),fight=!heavy&&!G.free&&(G.state==='fight'||G.state==='intro')&&OO&&OO.P.hp>0&&OO.P.pos.distanceTo(P.pos)<25*F.H.HSC;F.stp=0;
     use(fight?'fight':'idle',t,false)}
+  // dash with a blade or a cannon out: the trailing arm swings wider, the weapon passes outside the knee and the wheel
+  if(clipOn==='dash'){const w=Math.max(.36*ss(0,.35,F.H.BLD.c),.55*ss(0,.35,F.H.CAN.c)),a=T['sh-1'];if(w>0)T['sh-1']=[a[0],a[1],a[2]-w]}
   if(F.H.CAN.c>.02&&['move','ult'].includes(P.state)){const aim=true,ap=aimPitch(F);rate=Math.max(rate,20);
     for(const s of[1,-1]){setT('sh'+s,-1.52-ap+P.rec[s]*.25,0,s*.07);setT('el'+s,-.06)}if(ap)setT('chest',-ap*.18);
     if(P.state==='ult'){const us=Math.hypot(P.vel.x,P.vel.z);
@@ -242,9 +244,9 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     if(e.cur===1)e.b0={p:e.o.position.clone(),s:e.o.scale.clone()};e.cur=s;const o=e.o,b=e.b0;
     if(s===1){o.position.copy(b.p);o.scale.copy(b.s);e.b0=null}else{o.position.copy(b.p).multiplyScalar(s);o.scale.copy(b.s).multiplyScalar(s)}}}
   if(H.hatch&&K<1){const r=HT.ld*(ss(HT.e0,HT.e1,K)-ss(HT.e2,HT.e3,K));if(r>.001){const v=_h1.set(0,-1,0).transformDirection(_hA.copy(bn.neck.matrixWorld).invert());bn.head.position.x+=v.x*r;bn.head.position.y+=v.y*r;bn.head.position.z+=v.z*r}}
-  for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);bn.hand[s].position.y+=.55*ss(0,.45,c);if(CN[s]){CN[s].position.y=-.38-.6*ss(.35,1,c);CN[s].visible=c>.02}
+  for(const s of[1,-1]){const c=CAN.c;if(CN[s]&&CN[s].userData.spin)CN[s].userData.spin.rotation.y+=dt*(P.fireT>0?32:c>.9?3:0);if(CN[s]&&!CN[s].userData.gun){bn.hand[s].position.y+=.55*ss(0,.45,c);CN[s].position.y=-.38-.6*ss(.35,1,c);CN[s].visible=c>.02}
     if(FLASH[s]){const f=FLASH[s];f.material.opacity=Math.max(0,f.material.opacity-dt*9)}}
-  const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot';let cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;if(P.pos.x>20000&&P.mode==='robot'&&(cl||(P.cbw||0)>.02))cb=climbBack(F,cb,cl);P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
+  cannonPose(H);const s=H.HSC;root.position.copy(P.pos);{const cl=P.climbW>0&&P.mode==='robot';let cb=cl?(H.type==='speed'?.36:H.MIX?1.4:.37):0;if(P.pos.x>20000&&P.mode==='robot'&&(cl||(P.cbw||0)>.02))cb=climbBack(F,cb,cl);P.cbk=(P.cbk||0)+(cb-(P.cbk||0))*Math.min(1,dt*12);P.cbw=(P.cbw||0)+((cl?1:0)-(P.cbw||0))*Math.min(1,dt*14);
     if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s+(F.stair?F.stair.off:0);root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
   {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(H.BLD&&H.BLD.c>.2);for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist;h.Fi.visible=fist}}}

@@ -165,7 +165,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
       if(Math.random()<.5)burst(P.pos.x-hit.x*1.5,P.pos.y+.6,P.pos.z-hit.z*1.5,2,5,.6)}}
   if(!isFinite(P.pos.x)||!isFinite(P.pos.y)||!isFinite(P.pos.z)){P.pos.set(isFinite(ox)?ox:0,isFinite(oy)?oy:1,isFinite(oz)?oz:0);P.vel.set(0,0,0);P.vy=0;if(!isFinite(P.carSpd))P.carSpd=0}
   if(F.isPlayer&&F.bh!==!!P.blade){F.bh=!!P.blade;$('bB').classList.toggle('on2',F.bh)}
-  F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&P.mode==='robot'&&P.K>.97&&!['ult','down','getup','stun'].includes(P.state)&&!(P.climbW>0))?(P.state==='dash'?.58:1):0,dt*(P.state==='dash'?12:4.5));
+  F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&P.mode==='robot'&&P.K>.97&&!['ult','down','getup','stun'].includes(P.state)&&!(P.climbW>0))?1:0,dt*4.5);
   F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97)?1:0,dt*(P.state==='ult'?5:3.2));
   if(P.mode==='robot'||F.H.CAN.c<.03)P.K=appr(P.K,P.mode==='robot'?1:0,dt/F.S.tf);
   P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp}

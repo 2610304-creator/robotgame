@@ -353,8 +353,8 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
     mechMesh('m_hb',m,mm,Hd);mechMesh('m_ho',m,mm,h.O);mechMesh('m_hf',m,mm,h.Fi);mechMesh('am_hand',m,mw,Hd)}}
 }
 // arm cannons: stowed inside the forearms, the hands tuck up and the barrels slide out
-const CAN={c:0},CN={},FLASH={},BLD={c:0},BL={};
-if(!MIX)for(const s of[1,-1]){const g=CN[s]=grp(bn.el[s],0,-.38,0);
+root.userData.gunAdd=[];const CAN={c:0},CN={},FLASH={},BLD={c:0},BL={};
+if(!MIX)for(const s of[1,-1]){const g=CN[s]=VR?armCannon(bn.el[s],s,(k,p,m)=>root.userData.gunAdd.push([k,p,m]),(k,p,m)=>root.userData.gunAdd.push([k,p,m])):grp(bn.el[s],0,-.38,0);
   if(!VR){// rotary gun: motor housing, receiver, side ammo drum + feed, spinning 6-barrel cluster with clamps
     mk(rbox(.32,.2,.32,.05),mRedD,g,0,.2,0);mk(cylG(.155,.24,18),mGun,g,0,.02,0);mk(cylG(.165,.05,18),mFrame,g,0,.15,0);mk(cylG(.165,.04,18),mChrome,g,0,-.1,0);
     mk(cylG(.13,.17,16),mGun,g,s*.215,.05,0,0,0,PI/2);mk(cylG(.135,.03,16),mRedD,g,s*.3,.05,0,0,0,PI/2);mk(cylG(.135,.03,16),mRedD,g,s*.13,.05,0,0,0,PI/2);
@@ -363,10 +363,7 @@ if(!MIX)for(const s of[1,-1]){const g=CN[s]=grp(bn.el[s],0,-.38,0);
     const sp=new THREE.Group();sp.position.y=-.1;g.add(sp);g.userData.spin=sp;mk(cylG(.03,.56,8),mDark,sp,0,-.27,0);
     for(let k=0;k<6;k++){const a=k/6*2*PI;mk(cylG(.027,.52,10),mChrome,sp,Math.cos(a)*.072,-.27,Math.sin(a)*.072);mk(cylG(.03,.04,10),mDark,sp,Math.cos(a)*.072,-.53,Math.sin(a)*.072)}
     for(const y of[-.06,-.3,-.47])mk(cylG(.112,.035,18),y<-.4?mChrome:mFrame,sp,0,y,0);mk(cylG(.06,.03,12),mRedD,sp,0,-.38,0)}
-  else{mk(cylG(.13,.56,16),mGun,g);mk(rbox(.3,.22,.3,.04),mRedD,g,0,.16,0);mk(cylG(.165,.1,16),mChrome,g,0,-.26,0);mk(cylG(.085,.11,12),mDark,g,0,-.27,0);
-  for(let k=0;k<3;k++)mk(cylG(.142,.03,16),mFrame,g,0,-.04-k*.07,0);
-  mk(new THREE.BoxGeometry(.02,.3,.04),mGlow,g,s*.135,-.02,0);mk(new THREE.BoxGeometry(.06,.24,.05),mGun,g,0,-.02,.13)}
-  if(glowTex){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x9fe8ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));f.position.set(0,VR?-.42:-.66,0);f.scale.setScalar(VR?.9:1.1);g.add(f);FLASH[s]=f}}
+  if(glowTex){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x9fe8ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));f.position.set(0,VR?CNG.muz:-.66,0);f.scale.setScalar(VR?.9:1.1);g.add(f);FLASH[s]=f}}
 const ALLB=[bn.hips,bn.waist,bn.chest,bn.neck,bn.head];for(const s of[1,-1])ALLB.push(bn.sh[s],bn.el[s],bn.th[s],bn.kn[s],bn.ft[s]);
 const AN=new Map();ALLB.forEach(o=>AN.set(o,{x:0,y:0,z:0}));for(const s of[1,-1])AN.set(bn.hand[s],{x:0,y:0,z:0});/* wrists are articulated too */
 const POSB=[...ALLB,bn.hand[1],bn.hand[-1]];POSB.forEach(o=>o.userData.rp=o.position.clone());

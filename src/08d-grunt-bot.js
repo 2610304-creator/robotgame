@@ -36,4 +36,5 @@ function gruntBot(root,parts,wheels,bn,VR){
     {const F=wipe(bn.ft[s]);fm('ft',F,m)}
     {const Hd=wipe(bn.hand[s]),h=bn.hands[s];for(const g of[h.O,h.Fi])for(const c of[...g.children])g.remove(c);
       fm('hb',Hd,m);am('hand',Hd,m);fm('ho',h.O,m);fm('hf',h.Fi,m)}}
+  for(const [k,p,mir] of root.userData.gunAdd)fm(k,p,mir);// arm cannons: 19d
 }

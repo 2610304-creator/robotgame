@@ -1,6 +1,6 @@
-# Chugo's arm blades (right arm, forearm coordinates, modelled in the stowed position: everything between the forearm's outer face and the
-# door shield, y -.86 .. +.12). Three pieces that slide in one another along y and never touch: c_br rail set into the forearm, c_bs sleeve
-# (a channel, closed at the back), c_bb blade (its cutting edge looks out of the sleeve's open front). src/19c-arm-blades.js moves them.
+# Chugo's arm blades (right arm, forearm coordinates). c_br: rail set into the forearm's outer face with the scabbard that holds the blade's back,
+# in the bay between the forearm and the door shield. c_bb: the blade, one piece from the root to the point, modelled drawn (y -.42 .. -2.45);
+# stowed it is drawn shorter along y (src/19c-arm-blades.js), so it always fits the bay and never touches scabbard, shield or hand.
 from armor_kit import *
 BX=.300                       # middle plane of the blade
 def _line(p,q,d):             # edge p->q moved inwards (to the left of its direction) by d: (normal, offset)
@@ -32,19 +32,14 @@ def knife(M,O,D,h0,h1,groove,depth):
 def slab(M,Q,x0,x1,pal,r=.003,front=0.):   # plate parallel to the forearm's face; front: how far the outer face steps back along the front edge
     zf=max(z for z,_ in Q);M.hull([(x0,y,z) for z,y in Q]+[(x1,y,z-(front if z>zf-1e-6 else 0)) for z,y in Q],pal,r)
 def c_bb(M):
-    O=[(-.187,.12),(-.187,-.44),(.14,-.86),(.14,-.06),(.095,.0),(.095,.12)]
-    knife(M,O,[.006,.052,.088,.05,.004,.004],.0014,.015,[(-.130,.06),(-.130,-.405),(-.060,-.495),(-.060,.06)],.006)
-    for s in (1,-1):M.hull([(BX+s*x,y,z) for x in (.0085,.0105) for z,y in ((-.100,-.02),(-.100,-.40),(-.090,-.413),(-.090,-.02))],GLW,0)
-def c_bs(M):
-    lo=lambda z:-.60-(z+.205)*.92   # lower end cut along the blade's point
-    Q=lambda a,b,t=.11,d=0.:[(a,t),(b,t),(b,lo(b)+d),(a,lo(a)+d)]
-    slab(M,Q(-.192,.062),.318,.332,GRA,.0035,.014);slab(M,Q(-.192,.062),.282,.270,GRA,.0035,.010)
-    M.hull([(x,y,z) for x in (.270,.332) for z,y in ((-.205,.11),(-.190,.11),(-.190,lo(-.19)),(-.205,lo(-.205)))],GUN,.004)
-    slab(M,Q(-.165,.005,-.16,.045),.330,.340,PNT,.004,.004)
-    slab(M,[(-.165,.09),(.005,.09),(.005,-.145),(-.165,-.145)],.330,.337,GUN,.003)
-    slab(M,Q(.020,.034,-.20,.05),.330,.3345,DRK,.0008);slab(M,Q(.024,.030,-.22,.075),.333,.3355,GLW,0)
+    # back, clipped point, long ground edge; one groove with a light line along the whole flat, nothing across the blade
+    O=[(-.187,-.42),(-.187,-1.99),(.14,-2.45),(.14,-.60),(.100,-.52),(.100,-.42)]
+    knife(M,O,[.011,.060,.098,.05,.004,.004],.0014,.0185,[(-.122,-.50),(-.122,-1.86),(-.070,-1.935),(-.070,-.50)],.008)
+    for s in (1,-1):M.hull([(BX+s*x,y,z) for x in (.0100,.0125) for z,y in ((-.0995,-.60),(-.0995,-1.80),(-.0925,-1.811),(-.0925,-.60))],GLW,0)
 def c_br(M):
-    M.hull([(x,y,z) for x in (.222,.266) for z,y in ((-.150,-.09),(.075,-.09),(.095,-.14),(.095,-.62),(.05,-.745),(-.150,-.745))],GUN,.006)
-    M.hull([(x,y,z) for x in (.232,.264) for z,y in ((-.222,-.13),(-.145,-.13),(-.145,-.70),(-.222,-.70))],GUN,.005)
-    M.hull([(x,y,z) for x in (.236,.330) for z,y in ((-.222,-.16),(-.2085,-.16),(-.2085,-.67),(-.222,-.67))],GRA,.004)
-    for y in (-.24,-.42,-.60):M.box(.252,.2685,y-.03,y+.03,-.12,.05,STL,.002)
+    M.hull([(x,y,z) for x in (.222,.262) for z,y in ((-.150,-.09),(.075,-.09),(.095,-.14),(.095,-.62),(.05,-.745),(-.150,-.745))],GUN,.006)
+    # scabbard: two cheeks and a closed back, open in front where the edge looks out
+    Q=[(-.192,-.12),(.030,-.12),(.056,-.20),(.056,-.70),(-.02,-.80),(-.192,-.80)]
+    slab(M,Q,.323,.335,GRA,.0035,.010);slab(M,Q,.277,.258,GRA,.0035)
+    M.hull([(x,y,z) for x in (.258,.335) for z,y in ((-.206,-.12),(-.1905,-.12),(-.1905,-.80),(-.206,-.80))],GUN,.004)
+    slab(M,[(-.165,-.16),(.010,-.16),(.030,-.22),(.030,-.665),(-.035,-.755),(-.165,-.755)],.333,.342,PNT,.004,.004)
