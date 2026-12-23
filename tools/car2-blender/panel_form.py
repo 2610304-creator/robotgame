@@ -26,6 +26,10 @@ def c_quarter(x,y,z,b,q=.03,c=.62):   # calf plate: narrow at the ankle, front e
     return ((1-x)*pl(y,(0,1),(.25,1),(.5,1),(.75,1),(1,0))*q,pl(y,(0,1),(.25,0))*abs(2*z-1)*.07-pl(y,(.75,0),(1,1))*pl(z,(0,.10),(.5,0)),dz)
 def back(x,y,z,b,lo=.64,up=.05,top=.88,fo=.02):         # back plate: broad at the shoulders, drawn in to the waist, sides folded forward
     e=abs(2*x-1);return (scale(x,b,0,.5,pl(y,(0,lo),(.25,.80),(.5,.97),(.75,1),(1,top))),pl(y,(0,1),(.25,0))*e*.10-pl(y,(.75,0),(1,1))*pl(e,(.5,0),(1,up)),pl(e,(.5,0),(1,fo)))
+def c_back(x,y,z,b):      # Chugo's back plate: its lower half folds in to the waist, so it lies on the body all the way down (BACK_L in tools/mech-blender/build_armor.py follows)
+    v=back(x,y,z,b,.62,0,1,0);return (v[0],v[1],v[2]+pl(y,(0,.104),(.25,.064),(.5,-.014),(.75,-.012),(1,-.050)))
+def g_back(x,y,z,b,q=0,P=-.55,e=((0,0),)):   # the back of the mass-production units: pressed onto the body (P: depth of the plate), closer still towards the waist; the car's side pillars, which would stand out behind, are pushed flat
+    v=back(x,y,z,b,.64,.05,.88,0);Z=b[0][2]+z*b[1][2];return (v[0],v[1],v[2]-q+(P-Z)*.6+pl(b[0][1]+y*b[1][1],(-.35,.245),(.61,.110))+pl(y,*e))   # e: extra per car
 def chest(x,y,z,b,lo=.80):        # chest: the car's front drawn in towards the waist, lower corners swept back
     X=b[0][0]+x*b[1][0];e=min(1,abs(X)/max(abs(b[0][0]),abs(b[0][0]+b[1][0])));l=pl(y,(0,1),(.5,.3),(1,0))
     return (-X*(1-lo)*l,pl(y,(0,1),(.5,0))*pl(e,(.5,0),(1,.07)),-pl(e,(.5,0),(1,.07))*l)
@@ -52,12 +56,12 @@ EDGE=((0,.237),(.3,.195),(.55,.163),(.65,.143),(.70,.133))   # rear edge of the 
 def bonnet(x,y,z,b):      # bonnet half on the chest: its front edge follows the bumper's rear edge and comes level with it instead of running into it
     X=abs(b[0][0]+x*b[1][0]);Z=b[0][2]+b[1][2];return (0,pl(z,(0,0),(.25,.003),(.5,.011),(.75,.023),(1,.040)),(pl(X,*EDGE)-.004-Z)*z+pl(X,(.41,0),(.50,.022),(.60,.046))*(1-z))   # (the rear corner clears the roof panel's folded side)
 # one set for the mass-production robots; their cars differ, so the rear window's step back, the calf's and the shin's fixed line and how far its plate may go in are set per car
-grunt=lambda rear=.03,c=.62,cap=.03,shin=.74:[dict(R=[6],L=[16],n=(2,5,5),f=g_fender),dict(R=[10],L=[20],n=(2,5,5),f=lambda x,y,z,b:c_quarter(x,y,z,b,.045,c),seat=(0,-1,cap)),dict(R=[11],L=[21],n=(5,5,2),f=lambda x,y,z,b:g_trunk(x,y,z,b,shin),seat=(2,-1,.16)),dict(R=[8],L=[18],n=(2,5,3),f=lambda x,y,z,b:g_wing(x,y,z,b),part=1,nn=(2,3,5),seat=(2,1,.03)),
-      *[dict(R=[i],bx=[2,3],n=(5,5,2),f=lambda x,y,z,b,q=q:(lambda v:(v[0],v[1],v[2]-q))(back(x,y,z,b,.64,.05,.88,0))) for i,q in((2,0),(3,rear))],dict(R=[0],n=(5,3,2),f=chest)]
+grunt=lambda rear=.03,c=.62,cap=.03,shin=.74,e2=((0,0),),e3=((0,0),):[dict(R=[6],L=[16],n=(2,5,5),f=g_fender),dict(R=[10],L=[20],n=(2,5,5),f=lambda x,y,z,b:c_quarter(x,y,z,b,.045,c),seat=(0,-1,cap)),dict(R=[11],L=[21],n=(5,5,2),f=lambda x,y,z,b:g_trunk(x,y,z,b,shin),seat=(2,-1,.16)),dict(R=[8],L=[18],n=(2,5,3),f=lambda x,y,z,b:g_wing(x,y,z,b),part=1,nn=(2,3,5),seat=(2,1,.03)),
+      *[dict(R=[i],bx=[2,3],n=(5,5,2),f=lambda x,y,z,b,q=q,e=e:g_back(x,y,z,b,q,e=e)) for i,q,e in((2,0,e2),(3,rear,e3))],dict(R=[0],n=(5,3,2),f=chest)]
 FORMS={
- 'speed':[dict(R=[8],L=[18],n=(2,5,5),f=c_door,seat=(0,-1)),dict(R=[10],L=[20],n=(2,5,5),f=c_quarter),dict(R=[2,3],n=(5,5,2),f=lambda x,y,z,b:back(x,y,z,b,.62,0,1,0)),
+ 'speed':[dict(R=[8],L=[18],n=(2,5,5),f=c_door,seat=(0,-1)),dict(R=[10],L=[20],n=(2,5,5),f=c_quarter),dict(R=[2,3],n=(5,5,2),f=c_back),
   dict(R=[0],L=[25],n=(4,2,2),part=1,mk=seam,s=1),dict(R=[5],L=[15],n=(5,2,5),f=bonnet,s=1)],
- 'g':grunt(),'g2':grunt(rear=-.01,cap=0,shin=.3),'g4':grunt(c=.9),
+ 'g':grunt(),'g2':grunt(rear=-.01,cap=0,shin=.3,e2=((0,-.022),),e3=((0,-.014),(.25,-.024),(.5,-.034),(.75,-.012),(1,.018))),'g4':grunt(c=.9),
  'mixer':[dict(R=[14],L=[23],n=(2,3,5),f=m_fender),dict(R=[17],L=[26],n=(3,5,2),f=m_guard),dict(R=[18],L=[27],n=(3,5,2),f=m_guard),dict(R=[13,33],L=[22,34],n=(3,5,3),f=m_thigh),dict(R=[1],L=[2],n=(3,5,2),f=m_belly)],
 }
 def lattice(name,f,box,n,off=(0,0,0)):
@@ -116,6 +120,15 @@ def main(files,types):
 def save(out):
     p=os.path.join(HERE,'panel_forms.json');old=json.load(open(p)) if os.path.exists(p) else {}
     old.update(out);json.dump(old,open(p,'w'));open(os.path.join(HERE,'../../src/08k-panel-data.js'),'w').write('// robot shape of the car panels: lattices from tools/car2-blender/panel_form.py (r, l: parts right / left, m: panel -> bone matrices, columns, null = own space of the panel, b: box, n: points, d: shifts in 0.1 mm, s: shading unchanged)\nconst PFORM='+json.dumps(old,separators=(',',':'))+';\n')
+def refit(parts):         # new shape of single panels in the stored boxes, without a dump (nothing else changes): panel_form.py --refit 2 3
+    old=json.load(open(os.path.join(HERE,'panel_forms.json')))
+    for k in old:
+        for e in old[k]:
+            if k=='mixer' or not set(e['r'])<=parts:continue
+            f=next(d['f'] for d in FORMS.get(k) or FORMS['g'] if d['R']==e['r']);n=e['n'];box=(e['b'][:3],e['b'][3:])
+            e['d']=[int(round(v*1e4)) for c in range(n[2]) for j in range(n[1]) for i in range(n[0]) for v in f(i/(n[0]-1),j/(n[1]-1),c/(n[2]-1),box)];print(k,e['r'],'refit')
+    save(old)
+if sys.argv[1:2]==['--refit']:refit(set(map(int,sys.argv[2:])));sys.exit()
 if __name__=='__main__':# one process per robot type, three at a time
     a=sys.argv[1:];t=a[a.index('--')+1:] if '--' in a else [];f=a[:a.index('--')] if '--' in a else a
     if os.environ.get('PF_ONE'):json.dump(main(f,t),open(os.environ['PF_ONE'],'w'));sys.exit()

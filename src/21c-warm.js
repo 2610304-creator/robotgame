@@ -1,3 +1,4 @@
+for(const k in ALL)yieldInit(ALL[k].H);// the layouts are final: moving panels (19a)
 // ---------- loading: nothing blocks the page. Shaders are handed to the driver all at once and picked up when it has finished them
 // (KHR_parallel_shader_compile; without it one program at a time), the two big maps are built a few milliseconds at a time ----------
 renderer.debug.checkShaderErrors=false;

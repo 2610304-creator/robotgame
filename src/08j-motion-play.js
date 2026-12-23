@@ -2,7 +2,7 @@
 const MBN=['hips','waist','chest','neck','head','sh1','el1','th1','kn1','ft1','sh-1','el-1','th-1','kn-1','ft-1'];
 const MMIR=[0,1,2,3,4,10,11,12,13,14,5,6,7,8,9];
 const _mA=new Float32Array(48),_mB=new Float32Array(48),_mC=new Float32Array(48);
-function mclip(F,name){const ty=F.H.type;if(name==='land'&&ty!=='speed'&&ty!=='mixer'&&MCLIP.base_g)return MCLIP.base_g.land;const L=MCLIP[ty==='mixer'?'mixer':'base'];return L&&L[name]}
+function mclip(F,name){const ty=F.H.type;if(ty!=='speed'&&ty!=='mixer'&&MCLIP.base_g&&MCLIP.base_g[name])return MCLIP.base_g[name];const L=MCLIP[ty==='mixer'?'mixer':'base'];return L&&L[name]}
 // clip c at time t (seconds; loops wrap) -> out[48]; m mirrors left/right (y and z turns flip, hips x flips)
 function msample(c,t,m,out){const n=c.n,d=c.d;let x,i0,i1,f;
   if(c.loop){x=((t/c.dur)%1+1)%1*n;i0=Math.floor(x);f=x-i0;i0%=n;i1=(i0+1)%n}

@@ -5,7 +5,7 @@
 const YOKE={g1:[.862,.045,1.07,.95],g2:[.861,.278,.955,.865],g3:[.811,.09,1.06,.955],g4:[.837,.09,1.005,.95],g5:[.824,.07,1.07,.99]};
 // back armour (ag_back, modelled on a flat back at z = -.60) laid onto each unit's own rear window and roof: how far back these stand at the heights .40, .07 (the fold
 // between the upper and the lower plates, whose seam rises outwards) and -.23, in mm
-const GBACK={g1:[659,572,579],g2:[626,600,567],g3:[566,563,577],g4:[634,581,598],g5:[577,567,579]},GBGEO={};
+const GBACK={g1:[472,391,352],g2:[459,405,346],g3:[432,383,350],g4:[461,393,359],g5:[438,383,352]},GBGEO={};
 function gBackFit(m,k){const q=k+m.geometry.uuid;if(!GBGEO[q]){const G=m.geometry.clone(),P=G.attributes.position,N=G.attributes.normal,D=GBACK[k];G.userData=m.geometry.userData;
     for(let i=0;i<P.count;i++){const y=P.getY(i),f=y>.07+.231*Math.max(0,Math.abs(P.getX(i))-.088)?(D[0]-D[1])/.33:(D[1]-D[2])/.30;P.setZ(i,P.getZ(i)+.6-(D[1]+f*(y-.07))*.001);
       if(N){const x=N.getX(i),z=N.getZ(i),w=N.getY(i)+f*.001*z,l=Math.hypot(x,w,z)||1;N.setXYZ(i,x/l,w/l,z/l)}}
@@ -26,7 +26,7 @@ function gruntBot(root,parts,wheels,bn,VR){
   {const W=wipe(bn.waist);fm('waist',W)}
   {const H=wipe(bn.hips);fm('hips',H)}
   // robot mode: each shoulder wheel sits on a short boxed arm out of the back (clamp, arm, hub flange), so it never hangs loose; slim armour on the back
-  {const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.5,.64];(root.userData.rob||(root.userData.rob=[])).push(g);fm('axle',g);fm('axle',g,true)}
+  for(const s of[1,-1]){const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.5,.64];(root.userData.rob||(root.userData.rob=[])).push(g);const a=root.userData['arm'+s]=new THREE.Group();g.add(a);fm('axle',a,s<0)}
   {const g=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.84,.93];root.userData.rob.push(g);fm('back',g);const k=Object.keys(GRUNT).find(q=>GRUNT[q]===VR);if(GBACK[k])for(const m of g.children)gBackFit(m,k)}
   for(const s of[1,-1]){const m=s<0;
     {const S=wipe(bn.sh[s]);fm('sh',S,m)}

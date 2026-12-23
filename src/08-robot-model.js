@@ -671,8 +671,8 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
      const hg=new THREE.Group();bn.chest.add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.46,.56];hg.userData.wingHinge=1;
      const mH=ccMat({color:0x2b2f36,metalness:.85,roughness:.26}),mC=ccMat({color:0xb8bec6,metalness:1,roughness:.18}),up=new V3(0,1,0),ax=new V3(1,0,0).applyQuaternion(Q).multiplyScalar(-s);
      const rod=(A,B,r,mat,seg=12)=>{const d=B.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(r,r,d.length(),seg),mat);m.position.copy(A).add(B).multiplyScalar(.5);m.quaternion.setFromUnitVectors(up,d.normalize());m.castShadow=true;hg.add(m);return m};
-     // a short tapered pylon grows out of the back corner (front face set into the torso) and carries the hinge barrel the wing corner sits on
-     const yb=RS<1?.68:.6,ph=H.y-.05-yb;{const m=new THREE.Mesh(new THREE.CylinderGeometry(.075,.11,ph,4),mH);m.rotation.y=PI/4;m.position.set(H.x,yb+ph/2,-.52);m.castShadow=true;hg.add(m)}
+     // a short tapered pylon grows out of the clamp that holds the wheel arm on the back and carries the hinge barrel the wing corner sits on
+     {const A=new V3(s*.63,.5,-.415),d=H.clone().sub(A),m=new THREE.Mesh(new THREE.CylinderGeometry(.052,.085,d.length(),6),mH);m.position.copy(A).addScaledVector(d,.5);m.quaternion.setFromUnitVectors(up,d.normalize());m.castShadow=true;hg.add(m)}
      for(let k=-1;k<=1;k++){const c=H.clone().addScaledVector(ax,k*.05);rod(c.clone().addScaledVector(ax,-.022),c.clone().addScaledVector(ax,.022),.055,k?mH:mC,10)}
      rod(H.clone().addScaledVector(ax,-.1),H.clone().addScaledVector(ax,.1),.022,mC,8)})
     {const h=P('hood'+f);h.pR.z+=(KZ-1)*.75}}
@@ -685,6 +685,14 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
     const th=-.12,sy=.45;c.qR.setFromEuler(_eu.set(-PI/2+th,0,0));c.sR.set(.86,sy,.9);c.pR.set(0,.26,-.6+Math.cos(th)*top*sy);
     const h=new V3(0,hy||top,zB);new THREE.Matrix4().compose(c.pR,c.qR,c.sR).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(-2.75))
       .multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(new THREE.Matrix4().copy(c.carM).invert()).multiply(r.carM).decompose(r.pR,r.qR,r.sR)}
+   // the small side windows behind the doors belong to the car only, glass, trim and frame: nothing of them stands out of the robot's back
+   {const wg=new THREE.Group(),W=[],b=new THREE.Box3(),q=new V3();for(const o of[...r.g.children])if(o.isMesh&&o.material.transparent){o.geometry.computeBoundingBox();o.updateMatrix();b.copy(o.geometry.boundingBox).applyMatrix4(o.matrix);
+      if(b.min.x*b.max.x>0&&Math.min(Math.abs(b.min.x),Math.abs(b.max.x))>.2){W.push(b.clone().expandByScalar(.1));wg.add(o)}}
+    if(W.length)for(const o of[...r.g.children]){if(!o.isMesh||o.material.transparent)continue;o.updateMatrix();const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry,Pp=g.attributes.position,A=[],B=[];
+      for(let i=0;i<Pp.count;i+=3){let n=0;for(let k=0;k<3;k++){q.fromBufferAttribute(Pp,i+k).applyMatrix4(o.matrix);if(W.some(w=>w.containsPoint(q)))n++}(n===3?B:A).push(i,i+1,i+2)}
+      if(!B.length)continue;const part=I=>{const G=new THREE.BufferGeometry();for(const k in g.attributes){const a=g.attributes[k],z=a.itemSize,T=new a.array.constructor(I.length*z);for(let v=0;v<I.length;v++)for(let c=0;c<z;c++)T[v*z+c]=a.array[I[v]*z+c];G.setAttribute(k,new THREE.BufferAttribute(T,z,a.normalized))}Object.assign(G.userData,o.geometry.userData);G.computeBoundingSphere();return G};
+      const m=new THREE.Mesh(part(B),o.material);m.position.copy(o.position);m.quaternion.copy(o.quaternion);m.scale.copy(o.scale);m.castShadow=o.castShadow;m.receiveShadow=o.receiveShadow;Object.assign(m.userData,o.userData);wg.add(m);o.geometry=part(A)}
+    if(wg.children.length){r.g.add(wg);(root.userData.carOnly||(root.userData.carOnly=[])).push(wg)}}
    // the roof rides on the hips (the middle of the car) until it folds onto the back, so it never hangs in the air above the rising body
    c.host=r.host=bn.hips;
    for(const w of WING)w();
@@ -696,7 +704,7 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
      const c=new V3().setFromMatrixPosition(w.carM).sub(new V3().setFromMatrixPosition(q.carM)).applyMatrix4(M);const cx=Math.max(.06,.42/RS-.38);set(w,bn.kn[s],[s*cx,c.y+.1,c.z-.3],[PI/2,s*PI/2,0],[0,.12],'YXZ');w.host=bn.kn[s]
      // short axle stub from the back of the calf into the hub, so the wheel never floats behind the leg
      {const hg=new THREE.Group();bn.kn[s].add(hg);(root.userData.rob||(root.userData.rob=[])).push(hg);hg.visible=false;hg.userData.kin=[.38,.47];
-      const hb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.3,16),ccMat({color:0x2b2f36,metalness:.85,roughness:.26}));hb.rotation.x=PI/2;hb.position.set(w.pR.x,w.pR.y,w.pR.z+.17);hb.castShadow=true;hg.add(hb)}}
+      const hb=new THREE.Mesh(new THREE.CylinderGeometry(.11,.13,.3,16),ccMat({color:0x2b2f36,metalness:.85,roughness:.26}));hb.rotation.x=PI/2;hb.position.set(w.pR.x,w.pR.y,w.pR.z+.17);hb.castShadow=true;hg.add(hb);w.att=[{o:hg}]}}
     {const t=P('trunk'+f);t.sR.set(.62,1,.85)}
     // rear bumper halves slide into the pelvis and the rear floor folds inside the shin, so the legs stay lean
     {const t=P('tail'+f);t.bone=bn.hips;t.host=bn.kn[s];t.pR.set(s*.16,.02,-.04);t.qR.set(0,0,0,1);t.sR.set(.3,.3,.3)}

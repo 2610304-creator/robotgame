@@ -106,6 +106,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     for(const s of[1,-1]){const e=T['el'+s][0],ae=AN.get(bn.el[s]),as=AN.get(bn.sh[s]);
       T['hand'+s]=[clamp(e*.18-(ae.vx||0)*.035-(as.vx||0)*.02,-.7,.6),0,clamp(-s*(as.vz||0)*.02,-.35,.35)]}}
   // entering a clip-driven state: cross-fade the targets from the joints' current angles, so the clip starts where the body is
+  if(P.mode==='robot')jointLim(F.H,T);
   F.clipOn=clipOn;
   if(clipOn&&P.mode==='robot'){if(clipOn!==F.xfK){F.xfK=clipOn;F.xfT=0;F.xfD=P.state==='hurt'?.05:(P.state==='atkH'||P.state==='atkS')?.07:P.state==='down'?.08:.16;
       const S=F.xfS||(F.xfS=[]),O=mbones(F.H);for(let j=0;j<15;j++){const a=AN.get(O[j]);S[j]=a?[a.x,a.y,a.z]:[0,0,0]}F.xfH=[F.hxC||0,F.hyCur,F.hzC||0]}
@@ -214,6 +215,11 @@ function footPlant(F,invR,w0){const P=F.P,H=F.H,bn=H.bn;if(!bn.ft[1])return;
   {let m=1e9;for(const s of[1,-1]){const Ls=Lc[s];m=Math.min(m,gcLow(Ls,null,invR,null))}
     if(m<-.002&&m>-.5){_fpW.setFromMatrixPosition(bn.hips.matrixWorld);_fpM.copy(invR).invert();_fpV.set(0,-m,0).applyMatrix4(_fpM).sub(_fpU.setFromMatrixPosition(_fpM));_fpW.add(_fpV);
       bn.hips.position.copy(bn.hips.parent.worldToLocal(_fpW));bn.hips.updateMatrixWorld(true)}}}
+// the way a closed drum takes round the shoulder, between the straight line's ends (offsets outwards, up, forward at even steps of d):
+// found by a search for the shortest way that is clear of the body with the arms down, on their way and in guard (tools/overlap)
+const DRUM_WAY=[[.0,.0,.0],[.53,.05,-.35],[.99,.09,-.57],[1.41,.16,-.68],[1.77,.26,-.69],[1.94,.34,-.54],[1.97,.39,-.28],[1.96,.4,-.02],[1.96,.41,.23],[1.93,.43,.53],[1.84,.41,.84],[1.69,.36,1.09],[1.55,.33,1.26],[1.4,.32,1.28],[1.07,.27,1.01],[.56,.15,.52],[.0,.0,.0]];
+function drumWay(d,o){const L=DRUM_WAY,n=L.length-1,x=clamp(d,0,1)*n,i=Math.min(n-1,Math.floor(x)),f=x-i,a=L[Math.max(0,i-1)],b=L[i],c=L[i+1],e=L[Math.min(n,i+2)],
+  h=k=>.5*(2*b[k]+(c[k]-a[k])*f+(2*a[k]-5*b[k]+4*c[k]-e[k])*f*f+(-a[k]+3*b[k]-3*c[k]+e[k])*f*f*f);return o.set(h(0),h(1),h(2))}
 function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,root,rig,CN,FLASH,CAN,BL}=H;
   const K=P.K;let i=0;while(i<NK-1&&K>KEYS[i+1])i++;const t=ss(KEYS[i],KEYS[i+1],K);
   rig.visible=K>.01;if(H.WELLS){const u=Math.min(1,Math.max(0,K/.07)),e=u*u*(3-2*u);for(const w of H.WELLS){w.position.y=.25*e;w.scale.y=Math.max(.001,1-e);w.updateMatrix();w.visible=u<1}}
@@ -243,7 +249,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     if(P.cbk>.001){root.position.x-=Math.sin(P.face)*P.cbk;root.position.z-=Math.cos(P.face)*P.cbk}if(P.pos.x>20000&&P.mode==='robot'&&P.cbw>.02)root.position.y+=Math.max(0,climbDrop(F)*P.cbw+.03-(P.pos.y-(P.gy??P.pos.y)));for(const q of[1,-1])if(bn.hand[q])bn.hand[q].rotation.y=-q*PI/2*P.cbw}root.position.y+=Math.sin(P.fall)*.45*s+(F.stair?F.stair.off:0);root.rotation.set(-P.fall-(P.pitch||0)*(1-P.K),visFace(F,dt),0);const rf=H.RSC&&H.RSC!==1?1+(H.RSC-1)*ss(.25,.85,K):1;root.scale.setScalar(s*rf);
   F.crust.visible=P.conc>0;if(F.crust.visible){const c=P.K<.5,sy=F.kit==='mixer'?.62:.42;for(const m of F.crust.children){const b=m.userData.b||(m.userData.b=m.position.clone());m.position.set(b.x*(c?1.45:1),b.y*(c?sy:1),b.z*(c?2.4:1))}}
   {const fist=(P.state==='ult'&&!(F.kit==='speed'&&!F.S.noUlt&&P.st<SW_T.grip-.03))||P.state==='ultAtk'||P.swT>0||P.state==='atkA'||P.state==='atkH'||P.state==='atkS'||P.state==='dash'||P.state==='stun'||(P.landT>0&&(H.type==='speed'||H.MIX))||(P.climbW>0&&false);const bo=H.BLD&&H.BLD.c>.3;for(const s of[1,-1]){const h=bn.hands[s];if(h){h.O.visible=!fist&&!bo;h.Fi.visible=fist&&!bo}}}
-  root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
+  yieldShoulders(H,ss(.9,1,K));root.updateMatrixWorld(true);invR.copy(root.matrixWorld).invert();
   if(K>0&&K<1)gcArms(H,invR);
   if(K>.9&&P.mode==='robot'){const sw=F.stair?F.stair.w:0;if(sw<.5)footPlant(F,invR,ss(.9,1,K)*(1-sw*2));if(sw>0)stairLegs(F,dt)}
   for(const p of parts){if(p.rig||p.skip)continue;let e=ss(p.w0,p.w1,K);if(p.form&&!p.lost){const w=Math.round(e*20)/20;if(p.fw!==w)formSet(p,w)}
@@ -258,7 +264,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     let pR=p.pR,qR=p.qR;if(p.alt){pR=_ap.lerpVectors(p.pR,p.alt.p,P.ca);qR=_aq.copy(p.qR).slerp(p.alt.q,ss(0,1,P.ca))}
     if(p.def&&P.dfa>.001){const d=ss(0,1,P.dfa),sd=Math.sign(p.def.p.x);
       _fm.copy(bn.chest.matrixWorld).invert();_dv2.set(0,-.38,.12).applyMatrix4(bn.el[sd].matrixWorld).applyMatrix4(_fm);
-      const GD=GUARD[H.type]||GUARD.base;_dv2.x=sd*(GD.dx+DRUM_OPEN.dx*ss(0,1,P.dop||0));if(p.open)drumPose(p,P.dop||0);_dv2.y+=GD.dy;_dv2.z=GD.dz;pR=_dp.lerpVectors(pR,_dv2,d);const bz=Math.sin(PI*d),bm=d<.5?Math.pow(bz,.5):bz;_dp.x+=sd*1.8*bm;_dp.y+=1.6*bm;_dp.z+=1.2*bz;qR=_dq.copy(qR).slerp(p.def.q,d)}
+      const GD=GUARD[H.type]||GUARD.base;_dv2.x=sd*(GD.dx+DRUM_OPEN.dx*ss(0,1,P.dop||0));if(p.open)drumPose(p,P.dop||0);_dv2.y+=GD.dy;_dv2.z=GD.dz;pR=_dp.lerpVectors(pR,_dv2,d);drumWay(d,_dv2);_dp.x+=sd*_dv2.x;_dp.y+=_dv2.y;_dp.z+=_dv2.z;qR=_dq.copy(qR).slerp(p.def.q,d)}
     if(p.pk){const a=ss(p.park[0],p.park[1],K);
       if(K<p.park[1]){pp.lerpVectors(p.pC,p.pk.p,a);if(p.bumpA)pp.addScaledVector(p.bumpA,Math.sin(a*PI));pq.copy(p.qC).slerp(p.pk.q,a);ps.lerpVectors(p.sC,p.pk.s,a)}
       else{pp.lerpVectors(p.pk.p,pR,e);if(p.bump)pp.addScaledVector(p.bump,Math.sin(e*PI));pq.copy(p.pk.q).slerp(qR,e);ps.lerpVectors(p.pk.s,p.sR,e)}}
@@ -273,20 +279,22 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     if(r.t){const u=ss(r.t.a,r.t.b,K);_hA.multiply(_hB.makeTranslation(r.t.v.x*u,r.t.v.y*u,r.t.v.z*u))}
     if(r.h){const t=r.h.amp*ss(r.h.a,r.h.b,K);_hA.multiply(_hB.makeTranslation(r.h.h.x,r.h.h.y,r.h.h.z)).multiply(_hB.makeRotationAxis(r.h.ax,t)).multiply(_hB.makeScale(...(r.h.sk?[1,1,1].map(()=>Math.max(.001,1-ss(r.h.sk[0],r.h.sk[1],K))):[1,1,1]))).multiply(_hB.makeTranslation(-r.h.h.x,-r.h.h.y,-r.h.h.z))}
     p.g.matrix.multiplyMatrices(_hA,r.L);p.g.matrixWorldNeedsUpdate=true}
+  yieldParts(H,ss(.9,1,K),invR);// panels and wheels slide clear of the bent joints (19a)
   if(H.LINK)linkUpd(H,K);
   // head hatch: the inner hood piece drops under the outer piece and slides out of the head's way; on the robot it stays folded away there, so the neck stands in an open well
   for(const p of parts)if(p.slide){const S=p.slide,a=ss(HT.o0,HT.o1,K),b=ss(HT.o1,HT.o2,K);S.g.visible=K<HT.c0;
     S.g.position.set(S.dn.x*a+S.out.x*b,S.dn.y*a+S.out.y*b,S.dn.z*a+S.out.z*b)}
-  // drum arms: hinge on the upper back -> knuckle above the shoulder -> drum top
+  // drum arms: ball joint on the side of the back -> knuckle above the shoulder -> drum top
   if(H.DARMS.length){const vis=K>.9&&(P.dfa||0)>.05;for(const a of H.DARMS){const s=a.s,dp=parts.find(p=>p.def&&Math.sign(p.def.p.x)===s);
-    const A0=_t0.set(s*.62,.98,-.72).applyMatrix4(bn.chest.matrixWorld).applyMatrix4(invR);
-    const u=ss(0,1,P.dop||0),B0=_t1.set(s*(.35+.12*u),-.115*u,1.15).applyMatrix4(dp.g.matrixWorld).applyMatrix4(invR);
-    const d=ss(0,1,P.dfa||0),M0=_t2.set(s*(1.0+.55*d),1.35+.95*d,-.95+.75*d).applyMatrix4(bn.chest.matrixWorld).applyMatrix4(invR);
+    const A0=_t0.set(s*1.17,.94,-.975).applyMatrix4(bn.chest.matrixWorld).applyMatrix4(invR);
+    const u=DRUM_OPEN.up*ss(.2,1,P.dop||0),B0=_t1.set(s*.4,-.1*u-.01,1.68+.995*u).applyMatrix4(dp.g.matrixWorld).applyMatrix4(invR);
+    const d=ss(.2,.6,ss(0,1,P.dfa||0)),M0=_t2.set(s*(2-.2*d),2.4+.2*d,-1.2+.6*d).applyMatrix4(bn.chest.matrixWorld).applyMatrix4(invR);
     const pts=[A0,M0,B0];for(let k=0;k<2;k++){const sg=a.segs[k],p0=pts[k],p1=pts[k+1],dv=_t3.set(p1.x-p0.x,p1.y-p0.y,p1.z-p0.z),L=dv.length();
       _q0.setFromUnitVectors(_UP,dv.normalize());
       sg.o.position.lerpVectors(p0,p1,.3);sg.o.quaternion.copy(_q0);sg.o.scale.set(1,L*.6,1);sg.i.position.lerpVectors(p0,p1,.72);sg.i.quaternion.copy(_q0);sg.i.scale.set(1,L*.56,1);
       sg.j.position.copy(p0);sg.o.visible=sg.i.visible=sg.j.visible=vis}
-    a.clamp.position.copy(B0);a.clamp.quaternion.copy(_q0);a.clamp.visible=vis}}
+    a.clamp.position.set(s*.4,-.1*u,1.59+.995*u).applyMatrix4(dp.g.matrixWorld).applyMatrix4(invR);dp.g.matrix.decompose(_h1,_hq1,_hs1);a.clamp.quaternion.copy(_hq1).multiply(_q0.setFromAxisAngle(_h1.set(1,0,0),PI/2+.1));// seated flat on the drum's cap, rides up with it
+    a.clamp.visible=vis}}
   // hands hit the ground: "탁!"
   if((F.prevK<.32)!==(K<.32)&&Math.abs(K-F.prevK)<.2){noise(.2,.6,900);tone(85,.2,'square',.16,40);if(F.isPlayer)shake=Math.max(shake,.32)}
   F.prevK=K;

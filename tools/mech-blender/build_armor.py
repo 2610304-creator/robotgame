@@ -392,8 +392,8 @@ def m_hand(M):c_hand(M)
 def planar(o,a,b,r=.6):
     # flat skin through o, spanned by the unit directions a and b; its outside is a x b
     o,a,b=(np.array(q,float) for q in (o,a,b));a=nrm(a);b=nrm(b-a*(a@b));n=np.cross(a,b);return Skin(lambda S_,T:o+S_[...,None]*a+T[...,None]*b,(-r,r),(-r,r),tuple(o-n),n=(40,40))
-BACK_U=line((.38,-.443),(.50,-.429),(.65,-.408),(.75,-.394),(.85,-.371),(.90,-.354),(.96,-.324))   # Chugo's back: how far back the roof panel lies (y, z), upper and lower plate
-BACK_L=line((-.06,-.439),(.10,-.434),(.25,-.426),(.30,-.415),(.37,-.394))
+BACK_U=line((.38,-.457),(.50,-.442),(.65,-.420),(.75,-.412),(.85,-.403),(.90,-.392),(.96,-.371))   # Chugo's back: how far back the roof panel lies (y, z), upper and lower plate
+BACK_L=line((-.06,-.344),(.10,-.362),(.15,-.366),(.25,-.389),(.30,-.392),(.37,-.390))   # (lower half folded in to the waist: c_back in tools/car2-blender/panel_form.py)
 def c_back(M):
     # armour on the roof panel that makes the back: a dark spine of stacked links in the middle, a broad folded shoulder plate with a vent each side of it, a tapering plate below
     sk=lambda f,y0,y1:Skin(lambda S_,T:np.stack([S_,T,f(T)+.36*np.maximum(0,np.abs(S_)-.45)],-1),(-.56,.56),(y0,y1),(0,(y0+y1)/2,0))

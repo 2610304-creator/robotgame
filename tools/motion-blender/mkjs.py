@@ -3,6 +3,22 @@ import json, os, base64, struct
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, '..', '..', 'src', '08i-motion-clips.js')
 M = json.load(open(os.path.join(HERE, 'motion.json')))
+# tools/overlap/clear.json: small joint changes per frame that keep the robot parts from crossing (speed -> base, g -> base_g, mixer -> mixer)
+CLR = os.path.join(HERE, '..', 'overlap', 'clear.json')
+if os.path.exists(CLR):
+    cl = json.load(open(CLR)); src = {'speed': 'base', 'mixer': 'mixer', 'g': 'base'}; out = {'base': {}, 'mixer': {}, 'base_g': {}}
+    def fixed(c, fr):
+        d = [list(r) for r in c['d']]
+        for i, e in fr.items():
+            for j, v in e.items(): d[int(i)][int(j)] += v
+        return dict(c, d=d)
+    out['base'] = {n: fixed(c, cl.get('speed', {}).get(n, {})) for n, c in M['base'].items()}
+    out['mixer'] = {n: fixed(c, cl.get('mixer', {}).get(n, {})) for n, c in M['mixer'].items()}
+    g0 = dict(M['base'], **M.get('base_g', {}))     # the mass-production units: every clip whose rows differ from Chugo's
+    for n, c in g0.items():
+        r = fixed(c, cl.get('g', {}).get(n, {}))
+        if r['d'] != out['base'].get(n, {}).get('d'): out['base_g'][n] = r
+    M = out
 meta = {}; blobs = []
 for skel, cs in M.items():
     meta[skel] = {}

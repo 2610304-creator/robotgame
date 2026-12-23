@@ -371,7 +371,7 @@ def sph(r,cx=0,cy=0,cz=0,n=10):
         t=math.pi*i/(n//2); rr=r*math.sin(t); y=r*math.cos(t)
         for k in range(n): a=2*math.pi*k/n; P.append((cx+rr*math.cos(a),cy+y,cz+rr*math.sin(a)))
     return hl(P)
-WB,WT,NB,AK,AKS,CH=[float(v) for v in os.environ.get('JT','-.158,.312,-.003,.148,.1,1.539').split(',')]
+WB,WT,NB,AK,AKS,CH=[float(v) for v in os.environ.get('JT','-.158,.312,-.003,.148,.1,1.589').split(',')]
 if want('robot'):
     # ---------------- hips: pelvis block, crotch, codpiece, hip sockets ----------------
     g='r_hips'
@@ -386,7 +386,7 @@ if want('robot'):
     g='r_waist'
     # ---------------- chest: built around the chassis front section (rails, crossmembers, guards, air tanks) ----------------
     g='r_chest'
-    done(g,'frame',cbox(-.84,.84,-.12,1.0,-.48,-.28,.03))          # back wall behind the rails
+    done(g,'frame',cbox(-.72,.72,-.12,1.0,-.48,-.28,.03))          # back wall behind the rails (inside the way of the shoulder housings)
     done(g,'gun',cbox(-.46,.46,.02,.83,-.28,.28,.02))              # centre between rails and crossmembers
     done(g,'gun',cbox(-.46,.46,-.12,.02,-.02,.28,.02))
     done(g,'frame',cbox(-.88,.88,.97,1.0,-.48,.28,.02))             # top deck over the frame
@@ -400,13 +400,11 @@ if want('robot'):
             a=2*math.pi*k/8+.39; put(g,'chrome',cyl('x',(.74+.215*math.cos(a),.215*math.sin(a)),.024,*X(.95,.968),6))
         # trapezius armour rising round the sunk head
         # flush side cladding closing the cab-face stack against the chest sides
-        # drum-wing mount: knuckle on the back corner, arm running back outside the cab walls, end shaped to the drum shell
-        done(g,'gun',cbox(*X(.8,1.2),.84,1.04,-.47,-.36,.015))
-        put(g,'chrome',hl(octy(.035,.82,1.06,s*1.13,-.42)))
-        done(g,'frame',chopped('wa',(*X(1.07,1.19),.86,1.02,-1.2,-.3625),[((s*1.07,.86,-1.026),(-.3*s,-.06,-1))]),.008)
-        for z in (-.6,-.85): put(g,'chrome',hl(octx(.02,*X(1.185,1.2),.94,z)))
-    # chute turret on the right shoulder blade
-    done(g,'gun',cbox(.62,1.02,.98,1.47,-.71,-.45,.02)); put(g,'frame',hl(octy(.15,1.4,CH,.82,-.6)))
+        # drum-wing mount: bracket on the back corner, behind the way of the raised shoulder housing, end shaped to the drum shell
+        done(g,'frame',chopped('wa',(*X(.88,1.16),.84,1.04,-1.2,-.905),[((s*1.07,.86,-1.026),(-.3*s,-.06,-1))]),.008)
+        put(g,'gun',hl(octx(.07,*X(1.12,1.185),.94,-.975))); put(g,'chrome',hl(octx(.035,*X(1.15,1.2),.94,-.975)))
+    # chute turret on the right shoulder blade: post inside the way of the shoulder housing, turntable plate and ring on top
+    done(g,'gun',cbox(.46,.775,.98,1.4,-.71,-.45,.02)); done(g,'gun',cbox(.5,.95,1.385,1.47,-.74,-.47,.02)); put(g,'frame',hl(octy(.15,1.45,CH,.82,-.6)))
     # ---------------- neck ----------------
     g='r_neck'
     put(g,'gun',hl(octy(.13,0,.05,0,0))); put(g,'dark',hl(octy(.1,.05,.07,0,0))); put(g,'frame',hl(octy(.17,NB,0,0,0)))
