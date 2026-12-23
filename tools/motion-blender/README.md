@@ -12,3 +12,6 @@
 - pace on a flight: 0.6 of the run going up, 0.66 going down
 
 `mkjs.py` also adds the per-frame changes and turn room of `tools/overlap` (see its README), so no parts cross in any motion.
+
+## Standing (V332)
+Each side has its own stance in `clips.py`: `HERO` / `HEROF` Chugo, `THUG` / `THUGF` mass-production units, `VILLAIN` Slabshot (idle also in a fight). `python3 bake.py idle fight` bakes only these.

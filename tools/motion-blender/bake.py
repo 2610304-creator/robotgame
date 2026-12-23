@@ -89,17 +89,17 @@ def bake_clip(ob, c, k):
 
 def main():
     only = sys.argv[1:]  # optional clip names
-    res = {}
+    out = os.path.join(HERE, 'motion.json'); res = json.load(open(out)) if only else {}
     for skel, ty in (('base', 'speed'), ('base_g', 'g'), ('mixer', 'mixer')):
         ob, sk, W = rig.build('mixer' if skel == 'mixer' else 'base')
         C, k = clips.make('mixer' if skel == 'mixer' else 'base', ty)
-        if skel == 'base_g': C = {n: c for n, c in C.items() if n == 'land'}  # mass-production units only differ in their landing
-        res[skel] = {}
+        if skel == 'base_g': C = {n: c for n, c in C.items() if n in ('land', 'idle', 'fight')}  # where the mass-production units differ from Chugo
+        res.setdefault(skel, {})
         for name, c in C.items():
             if only and name not in only: continue
             res[skel][name] = bake_clip(ob, c, k)
             print(skel, name, res[skel][name]['n'], flush=True)
-    json.dump(res, open(os.path.join(HERE, 'motion.json'), 'w'), separators=(',', ':'))
+    json.dump(res, open(out, 'w'), separators=(',', ':'))
 
 
 if __name__ == '__main__':
