@@ -38,3 +38,8 @@ cd ../.. && python3 build.py
 - Grids store only their points. The game triangulates them and computes smooth normals.
 - A grid with `r`/`o` is an offset copy of another grid: the roof liner is the roof moved along its normals.
 - Grooves (`trim`) are unlit near-black. There is no ambient occlusion in the game, so a lit groove would catch the sky.
+
+## Soft surfaces and a touch of the future (V320)
+- `kit.py`: `soft`, `hinge` and `fillet` round the profiles, `archlo` gives a round wheel arch. The body section keeps its planes; the edges between them roll over. Chugo has the same functions twice: `chugo_surface.py` and `src/08c-chugo-car.js`, change both together.
+- Mass-production cars: `led()` lays a thin light line in a black channel, `px()` makes a row of light pixels, `mirror_pod` is a rear-view camera, handles are flush, wheels have an aero ring. No bright chrome.
+- `endshape` bends the nose and tail; on a short overhang (`g2`) it starts later (`LZ`, `ep`, `AR` in the style) so the arch stays clear of the tyre.

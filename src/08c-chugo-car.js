@@ -6,20 +6,28 @@
 // Materials aim at a real-world look: metallic-flake paint under a glossy clear coat, treaded rubber, tinted glass
 // with a cabin behind it, polished chrome, and a soft contact shadow under the car.
 const CHUGO_CAR_ONLY=false;/* robot + transform enabled: the car is cut into the original transforming panels */
-// The body surface is the same as tools/car2-blender/chugo_surface.py (change both together): every section is a chain of flat faces with
-// corners at the same rows all along the car: sill, rocker line, door crease, shoulder line, chamfer, bonnet edge, wing crest, bonnet valley.
+// The body surface is the same as tools/car2-blender/chugo_surface.py (change both together): every section is a polygon with
+// corners at the same rows all along the car, rounded with small arcs: sill, rocker line, door crease, shoulder line, chamfer, bonnet edge, wing crest, bonnet valley.
 const CC={zF:2.3,zR:-2.28,sill:.3};
-const ccPl=(p,x)=>{if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(x<=p[i][0]){const a=p[i-1],b=p[i];return a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0])||1)}return p[p.length-1][1]},ccRp=(a,b,x)=>Math.min(1,Math.max(0,(x-a)/(b-a)));
+const ccRp=(a,b,x)=>{const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)};
+// straight lines through the points, corners blended over up to +-r
+const ccSoft=(p,r)=>{const K=[];for(let i=1;i<p.length-1;i++){const a=p[i-1],b=p[i],c=p[i+1];K.push([b[0],Math.min(r,(b[0]-a[0])*.5,(c[0]-b[0])*.5),(c[1]-b[1])/(c[0]-b[0])-(b[1]-a[1])/(b[0]-a[0])])}
+  const [x0,y0]=p[0],m=(p[1][1]-y0)/(p[1][0]-x0),x1=p[p.length-1][0];return x=>{x=Math.min(x1,Math.max(x0,x));let y=y0+m*(x-x0);for(const [k,q,d] of K){const t=x-k;if(t>=q)y+=d*t;else if(t>-q)y+=d*(t+q)*(t+q)/(4*q)}return y}};
+// polygon with rounded inner corners: cut R[i] along both edges, N[i] segments
+const ccFil=(p,R,N)=>{const o=[p[0]];for(let i=1;i<p.length-1;i++){const a=p[i-1],b=p[i],c=p[i+1],la=Math.hypot(a[0]-b[0],a[1]-b[1]),lb=Math.hypot(c[0]-b[0],c[1]-b[1]),r=Math.min(R[i-1],la*.48,lb*.48),n=N[i-1];
+  for(let k=0;k<=n;k++){const t=k/n;o.push([0,1].map(q=>(b[q]+(a[q]-b[q])/la*r)*(1-t)*(1-t)+2*b[q]*t*(1-t)+(b[q]+(c[q]-b[q])/lb*r)*t*t))}}o.push(p[p.length-1]);return o};
 const CC_A=[[-2.28,.77],[-2.22,.86],[-2.08,.925],[-1.75,.982],[-1.15,.982],[-.9,.925],[-.6,.885],[.5,.885],[.95,.915],[1.12,.93],[1.78,.93],[2.1,.9],[2.24,.835],[2.3,.745]],
   CC_H=[[-2.28,.945],[-2.2,.99],[-1.86,.978],[-1.2,.985],[-.72,.946],[.6,.946],[1.1,.95],[1.7,.942],[2.12,.876],[2.22,.858],[2.3,.795]],
   CC_R=[[-1.8,.965],[-.98,1.27],[-.62,1.296],[-.1,1.286],[.06,1.258],[.66,.912]],CC_CR=[[.52,0],[.9,.016],[1.45,.026],[2.05,.01],[2.24,0]];
-const ccA=z=>ccPl(CC_A,z),ccH=z=>ccPl(CC_H,z),CC_RL=z=>ccPl(CC_R,z);
-function ccPts(z){const A=ccA(z),H=ccH(z),w=1-ccRp(.8,.95,Math.abs(z)),y2=.545-.035*Math.max(-1.2,Math.min(1.2,z)),sh=.14-.05*ccRp(.45,1,Math.abs(z))*ccRp(2.2,1.95,Math.abs(z));return[[A-.055,.3],[A-.018,.4],[A-.012-.038*w,y2],[A-.002,H-sh],[A-.06,H-.045],[A-.15,H-.018]]}
-function ccX(z,y){const p=ccPts(z);if(y<=p[0][1])return p[0][0];for(let i=1;i<6;i++)if(y<=p[i][1]){const a=p[i-1],b=p[i];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])}return p[5][0]*(1-Math.min(1,(y-p[5][1])/.018))}
-function ccY(z,x){const p=ccPts(z);x=Math.abs(x);if(x<=p[5][0])return p[5][1]+.018*ccRp(p[5][0],p[5][0]-.1,x)+(z>.52?ccPl(CC_CR,z):0)*ccPl([[.36,0],[.6,1],[.735,0]],x);
-  for(const [a,b] of[[p[5],p[4]],[p[4],p[3]]])if(x<=b[0])return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);return p[3][1]}
-const CC_WS=.95,CC_AC=.42-.426*(1-CC_WS),CC_AR=.426*CC_WS+.044*CC_WS,CC_AT=CC_AR*Math.tan(PI/8),CC_AH=.424;
-function ccLo(z){for(const ac of[1.45,-1.45]){const d=Math.abs(z-ac);if(d<=CC_AR+1e-6)return CC_AC+(CC_AR-Math.max(0,d-CC_AT))*CC_AH/CC_AR}return CC.sill}
+const CC_fA=ccSoft(CC_A,.22),CC_fH=ccSoft(CC_H,.25),CC_RL=ccSoft(CC_R,.24),CC_fC=ccSoft(CC_CR,.2),CC_fW=ccSoft([[.3,0],[.36,0],[.6,1],[.735,0],[.8,0]],.07);
+const ccRnd=(z,r=.032)=>{const d=Math.min(2.3-z,z+2.28);return d<r?r-Math.sqrt(Math.max(0,r*r-(r-d)*(r-d))):0},ccA=z=>CC_fA(z)-ccRnd(z),ccH=z=>CC_fH(z)-ccRnd(z);
+function ccPts(z){const A=ccA(z),H=ccH(z),a=Math.abs(z),w=1-ccRp(.62,1.02,a),y2=.545-.035*Math.max(-1.2,Math.min(1.2,z)),sh=.14-.05*ccRp(.4,1,a)*ccRp(2.2,1.85,a);return[[A-.055,.3],[A-.018,.4],[A-.012-.038*w,y2],[A-.002,H-sh],[A-.06,H-.045],[A-.15,H-.018],[A-.27,H]]}
+const CC_SC=new Map();function ccSc(z){const k=Math.round(z*1e6);let r=CC_SC.get(k);if(!r){const p=ccPts(z);CC_SC.set(k,r=ccFil(p,[.045,.05,.02,.032,Math.max(.002,Math.min(.04,(p[5][0]-.806*ccA(z))*.9))],[2,3,4,3,2]))}return r}
+function ccX(z,y){const r=ccSc(z),n=r.length;if(y<=r[0][1])return r[0][0];for(let i=1;i<n;i++)if(y<=r[i][1]){const a=r[i-1],b=r[i];return a[0]+(b[0]-a[0])*(y-a[1])/((b[1]-a[1])||1)}return r[n-1][0]*Math.max(0,1-(y-r[n-1][1])/.012)}
+function ccY(z,x){const r=ccSc(z),n=r.length;x=Math.abs(x);let m=0;for(let i=1;i<n;i++)if(r[i][0]>r[m][0])m=i;let y=r[m][1];
+  if(x<=r[n-1][0])y=r[n-1][1];else for(let i=m;i<n-1;i++){const a=r[i],b=r[i+1];if(b[0]<=x&&x<=a[0]){y=a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0])||1);break}}return y+(z>.52?CC_fC(z)*CC_fW(x):0)}
+const CC_WS=.95,CC_AC=.42-.426*(1-CC_WS),CC_AR=.426*CC_WS+.044*CC_WS,CC_AH=.424;
+function ccLo(z){for(const ac of[1.45,-1.45]){const d=Math.abs(z-ac);if(d<=CC_AR+1e-6)return CC_AC+CC_AH*Math.sqrt(Math.max(0,1-(d/CC_AR)*(d/CC_AR)))}return CC.sill}
 // grid -> smooth indexed mesh, with a position-based UV so flake / grain textures keep a steady scale
 function ccGrid(rows,flip,skip){const nv=rows.length,nu=rows[0].length,P=[],U=[];for(const r of rows)for(const q of r){P.push(q[0],q[1],q[2]);U.push(q[2]*1.6,q[1]*1.6+q[0]*1.6)}const I=[];
   for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,b=a+1,c=a+nu+1,d=a+nu;if(skip&&skip(j,i))continue;if(flip)I.push(a,c,b,a,d,c);else I.push(a,b,c,a,c,d)}
@@ -28,9 +36,9 @@ function ccZs(z0,z1,st,extra=[]){const n=Math.ceil(Math.abs(z1-z0)/st),a=[];for(
 function ccSec(z,lo,nv=14,nt=16){const yb=ccH(z)-.06,xb=ccX(z,yb),r=[];for(let j=0;j<=nv;j++){const y=lo+(yb-lo)*j/nv;r.push([ccX(z,y),y,z])}
   for(let j=1;j<2*nt;j++){const x=xb*(1-j/nt);r.push([x,ccY(z,x),z])}for(let j=nv;j>=0;j--){const y=lo+(yb-lo)*j/nv;r.push([-ccX(z,y),y,z])}return r}
 // glasshouse: flat side glass leaning in, a chamfered roof rail, a nearly flat roof (th 0 .. PI over the car, off = distance off the surface)
-function ccGh(z,th,off=0){const sg=th>PI/2?-1:1;if(sg<0)th=PI-th;const hb=ccH(z)-.045,wf=ccX(z,hb)-.02,h=Math.max(0,CC_RL(z)-hb),q=Math.min(1,h/.36),wr=wf+(.6-.09*ccRp(-.4,-1.2,z)-wf)*q,c=.05*q,TE=.155*PI,TR=.165*PI;
+function ccGh(z,th,off=0){const sg=th>PI/2?-1:1;if(sg<0)th=PI-th;const hb=ccH(z)-.045,wf=ccX(z,hb)-.02,h=Math.max(0,CC_RL(z)-hb),q=Math.min(1,h/.36),wr=wf+(.6-.09*ccRp(-.4,-1.2,z)-wf)*q,c=.05*q,TE=.155*PI,TR=.2*PI;
   if(th<=TE){const t=th/TE;return[sg*(wf+(wr-wf)*t+off),hb+(h-c)*t+off*.35*t,z]}
-  if(th<=TR){const t=(th-TE)/(TR-TE);return[sg*(wr-c*1.15*t+off*(1-t*.6)),hb+h-c+(c-.004*q)*t+off*(.35+.65*t),z]}
+  if(th<=TR){const t=(th-TE)/(TR-TE),m=wr+(wr-wf)/Math.max(.05,h-c)*c*.8,b=2*t*(1-t);return[sg*(wr*(1-t)*(1-t)+m*b+(wr-c*1.15)*t*t+off*(1-t*.6)),hb+h-c*(1-t)*(1-t)-.004*q*(b+t*t)+off*(.35+.65*t),z]}
   const u=1-(th-TR)/(PI/2-TR);return[sg*(wr-c*1.15+off*.4)*u,hb+h-.004*q+.018*q*(1-u*u)+off,z]}
 function ccTube(pts,r,seg=24,rs=8){return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),seg,r,rs,false)}
 // sill skirt: a six-sided bar (flat faces, sharp edges) along the points
@@ -335,10 +343,10 @@ function chugoCar(root,parts,wheels,bn){
     // split bumper: each half hinges on the front centre edge, outer end swept back, so the two halves meet in a V crease at the front (seen from above)
     for(const[q,k]of[[P('nose'),1],[parts[NL],-1]]){E(q,[0,.66,.37],[.37,k*.14,0],'ZYX');const pv=new V3(0,-.1,.16);q.pR.add(pv.clone().applyQuaternion(new Q4().setFromEuler(new THREE.Euler(.37,0,0)))).sub(pv.clone().applyQuaternion(q.qR));if(k<0){q.pR.y-=.006;q.pR.z-=.004}}
     // roof folds inward like the mass-production units: roof panel flat on the back, windscreen and rear section hinge in underneath it
-    {const c=P('cabin');c.w0=.3;c.w1=.62;E(c,[0,.55,-.62],[-PI/2+.12,0,0]);c.sR.set(.86,1,1);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
+    {const c=P('cabin');c.w0=.3;c.w1=.62;E(c,[0,.55,-.62],[-PI/2+.12,0,0]);c.sR.set(.84,1,1);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
       const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;p.bump=undefined;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
         new THREE.Matrix4().copy(cM).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(cI).multiply(p.carM).decompose(p.pR,p.qR,p.sR)};
-      fold(P('rearWin'),-.6,-2.62);for(const q of[P('trunkR'),P('trunkL')]){fold(q,.1,2.5);const h=new V3(0,CC_RL(.1)-1.1,.1);q.rig={part:c,L:new THREE.Matrix4().copy(cI).multiply(q.carM),h:{h,ax:new V3(1,0,0),amp:2.5,a:c.w0,b:c.w1,sk:[c.w0+(c.w1-c.w0)*.35,c.w1]}};q.hideW=[c.w1-.004,c.w1]}// shrinks into the roof hinge while it folds, so it stays attached
+      fold(P('rearWin'),-.6,-2.62);P('rearWin').sR.x*=.94;for(const q of[P('trunkR'),P('trunkL')]){fold(q,.1,2.5);const h=new V3(0,CC_RL(.1)-1.1,.1);q.rig={part:c,L:new THREE.Matrix4().copy(cI).multiply(q.carM),h:{h,ax:new V3(1,0,0),amp:2.5,a:c.w0,b:c.w1,sk:[c.w0+(c.w1-c.w0)*.35,c.w1]}};q.hideW=[c.w1-.004,c.w1]}// shrinks into the roof hinge while it folds, so it stays attached
       // the roof and rear-window ride on the hips and the trunk halves on the legs (the rear of the car) until they fold onto the back, so nothing swings up into the air with the chest
       c.host=P('rearWin').host=bn.hips;P('trunkR').host=bn.kn[1];P('trunkL').host=bn.kn[-1]}
     const comp=(pos,rot,scl=[1,1,1])=>new THREE.Matrix4().compose(new V3(...pos),new Q4().setFromEuler(new THREE.Euler(...rot)),new V3(...scl));
@@ -427,13 +435,10 @@ function chugoCar(root,parts,wheels,bn){
     const JM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),JM[JOINT_MESH[k].m]||mSk,p);m.userData.hard=1;return m};
     {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
       mech('collar',vis(bn.chest)).position.copy(np);mech('neck',N);}
-    // ---- head: modelled in Blender in four stages (blockout, primary masses, plate split, details) from a study of Metal Cardbot
-    // faces: layered armour over a dark inner head, a centre plate pointing onto a silver V brow, deep-set pupil-less eyes, a small
-    // faceplate framed by a V jaw guard, turbine ears with light rings and forward blades, light lines along the crown ----
-    {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(.95);H.position.y=-.045;H0.add(H);
-      const HM={eye:mAmb};mech('head',H);// layered helmet, brow, faceplate, ears (ac_head)
-      for(const k in HEAD_MESH){const g=headMeshGeo(k),m=mk(g,HM[HEAD_MESH[k].m]||mSk,H);m.userData.hard=1;if(HEAD_MESH[k].m==='eye')m.castShadow=false}
-      if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.1,.33,.24,.18,0x2fd0ff,.45)}
+    // ---- head: tools/mech-blender/build_heads.py; set back on the neck so the chin clears the chest panel when it looks down ----
+    {const H0=wipe(bn.head),H=new THREE.Group();H.scale.setScalar(.95);H.position.set(0,-.015,-.02);H0.add(H);
+      mech('head',H);// helmet, crest, brow, lids, lens eyes, face, ears (ac_head / c_head)
+      if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.092,.337,.27,.14,0x2fd0ff,.35)}
     // ---- waist: wider than before but still the narrow point of the V: dark core, layered ab plates, red obliques ----
     {const W=wipe(bn.waist);
       mech('waist',W)}// dark core with abdominal plates, two lapped plates round each side

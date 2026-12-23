@@ -1,23 +1,21 @@
-# Chugo's car body in Blender on the surface of chugo_surface.py: flat faces with sharp body lines, pressed panel shut lines
-# (V-grooves), octagonal wheel arches with a raised band and wells, and window openings with depth (rubber seal, glass inside it).
+# Chugo's car body in Blender on the surface of chugo_surface.py: smooth faces with soft-edged body lines, pressed panel shut lines
+# (V-grooves), round wheel arches with a raised band and wells, and window openings with depth (rubber seal, glass inside it).
 # Pieces: cb_* (region 'body') and cg_* (region 'gh'); the game cuts them into its transforming panels.
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'kit.py')).read()) if 'PIECES' not in dir() else None
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'chugo_surface.py')).read())
-zF,zR=2.3,-2.28; AR,AT=CC_AR,CC_AT
+zF,zR=2.3,-2.28; AR=CC_AR
 # ---------------- body skin ----------------
 GW,GD=.004,.004          # groove half-width and depth
-SB=[2,3,3]; NV=sum(SB)+2
+NV=len(ccSc(0))-2+2      # flank rows: the rounded section with one more row in the middle of the two tall faces
 FT=[.804,.8,.796,.735,.60,.48,.36,.18,0]; XB=(.735,.60,.48,.36,.18)     # XB: rows at fixed widths (wing crest and bonnet valley)
 ZL=[(.48,'side'),(-.52,'side'),(1.96,'all'),(-1.96,'all'),(.66,'in'),(-1.82,'in')]   # vertical shut lines
-ex=[]
-for ac in (1.45,-1.45): ex+=[ac-AR,ac+AR,ac-AR-.003,ac+AR+.003,ac-AT,ac+AT]
-ex+=[q[0] for q in CC_A+CC_H+CC_CR]+[.80,-.80,.95,-.95,.45,-.45,1.0,-1.0,1.95,2.2,-1.95,-2.2]
+ex=[zF-q for q in (.003,.012,.024,.034,.06,.10,.15,.20)]+[zR+q for q in (.003,.012,.024,.034,.06,.09,.13)]
+for ac in (1.45,-1.45): ex+=archcols(ac,AR)
 for z0,_ in ZL: ex+=[z0-GW,z0,z0+GW]
-ZS=zs(zR,zF,.06,ex)
+ZS=columns(zR,zF,.075,ex)
 def sec(z):
-    lo=ccLo(z); p=ccPts(z); ys=[p[0][1]]
-    for (a,b),n in zip(zip(p,p[1:]),SB+[1,1]): ys+=[a[1]+(b[1]-a[1])*q/n for q in range(1,n+1)]
-    r=[(ccX(z,max(y,lo)),max(y,lo),z) for y in ys]; A=ccA(z)
+    lo=ccLo(z); r0=ccSc(z)[:-1]; n1=1+CC_NF[0]; n2=n1+1+CC_NF[1]; mid=lambda i: tuple((r0[i][q]+r0[i+1][q])/2 for q in (0,1))
+    r0=r0[:n1+1]+[mid(n1)]+r0[n1+1:n2+1]+[mid(n2)]+r0[n2+1:]; r=[(ccX(z,lo) if y<lo else x,max(y,lo),z) for x,y in r0]; A=ccA(z)
     for f in FT: x=min(f,.7955*A) if f in XB else A*f; r.append((x,ccY(z,x),z))
     return r
 cols=[sec(z) for z in ZS]; rows=[[c[j] for c in cols] for j in range(len(cols[0]))]
@@ -62,7 +60,7 @@ def lab(j,i,c):
             if (k=='side' and j<=JF-2) or k=='all' or (k=='in' and j>=JF): return 'body|trim'
     if (JF-1<=j<=JF) and ((.66<=z<=2.27) or (-2.26<=z<=-1.82)): return 'body|trim'
     return 'body|paint'
-body.crease=9; body.label(lab)
+body.crease=32; body.label(lab)
 # end caps (flat, as before)
 cap=Mesh('cb_caps','body|paint',smooth=False)
 for z in (zF,zR):
@@ -73,14 +71,14 @@ for z in (zF,zR):
 for nm,ac in (('F',1.45),('R',-1.45)): arch('cb_',nm,'body|lip','body|well',ccX,lambda z: ccPts(z)[3][1],ccA(ac),ac,CC_AC,AR,CC_SILL,CC_AH)
 # ---------------- greenhouse ----------------
 WIN=[(.12,.62,.155*PI,.5*PI),(-1.7,-1.02,.155*PI,.5*PI),(-.48,.48,.012*PI,.14*PI),(-1.34,-.56,.012*PI,.13*PI)]
-TH=sorted(set([round(q*PI,6) for q in (0,.04,.08,.12,.155,.165,.24,.32,.41,.5)]+[round(v,6) for w in WIN for v in w[2:]]))
-GZ=zs(-1.8,.62,.06,[v for w in WIN for v in w[:2]]+[q[0] for q in CC_R])
+TH=sorted(set([round(q*PI,6) for q in (0,.05,.10,.155,.166,.1775,.189,.200,.25,.32,.41,.5)]+[round(v,6) for w in WIN for v in w[2:]]))
+GZ=zs(-1.8,.62,.06,[v for w in WIN for v in w[:2]]+[q[0]+d for q in CC_R for d in (-.12,0,.12)])
 def ghrows(off): return [[ccGh(z,th,off) for z in GZ] for th in TH]
 def inwin(j,i):
     t=(TH[j]+TH[j+1])/2; z=(GZ[i]+GZ[i+1])/2
     return any(w[0]<z<w[1] and w[2]<t<w[3] for w in WIN)
 P0=ghrows(0); P1=ghrows(-.022)
-gp=Grid('cg_skin',P0,flip=True); gp.crease=11; gp.label(lambda j,i,c: None if inwin(j,i) else 'gh|paint')
+gp=Grid('cg_skin',P0,flip=True); gp.crease=32; gp.label(lambda j,i,c: None if inwin(j,i) else 'gh|paint')
 gl=Grid('cg_liner',P1,flip=False); gl.label(lambda j,i,c: None if inwin(j,i) else 'gh|cab')
 seal=Mesh('cg_seal','gh|seal',smooth=40)
 NJ,NI=len(TH)-1,len(GZ)-1

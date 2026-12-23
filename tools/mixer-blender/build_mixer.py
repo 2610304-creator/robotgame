@@ -12,15 +12,12 @@ CP={'cab':(0,1.15,2.72),'lampR':(.82,.85,2.72),'wind':(0,2.2,2.72),'roof':(0,2.7
     'cabSR':(.82,1.15,2.7945),'windSR':(.82,2.2,2.6812),'backLSR':(.85,1.2,1.36),'chxA':(.9,.55,-.45),'chxB':(-.9,.55,-.45),'backUSR':(.862,2.2,1.2),'doorFR':(1.01,1.925,2.02)}
 def sym(pts): return pts+[(-x,y,z) for x,y,z in pts if abs(x)>1e-6]
 def done(g,m,o,bev=.006,seg=1):
-    # truck parts: edges are single flat chamfers (never rolled), and folds of 24 degrees or more stay sharp
-    t=g[0] in 'tw'
-    if t and seg>2: bev*=.75; seg=1
-    finish(o,bev,seg)
-    if t: o.data.set_sharp_from_angle(angle=math.radians(24))
+    # truck parts: rounded edges, smooth over folds of up to 40 degrees
+    t=g[0] in 'tw'; finish(o,bev,min(seg,3) if t else seg)
+    if t: o.data.set_sharp_from_angle(angle=math.radians(40))
     put(g,m,o); return o
-def rnd(o,w,seg=1,ang=30):
-    # chamfered outer edges: applied before panel-line booleans so the seams stay crisp
-    w*=.75; seg=1
+def rnd(o,w,seg=4,ang=30):
+    # rounded outer edges: applied before panel-line booleans so the seams stay crisp
     m=o.modifiers.new('rb','BEVEL'); m.width=w; m.segments=seg; m.limit_method='ANGLE'; m.angle_limit=math.radians(ang); m.use_clamp_overlap=True
     C.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=m.name); return o
 def cyl(ax,c,r,a,b,n=20,r2=None,rot=None):
@@ -82,7 +79,7 @@ if want('truck'):
     f=chopped('cf',(-1.06,1.06,.52,1.70,2.62,2.9),symm([((1.06,1,2.78),(1,0,1.1)),((0,1.70,2.9),(0,1,1.6)),((1.06,1.7,2.8),(1,1,.4))]))
     rnd(f,.07,5)
     boolean(f,chopped('gr',(-.66,.66,.8,1.4,2.84,3.0),symm([((.66,1.4,0),(1,-.18,0))])))
-    boolean(f,box(-.3,.3,1.5,1.6,2.885,3.0))
+    boolean(f,box(-.66,.66,1.515,1.59,2.885,3.0))
     boolean(f,box(-1.2,1.2,1.615,1.627,2.893,3.0))                       # tilt-cab seam under the windscreen
     for s in (1,-1): boolean(f,box(min(s*.79,s*.802),max(s*.79,s*.802),.78,1.6,2.893,3.0))   # seams beside the grille
     # outer strips (outside the grille seams) fold 180 deg on a vertical hinge into a pocket behind the cab face (robot mode):
@@ -97,13 +94,13 @@ if want('truck'):
     put(g,'dark',box(-.66,.66,.8,1.4,2.835,2.85))
     # chrome grille surround (follows the grille's flare) and heavy louvres
     sr=chopped('gs',(-.72,.72,.75,1.45,2.885,2.915),symm([((.72,1.45,0),(1,-.18,0))]))
-    boolean(sr,chopped('gi',(-.66,.66,.8,1.4,2.8,3.0),symm([((.66,1.4,0),(1,-.18,0))]))); done(g,'chrome',sr,.004)
+    boolean(sr,chopped('gi',(-.66,.66,.8,1.4,2.8,3.0),symm([((.66,1.4,0),(1,-.18,0))]))); done(g,'gun',sr,.012,3)
     for i in range(7):
         y=.84+i*.083; w=.6+.012*i
-        b=hl([(-w,y,2.85),(w,y,2.85),(-w,y+.04,2.85),(w,y+.04,2.85),(-w,y+.012,2.895),(w,y+.012,2.895),(-w,y+.03,2.895),(w,y+.03,2.895)]); done(g,'chrome',b,.003)
-    for x in (-.22,.22): done(g,'gun',cbox(x-.025,x+.025,.8,1.4,2.84,2.905,.008),.003)
+        b=hl([(-w,y-.012,2.85),(w,y-.012,2.85),(-w,y+.056,2.85),(w,y+.056,2.85),(-w,y+.0,2.895),(w,y+.0,2.895),(-w,y+.044,2.885),(w,y+.044,2.885)]); done(g,'gun',b,.006,2)
     # emblem: an original angular shield in the plate recess
-    put(g,'dark',box(-.3,.3,1.5,1.6,2.88,2.886))
+    put(g,'dark',box(-.66,.66,1.515,1.59,2.88,2.886))
+    for s in (1,-1): put(g,'light',box(min(s*.19,s*.635),max(s*.19,s*.635),1.545,1.560,2.885,2.892))
     em=hl([(x,y,z) for z in (2.886,2.9) for x,y in ((-.16,1.585),(.16,1.585),(.06,1.515),(0,1.505),(-.06,1.515))]); done(g,'chrome',em,.002)
     # bumper centre: black step with tread plates, plate, tow eye, fog lamps
     bb=chopped('bb',(-.56,.56,.52,.76,2.66,2.97),[((0,.76,2.97),(0,1,1.2))]); done(g,'black',bb,.04,4)
@@ -111,18 +108,18 @@ if want('truck'):
     put(g,'plate',box(-.26,.26,.57,.7,2.968,2.975))
     put(g,'gun',cyl('z',(0,.6),.05,2.9,3.0,12)); put(g,'dark',cyl('z',(0,.6),.025,2.95,3.002,8))
     for x in (-.42,.42):
-        put(g,'chrome',cyl('z',(x,.63),.068,2.955,2.982,18)); put(g,'light',cyl('z',(x,.63),.05,2.96,2.988,18))
+        put(g,'dark',cbox(x-.10,x+.10,.60,.66,2.95,2.978,.01)); put(g,'light',box(x-.085,x+.085,.622,.638,2.96,2.982))
     # ---------------- headlight units with the bumper corners -> knee lamps ----------------
     g='t_lampR'
     bc=chopped('bc',(.56,1.08,.42,.74,2.68,2.98),[((1.08,.6,2.98),(1,0,1.3)),((.8,.42,2.98),(0,-1,.6))]); done(g,'black',bc,.04,4)
     put(g,'gun',box(.6,1.0,.42,.46,2.72,2.9))
     hh=chopped('hh',(.58,1.07,.735,1.08,2.7,2.92),[((1.07,.9,2.92),(1,0,1.2)),((.58,1.08,2.92),(0,1,.5))]); done(g,'paint',hh,.04,4)
     put(g,'dark',hl([(.62,.8,2.9),(1.0,.8,2.9),(.62,1.03,2.9),(.98,1.03,2.9),(.62,.8,2.925),(.98,.8,2.925),(.62,1.0,2.925),(.96,1.0,2.925)]))
-    put(g,'light',box(.64,.97,.99,1.015,2.9,2.93))
-    for x in (.72,.86):
-        put(g,'chrome',cyl('z',(x,.89),.07,2.9,2.927,20)); put(g,'light',cyl('z',(x,.89),.055,2.9,2.935,20)); put(g,'chrome',cyl('z',(x,.89),.012,2.93,2.94,8))
-    put(g,'amber',box(.6,.68,.82,.86,2.9,2.93))
-    put(g,'light',cyl('z',(.92,.56),.04,2.95,2.99,12)); put(g,'chrome',cyl('z',(.92,.56),.052,2.945,2.985,12))
+    put(g,'light',box(.64,.965,1.0,1.012,2.9,2.93))
+    for k in range(3):
+        put(g,'light',box(.66,.95-.012*k,.848+k*.048,.866+k*.048,2.9,2.931))
+    put(g,'amber',box(.632,.642,.845,.965,2.9,2.93))
+    put(g,'dark',cbox(.80,1.0,.535,.595,2.94,2.978,.01)); put(g,'light',box(.815,.965,.557,.573,2.95,2.982))
     # ---------------- windshield frame -> folds inside the cab: glass, rubber gasket, centre post, parked wipers ----------------
     g='t_wind'
     fr=hl([(x,y,z) for x in (-1.06,1.06) for (y,z) in ((1.70,2.80),(2.72,2.68),(1.70,2.74),(2.72,2.62))])
@@ -131,7 +128,6 @@ if want('truck'):
     gz=lambda y,o=0:2.78-.0976*(y-1.79)+o
     gk=hl([(x,y,gz(y,o)) for x in (-.93,.93) for y in (1.8,2.6) for o in (0,.008)])
     boolean(gk,hl([(x,y,gz(y,o)) for x in (-.9,.9) for y in (1.83,2.57) for o in (-.01,.02)])); put(g,'dark',gk)
-    put(g,'chrome',box(-.012,.012,1.8,2.6,2.735,2.79))
     for xp in (-.78,.08):
         z0=gz(1.84,.018); put(g,'gun',cyl('z',(xp,1.84),.03,z0-.012,z0+.012,10))
         put(g,'dark',bar((xp,1.84,z0+.004),(xp+.64,1.9,gz(1.9,.02)),.011,6))
@@ -140,12 +136,10 @@ if want('truck'):
     g='t_roof'
     rf=chopped('rf',(-1.06,1.06,2.67,2.8,1.22,2.78),symm([((0,2.8,2.78),(0,1,1.4)),((1.06,2.8,0),(1,1,0))])); done(g,'paint',rf,.05,5)
     put(g,'dark',hl([(x,y,z) for x in (-1.0,1.0) for (y,z) in ((2.69,2.78),(2.73,2.86),(2.7,2.78),(2.74,2.86))]))
-    for x in (-.6,-.3,0,.3,.6): put(g,'amber',cbox(x-.06,x+.06,2.73,2.77,2.8,2.86,.008))
-    put(g,'frame',cbox(-.45,.45,2.8,2.83,1.6,2.2,.01)); put(g,'gun',cbox(-.38,.38,2.83,2.85,1.68,2.12,.008))
-    for k in range(4): put(g,'dark',box(-.3,.3,2.85,2.853,1.75+k*.1,1.78+k*.1))
-    for x in (-.8,.8): put(g,'amber',cyl('y',(x,1.45),.06,2.8,2.9,14)); put(g,'gun',cyl('y',(x,1.45),.08,2.79,2.82,14))
-    for x in (-.58,.58):
-        put(g,'chrome',cyl('z',(x,2.845),.028,1.3,1.62,12,.068)); put(g,'gun',box(x-.02,x+.02,2.8,2.82,1.4,1.5))
+    put(g,'amber',box(-.74,.74,2.738,2.752,2.79,2.862))
+    wd=hl([(x*k,y,z) for x in (1,-1) for k,y,z in ((.80,2.795,2.36),(.86,2.795,1.27),(.74,2.898,1.66),(.74,2.898,1.30))]); done(g,'paint',wd,.03,3)
+    put(g,'dark',hl([(x*k,2.795+.1452*(2.36-z)+o,z) for x in (1,-1) for k,z in ((.52,2.26),(.50,1.78)) for o in (.0,.004)]))      # smoked panel in its slope
+    for s in (1,-1): put(g,'amber',cbox(min(s*.42,s*.66),max(s*.42,s*.66),2.89,2.910,1.36,1.40,.004))
     # ---------------- cab back walls ----------------
     g='t_backU'
     w=box(-1.05,1.05,1.75,2.65,1.2,1.3); done(g,'paint',w,.035,4)
@@ -203,10 +197,10 @@ if want('truck'):
             for (z0,r0_),(z1,r1) in zip(prof0,prof0[1:]):
                 if z0<=z<=z1: return r0_+(r1-r0_)*(z-z0)/(z1-z0)
             return prof0[-1][1]
-        # dense profile with the cone/barrel kinks just taken off (one smoothing pass, ends kept)
+        # dense profile with the cone/barrel kinks rounded off (a few smoothing passes, ends kept)
         zs=[-1.94,-1.9,-1.86]+[-1.82+k*.06 for k in range(55) if -1.82+k*.06<1.45]+[1.47]
         rs=[r0(z) for z in zs]
-        for _ in range(1): rs=[rs[0]]+[(rs[i-1]+2*rs[i]+rs[i+1])/4 for i in range(1,len(rs)-1)]+[rs[-1]]
+        for _ in range(5): rs=[rs[0]]+[(rs[i-1]+2*rs[i]+rs[i+1])/4 for i in range(1,len(rs)-1)]+[rs[-1]]
         rs=[min(r,.97) for r in rs]
         prof=list(zip(zs,rs))
         sh=solid_rev('drum',prof,-math.pi/2,math.pi/2,NS,.03,M); finish(sh,0,1); put(g,'white',sh)
@@ -255,9 +249,9 @@ if want('truck'):
     for z in (.1,.45,.8): put(g,'frame',box(-.25,.25,-.25,-.06,z-.02,z+.02))
     for s in (1,-1):
         for k in range(4): put(g,'yellow' if k%2==0 else 'dark',box(min(s*.2,s*.23),max(s*.2,s*.23),-.18,.18,-.05+k*.25,.2+k*.25))
-    hp=cyl('y',(0,-.35),.46,.6,.12,12,.18); hi=cyl('y',(0,-.35),.41,.62,.15,12,.14); boolean(hp,hi); done(g,'paint',hp,.012,3)
-    rm_=cyl('y',(0,-.35),.48,.58,.64,12); boolean(rm_,cyl('y',(0,-.35),.43,.5,.7,12)); done(g,'gun',rm_,.006)
-    rc_=cyl('y',(0,-.35),.49,.6,.62,12); boolean(rc_,cyl('y',(0,-.35),.47,.5,.7,12)); put(g,'chrome',rc_)
+    hp=cyl('y',(0,-.35),.46,.6,.12,32,.18); hi=cyl('y',(0,-.35),.41,.62,.15,32,.14); boolean(hp,hi); done(g,'paint',hp,.012,3)
+    rm_=cyl('y',(0,-.35),.48,.58,.64,32); boolean(rm_,cyl('y',(0,-.35),.43,.5,.7,32)); done(g,'gun',rm_,.006)
+    rc_=cyl('y',(0,-.35),.49,.6,.62,32); boolean(rc_,cyl('y',(0,-.35),.47,.5,.7,32)); put(g,'chrome',rc_)
     put(g,'dark',cyl('y',(0,-.35),.16,.1,.14,16))
     for a in range(4): put(g,'frame',bar((.44*math.cos(a*math.pi/2+.4),.58,-.35+.44*math.sin(a*math.pi/2+.4)),(.2*math.cos(a*math.pi/2+.4),.14,-.35+.2*math.sin(a*math.pi/2+.4)),.025))
     done(g,'gun',cbox(-.16,.16,-.16,.16,-.48,-.14,.02),.004)
@@ -304,25 +298,23 @@ if want('truck'):
     put(g,'dark',box(1.056,1.0625,1.67,1.77,1.53,1.77)); put(g,'chrome',cbox(1.058,1.08,1.7,1.74,1.55,1.75,.008)); put(g,'chrome',cyl('x',(1.72,1.8),.012,1.058,1.068,8))
     put(g,'chrome',cyl('y',(1.09,1.32),.018,1.3,2.5,10)); [put(g,'chrome',box(1.06,1.09,y,y+.02,1.31,1.33)) for y in (1.3,2.48)]
     put(g,'black',box(1.0,1.18,1.2,1.25,1.5,2.0)); put(g,'gun',box(1.02,1.16,1.25,1.255,1.52,1.98))
-    for a,b_ in (((1.06,2.42,2.55),(1.3,2.32,2.6)),((1.06,2.0,2.55),(1.3,2.08,2.6))):
-        put(g,'chrome',bar(a,b_,.02,8)); put(g,'gun',cbox(1.055,1.08,a[1]-.04,a[1]+.04,2.51,2.59,.008))
-    mh=chopped('mh',(1.28,1.41,1.95,2.5,2.48,2.7),[((1.41,2.5,2.48),(1,0,-1))]); done(g,'black',mh,.025)
-    put(g,'glass',box(1.3,1.39,2.0,2.45,2.47,2.48))
-    put(g,'chrome',bar((1.06,1.86,2.55),(1.26,1.84,2.6),.016,8))
-    put(g,'black',cyl('z',(1.32,1.84),.075,2.56,2.64,16)); put(g,'glass',cyl('z',(1.32,1.84),.062,2.552,2.56,16))
+    done(g,'gun',cbox(1.052,1.085,2.37,2.47,2.50,2.60,.008),.006,2)                                      # foot of the rear-view camera arm
+    done(g,'black',hl([(1.07,y,z) for y in (2.40,2.44) for z in (2.52,2.58)]+[(1.27,y,z) for y in (2.375,2.405) for z in (2.50,2.60)]),.008,2)
+    done(g,'black',hl([(1.24,2.35,2.47),(1.24,2.42,2.47),(1.24,2.35,2.60),(1.24,2.41,2.60),(1.24,2.38,2.66),(1.40,2.36,2.47),(1.40,2.41,2.47),(1.40,2.365,2.57),(1.40,2.405,2.57),(1.40,2.385,2.61)]),.014,3)
+    put(g,'glass',cyl('z',(1.32,2.385),.020,2.462,2.472,16)); put(g,'gun',cyl('z',(1.32,2.385),.026,2.465,2.474,16))
     # ---------------- cab fender with the front arch -> shoulder pad ----------------
     g='t_fenderR'
-    fd=box(.95,1.1,.5,1.19,1.26,2.78); rnd(fd,.04,4); boolean(fd,cyl('x',(.5,1.95),.61,.9,1.2,12)); done(g,'black',fd,.01)
-    lp=cyl('x',(.5,1.95),.665,1.06,1.12,12); boolean(lp,cyl('x',(.5,1.95),.61,1.0,1.2,12)); boolean(lp,box(1.0,1.2,-.3,.5,0,3)); done(g,'black',lp,.008)
+    fd=box(.95,1.1,.5,1.19,1.26,2.78); rnd(fd,.04,4); boolean(fd,cyl('x',(.5,1.95),.6,.9,1.2,36)); done(g,'black',fd,.01)
+    lp=cyl('x',(.5,1.95),.66,1.06,1.12,36); boolean(lp,cyl('x',(.5,1.95),.6,1.0,1.2,36)); boolean(lp,box(1.0,1.2,-.3,.5,0,3)); done(g,'black',lp,.008)
     put(g,'amber',box(1.09,1.11,.95,1.0,2.55,2.7))
     for y in (.58,.86):
         put(g,'black',box(1.0,1.115,y,y+.04,1.27,1.39)); put(g,'chrome',box(1.105,1.12,y,y+.04,1.27,1.39))
         for k in range(3): put(g,'gun',box(1.0,1.1,y+.04,y+.045,1.29+k*.035,1.305+k*.035))
     # ---------------- side tanks: water tank (right), fuel tank (left) -> thigh armour ----------------
     g='t_tankR'
-    tk=cyl('z',(.78,1.15),.32,-.02,.86,12); done(g,'paint',tk,.05,5)
-    for z in (-.08,.92): put(g,'paint',cyl('z',(.78,1.15),.26,z,z+.06 if z<0 else z-.06,12,.3))
-    for z in (.12,.72): put(g,'black',cyl('z',(.78,1.15),.335,z-.04,z+.04,12)); put(g,'chrome',box(1.1,1.125,1.1,1.2,z-.03,z+.03))
+    tk=cyl('z',(.78,1.15),.32,-.02,.86,32); done(g,'paint',tk,.05,5)
+    for z in (-.08,.92): put(g,'paint',cyl('z',(.78,1.15),.26,z,z+.06 if z<0 else z-.06,32,.3))
+    for z in (.12,.72): put(g,'black',cyl('z',(.78,1.15),.335,z-.04,z+.04,32)); put(g,'chrome',box(1.1,1.125,1.1,1.2,z-.03,z+.03))
     put(g,'chrome',cyl('y',(.78,.42),.07,1.44,1.52,14)); put(g,'chrome',box(1.04,1.11,.95,1.35,.38,.46))
     put(g,'glass',box(1.04,1.11,1.08,1.22,.3,.34)); put(g,'chrome',box(1.04,1.112,1.07,1.08,.29,.35)); put(g,'chrome',box(1.04,1.112,1.22,1.23,.29,.35))
     g='t_tankL'
@@ -342,8 +334,10 @@ if want('truck'):
     # ---------------- rear lamp bar -> heel ----------------
     g='t_lbarR'
     lb=chopped('lb',(.1,1.0,.7,1.0,-3.16,-3.02),[((1.0,1.0,-3.16),(1,0,-1))]); done(g,'black',lb,.04,4)
-    put(g,'tail',box(.62,.92,.78,.94,-3.17,-3.16)); put(g,'amber',box(.44,.58,.78,.94,-3.17,-3.16)); put(g,'light',box(.28,.4,.82,.92,-3.17,-3.16))
-    for x0,x1 in ((.62,.92),(.44,.58),(.28,.4)): put(g,'chrome',box(x0-.01,x1+.01,.765,.775,-3.172,-3.158))
+    done(g,'dark',cbox(.26,.94,.775,.945,-3.168,-3.15,.01),.004)
+    put(g,'tail',box(.29,.91,.908,.926,-3.174,-3.16)); put(g,'tail',box(.29,.91,.794,.812,-3.174,-3.16))
+    put(g,'tail',box(.62,.91,.850,.870,-3.174,-3.16))
+    put(g,'amber',box(.44,.59,.850,.870,-3.174,-3.16)); put(g,'light',box(.29,.41,.850,.870,-3.174,-3.16))
     put(g,'chrome',box(.12,.98,.7,.73,-3.18,-3.15))
 
     # ---------------- truck wheel (wheel frame: axle along x, before the game's 1.2 scale): tyre with chevron lugs, steel disc ----------------
@@ -363,10 +357,9 @@ if want('truck'):
     for k in range(10):
         a=2*math.pi*k/10; y,z=.095*math.cos(a),.095*math.sin(a)
         put(g,'gun',cyl('x',(y,z),.014,-.105,.105,6))
-    for k in range(8):
-        a=2*math.pi*(k+.5)/8; y,z=.175*math.cos(a),.175*math.sin(a)
-        put(g,'dark',cyl('x',(y,z),.03,-.07,.07,12))
-    put(g,'chrome',cyl('x',(.2,.06),.008,.05,.11,6))                       # valve stem
+    for q in (1,-1):      # smooth aero cover over the disc, a bright ring round the hub
+        cv=lathe('cv',[(q*z,r) for z,r in ((.122,.236),(.128,.226),(.108,.140),(.098,.132),(.06,.132),(.10,.236))],40,WM); finish(cv,0,1); cv.data.set_sharp_from_angle(angle=math.radians(40)); put(g,'gun',cv)
+        put(g,'silver',lathe('cr',[(q*z,r) for z,r in ((.128,.232),(.131,.226),(.127,.219),(.122,.226))],40,WM))
 
 
 # =====================================================================================================================
@@ -378,7 +371,6 @@ def sph(r,cx=0,cy=0,cz=0,n=10):
         t=math.pi*i/(n//2); rr=r*math.sin(t); y=r*math.cos(t)
         for k in range(n): a=2*math.pi*k/n; P.append((cx+rr*math.cos(a),cy+y,cz+rr*math.sin(a)))
     return hl(P)
-HEAD_SC=1.12
 WB,WT,NB,AK,AKS,CH=[float(v) for v in os.environ.get('JT','-.158,.312,-.003,.148,.1,1.539').split(',')]
 if want('robot'):
     # ---------------- hips: pelvis block, crotch, codpiece, hip sockets ----------------
@@ -418,12 +410,7 @@ if want('robot'):
     # ---------------- neck ----------------
     g='r_neck'
     put(g,'gun',hl(octy(.13,0,.05,0,0))); put(g,'dark',hl(octy(.1,.05,.07,0,0))); put(g,'frame',hl(octy(.17,NB,0,0,0)))
-    # ---------------- head: only the eyes and the red ear lenses; helmet, brow, face, jaw, stacks and ears are am_head / m_head (tools/mech-blender/build_armor.py)
-    g='r_head'
-    for s in (1,-1):
-        zf=lambda x,o: .17-.3*x+o
-        put(g,'eye',hl([(s*x,y,zf(x,o)) for x,y in ((.05,.262),(.17,.296),(.17,.318),(.055,.288)) for o in (.004,.009)]))
-        put(g,'tail',cyl('x',(.2,-.08),.05,*X(.349,.357),16))
+    # ---------------- head: am_head / m_head (tools/mech-blender/build_heads.py)
     # ---------------- shoulder (sh): ball, pauldron top, long upper arm, elbow clevis, wheel axle ----------------
     g='r_sh'
     # heavy shoulder rotator: smooth ball with a chrome band, a big geared drum on the outer side, armoured face ring,
@@ -455,11 +442,6 @@ if want('robot'):
     g='r_ft'
     done(g,'gun',chopped('ak',(-.24,.24,.045,.25,-.3,.26),[((0,AK,0),(0,1,AKS)),((0,.1,.26),(0,.5,1)),((0,.1,-.3),(0,.5,-1))]),.008)   # ankle housing
     for s in (1,-1): put(g,'chrome',hl(octx(.05,min(s*.24,s*.27),max(s*.24,s*.27),.09,0))); put(g,'gun',hl(octx(.035,min(s*.27,s*.28),max(s*.27,s*.28),.09,0)))
-    # bigger, more imposing head: scale the whole head group about the head joint
-    for (g_,m_),objs in BUCKET.items():
-        if g_=='r_head':
-            for o in objs:
-                for v in o.data.vertices: v.co*=HEAD_SC
 
 def split_bucket(src,dst,co,no):
     # move the part of every src object on the side n.(p-co)>0 into group dst (cut faces filled)

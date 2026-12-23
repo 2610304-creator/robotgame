@@ -20,6 +20,36 @@ def sub(a,b): return (a[0]-b[0],a[1]-b[1],a[2]-b[2])
 def cross(a,b): return (a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0])
 def dot(a,b): return a[0]*b[0]+a[1]*b[1]+a[2]*b[2]
 def lerp(a,b,t): return tuple(a[k]+(b[k]-a[k])*t for k in range(3))
+def soft(pts,r=.25):
+    """straight lines between the points with a parabolic blend of up to +-r at every corner (at most half of a segment): a smooth curve that keeps the drawn line"""
+    pts=sorted(pts); K=[]
+    for a,b,c in zip(pts,pts[1:],pts[2:]):
+        q=min(r,(b[0]-a[0])*.5,(c[0]-b[0])*.5); K.append((b[0],q,(c[1]-b[1])/(c[0]-b[0])-(b[1]-a[1])/(b[0]-a[0])))
+    x0,y0=pts[0]; m=(pts[1][1]-y0)/(pts[1][0]-x0); x1=pts[-1][0]
+    def f(x):
+        x=min(x1,max(x0,x)); return y0+m*(x-x0)+sum(d*hinge(x-k,q) for k,q,d in K)
+    return f
+def hinge(t,r): return 0 if t<=-r else t if t>=r else (t+r)*(t+r)/(4*r)      # max(0,t) with a rounded corner
+def fillet(p,R,N):
+    """polygon p with its inner corners rounded: cut R[i] along both edges, N[i] segments (a quadratic arc); always the same number of points"""
+    o=[p[0]]
+    for i in range(1,len(p)-1):
+        a,b,c=p[i-1],p[i],p[i+1]; la=math.hypot(a[0]-b[0],a[1]-b[1]) or 1; lb=math.hypot(c[0]-b[0],c[1]-b[1]) or 1; r=min(R[i-1],la*.48,lb*.48)
+        u=(b[0]+(a[0]-b[0])/la*r,b[1]+(a[1]-b[1])/la*r); v=(b[0]+(c[0]-b[0])/lb*r,b[1]+(c[1]-b[1])/lb*r)
+        for k in range(N[i-1]+1): t=k/N[i-1]; o.append(tuple(u[q]*(1-t)**2+2*b[q]*t*(1-t)+v[q]*t*t for q in (0,1)))
+    return o+[p[-1]]
+def along(P,v,ax):
+    """polyline P (monotone in ax): the other coordinate at v"""
+    d=1 if P[-1][ax]>P[0][ax] else -1
+    if (v-P[0][ax])*d<=0: return P[0][1-ax]
+    for a,b in zip(P,P[1:]):
+        if (b[ax]-v)*d>=0: return a[1-ax]+(b[1-ax]-a[1-ax])*(v-a[ax])/((b[ax]-a[ax]) or 1)
+    return P[-1][1-ax]
+def columns(z0,z1,st,extra):
+    """stations along the car: the extra ones exactly, the regular ones only where they are not close to one of them"""
+    E=sorted(set(round(e,5) for e in extra if z0<e<z1)|{z0,z1}); return sorted(set(E+[z for z in zs(z0,z1,st) if min(abs(z-e) for e in E)>st*.4]))
+def archcols(ac,ar): return [ac+s*ar*math.sin(k*PI/18) for k in range(1,9) for s in (1,-1)]+[ac-ar,ac+ar,ac-ar-.003,ac+ar+.003,ac]
+def archlo(z,ac,AC,AR,AH): d=abs(z-ac); return AC+AH*math.sqrt(max(0,1-(d/AR)**2)) if d<=AR+1e-6 else None
 def zs(z0,z1,st,extra=()):
     n=max(1,int(math.ceil(abs(z1-z0)/st))); a=[z0+(z1-z0)*i/n for i in range(n+1)]
     for e in extra:
@@ -104,17 +134,15 @@ class Mesh:
         s.grid([r+[r[0]] for r in R] if closed else R)
         return R
 def arch(key,nm,l_lip,l_well,X,S,WX,ac,AC,AR,sill,AH=None):
-    """wheel arch as half an octagon round the tyre: a flat band with chamfers standing off the flank, turned in towards the
-    wheel, and the well behind it with the same outline. X(z,y) = flank, S(z) = shoulder height, WX = half width at the axle"""
-    AT=AR*math.tan(PI/8); AH=AH or AR; ky=AH/AR; oc=[(-AR,sill+.004),(-AR,AC+AT*ky),(-AT,AC+AH),(AT,AC+AH),(AR,AC+AT*ky),(AR,sill+.004)]; path=[]   # AH: height over the axle
-    for (z0,y0),(z1,y1) in zip(oc,oc[1:]):
-        n=max(1,round(math.hypot(z1-z0,y1-y0)/.09)); path+=[(z0+(z1-z0)*q/n,y0+(y1-y0)*q/n) for q in range(n)]
-    path.append(oc[-1]); L=Mesh(key+'lip_'+nm,l_lip,smooth=20); R=[]
+    """round wheel arch: a flat band with soft edges standing off the flank, turned in towards the wheel, and the well behind it
+    with the same outline. X(z,y) = flank, S(z) = shoulder height, WX = half width at the axle"""
+    AH=AH or AR; oc=[(-AR,sill+.004)]+[(-AR*math.cos(k*PI/22),AC+AH*math.sin(k*PI/22)) for k in range(23)]+[(AR,sill+.004)]; path=oc[:-1]   # AH: height over the axle
+    path.append(oc[-1]); L=Mesh(key+'lip_'+nm,l_lip,smooth=48); R=[]
     def out(d,z,y): k=(AR+d)/AR; return (z*k,AC+(y-AC)*k if y>AC else y)      # the same outline d further out (sides keep parallel)
     for (z,y) in path:
         r=[]
-        for d,h in ((.072,-.002),(.058,.014),(.010,.018),(.0,.008),(-.001,-.045)):
-            q=out(d,z,y); q=(q[0],min(q[1],S(ac+q[0])-(.003 if d>.06 else .010 if d>.02 else 0))); r.append((X(ac+q[0],min(q[1],S(ac+q[0])))+h,q[1],ac+q[0]))
+        for d,h in ((.056,-.002),(.045,.014),(.009,.018),(.0,.008),(-.001,-.045)):
+            q=out(d,z,y); q=(q[0],min(q[1],S(ac+q[0])-(.003 if d>.05 else .009 if d>.02 else 0))); r.append((X(ac+q[0],min(q[1],S(ac+q[0])))+h,q[1],ac+q[0]))
         R.append(r)
     L.grid([list(q) for q in zip(*R)],flip=True)
     wo=[out(-.006,z,y) for z,y in oc]; W=Mesh(key+'well_'+nm,l_well,smooth=True); wp=[out(-.006,z,y) for z,y in path]

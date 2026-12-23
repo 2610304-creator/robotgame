@@ -34,18 +34,23 @@ const SURF_TX=(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,25
   const im=new Image();im.onload=()=>{const n=im.height,c=document.createElement('canvas');c.width=n*3;c.height=n;const x=c.getContext('2d');x.drawImage(im,0,0);const s=x.getImageData(0,0,n*3,n).data,d=new Uint8Array(n*n*4);
     for(let y=0;y<n;y++)for(let i=0;i<n;i++){const o=(y*n+i)*4;for(let k=0;k<3;k++)d[o+k]=s[(y*n*3+i+k*n)*4];d[o+3]=255}
     t.image={data:d,width:n,height:n};t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true};im.src='data:image/webp;base64,/*SURF*/';return t})();
-function metalSkin(m,kind){const f=kind==='f';m.userData.skin=kind;
+// kind 'f' = steel, 'p' = armour paint (baked rim and occlusion), 'c' = car body paint: like real metallic paint it turns deeper the flatter you look along it
+function metalSkin(m,kind){const f=kind!=='p',cr=kind==='c';m.userData.skin=kind;
   m.onBeforeCompile=sh=>{sh.uniforms.tSurf={value:SURF_TX};
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMP,vMN;'+(f?'':'attribute float rim;varying float vRim;')).replace('#include <begin_vertex>','#include <begin_vertex>\nvMP=position;vMN=normal;'+(f?'':'vRim=rim;'));
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMP,vMN;uniform sampler2D tSurf;'+(f?'':'varying float vRim;'))
       .replace('#include <color_fragment>',`#include <color_fragment>
         vec3 mA=abs(vMN);vec2 mU=mA.x>mA.y&&mA.x>mA.z?vMP.zy:mA.y>mA.z?vMP.xz:vMP.xy;vec3 mS=texture2D(tSurf,mU*2.4).rgb-.5;float mB=texture2D(tSurf,mU*.37+.31).b-.5;
-        ${f?'diffuseColor.rgb*=1.+mS.g*.2+mB*.24;':'float mR=smoothstep(.45,.8,vRim);diffuseColor.rgb=mix(diffuseColor.rgb*(1.+mB*.08),vec3(.62,.64,.67)*(.35+.65*vColor.r),mR);'}`)
+        ${cr?'diffuseColor.rgb*=1.+mB*.08;':f?'diffuseColor.rgb*=1.+mS.g*.2+mB*.24;':'float mR=smoothstep(.45,.8,vRim);diffuseColor.rgb=mix(diffuseColor.rgb*(1.+mB*.08),vec3(.62,.64,.67)*(.35+.65*vColor.r),mR);'}`)
       .replace('#include <roughnessmap_fragment>',`#include <roughnessmap_fragment>
-        roughnessFactor=clamp(${f?'roughnessFactor+mS.g*.22+mB*.16+mS.r*.06':'mix(roughnessFactor+mB*.10+mS.r*.04,.24,mR)'},.05,1.);`)
+        roughnessFactor=clamp(${cr?'roughnessFactor+mB*.10+mS.r*.04':f?'roughnessFactor+mS.g*.22+mB*.16+mS.r*.06':'mix(roughnessFactor+mB*.10+mS.r*.04,.24,mR)'},.05,1.);`)
       .replace('#include <metalnessmap_fragment>',`#include <metalnessmap_fragment>${f?'':'\n        metalnessFactor=mix(metalnessFactor,1.,mR);'}`);
     if(!f)sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>',`#include <lights_physical_fragment>
         material.clearcoat*=(1.-mR)*smoothstep(.15,.75,vColor.r);material.clearcoatRoughness=clamp(material.clearcoatRoughness+max(mB,0.)*.16+mS.r*.02,.03,1.);`)};
+  const mBase=m.onBeforeCompile;if(cr)m.onBeforeCompile=sh=>{mBase(sh);sh.fragmentShader=sh.fragmentShader.replace('#include <lights_physical_fragment>',`
+        {float fF=abs(dot(normalize(vViewPosition),normal));diffuseColor.rgb*=mix(mix(.5,.8,dot(diffuse,vec3(.33))),1.,smoothstep(.05,.75,fF));}
+        #include <lights_physical_fragment>
+        material.clearcoatRoughness=clamp(material.clearcoatRoughness+max(mB,0.)*.12+mS.r*.015,.03,1.);`)};
   m.customProgramCacheKey=()=>'skin-'+kind;return m}
 // a robot's car paint for its armour: the same clear-coated paint with the baked occlusion as vertex colour
 const armorPaint=m=>{const c=m.clone();c.vertexColors=true;c.side=THREE.FrontSide;c.clearcoat=1;c.clearcoatRoughness=.05;c.userData.detailOn=c.userData.satin=1;return metalSkin(c,'p')};

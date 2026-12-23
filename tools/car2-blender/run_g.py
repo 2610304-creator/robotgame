@@ -1,7 +1,7 @@
 import os,sys
 D=os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(D,'kit.py')).read())
-clear_scene(); CREASE=24
+clear_scene(); CREASE=34
 exec(open(os.path.join(D,'gcar_body.py')).read()); exec(open(os.path.join(D,'gcar_styles.py')).read())
 ONLY=os.environ.get('ONLY','g1,g2,g3,g4,g5').split(',')
 META={}

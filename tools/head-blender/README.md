@@ -14,4 +14,4 @@ border line, stepped ears), 4 details (turbine ears with light rings and forward
 side panel line, back vents, cheek intakes). Studied from Metal Cardbot faces (Red Blitz, Sky Gallop, Heavy Iron W, Blue Cop).
 `head.py` the helpers. `robot-head.blend` is the built scene for opening in Blender.
 
-Since V317 only the two eyes come from here; helmet, brow, faceplate and ears are `ac_head` in tools/mech-blender/build_armor.py.
+Since V320 nothing in the game comes from here: the whole head is in tools/mech-blender/build_heads.py. Kept as the source of the old head.

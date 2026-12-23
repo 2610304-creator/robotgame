@@ -1,22 +1,20 @@
 // ---------- mass-production units: robot body rebuilt in the same way as Chugo's ----------
 // Same skeleton and height as Chugo. Under the car panels: Chugo's Blender inner mechanics (tools/mech-blender) in a darker tint, and the
 // shared armour set (ag_*, tools/mech-blender/build_armor.py): long swept plates, lapped shoulder shells and split toes in the unit's own paint;
-// the predatory head with its red eye cluster is GRUNT_MESH.
+// the head with its lens eyes is ag_head / s_head there too (tools/mech-blender/build_heads.py).
 function gruntBot(root,parts,wheels,bn,VR){
   const mPaint=VR.m,
     mG=ccMat({color:0x34373d,metalness:.9,roughness:.34,clearcoat:.4,clearcoatRoughness:.2}),
     mD=ccMat({color:0x101114,metalness:.6,roughness:.45,clearcoat:.2,clearcoatRoughness:.3}),
-    mS=ccMat({color:0x9aa0a8,metalness:1,roughness:.2}),
-    mE=new THREE.MeshBasicMaterial({color:0xff2233,toneMapped:false});
-  const HDROP=VR===GRUNT.g2?.1:VR===GRUNT.g1?.13:.17;const M={graphite:mG,dark:mD,silver:mS,car:mPaint,eye:mE};
+    mS=ccMat({color:0x9aa0a8,metalness:1,roughness:.2});
+  const HDROP=VR===GRUNT.g2?.1:VR===GRUNT.g1?.13:.17;
   const vis=b=>{let g=b.children.find(c=>c.userData&&c.userData.vis);if(!g){g=new THREE.Group();g.userData.vis=1;b.add(g)}return g};
   const wipe=b=>{const g=vis(b);for(const c of[...g.children])g.remove(c);for(const c of[...b.children])if(c.isSprite||c.isMesh)b.remove(c);return g};
-  const bake=(T,pre,p,mir)=>{for(const k in T)if(k.startsWith(pre+'_')){const m=mk(bakedMeshGeo(T,k,mir),M[T[k].m]||mG,p);m.userData.hard=1;if(T[k].m==='eye')m.castShadow=false}};
-  const mMech=mechMat(0xc8c7c6,0,0xff2233),mArm=armorPaint(typeof gcarMats==='function'?gcarMats(VR).paint:mPaint),am=(k,p,mir)=>mechMesh('ag_'+k,mir,mArm,p),fm=(k,p,mir)=>{const m=mechMesh('s_'+k,mir,mMech,p);if(MECH_T['ag_'+k])am(k,p,mir);return m},gm=(pre,p,mir)=>bake(GRUNT_MESH,pre,p,mir);
+  const mMech=mechMat(0xc8c7c6,0,0xff2233),mArm=armorPaint(typeof gcarMats==='function'?gcarMats(VR).paint:mPaint),am=(k,p,mir)=>mechMesh('ag_'+k,mir,mArm,p),fm=(k,p,mir)=>{const m=mechMesh('s_'+k,mir,mMech,p);if(MECH_T['ag_'+k])am(k,p,mir);return m};
   {const C=wipe(bn.chest);fm('chest',C)}
   {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
     {const c=fm('collar',vis(bn.chest));c.position.copy(np);c.position.y-=HDROP;c.userData.collar=1;fm('neck',N)}}
-  {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);fm('head',H);gm('g_head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.125,.335,.25,.12,0xff2233,.5)}
+  {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);fm('head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.095,.322,.27,.12,0xff2233,.4)}
   {const W=wipe(bn.waist);fm('waist',W)}
   {const H=wipe(bn.hips);fm('hips',H)}
   // robot mode: each shoulder wheel sits on a short axle out of the back (hub flange, axle, mount block on the back plate), so it never hangs loose
