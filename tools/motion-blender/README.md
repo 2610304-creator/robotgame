@@ -13,6 +13,6 @@
 
 `mkjs.py` also adds the per-frame changes and turn room of `tools/overlap` (see its README), so no parts cross in any motion.
 
-## Standing (V334)
-Plain and upright on purpose (the big hero / thug / villain poses were asked to go): `HERO`, `THUG`, `VILLAIN` in `clips.py` differ only slightly, `fight` is the same as `idle`. `python3 bake.py idle fight` bakes only these.
+## Standing (V335)
+Plain and upright, knees straight, on purpose (the big hero / thug / villain poses were asked to go): `HERO`, `THUG`, `VILLAIN` in `clips.py` differ only slightly, `fight` is the same as `idle`. `python3 bake.py idle fight` bakes only these.
 The joint covers (`chest|waist`) are measured against the standing pose; after a change of `idle` compare them with the older standing pose before trusting the number.

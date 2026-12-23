@@ -298,13 +298,13 @@ def aim(S, u, f):
     return {'sh' + S: (math.atan2(-Z[1], Z[2]), math.asin(max(-1, min(1, Z[0]))), math.atan2(-Y[0], X[0])), 'el' + S: (-math.acos(max(-1, min(1, c))), 0, 0)}
 
 
-# standing: plain and upright, feet at shoulder width, arms hanging at the sides; the same with an opponent near (fight). Only small differences
+# standing: plain and upright, knees straight (hips at full height, both feet level), feet at shoulder width, arms hanging at the sides; the same with an opponent near (fight). Only small differences
 # between the characters: the mass-production units a little loose, Slabshot a little wider because of his bulk
 _ST = dict(hips=(0, 0, 0), waist=(0, 0, 0), chest=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0))
-HERO = P(_ST, hp=(0, -.05, 0), shR=(.02, 0, .20), elR=-.16, shL=(.02, 0, .20), elL=-.16, fR=foot(.15, -.03, yaw=.16), fL=foot(.15, .05, yaw=.16))
-THUG = P(_ST, hp=(.01, -.07, 0), chest=(.05, 0, 0), neck=(-.03, 0, 0), shR=(-.03, 0, .20), elR=-.22, shL=(-.01, 0, .20), elL=-.18,
-         fR=foot(.14, .06, yaw=.18), fL=foot(.16, -.05, yaw=.2))
-VILLAIN = P(_ST, hp=(0, -.07, 0), head=(.05, 0, 0), shR=(-.03, 0, .27), elR=-.22, shL=(-.03, 0, .27), elL=-.22, fR=foot(.20, .06, yaw=.18), fL=foot(.20, -.04, yaw=.18))
+HERO = P(_ST, hp=(0, 0, 0), shR=(.02, 0, .20), elR=-.16, shL=(.02, 0, .20), elL=-.16, fR=foot(.12, 0, yaw=.16), fL=foot(.12, 0, yaw=.16))
+THUG = P(_ST, hp=(0, 0, 0), shR=(-.03, 0, .20), elR=-.22, shL=(-.01, 0, .20), elL=-.18,
+         fR=foot(.12, 0, yaw=.18), fL=foot(.12, 0, yaw=.18))
+VILLAIN = P(_ST, hp=(0, 0, 0), shR=(-.03, 0, .27), elR=-.22, shL=(-.03, 0, .27), elL=-.22, fR=foot(.16, 0, yaw=.18), fL=foot(.16, 0, yaw=.18))
 # blade stance: lead side R forward, low and wide, blades crossed in an X in front of the chest
 SB = dict(hp=(0, -.3, 0), hips=(0, -.15, 0), waist=(.06, .05, 0), chest=(.18, .25, 0),
           shR=(-1.15, 0, -.5), elR=-1.0, shL=(-1.15, 0, -.5), elL=-1.0,
@@ -514,7 +514,7 @@ def misc(hv, ty, k=1.0):
     def stand(a, dur, b, w, y, up=0, tilt=0):
         n0 = a['neck']; c0 = a['chest']; h0 = a['hips']; p0 = a['hp']; r0, l0 = a['shR'], a['shL']; hd = a['head']
         def q(sx, br, yw):
-            return dict(hp=(p0[0] + sx * w, p0[1] - br * .015 - abs(sx) * .01, p0[2]), hips=(h0[0], h0[1] + sx * .02, h0[2] - sx * tilt),
+            return dict(hp=p0, hips=h0,
                         chest=(c0[0] - br * b, c0[1] + sx * .02, c0[2] + sx * tilt), neck=(n0[0] + br * b * .5, n0[1] + yw * .3, n0[2]),
                         head=(hd[0], hd[1] + yw * .7, hd[2]), shR=(r0[0], r0[1], r0[2] + br * up), shL=(l0[0], l0[1], l0[2] + br * up), _nog=1)
         return clip(dur, [(0, P(a, q(0, 0, 0)), 'B'), (dur * .25, q(1, 1, y), 'B'), (dur * .5, q(0, 0, y * .4), 'B'),
