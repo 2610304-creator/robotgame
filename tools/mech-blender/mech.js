@@ -35,8 +35,11 @@ const SURF_TX=(()=>{const t=new THREE.DataTexture(new Uint8Array([128,128,128,25
     for(let y=0;y<n;y++)for(let i=0;i<n;i++){const o=(y*n+i)*4;for(let k=0;k<3;k++)d[o+k]=s[(y*n*3+i+k*n)*4];d[o+3]=255}
     t.image={data:d,width:n,height:n};t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.anisotropy=4;t.needsUpdate=true};im.src='data:image/webp;base64,/*SURF*/';return t})();
 // kind 'f' = steel, 'p' = armour paint (baked rim and occlusion), 'c' = car body paint: like real metallic paint it turns deeper the flatter you look along it
+// the depth is worked out per pixel (logarithmic): at the rim of a face seen edge-on the pixel's middle lies outside the face and the depth
+// ran far off, so hidden walls behind a plate showed through it as single dots. centroid keeps it on the face
+const LOGC=sh=>{for(const k of['vertex','fragment']){const n=k+'Shader',c='logdepthbuf_pars_'+k;sh[n]=sh[n].replace('#include <'+c+'>',THREE.ShaderChunk[c].replace('varying float vFragDepth','centroid varying float vFragDepth'))}};
 function metalSkin(m,kind){const f=kind!=='p',cr=kind==='c';m.userData.skin=kind;
-  m.onBeforeCompile=sh=>{sh.uniforms.tSurf={value:SURF_TX};
+  m.onBeforeCompile=sh=>{sh.uniforms.tSurf={value:SURF_TX};LOGC(sh);
     sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMP,vMN;'+(f?'':'attribute float rim;varying float vRim;')).replace('#include <begin_vertex>','#include <begin_vertex>\nvMP=position;vMN=normal;'+(f?'':'vRim=rim;'));
     sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vMP,vMN;uniform sampler2D tSurf;'+(f?'':'varying float vRim;'))
       .replace('#include <color_fragment>',`#include <color_fragment>

@@ -20,6 +20,7 @@ function mixerTruck(parts,wheels,root){
     if(!has('t_'+n)){if(n.endsWith('L')&&has('t_'+n.slice(0,-1)+'R')){src=n.slice(0,-1)+'R';mir=true}else return}
     for(const c of[...p.g.children])p.g.remove(c);
     for(const k in MIXER_MESH)if(k.startsWith('t_'+src+'_')){const m=new THREE.Mesh(bakedMeshGeo(MIXER_MESH,k,mir),M[MIXER_MESH[k].m]||mGun);m.castShadow=true;m.receiveShadow=true;p.g.add(m)}});
+  if(typeof drumOpen==='function')drumOpen(parts);
   // truck cab interior (tools/mech-blender/build_cabin.py): rides on the cab's back wall, car mode only
   {const p=parts[MIX_PN.indexOf('backL')],e=p.carM.elements,h=new THREE.Group();p.g.add(h);(root.userData.carOnly||(root.userData.carOnly=[])).push(h);cabinIn('mixer',h,-e[12],-e[13],-e[14])}
   // truck wheels: lugged tyre and steel disc rim in place of the car wheel's spokes

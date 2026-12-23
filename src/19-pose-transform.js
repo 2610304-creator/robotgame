@@ -258,7 +258,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     let pR=p.pR,qR=p.qR;if(p.alt){pR=_ap.lerpVectors(p.pR,p.alt.p,P.ca);qR=_aq.copy(p.qR).slerp(p.alt.q,ss(0,1,P.ca))}
     if(p.def&&P.dfa>.001){const d=ss(0,1,P.dfa),sd=Math.sign(p.def.p.x);
       _fm.copy(bn.chest.matrixWorld).invert();_dv2.set(0,-.38,.12).applyMatrix4(bn.el[sd].matrixWorld).applyMatrix4(_fm);
-      const GD=GUARD[H.type]||GUARD.base;_dv2.x=sd*GD.dx;_dv2.y+=GD.dy;_dv2.z=GD.dz;pR=_dp.lerpVectors(pR,_dv2,d);const bz=Math.sin(PI*d),bm=d<.5?Math.pow(bz,.5):bz;_dp.x+=sd*1.8*bm;_dp.y+=1.6*bm;_dp.z+=1.2*bz;qR=_dq.copy(qR).slerp(p.def.q,d)}
+      const GD=GUARD[H.type]||GUARD.base;_dv2.x=sd*(GD.dx+DRUM_OPEN.dx*ss(0,1,P.dop||0));if(p.open)drumPose(p,P.dop||0);_dv2.y+=GD.dy;_dv2.z=GD.dz;pR=_dp.lerpVectors(pR,_dv2,d);const bz=Math.sin(PI*d),bm=d<.5?Math.pow(bz,.5):bz;_dp.x+=sd*1.8*bm;_dp.y+=1.6*bm;_dp.z+=1.2*bz;qR=_dq.copy(qR).slerp(p.def.q,d)}
     if(p.pk){const a=ss(p.park[0],p.park[1],K);
       if(K<p.park[1]){pp.lerpVectors(p.pC,p.pk.p,a);if(p.bumpA)pp.addScaledVector(p.bumpA,Math.sin(a*PI));pq.copy(p.qC).slerp(p.pk.q,a);ps.lerpVectors(p.sC,p.pk.s,a)}
       else{pp.lerpVectors(p.pk.p,pR,e);if(p.bump)pp.addScaledVector(p.bump,Math.sin(e*PI));pq.copy(p.pk.q).slerp(qR,e);ps.lerpVectors(p.pk.s,p.sR,e)}}
@@ -280,7 +280,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   // drum arms: hinge on the upper back -> knuckle above the shoulder -> drum top
   if(H.DARMS.length){const vis=K>.9&&(P.dfa||0)>.05;for(const a of H.DARMS){const s=a.s,dp=parts.find(p=>p.def&&Math.sign(p.def.p.x)===s);
     const A0=_t0.set(s*.62,.98,-.72).applyMatrix4(bn.chest.matrixWorld).applyMatrix4(invR);
-    const B0=_t1.set(s*.35,0,1.15).applyMatrix4(dp.g.matrixWorld).applyMatrix4(invR);
+    const u=ss(0,1,P.dop||0),B0=_t1.set(s*(.35+.12*u),-.115*u,1.15).applyMatrix4(dp.g.matrixWorld).applyMatrix4(invR);
     const d=ss(0,1,P.dfa||0),M0=_t2.set(s*(1.0+.55*d),1.35+.95*d,-.95+.75*d).applyMatrix4(bn.chest.matrixWorld).applyMatrix4(invR);
     const pts=[A0,M0,B0];for(let k=0;k<2;k++){const sg=a.segs[k],p0=pts[k],p1=pts[k+1],dv=_t3.set(p1.x-p0.x,p1.y-p0.y,p1.z-p0.z),L=dv.length();
       _q0.setFromUnitVectors(_UP,dv.normalize());
@@ -290,7 +290,8 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
   // hands hit the ground: "탁!"
   if((F.prevK<.32)!==(K<.32)&&Math.abs(K-F.prevK)<.2){noise(.2,.6,900);tone(85,.2,'square',.16,40);if(F.isPlayer)shake=Math.max(shake,.32)}
   F.prevK=K;
-  P.dfa=appr(P.dfa||0,P.state==='guard'?1:0,dt*4.5);
+  // drum shields: swing in front, then open; they close again before they swing back
+  {const g=P.state==='guard';P.dfa=appr(P.dfa||0,g||P.dop>0?1:0,dt*4.5);P.dop=appr(P.dop||0,g&&P.dfa>.999?1:0,dt*(g?4:10))}
   const sp=P.mode==='car'&&K<.5?P.carSpd:0;
   for(const w of wheels){w.w.sp.rotation.x+=sp*dt/(.42*(w.w.st.scale.x||1)*s);w.w.st.rotation.y=w.front?P.turn*.45*(1-K):0}
   if(F.isPlayer){sun.position.set(P.pos.x-40,P.pos.y+70,P.pos.z+28);sun.target.position.copy(P.pos)}}

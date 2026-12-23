@@ -24,6 +24,7 @@ def join(a,b):
 for n in [n for n in Z if n[0]=='a']:
     z=Z[n];m=sub(z,lambda c:(c!=32)&(c!=33));Z[n]=sub(z,lambda c:(c==32)|(c==33))
     for q in 'fl':m[q+'C'][m[q+'C']==40]=16
+    if not len(m['fI']):continue   # all paint
     t={'c':'c_','g':'s_','m':'m_'}[n[1]]+{'hand':'hb'}.get(n[3:],n[3:]);Z[t]=join(Z[t],m) if t in Z else m
 for n in sorted(Z):
     z=Z[n];P=np.concatenate([z['fP'],z['lP']]);s=float(np.abs(P).max());nf=len(z['fP'])

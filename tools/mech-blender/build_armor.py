@@ -474,6 +474,94 @@ def g_axle(M):
         M.hull([p(t,i*b,q*j) for j in (1,-1) for t,b,q in ((-.405,.040,.036),(-.405,.056,.028),(-.375,.068,.034),(-.245,.080,.044),(-.225,.072,.048),(-.225,.050,.048))],PNT,.005)
         M.hull([p(t,b*j,i*q) for j in (1,-1) for t,b,q in ((-.400,.026,.040),(-.385,.030,.054),(-.245,.040,.064),(-.225,.036,.050))],GRA,.004)
     f=lambda t:p(t,0,0);M.turn(f(-.225),f(-.105),[(0,.078,GUN),(.012,.092,GUN),(.034,.092,GRA),(.036,.082,DRK),(.050,.082,DRK),(.052,.130,GUN),(.062,.140,GUN),(.082,.140,GRA),(.084,.120,STL),(.12,.120,STL)],24,.004)
+# ------------------------------------------------ Slabshot's drum shield: each drum half opens in guard (src/08d2-drum-open.js moves the pieces) ------------------------------------------------
+# frame of the drum half: z along the drum's axis (mouth at -z), x away from the robot, y to the outer side; the side pieces are mirrored in y for the inner side
+def _drum():
+    # outer profile of the drum in tools/mixer-blender/build_mixer.py: same knots, same smoothing
+    K=[(-1.94,.5),(-1.8,.52),(-1.3,.75),(-.8,.97),(.8,.97),(1.075,.85),(1.35,.72),(1.47,.7)];z=[-1.94,-1.9,-1.86]+[-1.82+k*.06 for k in range(55) if -1.82+k*.06<1.45]+[1.47];r=list(np.interp(z,*zip(*K)))
+    for _ in range(5):r=[r[0]]+[(r[i-1]+2*r[i]+r[i+1])/4 for i in range(1,len(r)-1)]+[r[-1]]
+    return np.array(z),np.minimum(r,.97)
+DZ,DR=_drum();drz=lambda z:np.interp(z,DZ,DR);DA=lambda deg:.97*math.radians(deg);HGE=(.724,.526)   # HGE: hinge line of the side plates (also in 08d2-drum-open.js)
+def dskin(f,a=89.8,z0=-1.99,z1=1.49,smooth=True):
+    K=Skin(lambda S_,T:np.stack([f(T)*np.cos(S_/.97),f(T)*np.sin(S_/.97),T],-1),(-DA(a),DA(a)),(z0,z1),(0,0,0),n=(360,500))
+    if smooth:K.crease=[]   # the drum stays round; the frame inside it is folded like the other mechanics
+    return K
+def dpol(a,r,z):a=math.radians(a);return (r*math.cos(a),r*math.sin(a),z)
+def dplate(M,K,P):
+    # one piece of the drum's shell: paint outside, dark liner inside
+    P=poly(P);pn(M,K,P,0,.020,PNT,.006,gs=.075)
+    solid(M,K,P.buffer(-.010,join_style='mitre'),-.018,.018,GUN,.002,gs=.11,back=True)
+def dband(M,K,a0,a1,z0,z1,h,t,pal,e=.003):solid(M,K,sg.box(DA(a0),z0,DA(a1),z1),h,t,pal,e,gs=.075,back=True)
+def dsleeve(M,a,R,z0,z1):
+    # guide of a slide rod on the inside of an end piece
+    lo,hi=sorted((z0,z1));M.turn(dpol(a,R,z0),dpol(a,R,z1),[(0,.026,GRA),(.004,.034,GRA),(.035,.034,GRA),(.04,.029,GUN),(abs(z1-z0),.029,GUN)],14,.003)
+    M.hull([dpol(a+d,r,z) for d in (-2.,2.) for r,z in ((R+.01,lo+.03),(R+.01,hi-.03),(drz(lo+.03)-.026,lo+.03),(drz(hi-.03)-.026,hi-.03))],GUN,.003)
+def m_dc(M):
+    # front plate of the barrel, pushed out on two rams
+    K=dskin(drz);a=DA(31.4);dplate(M,K,[(-a+.07,.79),(a-.07,.79),(a,.70),(a,-.70),(a-.07,-.79),(-a+.07,-.79),(-a,-.70),(-a,.70)])
+    dband(M,K,-31.1,31.1,-.60,-.50,.035,.040,GUN);dband(M,K,-30.9,30.9,-.585,-.515,.042,.012,GRA)
+    for z in (-.782,.757):dband(M,K,-27,27,z,z+.025,.008,.012,DRK,.002)
+    for z in (.43,-.43):
+        M.turn((.935,0,z),(.70,0,z),[(0,.085,GUN),(.026,.085,GUN),(.030,.050,GRA),(.050,.050,GRA),(.052,.036,CHR),(.21,.036,CHR)],20,.003)
+    for z in (-.08,.0,.08):dband(M,K,-25,25,z-.018,z+.018,-.034,.026,GRA,.003)
+def m_dw(M):
+    # side plate of the barrel, hinged beside the front plate
+    K=dskin(drz);a,b=DA(34.7),DA(89.2);dplate(M,K,[(a,-.79),(b-.10,-.79),(b,-.66),(b,.66),(b-.10,.79),(a,.79)])
+    dband(M,K,34.9,88.8,-.60,-.50,.035,.040,GUN);dband(M,K,35.1,88.6,-.585,-.515,.042,.012,GRA)
+    for z in (-.782,.757):dband(M,K,34.9,83,z,z+.025,.008,.012,DRK,.002)
+    for z in (.32,-.32):dband(M,K,43,86,z-.035,z+.035,-.034,.036,GUN,.004)
+    dband(M,K,81.5,86,-.60,.60,-.034,.030,GRA,.004)
+    for z in (.425,0,-.425):
+        M.cyl((*HGE,z-.12),(*HGE,z+.12),.030,STL,16,.004,(.12,.88))
+        M.hull([(HGE[0]+x,HGE[1]+y,z+q) for q in (-.09,.09) for x,y in ((-.012,-.016),(.012,.016))]+[dpol(t,r,z+q) for q in (-.09,.09) for t,r in ((39,.938),(46,.938),(46,.915))],GUN,.004)
+    M.turn(dpol(62,.79,-.46),dpol(62,.79,-1.075),[(0,.028,GRA),(.004,.038,GRA),(.05,.038,GRA),(.054,.033,GUN),(.28,.033,GUN),(.284,.038,GRA),(.32,.038,GRA),(.322,.020,CHR),(.615,.020,CHR)],14,.003)
+    M.hull([dpol(t,r,z) for t in (59.5,64.5) for z in (-.70,-.52) for r in (.80,.940)],GUN,.004)
+def m_dt(M):
+    # upper end of the drum in one piece, slides up on four rods
+    K=dskin(drz);b=DA(89.2);dplate(M,K,sg.box(-b,.81,b,1.462));dband(M,K,-89,89,1.065,1.085,.007,.012,DRK,.002)
+    for a in (-46,-20,20,46):dsleeve(M,a,.79,.83,1.0)
+    hc=lambda r0,r1,z0,z1:[dpol(a,r,z) for a in np.linspace(-88,88,17) for r,z in ((r0,z0),(r1,z1))]+[(.012,0,z0),(.012,0,z1)]
+    M.hull(hc(.655,.655,1.425,1.462),DRK,.003);M.hull(hc(.405,.395,1.552,1.560),GUN,.002)
+def m_dh(M):
+    # painted cap on the upper end
+    K=dskin(lambda z:np.interp(z,[1.463,1.52,1.5575],[.70,.66,.40]),z0=1.463,z1=1.5575);solid(M,K,sg.box(-DA(89.2),1.4635,DA(89.2),1.557),0,.036,PNT,.004,gs=.075,back=True)
+def dneck(M,K,a0,a1):
+    dband(M,K,a0,a1,-1.98,-1.90,.045,.060,GUN,.004);dband(M,K,a0,a1,-1.31,-1.29,.007,.012,DRK,.002)
+def m_db(M):
+    # lower end, front petal: carries the dark floor of the mouth with the mixing blades; slides down on two rods
+    K=dskin(drz);a=DA(32.2);dplate(M,K,[(-a+.07,-.81),(a-.07,-.81),(a,-.90),(a,-1.97),(-a,-1.97),(-a,-.90)]);dneck(M,K,-31.9,31.9)
+    for q in (-20,20):dsleeve(M,q,.785,-.83,-1.02)
+    M.hull([dpol(t,r,z) for t in np.linspace(-88,88,15) for r,z in ((.50,-1.635),(.50,-1.605))]+[(.012,0,-1.635),(.012,0,-1.605)],DRK,.003)
+    M.hull([dpol(t,r,z) for t in (-16,16) for r,z in ((.44,-1.61),(.44,-1.57),(.585,-1.57),(.575,-1.61))],GUN,.004)
+    for q in (-48,0,48):M.hull([dpol(q+d,r,z) for d,z in ((-4,-1.63),(9,-1.80)) for r in (.10,.40)]+[dpol(q+d+4,r,z) for d,z in ((-4,-1.63),(9,-1.80)) for r in (.10,.40)],GUN,.003)
+def m_dp(M):
+    # lower end, side petal: turns with the side plate, slides down on its rod
+    K=dskin(drz);a,b=DA(34.7),DA(89.2);dplate(M,K,[(a,-1.97),(b,-1.97),(b,-.94),(b-.10,-.81),(a,-.81)]);dneck(M,K,34.9,88.8);dsleeve(M,62,.79,-.83,-1.02)
+def m_dk(M):
+    # frame inside the drum: folded ribs, a spine that the shield arm holds, vented covers, turned-down collars under the ends, slide rods and hinges
+    K=dskin(lambda z:.862+0*z,52,-.76,.76,False);w=DA(50)
+    for z in (.64,.21,-.21,-.64):solid(M,K,sg.box(-w,z-.045,w,z+.045),0,.085,GUN,.006,gs=.12,back=True)
+    for q in (22,-22):solid(M,K,sg.box(DA(q)-.034,-.72,DA(q)+.034,.72),-.016,.055,GRA,.005,gs=.12,back=True)
+    for z0,z1 in ((.262,.588),(-.158,.158),(-.588,-.262)):
+        c=sg.box(-DA(18.5),z0,DA(18.5),z1);pn(M,K,c,-.030,.022,GUN,.004)
+        for q in (1,-1):
+            x0,x1=sorted((q*DA(26),q*DA(49)));pn(M,K,sg.box(x0,z0,x1,z1),-.024,.026,PNT if z1>0 else GRA,.005,vents=[(sg.box(x0+.05,z0+.05,x1-.05,z1-.05),4,0)]);solid(M,K,sg.box(x0+.01,z0+.01,x1-.01,z1-.01),-.045,.014,DRK,.002,back=True)
+        solid(M,K,c.buffer(-.01),-.048,.012,DRK,.002,back=True)
+    M.hull([(x,y,z) for y in (-.10,.10) for x,z in ((.655,-.80),(.655,.86),(.80,-.80),(.80,.86))],GUN,.012)
+    M.hull([(x,y,z) for y in (-.075,.075) for x,z in ((.655,-.78),(.79,-.78),(.60,-1.24),(.695,-1.24))],GRA,.010)
+    M.hull([(x,y,z) for y in (-.10,.10) for x,z in ((.655,.80),(.79,.80),(.70,1.10),(.655,1.29),(.50,1.29),(.50,1.00))],GUN,.012)
+    for y in (-.115,.115):M.hull([(x,y+q,z) for q in (-.02,.02) for x,z in ((.67,-.60),(.76,-.60),(.67,.60),(.76,.60))],GRA,.006)
+    for z in (.43,-.43):M.turn((.78,0,z),(.852,0,z),[(0,.075,GRA),(.045,.075,GRA),(.048,.060,STL),(.072,.060,STL)],20,.003)
+    for f,z0,z1 in ((1,.70,1.17),(-1,-1.22,-.70)):
+        C_=dskin(lambda z:np.minimum(.735,drz(z)-.092),78,-1.24,1.20,False);g=DA(76)
+        v=[(sg.box(DA(q)-.085,z0+.09,DA(q)+.085,z1-.13) if f>0 else sg.box(DA(q)-.085,z0+.13,DA(q)+.085,z1-.09),5,0) for q in (-64,-33,0,33,64)]
+        pn(M,C_,sg.box(-g,z0,g,z1),0,.030,GRA,.006,vents=v,gs=.09);solid(M,C_,sg.box(-g+.01,z0+.01,g-.01,z1-.01),-.022,.016,DRK,.002,gs=.12,back=True)
+    for a in (-46,-20,20,46):
+        for s,R in ((1,.79),(-1,.785)):
+            if s<0 and abs(a)>40:continue
+            M.turn(dpol(a,R,s*.56),dpol(a,R,s*1.06),[(0,.030,GRA),(.004,.038,GRA),(.03,.038,GRA),(.034,.034,GUN),(.18,.034,GUN),(.184,.038,GRA),(.215,.038,GRA),(.217,.020,CHR),(.46 if s>0 else .51,.020,CHR)],14,.003)
+    for y in (1,-1):
+        for z in (.64,.21,-.21,-.64):M.cyl((HGE[0],y*HGE[1],z-.055),(HGE[0],y*HGE[1],z+.055),.030,GUN,16,.004)
 # ---- heads: build_heads.py ----
 import build_heads as _H
 globals().update({k:v for k,v in vars(_H).items() if k in ('c_head','g_head','m_head')})
