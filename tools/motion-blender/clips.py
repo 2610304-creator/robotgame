@@ -284,17 +284,32 @@ STAND = dict(hp=(0, -.03, 0), fR=foot(.02, .1, yaw=.12), fL=foot(.02, -.08, yaw=
 HS = dict(hp=(0, -.26, 0), hips=(0, .18, 0), waist=(.04, .04, 0), chest=(.18, .1, 0),
           shR=(-1.15, 0, .12), elR=-2.0, shL=(-1.22, 0, .1), elL=-2.0,
           fR=foot(.3, -.78, yaw=.45), fL=foot(.2, .58, yaw=.12))
-# how each character stands (idle) and waits in a fight
-HERO = dict(hp=(0, -.10, 0), hips=(0, .10, 0), waist=(-.02, 0, 0), chest=(-.07, -.06, 0), neck=(.0, -.02, 0), head=(.04, -.02, 0),
-            shR=(.02, 0, .34), elR=-.5, shL=(-.08, 0, .34), elL=-.55, fR=foot(.30, -.12, yaw=.38), fL=foot(.28, .16, yaw=.26))
-THUG = dict(hp=(.06, -.22, 0), hips=(0, -.10, .03), waist=(.10, 0, 0), chest=(.20, .04, -.07), neck=(-.10, .04, 0), head=(-.14, .02, .06),
-            shR=(-.34, 0, .24), elR=-.75, shL=(-.12, 0, .30), elL=-.5, fR=foot(.12, .28, yaw=.30), fL=foot(.22, -.22, yaw=.42))
-VILLAIN = dict(hp=(0, -.16, 0), hips=(0, -.05, 0), waist=(0, 0, 0), chest=(0, .03, 0), neck=(.06, .02, 0), head=(.14, .02, 0),
-               shR=(-.22, 0, .42), elR=-.75, shL=(-.05, 0, .40), elL=-.6, fR=foot(.34, .22, yaw=.28), fL=foot(.34, -.18, yaw=.34))
-HEROF = dict(hp=(0, -.28, 0), hips=(0, .24, 0), waist=(.03, .05, 0), chest=(.06, .12, 0),
-             shR=(.05, 0, .38), elR=-1.55, shL=(-1.05, 0, .16), elL=-1.15, fR=foot(.32, -.70, yaw=.5), fL=foot(.22, .56, yaw=.12))
-THUGF = dict(hp=(0, -.36, 0), hips=(0, .12, 0), waist=(.12, .03, 0), chest=(.26, .06, 0),
-             shR=(-.55, 0, .42), elR=-1.45, shL=(-.85, 0, .36), elL=-1.35, fR=foot(.32, -.58, yaw=.45), fL=foot(.26, .42, yaw=.2))
+def _n(a):
+    l = math.sqrt(sum(x * x for x in a)); return [x / l for x in a]
+
+
+def _x(a, b): return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def aim(S, u, f):
+    """an arm from two directions in chest space (x out, y up, z front): upper arm u, forearm f"""
+    u = _n(u); f = _n(f); c = sum(a * b for a, b in zip(u, f))
+    Y = [-a for a in u]; Z = _n([f[i] - c * u[i] for i in range(3)]); X = _x(Y, Z)   # the elbow bends towards +Z
+    return {'sh' + S: (math.atan2(-Z[1], Z[2]), math.asin(max(-1, min(1, Z[0]))), math.atan2(-Y[0], X[0])), 'el' + S: (-math.acos(max(-1, min(1, c))), 0, 0)}
+
+
+# how each character stands (idle) and waits in a fight: legs wide with the toes out, hips and shoulders turned against each other,
+# the arms clear of the body and each with something to do (nothing half bent), pushed far enough to read at game size
+HERO = P(dict(hp=(0, -.20, .03), hips=(0, .22, 0), waist=(-.03, .05, 0), chest=(-.10, .16, 0), neck=(.02, -.10, 0), head=(.10, -.32, 0),
+              fR=foot(.60, -.45, yaw=.65), fL=foot(.52, .42, yaw=.18)), aim('R', (.55, -.83, -.10), (.50, -.83, .24)), aim('L', (.48, -.87, .06), (.42, -.84, .36)))
+HEROF = P(dict(hp=(0, -.42, .05), hips=(0, .32, 0), waist=(.02, .08, 0), chest=(.02, .22, 0), neck=(.02, -.10, 0), head=(.02, -.38, 0),
+               fR=foot(.62, -.75, yaw=.75), fL=foot(.45, .70, yaw=.1)), aim('R', (.50, -.62, -.62), (-.15, .05, 1)), aim('L', (.42, -.42, .80), (-.12, .80, .58)))
+THUG = P(dict(hp=(.20, -.22, 0), hips=(0, -.15, .13), waist=(.02, 0, -.08), chest=(.05, -.05, -.16), neck=(-.02, 0, .05), head=(-.10, .15, .12),
+              fR=foot(.10, -.05, yaw=.25), fL=foot(.70, .40, yaw=.65)), aim('R', (.60, -.78, .0), (-.30, -.35, .88)), aim('L', (.45, -.88, .05), (.15, -.95, .28)))
+THUGF = P(dict(hp=(0, -.40, .02), hips=(0, .20, 0), waist=(.17, .02, 0), chest=(.34, .03, 0), neck=(-.30, 0, 0), head=(-.22, -.18, 0),
+               fR=foot(.66, -.50, yaw=.65), fL=foot(.60, .35, yaw=.3)), aim('R', (.70, -.62, -.25), (.15, .10, .98)), aim('L', (.60, -.40, .68), (-.10, .35, .93)))
+VILLAIN = P(dict(hp=(0, -.28, 0), hips=(0, .14, 0), waist=(0, 0, 0), chest=(0, .08, 0), neck=(.08, -.04, 0), head=(.20, -.20, 0),
+                 fR=foot(.80, -.35, yaw=.5), fL=foot(.74, .40, yaw=.3)), aim('R', (.50, -.86, .05), (.50, -.76, .42)), aim('L', (.50, -.86, .05), (.50, -.76, .42)))
 # blade stance: lead side R forward, low and wide, blades crossed in an X in front of the chest
 SB = dict(hp=(0, -.3, 0), hips=(0, -.15, 0), waist=(.06, .05, 0), chest=(.18, .25, 0),
           shR=(-1.15, 0, -.5), elR=-1.0, shL=(-1.15, 0, -.5), elL=-1.0,
@@ -510,18 +525,18 @@ def misc(hv, ty, k=1.0):
         return clip(dur, [(0, P(a, q(0, 0, 0)), 'B'), (dur * .25, q(1, 1, y), 'B'), (dur * .5, q(0, 0, y * .4), 'B'),
                           (dur * .75, q(-1, 1, -y), 'B'), (dur, q(0, 0, 0), 'B')], loop=True, mirror=False, gaze=False, head=False,
                     lag={'chest': .15, 'sh': .25, 'neck': .3, 'head': .35})
-    if hv:       # Slabshot, the villain: planted wide, chest out, arms hanging open like claws, looking down on the other one
+    if hv:       # Slabshot, the villain: planted wider than anyone, arms spread, claws open, looking down on the other one
         C['idle'] = stand(VILLAIN, 5.0, .02, .05, .1, up=.03, tilt=.01)
-    elif ty == 'speed':  # Chugo, the hero: legs apart, chest up, fists ready, chin level
+    elif ty == 'speed':  # Chugo, the hero: a wide A, chest up, both fists straight down
         C['idle'] = stand(HERO, 4.5, .03, .02, .12, up=.02)
-    else:        # mass-production units, the thugs: slouched, one shoulder low, head pushed out, shifting from foot to foot
-        C['idle'] = stand(THUG, 3.2, .03, .07, .3, up=.02, tilt=.035)
+    else:        # mass-production units, the thugs: leaning on one leg, fist on the hip, head askew
+        C['idle'] = stand(THUG, 3.6, .03, .03, .16, up=.015, tilt=.015)
     # fight idle: a light bounce; the hero with the lead arm out and the other fist drawn back, the thugs ducked behind wide low fists
     F = HEROF if ty == 'speed' else THUGF
     def bob(d, sR, sL):
         h = F['hp']; r, l, c0 = F['shR'], F['shL'], F['chest']
         return dict(hp=(h[0], h[1] - d * .04, h[2]), chest=(c0[0] + d * .03, c0[1], c0[2]), shR=(r[0] + sR, r[1], r[2] + d * .015), shL=(l[0] + sL, l[1], l[2] + d * .015))
-    C['fight'] = clip(1.0 if ty == 'speed' else .8, [], loop=True, mirror=False, lag={'el': .05, 'sh': .03})
+    C['fight'] = clip(1.0 if ty == 'speed' else .8, [], loop=True, mirror=False, gaze=False, head=False, lag={'el': .05, 'sh': .03})
     D = C['fight']['dur']
     C['fight']['keys'] = [(0, P(F, bob(0, 0, 0)), 'B'), (D * .25, bob(1, .03, .03), 'B'), (D * .5, bob(0, 0, 0), 'B'), (D * .75, bob(1, -.02, .02), 'B'), (D, bob(0, 0, 0), 'B')]
     # guard (arms come from the game's tuned GUARD table): weight low, feet staggered, a slow sway
