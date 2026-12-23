@@ -11,108 +11,125 @@ def scaledwin(c,W):
 STY={
  'g1':dict(name='large luxury sedan',k=1.1,zF=2.36,zR=-2.36,W=.99,yc=.78,n=4.8,rfA=.1,rrA=.09,rfH=.12,rrH=.08,flF=.02,flR=.03,
     H=[(-2.36,1.0),(-1.9,1.05),(-1.1,1.06),(.6,1.04),(1.6,1.01),(2.36,.98)],crown=.02,yl=.72,dl=.008,dent=.01,
-    zA=.68,zC=-1.16,RL=[None,(.45,1.25),(.18,1.5),(-.05,1.62),(-.55,1.64),(-.82,1.62),(-1.0,1.42),None],wt=.74,bp=-.06,
+    zA=.68,zC=-1.16,roof=[(.10,1.475),(-.42,1.50),(-.90,1.47)],bp=-.06,
     win=[(.08,.66,.165,.5),(-1.14,-.86,.165,.5),(-.01,.52,.018,.14),(-.58/1.1,-.11,.018,.14),(-.98,-.66,.025,.125)],pill=[(-.11,-.01)],
     dlo='chrome',belt='chrome',handle='chrome',rocker='black',wheel=dict(kind='multi',n=20,rr=.32,w=.018,face='chrome',lip='chrome',cal='gun')),
  'g2':dict(name='kei hatchback',back=0,duck=0,k=.9,zF=2.15,zR=-2.12,W=.93,yc=.8,n=3.8,rfA=.2,rrA=.1,rfH=.3,rrH=.1,flF=.02,flR=.02,
     H=[(-2.12,1.12),(-1.7,1.14),(.4,1.12),(1.2,1.0),(2.15,.9)],crown=.02,yl=.76,dl=.01,dent=.015,
-    zA=.78,zC=-1.86,RL=[None,(.5,1.3),(.2,1.6),(-.05,1.71),(-.9,1.73),(-1.45,1.71),(-1.66,1.56),None],wt=.74,bp=-.1,
+    zA=.78,zC=-1.86,roof=[(.33,1.50),(-.35,1.545),(-1.40,1.52)],bp=-.1,
     win=[(.3,.76,.165,.5),(-1.84,-1.5,.165,.5),(-.05,.6,.018,.14),(-.58/.9,-.15,.018,.14),(-1.4,-.7,.02,.13)],pill=[(-.15,-.05)],
     dlo=None,belt=None,handle='black',rocker='black',wheel=dict(kind='dish',n=8,rr=.27,w=.055,face='alloy',lip='alloy',cal='gun')),
  'g3':dict(name='mid-size sports sedan',k=1.0,zF=2.38,zR=-2.38,W=.97,yc=.74,n=4.2,rfA=.16,rrA=.14,rfH=.2,rrH=.1,flF=.03,flR=.045,
     H=[(-2.38,.99),(-1.9,1.03),(-1.2,1.04),(.6,1.0),(1.6,.95),(2.38,.9)],crown=.015,bulge=.012,yl=.7,dl=.012,dent=.012,
-    zA=.66,zC=-1.5,RL=[None,(.42,1.2),(.12,1.45),(-.15,1.56),(-.6,1.575),(-.95,1.5),(-1.28,1.28),None],wt=.74,bp=-.04,
+    zA=.66,zC=-1.5,roof=[(.04,1.40),(-.36,1.425),(-.80,1.385)],bp=-.04,
     win=[(.02,.64,.175,.5),(-1.48,-.72,.175,.5),(.01,.46,.018,.14),(-.58,-.09,.018,.14),(-1.25,-.66,.03,.12)],pill=[(-.09,.01)],
     dlo='piano',belt=None,handle='paint',rocker='black',wheel=dict(kind='twin',n=5,rr=.31,w=.022,face='gun',lip='alloy',cal='cal')),
  'g4':dict(name='compact sedan',k=.96,zF=2.38,zR=-2.36,W=.95,yc=.76,n=4.2,rfA=.15,rrA=.12,rfH=.18,rrH=.1,flF=.025,flR=.03,
     H=[(-2.36,1.0),(-1.6,1.04),(.6,1.02),(1.8,.96),(2.38,.9)],crown=.015,yl=.72,dl=.01,dent=.01,
-    zA=.64,zC=-1.3,RL=[None,(.38,1.24),(.08,1.5),(-.2,1.6),(-.65,1.6),(-.95,1.5),(-1.15,1.28),None],wt=.74,bp=-.04,
+    zA=.64,zC=-1.3,roof=[(.02,1.445),(-.40,1.47),(-.86,1.435)],bp=-.04,
     win=[(.0,.62,.165,.5),(-1.28,-.84,.165,.5),(.0,.5,.018,.14),(-.58/.96,-.08,.018,.14)],pill=[(-.08,.0)],
     dlo=None,belt=None,handle='paint',rocker='black',wheel=dict(kind='spoke',n=6,rr=.29,w=.03,face='alloy',lip='alloy',cal='gun')),
  'g5':dict(name='large grand sedan',k=1.05,zF=2.38,zR=-2.36,W=.99,yc=.75,n=4.4,rfA=.13,rrA=.12,rfH=.16,rrH=.1,flF=.03,flR=.04,
     H=[(-2.36,.98),(-1.8,1.03),(-.6,1.03),(.6,1.01),(1.8,.96),(2.38,.92)],crown=.015,bulge=.01,yl=.72,dl=.01,dent=.012,
-    zA=.7,zC=-1.42,RL=[None,(.44,1.2),(.12,1.47),(-.18,1.59),(-.66,1.6),(-1.0,1.5),(-1.25,1.3),None],wt=.74,bp=-.05,
+    zA=.7,zC=-1.42,roof=[(.02,1.42),(-.42,1.445),(-.88,1.405)],bp=-.05,
     win=[(.0,.68,.165,.5),(-1.4,-.84,.165,.5),(.0,.54,.018,.14),(-.58/1.05,-.1,.018,.14),(-1.2,-.66,.025,.125)],pill=[(-.1,.0)],
     dlo='chrome',belt='chrome',handle='chrome',rocker='black',wheel=dict(kind='turbine',n=10,rr=.32,w=.02,face='alloy',lip='chrome',cal='gun')),
 }
-def lens_l(c,x,y): return x,y
-def front_g1(c,P,K):
-    grille(c,P,'nose',K+'gr',roundpoly([(0,.48),(.42,.48),(.46,.53),(.46,.72),(.4,.76),(0,.77)],.035),(.2,.62),'h',.038,frame='chrome',fw=.02)
-    lamp(c,P,'nose',K+'hl',roundpoly([(.49,.745),(.86,.735),(.92,.77),(.88,.82),(.5,.825),(.47,.79)],.02),(.68,.78),
-         [('proj',(.57,.778),.024),('proj',(.65,.778),.024),('proj',(.73,.778),.024),('strip',[(.5,.752),(.86,.746)],.005),('blk',[(.79,.75),(.82,.81)],.006)])
-    grille(c,P,'nose',K+'in',roundpoly([(0,.33),(.6,.33),(.65,.37),(.62,.43),(0,.43)],.02),(.3,.38),'h',.03,frame='chrome',bars='chrome',fw=.012)
-    for x in (.78,): lamp(c,P,'nose',K+'fog',circle((x,.4),.04,20),(x,.4),[('proj',(x,.4),.022)],bezel='chrome')
-    Mp=Mesh(K+'pl','nose|plate',smooth=False); rpatch(Mp,P,(.1,.385),[(0,.35),(.2,.35),(.2,.42),(0,.42)],.02,nr=1)
-    Mb=Mesh(K+'bd','nose|chrome',smooth=40); rpatch(Mb,P,(0,.63),[(0,.595)]+circle((0,.63),.035,10,a0=-PI/2,a1=PI/2)[1:]+[(0,.665)],.03,nr=2)
+# The faces are laid out on the flats between the body's folds: middle 0..OX, corner OX..FW(c); bumper .43..0.59, upper face .61 up.
+def IX(c): return c.W*c.FX+.014
+def OXc(c): return c.W*c.FX-.012
+def FW(c): return c.W-.165
+def pl(*q,r=.014): return roundpoly(list(q),r)
+def mid(q): return (sum(p[0] for p in q)/len(q),sum(p[1] for p in q)/len(q))
+def badge(P,part,K,y,r=.03,off=.02,mat='chrome'):
+    # a small upright shield, flat with a folded middle
+    M=Mesh(K+'bd',part+'|'+mat,smooth=15); o=[(0,y-r),(r*.55,y-r*.45),(r*.75,y+r*.55),(r*.4,y+r),(0,y+r*.8)]; M.f([P(q[0],q[1],off) for q in o]); wall(M,P,(0,y),o,0,off)
+def plate_(P,part,K,y0,y1,w=.17,off=.012):
+    M=Mesh(K+'pl',part+'|plate',smooth=False); o=[(0,y0),(w,y0),(w,y1),(0,y1)]; rpatch(M,P,(w/2,(y0+y1)/2),o,off,nr=1); Ms=Mesh(K+'ps',part+'|black',smooth=False); wall(Ms,P,(w/2,(y0+y1)/2),o,0,off)
+def front_g1(c,P,K):   # upright slatted grille, slim three-eye lamps, wide lower intake
+    a,b,w=OXc(c),IX(c),FW(c)
+    grille(c,P,'nose',K+'gr',pl((0,.62),(a-.03,.62),(a,.655),(a,.775),(a-.03,.805),(0,.805)),(.2,.71),'v',.042,frame='chrome',bars='chrome',fw=.018)
+    lamp(c,P,'nose',K+'hl',pl((b,.70),(w,.715),(w,.765),(w-.03,.785),(b,.785)),((b+w)/2,.742),
+         [('proj',(b+.065,.752),.020),('proj',(b+.135,.752),.020),('proj',(b+.205,.752),.020),('strip',[(b+.012,.713),(w-.012,.727),(w-.012,.76)],.0055)])
+    grille(c,P,'nose',K+'in',pl((0,.445),(a,.445),(a,.575),(0,.575)),(.2,.51),'h',.032,frame='black',bars='gun',fw=.010)
+    grille(c,P,'nose',K+'av',pl((b+.03,.445),(w-.02,.445),(w-.02,.575),(b+.09,.575)),((b+w)/2+.02,.51),'h',.032,frame='chrome',bars='black',fw=.010)
+    plate_(P,'nose',K,.475,.545,off=.034); badge(P,'nose',K,.71,.034,.045)
 def rear_g1(c,P,K):
-    lamp(c,P,'tail',K+'tl',roundpoly([(.3,.8),(.88,.79),(.92,.84),(.88,.89),(.3,.89),(.28,.845)],.02),(.6,.84),
-         [('strip',[(.32,.872),(.86,.872),(.9,.842)],.007,'tail'),('strip',[(.32,.812),(.86,.808)],.004,'tail'),('blk',[(.32,.842),(.86,.84)],.006),('strip',[(.36,.826),(.46,.826)],.006,'light')],lens='smoke')
-    M=Mesh(K+'cb','tail|chrome',smooth=False); ribbon(M,P,[(0,.845),(.29,.845)],.01,.008)
-    Mp=Mesh(K+'pl','tail|plate',smooth=False); rpatch(Mp,P,(.13,.62),[(0,.56),(.26,.56),(.26,.68),(0,.68)],.008,nr=1)
-    M=Mesh(K+'lb','tail|chrome',smooth=False); ribbon(M,P,[(0,.44),(.72,.44)],.01,.008)
-    grille(c,P,'tail',K+'df',roundpoly([(0,.3),(.72,.3),(.78,.36),(.72,.41),(0,.41)],.02),(.35,.35),'v',.09,frame='black',bars='black',fw=.01)
-    for x in (.52,): lamp(c,P,'tail',K+'ex',roundpoly([(x-.1,.32),(x+.1,.32),(x+.11,.37),(x-.1,.37)],.015),(x,.345),[('fill',roundpoly([(x-.085,.327),(x+.085,.327),(x+.092,.363),(x-.085,.363)],.01),(x,.345),'black')],lens='black',bezel='chrome',lift=.03)
-def front_g2(c,P,K):
-    lamp(c,P,'nose',K+'hl',circle((.56,.71),.17,28,ry=.088),(.56,.71),[('proj',(.52,.715),.042),('strip',[(.42,.68),(.56,.655),(.7,.68)],.006),('strip',[(.7,.73),(.715,.7)],.008,'amber')])
-    grille(c,P,'nose',K+'gr',roundpoly([(0,.57),(.26,.57),(.3,.6),(.26,.635),(0,.635)],.015),(.12,.6),'h',.022,frame='chrome',bars='gun',fw=.01)
-    grille(c,P,'nose',K+'in',roundpoly([(0,.32),(.42,.32),(.5,.36),(.46,.48),(0,.5)],.03),(.2,.4),'mesh',.05,frame='black',bars='gun',fw=.012)
-    lamp(c,P,'nose',K+'fog',circle((.64,.42),.036,18),(.64,.42),[('proj',(.64,.42),.02)])
-    Mp=Mesh(K+'pl','nose|plate',smooth=False); rpatch(Mp,P,(.09,.415),[(0,.38),(.18,.38),(.18,.45),(0,.45)],.035,nr=1)
-    Mb=Mesh(K+'bd','nose|chrome',smooth=40); rpatch(Mb,P,(0,.66),[(0,.635)]+circle((0,.66),.025,8,a0=-PI/2,a1=PI/2)[1:]+[(0,.685)],.008,nr=2)
+    a,b,w=OXc(c),IX(c),FW(c)
+    lamp(c,P,'tail',K+'tl',pl((b,.765),(w,.765),(w+.01,.80),(w,.845),(b,.845)),((b+w)/2,.805),
+         [('strip',[(b+.01,.832),(w-.012,.832),(w-.004,.80),(w-.012,.777),(b+.01,.777)],.0055,'tail'),('strip',[(b+.02,.805),(w-.07,.805)],.005,'tail'),('strip',[(w-.055,.805),(w-.03,.805)],.007,'light')],lens='smoke',bezel='chrome')
+    Ms=Mesh(K+'cb','tail|smoke',smooth=False); o=[(0,.79),(a,.79),(a,.82),(0,.82)]; rpatch(Ms,P,(a/2,.805),o,.010,nr=1); M=Mesh(K+'cl','tail|tail',smooth=False); ribbon(M,P,[(0,.805),(a,.805)],.0045,.012)
+    plate_(P,'tail',K,.655,.735); badge(P,'tail',K,.88,.022,.008)
+    grille(c,P,'tail',K+'df',pl((0,.435),(a,.435),(a,.50),(0,.50)),(.2,.467),'v',.09,frame='black',bars='black',fw=.010)
+    lamp(c,P,'tail',K+'ex',pl((b+.03,.435),(w-.03,.435),(w-.03,.495),(b+.03,.495)),((b+w)/2,.465),[('fill',pl((b+.045,.443),(w-.045,.443),(w-.045,.487),(b+.045,.487)),((b+w)/2,.465),'black')],lens='black',bezel='chrome',lift=.02)
+def pix(cx,cy,s,em='drl'): return ('fill',[(cx-s,cy-s),(cx+s,cy-s),(cx+s,cy+s),(cx-s,cy+s)],(cx,cy),em)
+def front_g2(c,P,K):   # closed electric face: one black visor with square lights
+    a,b,w=OXc(c),IX(c),FW(c)
+    for nm,x0,x1 in (('va',0,a),):
+        M=Mesh(K+nm,'nose|piano',smooth=False); o=[(x0,.66),(x1,.66),(x1,.76),(x0,.76)]; rpatch(M,P,((x0+x1)/2,.71),o,.008,nr=2); wall(M,P,((x0+x1)/2,.71),o,0,.008)
+    lamp(c,P,'nose',K+'hl',pl((b-.02,.66),(w,.66),(w,.73),(w-.03,.76),(b-.02,.76)),((b+w)/2,.708),
+         [pix(b+.07,.71,.026,'light'),pix(b+.145,.71,.026,'light'),('strip',[(b+.20,.735),(w-.02,.735)],.006),('strip',[(b+.20,.685),(w-.02,.685)],.006,'amber')],bezel='piano',house='piano')
+    M=Mesh(K+'ln','nose|drl',smooth=False); ribbon(M,P,[(.10,.71),(a-.02,.71)],.0045,.011)
+    grille(c,P,'nose',K+'in',pl((0,.44),(a-.03,.44),(a,.47),(a,.565),(0,.565)),(.2,.50),'mesh',.045,frame='black',bars='gun',fw=.012)
+    grille(c,P,'nose',K+'av',pl((b+.04,.445),(w-.03,.445),(w-.03,.55),(b+.10,.55)),((b+w)/2+.02,.50),'h',.035,frame='black',bars='black',fw=.010)
+    plate_(P,'nose',K,.475,.54,off=.032); badge(P,'nose',K,.71,.026,.012)
 def rear_g2(c,P,K):
-    lamp(c,P,'tail',K+'tl',roundpoly([(.66,.62),(.82,.6),(.86,.7),(.84,.98),(.74,.99),(.68,.9)],.025),(.76,.79),
-         [('strip',[(.8,.64),(.82,.8),(.81,.95)],.012,'tail'),('strip',[(.72,.68),(.72,.77)],.008,'light'),('fill',roundpoly([(.71,.85),(.78,.84),(.78,.94),(.72,.95)],.01),(.75,.9),'tail')],lens='smoke',bezel='black')
-    Mp=Mesh(K+'pl','tail|plate',smooth=False); rpatch(Mp,P,(.11,.66),[(0,.6),(.22,.6),(.22,.72),(0,.72)],.008,nr=1)
-    M=Mesh(K+'hb','tail|chrome',smooth=False); ribbon(M,P,[(0,.77),(.14,.77)],.009,.01)
-    grille(c,P,'tail',K+'bp',roundpoly([(0,.3),(.8,.3),(.82,.42),(0,.42)],.02),(.4,.36),'h',.5,frame='black',bars='black',fw=.01)
-    M=Mesh(K+'rf','tail|tail',smooth=False); ribbon(M,P,[(.6,.385),(.74,.385)],.007,.014)
-def front_g3(c,P,K):
-    lamp(c,P,'nose',K+'hl',roundpoly([(.44,.62),(.62,.6),(.86,.62),(.9,.665),(.82,.7),(.55,.705),(.46,.69)],.02),(.66,.66),
-         [('proj',(.58,.655),.03),('proj',(.69,.655),.03),('strip',[(.47,.69),(.62,.695),(.82,.688),(.88,.664)],.006),('strip',[(.85,.635),(.885,.655)],.006,'amber')])
-    grille(c,P,'nose',K+'gr',roundpoly([(0,.44),(.34,.44),(.42,.52),(.4,.6),(.32,.64),(0,.64)],.03),(.18,.54),'mesh',.05,frame='chrome',bars='gun',fw=.012)
-    grille(c,P,'nose',K+'in',roundpoly([(0,.33),(.5,.33),(.6,.36),(.62,.42),(.5,.42),(0,.42)],.02),(.25,.375),'h',.03,frame='black',bars='black',fw=.01)
-    lamp(c,P,'nose',K+'fv',roundpoly([(.66,.34),(.8,.36),(.82,.47),(.7,.5)],.02),(.74,.42),[('strip',[(.7,.45),(.79,.44)],.008,'light'),('blk',[(.7,.4),(.8,.39)],.01)],lens='black',bezel='black',lift=.006)
-    Mp=Mesh(K+'pl','nose|plate',smooth=False); rpatch(Mp,P,(.1,.383),[(0,.355),(.2,.355),(.2,.41),(0,.41)],.03,nr=1)
+    a,b,w=OXc(c),IX(c),FW(c)
+    lamp(c,P,'tail',K+'tl',pl((w-.16,.70),(w,.70),(w+.01,.80),(w,.93),(w-.16,.93)),(w-.08,.815),
+         [pix(w-.115,.90,.020,'tail'),pix(w-.055,.90,.020,'tail'),pix(w-.115,.845,.020,'tail'),pix(w-.055,.845,.020,'tail'),pix(w-.115,.79,.020,'light'),pix(w-.055,.79,.020,'tail'),('strip',[(w-.135,.735),(w-.03,.735)],.006,'tail')],lens='smoke',bezel='piano')
+    plate_(P,'tail',K,.66,.74); badge(P,'tail',K,.86,.022,.008)
+    M=Mesh(K+'hb','tail|chrome',smooth=False); bar(M,P,0,.775,.18,.775,.012,.010)
+    grille(c,P,'tail',K+'bp',pl((0,.435),(a,.435),(a,.52),(0,.52)),(.2,.475),'h',.04,frame='black',bars='black',fw=.010)
+    M=Mesh(K+'rf','tail|tail',smooth=False); ribbon(M,P,[(b+.06,.50),(w-.05,.50)],.007,.010)
+def front_g3(c,P,K):   # low sports face: big hexagon intake, thin blade lamps, cut side vents
+    a,b,w=OXc(c),IX(c),FW(c)
+    grille(c,P,'nose',K+'gr',pl((0,.435),(a-.06,.435),(a,.50),(a,.59),(0,.59)),(.2,.52),'mesh',.042,frame='gun',bars='gun',fw=.014)
+    M=Mesh(K+'sl','nose|black',smooth=False); o=[(0,.625),(a-.02,.625),(a-.05,.655),(0,.655)]; rpatch(M,P,(.2,.64),o,.004,nr=2)
+    lamp(c,P,'nose',K+'hl',pl((b,.635),(w-.02,.665),(w,.70),(w,.745),(b+.10,.70),(b,.675)),((b+w)/2+.03,.69),
+         [('proj',(b+.15,.688),.017),('proj',(b+.21,.698),.017),('strip',[(b+.012,.647),(w-.03,.677),(w-.012,.703),(w-.012,.73)],.0055),('strip',[(b+.02,.665),(b+.10,.686)],.004,'amber')],bezel='black')
+    grille(c,P,'nose',K+'av',pl((b+.02,.435),(w-.02,.435),(w-.02,.575),(w-.09,.575)),((b+w)/2+.05,.49),'h',.034,frame='black',bars='black',fw=.012)
+    plate_(P,'nose',K,.465,.53,off=.034); badge(P,'nose',K,.70,.024,.010)
 def rear_g3(c,P,K):
-    M=Mesh(K+'lb','tail|tail',smooth=False); ribbon(M,P,[(0,.8),(.5,.8)],.006,.012)
-    Ms=Mesh(K+'ls','tail|smoke',smooth=False); rpatch(Ms,P,(.25,.8),[(0,.78),(.5,.78),(.5,.82),(0,.82)],.018,nr=1)
-    lamp(c,P,'tail',K+'tl',roundpoly([(.5,.72),(.86,.72),(.9,.78),(.86,.86),(.55,.86),(.48,.8)],.02),(.7,.79),
-         [('strip',[(.55,.84),(.84,.84),(.885,.78)],.008,'tail'),('strip',[(.5,.8),(.86,.8)],.005,'tail'),('blk',[(.55,.765),(.84,.765)],.008),('strip',[(.56,.745),(.66,.745)],.006,'light')],lens='smoke',bezel='black')
-    Mp=Mesh(K+'pl','tail|plate',smooth=False); rpatch(Mp,P,(.13,.57),[(0,.52),(.26,.52),(.26,.62),(0,.62)],.008,nr=1)
-    grille(c,P,'tail',K+'df',roundpoly([(0,.3),(.7,.3),(.74,.38),(0,.4)],.02),(.35,.35),'v',.08,frame='black',bars='black',fw=.01)
-    for x in (.5,.62): lamp(c,P,'tail',K+'ex%d'%int(x*100),circle((x,.36),.045,20),(x,.36),[('fill',circle((x,.36),.033,16),(x,.36),'black')],lens='black',bezel='chrome',lift=.04)
-    M=Mesh(K+'rf','tail|tail',smooth=False); ribbon(M,P,[(.72,.43),(.84,.43)],.007,.01)
-def front_g4(c,P,K):
-    lamp(c,P,'nose',K+'hl',roundpoly([(.46,.6),(.84,.6),(.88,.64),(.8,.71),(.5,.7)],.02),(.66,.65),
-         [('proj',(.56,.65),.032),('proj',(.68,.65),.032),('strip',[(.48,.618),(.82,.614)],.005),('blk',[(.62,.62),(.62,.69)],.005)])
-    grille(c,P,'nose',K+'gr',roundpoly([(0,.46),(.36,.46),(.4,.5),(.4,.6),(.36,.64),(0,.64)],.025),(.18,.55),'h',.04,frame='chrome',bars='chrome',fw=.012)
-    grille(c,P,'nose',K+'in',roundpoly([(0,.33),(.48,.33),(.52,.37),(.48,.42),(0,.42)],.02),(.24,.375),'h',.03,frame='black',bars='black',fw=.01)
-    lamp(c,P,'nose',K+'fog',roundpoly([(.62,.36),(.76,.36),(.78,.42),(.62,.42)],.015),(.69,.39),[('strip',[(.64,.39),(.75,.39)],.01,'light')],lens='black',bezel='black',lift=.006)
-    Mp=Mesh(K+'pl','nose|plate',smooth=False); rpatch(Mp,P,(.1,.383),[(0,.355),(.2,.355),(.2,.41),(0,.41)],.03,nr=1)
-    Mb=Mesh(K+'bd','nose|chrome',smooth=40); rpatch(Mb,P,(0,.55),[(0,.52)]+circle((0,.55),.03,8,a0=-PI/2,a1=PI/2)[1:]+[(0,.58)],.03,nr=2)
+    a,b,w=OXc(c),IX(c),FW(c)
+    Ms=Mesh(K+'ls','tail|smoke',smooth=False); o=[(0,.765),(a,.765),(a,.80),(0,.80)]; rpatch(Ms,P,(a/2,.782),o,.012,nr=1); M=Mesh(K+'lb','tail|tail',smooth=False); ribbon(M,P,[(0,.783),(a,.783)],.005,.014)
+    lamp(c,P,'tail',K+'tl',pl((b,.755),(w-.05,.715),(w,.72),(w+.005,.80),(w-.03,.825),(b,.81)),((b+w)/2+.03,.775),
+         [('strip',[(b+.012,.785),(w-.05,.80),(w-.015,.785),(w-.02,.737),(w-.06,.735)],.0065,'tail'),('strip',[(b+.02,.77),(b+.14,.762)],.005,'light')],lens='smoke',bezel='black')
+    plate_(P,'tail',K,.64,.72); badge(P,'tail',K,.86,.022,.008)
+    grille(c,P,'tail',K+'df',pl((0,.435),(a,.435),(a,.53),(0,.53)),(.2,.48),'v',.08,frame='black',bars='black',fw=.010)
+    for x in (b+.09,b+.21): lamp(c,P,'tail',K+'ex%d'%int(x*100),circle((x,.475),.045,8,a0=PI/8,a1=PI/8+2*PI),(x,.475),[('fill',circle((x,.475),.034,8,a0=PI/8,a1=PI/8+2*PI),(x,.475),'black')],lens='black',bezel='chrome',lift=.03)
+def front_g4(c,P,K):   # compact: six-sided barred grille joined to the lamps, L-shaped light
+    a,b,w=OXc(c),IX(c),FW(c)
+    grille(c,P,'nose',K+'gr',pl((0,.62),(a-.08,.62),(a,.67),(a,.745),(0,.745)),(.2,.685),'h',.031,frame='chrome',bars='gun',fw=.012)
+    lamp(c,P,'nose',K+'hl',pl((b,.67),(w-.06,.655),(w,.68),(w,.745),(b,.745)),((b+w)/2,.703),
+         [('proj',(b+.09,.71),.023),('proj',(b+.17,.71),.023),('strip',[(b+.012,.733),(w-.014,.733),(w-.014,.69),(w-.065,.669)],.0055)],bezel='black')
+    grille(c,P,'nose',K+'in',pl((0,.44),(a-.02,.44),(a,.47),(a,.56),(0,.56)),(.2,.50),'h',.034,frame='black',bars='black',fw=.010)
+    lamp(c,P,'nose',K+'fog',pl((b+.06,.45),(w-.04,.45),(w-.04,.54),(b+.11,.54)),((b+w)/2+.02,.495),[('strip',[(b+.12,.505),(w-.055,.505)],.007,'light')],lens='black',bezel='black',lift=.004)
+    plate_(P,'nose',K,.47,.535,off=.032); badge(P,'nose',K,.683,.028,.040)
 def rear_g4(c,P,K):
-    lamp(c,P,'tail',K+'tl',roundpoly([(.54,.7),(.86,.7),(.9,.76),(.86,.84),(.6,.84)],.02),(.72,.77),
-         [('fill',roundpoly([(.6,.79),(.85,.79),(.87,.83),(.62,.83)],.01),(.74,.81),'tail'),('strip',[(.58,.72),(.84,.72)],.005,'tail'),('strip',[(.6,.755),(.7,.755)],.007,'light')],lens='smoke',bezel='black')
-    Mp=Mesh(K+'pl','tail|plate',smooth=False); rpatch(Mp,P,(.125,.61),[(0,.56),(.25,.56),(.25,.66),(0,.66)],.008,nr=1)
-    M=Mesh(K+'gb','tail|chrome',smooth=False); ribbon(M,P,[(0,.71),(.42,.71)],.008,.008)
-    grille(c,P,'tail',K+'df',roundpoly([(0,.3),(.68,.3),(.72,.37),(0,.39)],.02),(.34,.34),'v',.12,frame='black',bars='black',fw=.01)
-    lamp(c,P,'tail',K+'ex',circle((.55,.36),.042,20),(.55,.36),[('fill',circle((.55,.36),.03,16),(.55,.36),'black')],lens='black',bezel='chrome',lift=.035)
-def front_g5(c,P,K):
-    grille(c,P,'nose',K+'gr',roundpoly([(0,.4),(.44,.4),(.5,.46),(.5,.68),(.44,.72),(0,.72)],.035),(.22,.56),'h',.03,frame='chrome',bars='chrome',fw=.02)
-    lamp(c,P,'nose',K+'hl',roundpoly([(.56,.665),(.88,.665),(.92,.7),(.88,.76),(.57,.76)],.02),(.73,.71),
-         [('proj',(.62,.705),.018),('proj',(.68,.705),.018),('proj',(.74,.705),.018),('proj',(.8,.705),.018),('strip',[(.58,.748),(.88,.746)],.005)])
-    grille(c,P,'nose',K+'in',roundpoly([(.56,.33),(.8,.34),(.82,.42),(.6,.42)],.02),(.69,.38),'h',.03,frame='chrome',bars='black',fw=.012)
-    Mp=Mesh(K+'pl','nose|plate',smooth=False); rpatch(Mp,P,(.1,.35),[(0,.32),(.2,.32),(.2,.38),(0,.38)],.012,nr=1)
-    Mb=Mesh(K+'bd','nose|chrome',smooth=40); rpatch(Mb,P,(0,.62),[(0,.58)]+circle((0,.62),.04,10,a0=-PI/2,a1=PI/2)[1:]+[(0,.66)],.03,nr=2)
+    a,b,w=OXc(c),IX(c),FW(c)
+    lamp(c,P,'tail',K+'tl',pl((b+.02,.72),(w,.70),(w+.005,.78),(w,.83),(b+.05,.83)),((b+w)/2+.02,.77),
+         [('strip',[(b+.06,.817),(w-.014,.817),(w-.014,.717),(b+.045,.733)],.0065,'tail'),('strip',[(b+.08,.775),(w-.13,.775)],.006,'light'),('strip',[(w-.11,.775),(w-.04,.775)],.006,'tail')],lens='smoke',bezel='black')
+    plate_(P,'tail',K,.65,.73); badge(P,'tail',K,.86,.022,.008)
+    M=Mesh(K+'gb','tail|chrome',smooth=False); bar(M,P,0,.765,a,.765,.012,.010)
+    grille(c,P,'tail',K+'df',pl((0,.435),(a,.435),(a,.51),(0,.51)),(.2,.47),'v',.10,frame='black',bars='black',fw=.010)
+    lamp(c,P,'tail',K+'ex',pl((b+.05,.435),(b+.19,.435),(b+.19,.49),(b+.05,.49)),(b+.12,.462),[('fill',pl((b+.062,.443),(b+.178,.443),(b+.178,.482),(b+.062,.482)),(b+.12,.462),'black')],lens='black',bezel='chrome',lift=.022)
+def front_g5(c,P,K):   # grand: grille over two storeys, four-eye lamps
+    a,b,w=OXc(c),IX(c),FW(c)
+    grille(c,P,'nose',K+'gr',pl((0,.614),(a-.02,.614),(a-.02,.76),(a-.05,.79),(0,.79)),(.2,.70),'h',.030,frame='chrome',bars='chrome',fw=.016)
+    grille(c,P,'nose',K+'gl',pl((0,.445),(a-.06,.445),(a-.02,.49),(a-.02,.585),(0,.585)),(.2,.515),'h',.030,frame='chrome',bars='chrome',fw=.016)
+    lamp(c,P,'nose',K+'hl',pl((b-.01,.705),(w-.02,.705),(w,.725),(w,.775),(b-.01,.775)),((b+w)/2,.74),
+         [('proj',(b+.045,.738),.015),('proj',(b+.10,.738),.015),('proj',(b+.155,.738),.015),('proj',(b+.21,.738),.015),('strip',[(b+.005,.766),(w-.012,.766),(w-.012,.73)],.005)])
+    grille(c,P,'nose',K+'av',pl((b+.04,.445),(w-.03,.445),(w-.03,.565),(b+.08,.565)),((b+w)/2+.01,.505),'v',.045,frame='chrome',bars='black',fw=.010)
+    plate_(P,'nose',K,.475,.54,off=.045); badge(P,'nose',K,.705,.034,.045)
 def rear_g5(c,P,K):
-    lamp(c,P,'tail',K+'tl',roundpoly([(.4,.78),(.88,.78),(.92,.83),(.88,.88),(.4,.88)],.02),(.66,.83),
-         [('strip',[(.42,.862),(.86,.862),(.9,.835)],.007,'tail'),('blk',[(.42,.832),(.86,.832)],.007),('strip',[(.42,.8),(.86,.8)],.004,'tail'),('strip',[(.46,.815),(.56,.815)],.005,'light')],lens='smoke',bezel='chrome')
-    M=Mesh(K+'lb','tail|tail',smooth=False); ribbon(M,P,[(0,.835),(.39,.835)],.005,.012)
-    Ms=Mesh(K+'ls','tail|smoke',smooth=False); rpatch(Ms,P,(.2,.835),[(0,.81),(.39,.81),(.39,.86),(0,.86)],.018,nr=1)
-    M=Mesh(K+'cb','tail|chrome',smooth=False); ribbon(M,P,[(0,.74),(.6,.74)],.008,.008)
-    Mp=Mesh(K+'pl','tail|plate',smooth=False); rpatch(Mp,P,(.13,.6),[(0,.54),(.26,.54),(.26,.66),(0,.66)],.008,nr=1)
-    grille(c,P,'tail',K+'df',roundpoly([(0,.3),(.72,.3),(.76,.38),(0,.4)],.02),(.36,.35),'v',.1,frame='chrome',bars='black',fw=.01)
-    for x in (.46,.6): lamp(c,P,'tail',K+'ex%d'%int(x*100),roundpoly([(x-.055,.33),(x+.055,.33),(x+.055,.385),(x-.055,.385)],.012),(x,.357),[('fill',roundpoly([(x-.042,.338),(x+.042,.338),(x+.042,.377),(x-.042,.377)],.008),(x,.357),'black')],lens='black',bezel='chrome',lift=.035)
+    a,b,w=OXc(c),IX(c),FW(c)
+    lamp(c,P,'tail',K+'tl',pl((b-.01,.75),(w,.75),(w+.01,.79),(w,.83),(b-.01,.83)),((b+w)/2,.79),
+         [('strip',[(b+.005,.812),(w-.012,.812)],.006,'tail'),('strip',[(b+.005,.768),(w-.012,.768)],.006,'tail'),('strip',[(b+.03,.79),(b+.13,.79)],.005,'light')],lens='smoke',bezel='chrome')
+    for q,y in enumerate((.812,.768)): M=Mesh(K+'lb%d'%q,'tail|tail',smooth=False); ribbon(M,P,[(0,y),(a,y)],.0045,.012)
+    Ms=Mesh(K+'ls','tail|smoke',smooth=False); rpatch(Ms,P,(a/2,.79),[(0,.75),(a,.75),(a,.83),(0,.83)],.010,nr=1)
+    plate_(P,'tail',K,.64,.72); badge(P,'tail',K,.865,.022,.008)
+    grille(c,P,'tail',K+'df',pl((0,.435),(a,.435),(a,.50),(0,.50)),(.2,.467),'v',.085,frame='chrome',bars='black',fw=.010)
+    for x in (b+.09,b+.21): lamp(c,P,'tail',K+'ex%d'%int(x*100),pl((x-.05,.435),(x+.05,.435),(x+.05,.49),(x-.05,.49)),(x,.462),[('fill',pl((x-.039,.443),(x+.039,.443),(x+.039,.482),(x-.039,.482)),(x,.462),'black')],lens='black',bezel='chrome',lift=.022)
 FR={'g1':(front_g1,rear_g1),'g2':(front_g2,rear_g2),'g3':(front_g3,rear_g3),'g4':(front_g4,rear_g4),'g5':(front_g5,rear_g5)}
 def wheel_parts(K,Wd):
     """wheel-local (axis x, outer face +x), right wheel; tyre is made in the game. rr = rim radius"""

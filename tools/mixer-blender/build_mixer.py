@@ -11,9 +11,16 @@ CP={'cab':(0,1.15,2.72),'lampR':(.82,.85,2.72),'wind':(0,2.2,2.72),'roof':(0,2.7
     'tankR':(.78,1.15,.42),'tankL':(-.78,1.15,.42),'covFR':(.9,1.1,-1.45),'covRR':(.9,1.1,-2.5),'lbarR':(.55,.85,-3.08),
     'cabSR':(.82,1.15,2.7945),'windSR':(.82,2.2,2.6812),'backLSR':(.85,1.2,1.36),'chxA':(.9,.55,-.45),'chxB':(-.9,.55,-.45),'backUSR':(.862,2.2,1.2),'doorFR':(1.01,1.925,2.02)}
 def sym(pts): return pts+[(-x,y,z) for x,y,z in pts if abs(x)>1e-6]
-def done(g,m,o,bev=.006,seg=1): finish(o,bev,seg); put(g,m,o); return o
-def rnd(o,w,seg=4,ang=30):
-    # rounded (multi-segment) edges like the car bodies: applied before panel-line booleans so the seams stay crisp
+def done(g,m,o,bev=.006,seg=1):
+    # truck parts: edges are single flat chamfers (never rolled), and folds of 24 degrees or more stay sharp
+    t=g[0] in 'tw'
+    if t and seg>2: bev*=.75; seg=1
+    finish(o,bev,seg)
+    if t: o.data.set_sharp_from_angle(angle=math.radians(24))
+    put(g,m,o); return o
+def rnd(o,w,seg=1,ang=30):
+    # chamfered outer edges: applied before panel-line booleans so the seams stay crisp
+    w*=.75; seg=1
     m=o.modifiers.new('rb','BEVEL'); m.width=w; m.segments=seg; m.limit_method='ANGLE'; m.angle_limit=math.radians(ang); m.use_clamp_overlap=True
     C.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=m.name); return o
 def cyl(ax,c,r,a,b,n=20,r2=None,rot=None):
@@ -196,10 +203,10 @@ if want('truck'):
             for (z0,r0_),(z1,r1) in zip(prof0,prof0[1:]):
                 if z0<=z<=z1: return r0_+(r1-r0_)*(z-z0)/(z1-z0)
             return prof0[-1][1]
-        # dense profile with the cone/barrel kinks rounded off (a few smoothing passes, ends kept)
+        # dense profile with the cone/barrel kinks just taken off (one smoothing pass, ends kept)
         zs=[-1.94,-1.9,-1.86]+[-1.82+k*.06 for k in range(55) if -1.82+k*.06<1.45]+[1.47]
         rs=[r0(z) for z in zs]
-        for _ in range(6): rs=[rs[0]]+[(rs[i-1]+2*rs[i]+rs[i+1])/4 for i in range(1,len(rs)-1)]+[rs[-1]]
+        for _ in range(1): rs=[rs[0]]+[(rs[i-1]+2*rs[i]+rs[i+1])/4 for i in range(1,len(rs)-1)]+[rs[-1]]
         rs=[min(r,.97) for r in rs]
         prof=list(zip(zs,rs))
         sh=solid_rev('drum',prof,-math.pi/2,math.pi/2,NS,.03,M); finish(sh,0,1); put(g,'white',sh)
@@ -248,9 +255,9 @@ if want('truck'):
     for z in (.1,.45,.8): put(g,'frame',box(-.25,.25,-.25,-.06,z-.02,z+.02))
     for s in (1,-1):
         for k in range(4): put(g,'yellow' if k%2==0 else 'dark',box(min(s*.2,s*.23),max(s*.2,s*.23),-.18,.18,-.05+k*.25,.2+k*.25))
-    hp=cyl('y',(0,-.35),.46,.6,.12,28,.18); hi=cyl('y',(0,-.35),.41,.62,.15,28,.14); boolean(hp,hi); done(g,'paint',hp,.012,3)
-    rm_=cyl('y',(0,-.35),.48,.58,.64,28); boolean(rm_,cyl('y',(0,-.35),.43,.5,.7,28)); done(g,'gun',rm_,.006)
-    rc_=cyl('y',(0,-.35),.49,.6,.62,28); boolean(rc_,cyl('y',(0,-.35),.47,.5,.7,28)); put(g,'chrome',rc_)
+    hp=cyl('y',(0,-.35),.46,.6,.12,12,.18); hi=cyl('y',(0,-.35),.41,.62,.15,12,.14); boolean(hp,hi); done(g,'paint',hp,.012,3)
+    rm_=cyl('y',(0,-.35),.48,.58,.64,12); boolean(rm_,cyl('y',(0,-.35),.43,.5,.7,12)); done(g,'gun',rm_,.006)
+    rc_=cyl('y',(0,-.35),.49,.6,.62,12); boolean(rc_,cyl('y',(0,-.35),.47,.5,.7,12)); put(g,'chrome',rc_)
     put(g,'dark',cyl('y',(0,-.35),.16,.1,.14,16))
     for a in range(4): put(g,'frame',bar((.44*math.cos(a*math.pi/2+.4),.58,-.35+.44*math.sin(a*math.pi/2+.4)),(.2*math.cos(a*math.pi/2+.4),.14,-.35+.2*math.sin(a*math.pi/2+.4)),.025))
     done(g,'gun',cbox(-.16,.16,-.16,.16,-.48,-.14,.02),.004)
@@ -305,19 +312,19 @@ if want('truck'):
     put(g,'black',cyl('z',(1.32,1.84),.075,2.56,2.64,16)); put(g,'glass',cyl('z',(1.32,1.84),.062,2.552,2.56,16))
     # ---------------- cab fender with the front arch -> shoulder pad ----------------
     g='t_fenderR'
-    fd=box(.95,1.1,.5,1.19,1.26,2.78); rnd(fd,.04,4); boolean(fd,cyl('x',(.5,1.95),.6,.9,1.2,36)); done(g,'black',fd,.01)
-    lp=cyl('x',(.5,1.95),.66,1.06,1.12,36); boolean(lp,cyl('x',(.5,1.95),.6,1.0,1.2,36)); boolean(lp,box(1.0,1.2,-.3,.5,0,3)); done(g,'black',lp,.008)
+    fd=box(.95,1.1,.5,1.19,1.26,2.78); rnd(fd,.04,4); boolean(fd,cyl('x',(.5,1.95),.61,.9,1.2,12)); done(g,'black',fd,.01)
+    lp=cyl('x',(.5,1.95),.665,1.06,1.12,12); boolean(lp,cyl('x',(.5,1.95),.61,1.0,1.2,12)); boolean(lp,box(1.0,1.2,-.3,.5,0,3)); done(g,'black',lp,.008)
     put(g,'amber',box(1.09,1.11,.95,1.0,2.55,2.7))
     for y in (.58,.86):
         put(g,'black',box(1.0,1.115,y,y+.04,1.27,1.39)); put(g,'chrome',box(1.105,1.12,y,y+.04,1.27,1.39))
         for k in range(3): put(g,'gun',box(1.0,1.1,y+.04,y+.045,1.29+k*.035,1.305+k*.035))
     # ---------------- side tanks: water tank (right), fuel tank (left) -> thigh armour ----------------
     g='t_tankR'
-    tk=cyl('z',(.78,1.15),.32,-.02,.86,32); done(g,'paint',tk,.05,5)
-    for z in (-.08,.92): put(g,'paint',cyl('z',(.78,1.15),.26,z,z+.06 if z<0 else z-.06,32,.3))
-    for z in (.12,.72): put(g,'black',cyl('z',(.78,1.15),.335,z-.04,z+.04,32)); put(g,'chrome',box(1.1,1.125,1.1,1.2,z-.03,z+.03))
-    put(g,'chrome',cyl('y',(.78,.42),.07,1.44,1.52,14)); put(g,'chrome',box(1.09,1.11,.95,1.35,.38,.46))
-    put(g,'glass',box(1.088,1.11,1.08,1.22,.3,.34)); put(g,'chrome',box(1.085,1.112,1.07,1.08,.29,.35)); put(g,'chrome',box(1.085,1.112,1.22,1.23,.29,.35))
+    tk=cyl('z',(.78,1.15),.32,-.02,.86,12); done(g,'paint',tk,.05,5)
+    for z in (-.08,.92): put(g,'paint',cyl('z',(.78,1.15),.26,z,z+.06 if z<0 else z-.06,12,.3))
+    for z in (.12,.72): put(g,'black',cyl('z',(.78,1.15),.335,z-.04,z+.04,12)); put(g,'chrome',box(1.1,1.125,1.1,1.2,z-.03,z+.03))
+    put(g,'chrome',cyl('y',(.78,.42),.07,1.44,1.52,14)); put(g,'chrome',box(1.04,1.11,.95,1.35,.38,.46))
+    put(g,'glass',box(1.04,1.11,1.08,1.22,.3,.34)); put(g,'chrome',box(1.04,1.112,1.07,1.08,.29,.35)); put(g,'chrome',box(1.04,1.112,1.22,1.23,.29,.35))
     g='t_tankL'
     ft=chopped('ft',(-1.06,-.5,.84,1.48,-.04,.88),[((-1.06,.84,0),(-1,-1,0)),((-1.06,1.48,0),(-1,1,0))]); done(g,'chrome',ft,.05,5)
     for z in (.1,.7): put(g,'black',box(-1.08,-.48,.82,1.5,z-.04,z+.04)); put(g,'gun',box(-1.085,-1.075,1.1,1.22,z-.025,z+.025))
@@ -351,7 +358,7 @@ if want('truck'):
                 for r in (.415,.44): P.append(tuple(WM@Vector((r*math.cos(a+da+z*.5),r*math.sin(a+da+z*.5),z))))
         put(g,'rubber',hl(P))
     put(g,'dark',lathe('sw',[(.161,.33),(.165,.33),(.165,.35),(.161,.35)],48,WM))
-    rim=lathe('rm',[(-.13,.262),(-.13,.24),(-.06,.22),(-.05,.12),(.05,.12),(.06,.22),(.13,.24),(.13,.262)],40,WM); finish(rim,0,1); put(g,'white',rim)
+    rim=lathe('rm',[(-.13,.262),(-.13,.24),(-.06,.22),(-.05,.12),(.05,.12),(.06,.22),(.13,.24),(.13,.262)],40,WM); finish(rim,0,1); put(g,'silver',rim)
     put(g,'chrome',cyl('x',(0,0),.12,-.09,.09,24)); put(g,'gun',cyl('x',(0,0),.07,-.13,.13,16)); put(g,'chrome',cyl('x',(0,0),.045,-.15,.15,12))
     for k in range(10):
         a=2*math.pi*k/10; y,z=.095*math.cos(a),.095*math.sin(a)

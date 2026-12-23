@@ -5,31 +5,7 @@ exec(open(os.path.join(D,'frame_kit.py')).read())
 # The game adds them to the car before it is cut into the transforming panels, so every piece lands on its panel.
 # Groups: front (lamp housings, projector lamps, 3D honeycomb grilles, splitter), rear (light bar, lamp clusters,
 # diffuser, exhausts), side (mirrors, wing gills), hood (bonnet vent); wheel-local: wh (rim face, lip, hub, disc), wc (caliper).
-def cG(z,c,s): return math.exp(-(((z-c)/s)**2))
-def ccA(z):
-    a=.9+.05*cG(z,1.45,.45)+.11*cG(z,-1.45,.55)-.02*cG(z,-.15,.55)
-    rf=.16; ef=z-(2.3-rf)
-    if ef>0: a-=rf-math.sqrt(max(0,rf*rf-ef*ef))
-    rr=.12; er=(-2.28+rr)-z
-    if er>0: a-=rr-math.sqrt(max(0,rr*rr-er*er))
-    return a
-def ccH(z):
-    h=.95+.03*cG(z,1.45,.45)+.05*cG(z,-1.45,.5)
-    if z>.55: h-=.07*math.pow(min(1,(z-.55)/1.75),1.3)
-    if z<-1.7: h+=.035*min(1,(-z-1.7)/.5)
-    rf=.08; ef=z-(2.3-rf)
-    if ef>0: h-=rf-math.sqrt(max(0,rf*rf-ef*ef))
-    rr=.05; er=(-2.28+rr)-z
-    if er>0: h-=rr-math.sqrt(max(0,rr*rr-er*er))
-    return h
-def ccDent(z,y):
-    yc=.5-.08*(z-.6)/1.5
-    return .03*math.exp(-(((y-yc)/.08)**2))*min(1,max(0,(.75-z)/.2))*min(1,max(0,(z+.95)/.3))
-def ccX(z,y):
-    A=ccA(z)-ccDent(z,y); H=ccH(z)
-    if y>=.66:
-        t=min(1,(y-.66)/(H-.66)); return A*math.pow(max(0,1-t**5),.2)
-    return A-.06*((.66-y)/(.66-.3))**2
+exec(open(os.path.join(D,'../car2-blender/chugo_surface.py')).read())   # ccA, ccH, ccX, ccY
 # ---------- mesh accumulators (fast: thousands of small pieces go into one bmesh) ----------
 class Acc:
     def __init__(s): s.bm=bmesh.new()
@@ -188,19 +164,20 @@ if want('rear'):
 if want('side'):
     g='side'
     for s in (1,-1):
-        # mirror: aero pod on a blade stalk, glass facing back
+        # mirror: wedge-shaped housing with clipped corners on a blade stalk, glass facing back
         z=.4; y=ccH(z)+.03; x=ccX(z,ccH(z)-.06)-.03
-        st=hl([(s*xx,yy,zz) for (xx,yy) in ((x-.05,y-.035),(x+.07,y+.005)) for zz in (z-.015,z+.03)]+[(s*(x-.05),y-.02,z+.04),(s*(x+.07),y+.015,z+.01)])
+        st=hl([(s*xx,yy,zz) for (xx,yy) in ((x-.03,y-.05),(x+.07,y+.005)) for zz in (z-.015,z+.03)]+[(s*(x-.03),y-.02,z+.04),(s*(x+.07),y+.015,z+.01)])
         finish(st,.004,1); put(g,'black',st)
-        pts=[]
-        for i in range(16):
-            a=2*math.pi*i/16
-            for zz,sc in ((z+.05,.35),(z+.03,.85),(z,1.0),(z-.03,1.0)):
-                pts.append((s*(x+.115+.07*sc*math.cos(a)),y+.02+.042*sc*math.sin(a),zz))
-        pod=hl(pts); boolean(pod,box(s*(x+.115)-.06,s*(x+.115)+.06,y-.03,y+.07,z-.08,z-.028)); finish(pod,.004,1); put(g,'paint',pod)
-        gl=hl([(s*(x+.115+.064*math.cos(2*math.pi*i/20)),y+.02+.037*math.sin(2*math.pi*i/20),zz) for zz in (z-.032,z-.028) for i in range(20)]); put(g,'chrome',gl)
+        bm=bmesh.new(); R=[]
+        for dx,sy,zf in ((.035,.034,.05),(.05,.044,.075),(.155,.040,.060),(.185,.024,.022)):
+            R.append([bm.verts.new(G(s*(x+dx),y+.022+yy,z+zz)) for yy,zz in ((-sy,-.035),(-sy,zf*.5),(-sy*.45,zf),(sy*.35,zf*.92),(sy,zf*.35),(sy,-.035))])
+        for A_,B_ in zip(R,R[1:]):
+            for i in range(6): j=(i+1)%6; bm.faces.new((A_[i],A_[j],B_[j],B_[i]))
+        bm.faces.new(R[0]); bm.faces.new(R[-1][::-1]); bmesh.ops.recalc_face_normals(bm,faces=bm.faces)
+        pod=link('pod',bm); finish(pod,.003,1); put(g,'paint',pod)
+        gl=hl([(s*(x+xx),y+.022+yy,zz) for xx,yy in ((.045,-.035),(.17,-.024),(.17,.024),(.045,.035)) for zz in (z-.040,z-.034)]); put(g,'chrome',gl)
         # wing gills: a black insert following the skin, three angled louvres
-        a=Acc(); zs=[.8+i*.01 for i in range(25)]
+        a=Acc(); zs=[.585+i*.02 for i in range(13)]
         bm=a.bm; L=[]
         for zz in zs:
             row=[]
@@ -209,7 +186,7 @@ if want('side'):
             L.append(row)
         for r0,r1 in zip(L,L[1:]): bm.faces.new((r0[0],r1[0],r1[1],r0[1]))
         for k in range(3):
-            zz=.85+k*.07; xs=ccX(zz,.66)
+            zz=.635+k*.07; xs=ccX(zz,.66)
             a.quad_box((s*(xs+.004),.66,zz),(s*.004,0,-.012),(0,.058,0),(s*.007,0,.006))
         put(g,'black',a.obj())
 

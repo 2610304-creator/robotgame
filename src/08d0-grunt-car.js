@@ -20,7 +20,7 @@ const gcarMats=(()=>{const C={};let shared=null;
       disc:ccMat({color:0x5a5d63,metalness:1,roughness:.4,envMapIntensity:.6,side:THREE.DoubleSide}),
       cal:ds(mCarCal)};
     const k=VR.col;if(!C[k]){const light=((k>>16&255)+(k>>8&255)+(k&255))/3>200;
-      C[k]={...shared,trim:new THREE.MeshBasicMaterial({color:new THREE.Color(k).multiplyScalar(light?.55:.42),side:THREE.DoubleSide}),paint:ccMat({color:k,metalness:light?.15:.6,roughness:light?.28:.32,clearcoat:1,clearcoatRoughness:.04,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.04,.04),side:THREE.DoubleSide,envMapIntensity:1.1})}}
+      C[k]={...shared,trim:new THREE.MeshBasicMaterial({color:new THREE.Color(k).multiplyScalar(light?.55:.42),side:THREE.DoubleSide}),paint:metalSkin(ccMat({color:k,metalness:light?.15:.6,roughness:light?.28:.32,clearcoat:1,clearcoatRoughness:.04,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.04,.04),side:THREE.DoubleSide,envMapIntensity:1.1}),'c')}}
     return C[k]}})();
 let gcarTyreG=null;
 function gruntCar(root,parts,wheels,VR,type){

@@ -43,4 +43,4 @@ function cabinIn(type,h,x,y,z){const g=cabinGeo(type),e=mechGeo(type==='mixer'?'
   const mt=mechMat(0xffffff,1.3);mt.color.setScalar(type==='mixer'?1.75:1.3);/* bright enough to read through the dark glass in the shade */
   const m=new THREE.Mesh(g,mt);m.receiveShadow=true;m.onBeforeRender=MECH_ON;m.onAfterRender=MECH_OFF;m.userData.mech=1;
   if(!CABIN_LM)CABIN_LM=new THREE.MeshBasicMaterial({map:cabinUI(),toneMapped:false});const l=new THREE.Mesh(e,CABIN_LM);l.onBeforeRender=MECH_ON;l.onAfterRender=MECH_OFF;l.userData.mech=1;
-  for(const o of[m,l]){o.position.set(x,y,z);o.castShadow=false;o.userData.hard=o.userData.keep=o.userData.cabin=1;h.add(o)}}
+  for(const o of[m,l]){o.position.set(x,y,z);o.castShadow=false;o.userData.hard=o.userData.keep=o.userData.cabin=1;if(type==='g2')o.scale.z=.99;/* clear of the hatch lining */h.add(o)}}

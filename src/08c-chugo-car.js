@@ -6,20 +6,20 @@
 // Materials aim at a real-world look: metallic-flake paint under a glossy clear coat, treaded rubber, tinted glass
 // with a cabin behind it, polished chrome, and a soft contact shadow under the car.
 const CHUGO_CAR_ONLY=false;/* robot + transform enabled: the car is cut into the original transforming panels */
-const CC={zF:2.3,zR:-2.28,sill:.3,yc:.66,n:5,tuck:.06};
-const ccG=(z,c,s)=>Math.exp(-(((z-c)/s)**2));
-function ccA(z){let a=.9+.05*ccG(z,1.45,.45)+.11*ccG(z,-1.45,.55)-.02*ccG(z,-.15,.55);
-  const rf=.16,ef=z-(CC.zF-rf);if(ef>0)a-=rf-Math.sqrt(Math.max(0,rf*rf-ef*ef));const rr=.12,er=(CC.zR+rr)-z;if(er>0)a-=rr-Math.sqrt(Math.max(0,rr*rr-er*er));return a}
-function ccH(z){let h=.95+.03*ccG(z,1.45,.45)+.05*ccG(z,-1.45,.5);if(z>.55)h-=.07*Math.pow(Math.min(1,(z-.55)/1.75),1.3);if(z<-1.7)h+=.035*Math.min(1,(-z-1.7)/.5);
-  const rf=.08,ef=z-(CC.zF-rf);if(ef>0)h-=rf-Math.sqrt(Math.max(0,rf*rf-ef*ef));const rr=.05,er=(CC.zR+rr)-z;if(er>0)h-=rr-Math.sqrt(Math.max(0,rr*rr-er*er));return h}
-// crests running along the front wings, leaving a shallow valley down the middle of the bonnet
-function ccCrest(z,x){if(z<.5)return 0;return .035*ccG(z,1.4,.6)*ccG(Math.abs(x),.64,.16)*Math.min(1,(z-.5)/.25)}
-// sculpted line along the doors: a shallow hollow that rises toward the rear haunch
-function ccDent(z,y){const yc=.5-.08*(z-.6)/1.5;return .03*Math.exp(-(((y-yc)/.08)**2))*Math.min(1,Math.max(0,(.75-z)/.2))*Math.min(1,Math.max(0,(z+.95)/.3))}
-function ccX(z,y){const A=ccA(z)-ccDent(z,y),H=ccH(z);if(y>=CC.yc){const t=Math.min(1,(y-CC.yc)/(H-CC.yc));return A*Math.pow(Math.max(0,1-Math.pow(t,CC.n)),1/CC.n)}return A-CC.tuck*((CC.yc-y)/(CC.yc-CC.sill))**2}
-function ccY(z,x){const A=ccA(z),H=ccH(z),t=Math.min(1,Math.abs(x)/A);return CC.yc+(H-CC.yc)*Math.pow(Math.max(0,1-Math.pow(t,CC.n)),1/CC.n)+ccCrest(z,x)}
-const CC_WS=.95,CC_AC=.42-.426*(1-CC_WS),CC_AR=.426*CC_WS+.044*CC_WS;
-function ccLo(z){for(const ac of[1.45,-1.45]){const d=Math.abs(z-ac);if(d<=CC_AR)return CC_AC+Math.sqrt(CC_AR*CC_AR-d*d)}return CC.sill}
+// The body surface is the same as tools/car2-blender/chugo_surface.py (change both together): every section is a chain of flat faces with
+// corners at the same rows all along the car: sill, rocker line, door crease, shoulder line, chamfer, bonnet edge, wing crest, bonnet valley.
+const CC={zF:2.3,zR:-2.28,sill:.3};
+const ccPl=(p,x)=>{if(x<=p[0][0])return p[0][1];for(let i=1;i<p.length;i++)if(x<=p[i][0]){const a=p[i-1],b=p[i];return a[1]+(b[1]-a[1])*(x-a[0])/((b[0]-a[0])||1)}return p[p.length-1][1]},ccRp=(a,b,x)=>Math.min(1,Math.max(0,(x-a)/(b-a)));
+const CC_A=[[-2.28,.77],[-2.22,.86],[-2.08,.925],[-1.75,.982],[-1.15,.982],[-.9,.925],[-.6,.885],[.5,.885],[.95,.915],[1.12,.93],[1.78,.93],[2.1,.9],[2.24,.835],[2.3,.745]],
+  CC_H=[[-2.28,.945],[-2.2,.99],[-1.86,.978],[-1.2,.985],[-.72,.946],[.6,.946],[1.1,.95],[1.7,.942],[2.12,.876],[2.22,.858],[2.3,.795]],
+  CC_R=[[-1.8,.965],[-.98,1.27],[-.62,1.296],[-.1,1.286],[.06,1.258],[.66,.912]],CC_CR=[[.52,0],[.9,.016],[1.45,.026],[2.05,.01],[2.24,0]];
+const ccA=z=>ccPl(CC_A,z),ccH=z=>ccPl(CC_H,z),CC_RL=z=>ccPl(CC_R,z);
+function ccPts(z){const A=ccA(z),H=ccH(z),w=1-ccRp(.8,.95,Math.abs(z)),y2=.545-.035*Math.max(-1.2,Math.min(1.2,z)),sh=.14-.05*ccRp(.45,1,Math.abs(z))*ccRp(2.2,1.95,Math.abs(z));return[[A-.055,.3],[A-.018,.4],[A-.012-.038*w,y2],[A-.002,H-sh],[A-.06,H-.045],[A-.15,H-.018]]}
+function ccX(z,y){const p=ccPts(z);if(y<=p[0][1])return p[0][0];for(let i=1;i<6;i++)if(y<=p[i][1]){const a=p[i-1],b=p[i];return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1])}return p[5][0]*(1-Math.min(1,(y-p[5][1])/.018))}
+function ccY(z,x){const p=ccPts(z);x=Math.abs(x);if(x<=p[5][0])return p[5][1]+.018*ccRp(p[5][0],p[5][0]-.1,x)+(z>.52?ccPl(CC_CR,z):0)*ccPl([[.36,0],[.6,1],[.735,0]],x);
+  for(const [a,b] of[[p[5],p[4]],[p[4],p[3]]])if(x<=b[0])return a[1]+(b[1]-a[1])*(x-a[0])/(b[0]-a[0]);return p[3][1]}
+const CC_WS=.95,CC_AC=.42-.426*(1-CC_WS),CC_AR=.426*CC_WS+.044*CC_WS,CC_AT=CC_AR*Math.tan(PI/8),CC_AH=.424;
+function ccLo(z){for(const ac of[1.45,-1.45]){const d=Math.abs(z-ac);if(d<=CC_AR+1e-6)return CC_AC+(CC_AR-Math.max(0,d-CC_AT))*CC_AH/CC_AR}return CC.sill}
 // grid -> smooth indexed mesh, with a position-based UV so flake / grain textures keep a steady scale
 function ccGrid(rows,flip,skip){const nv=rows.length,nu=rows[0].length,P=[],U=[];for(const r of rows)for(const q of r){P.push(q[0],q[1],q[2]);U.push(q[2]*1.6,q[1]*1.6+q[0]*1.6)}const I=[];
   for(let j=0;j<nv-1;j++)for(let i=0;i<nu-1;i++){const a=j*nu+i,b=a+1,c=a+nu+1,d=a+nu;if(skip&&skip(j,i))continue;if(flip)I.push(a,c,b,a,d,c);else I.push(a,b,c,a,c,d)}
@@ -27,13 +27,14 @@ function ccGrid(rows,flip,skip){const nv=rows.length,nu=rows[0].length,P=[],U=[]
 function ccZs(z0,z1,st,extra=[]){const n=Math.ceil(Math.abs(z1-z0)/st),a=[];for(let i=0;i<=n;i++)a.push(z0+(z1-z0)*i/n);for(const e of extra)if(e>Math.min(z0,z1)&&e<Math.max(z0,z1))a.push(e);return[...new Set(a.map(v=>+v.toFixed(5)))].sort((p,q)=>p-q)}
 function ccSec(z,lo,nv=14,nt=16){const yb=ccH(z)-.06,xb=ccX(z,yb),r=[];for(let j=0;j<=nv;j++){const y=lo+(yb-lo)*j/nv;r.push([ccX(z,y),y,z])}
   for(let j=1;j<2*nt;j++){const x=xb*(1-j/nt);r.push([x,ccY(z,x),z])}for(let j=nv;j>=0;j--){const y=lo+(yb-lo)*j/nv;r.push([-ccX(z,y),y,z])}return r}
-// glasshouse: long fastback roof line running almost to the tail
-const CC_RL=(()=>{const c=new THREE.SplineCurve([[.66,.915],[.52,1.0],[.4,1.08],[.16,1.23],[.02,1.285],[-.2,1.3],[-.55,1.302],[-.9,1.295],[-1.12,1.255],[-1.38,1.15],[-1.62,1.04],[-1.8,.985]].map(p=>new THREE.Vector2(p[0],p[1]))),pts=c.getPoints(240);
-  return z=>{for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1];if(z<=a.x&&z>=b.x){const t=(z-a.x)/(b.x-a.x||1);return a.y+(b.y-a.y)*t}}return .97}})();
-// greenhouse grows out of the shoulder: its foot sits on the body skin, sides lean in (tumblehome), soft roof edges
-function ccGh(z,th,off=0){const hb=ccH(z)-.045,h=Math.max(0,CC_RL(z)-hb)+off,c=Math.cos(th),s=Math.sin(th),n=3.4,ex=Math.sign(c)*Math.pow(Math.abs(c),2/n),ey=Math.pow(Math.abs(s),2/n);
-  const wb=ccX(z,hb),wt=.6*(1-.17*Math.exp(-(((z+1.1)/.5)**2))),w=wb+(wt-wb)*ey+off;return[w*ex,hb+h*ey,z]}
+// glasshouse: flat side glass leaning in, a chamfered roof rail, a nearly flat roof (th 0 .. PI over the car, off = distance off the surface)
+function ccGh(z,th,off=0){const sg=th>PI/2?-1:1;if(sg<0)th=PI-th;const hb=ccH(z)-.045,wf=ccX(z,hb)-.02,h=Math.max(0,CC_RL(z)-hb),q=Math.min(1,h/.36),wr=wf+(.6-.09*ccRp(-.4,-1.2,z)-wf)*q,c=.05*q,TE=.155*PI,TR=.165*PI;
+  if(th<=TE){const t=th/TE;return[sg*(wf+(wr-wf)*t+off),hb+(h-c)*t+off*.35*t,z]}
+  if(th<=TR){const t=(th-TE)/(TR-TE);return[sg*(wr-c*1.15*t+off*(1-t*.6)),hb+h-c+(c-.004*q)*t+off*(.35+.65*t),z]}
+  const u=1-(th-TR)/(PI/2-TR);return[sg*(wr-c*1.15+off*.4)*u,hb+h-.004*q+.018*q*(1-u*u)+off,z]}
 function ccTube(pts,r,seg=24,rs=8){return new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p))),seg,r,rs,false)}
+// sill skirt: a six-sided bar (flat faces, sharp edges) along the points
+function ccBar(pts,r,seg=12){const g=ccTube(pts,r,seg,6).toNonIndexed();g.computeVertexNormals();return g}
 // wrap-around sweep at height y: runs from the arch edge (zEnd) along one flank, across the nose / tail and back down
 // the other flank. prof = [[out,up],...] relative to the body skin; the outward bulge tapers to nothing at both ends
 // so the part grows out of the bodywork instead of stopping in a flat cut.
@@ -72,7 +73,7 @@ const CCT=(()=>{if(!HAS_DOM)return{};const cv=(w,h,f)=>{const c=document.createE
     for(let i=0;i<3;i++)for(let j=0;j<2;j++){x.globalAlpha=.85;x.beginPath();x.arc(48+i*80,70+j*110,28,0,PI*2);x.stroke()}x.globalAlpha=1;x.fillStyle='#ff3b5c';x.beginPath();x.arc(128,70,14,0,PI*2);x.fill()});
   return{flake:tex(flake,[14,14]),tread:tex(tread,[3,1]),hex:tex(hex,[6,1.4],true),carbon:tex(carbon,[10,10],true),dash:tex(dash,null,true),pad:tex(pad,null,true)}})();
 const ccMat=o=>{const m=new THREE.MeshPhysicalMaterial(o);m.userData.detailOn=1;m.userData.satin=1;return m};
-const mCar=ccMat({color:0x5c040c,metalness:.6,roughness:.32,clearcoat:1,clearcoatRoughness:.04,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.05,.05),side:THREE.DoubleSide,envMapIntensity:1.1});
+const mCar=metalSkin(ccMat({color:0x5c040c,metalness:.6,roughness:.32,clearcoat:1,clearcoatRoughness:.04,normalMap:CCT.flake||null,normalScale:new THREE.Vector2(.05,.05),side:THREE.DoubleSide,envMapIntensity:1.1}),'c');
 const mCarGlass=ccMat({color:0x0a0e13,metalness:.2,roughness:.02,transparent:true,opacity:.5,envMapIntensity:1.8,side:THREE.DoubleSide,depthWrite:false});
 const mCarChrome=ccMat({color:0xf2f4f7,metalness:1,roughness:.07,envMapIntensity:1.3});
 const mCarRim=ccMat({color:0x34383e,metalness:.9,roughness:.28,clearcoat:.6,clearcoatRoughness:.1});
@@ -98,11 +99,12 @@ const mHud=new THREE.MeshBasicMaterial({map:CCT.dash||null,transparent:true,opac
 const mCarLens=ccMat({color:0xffffff,metalness:0,roughness:.02,transparent:true,opacity:.35,envMapIntensity:2,depthWrite:false});
 const mCarTail=new THREE.MeshBasicMaterial({color:0xff2a2a,toneMapped:false}),mCarDRL=new THREE.MeshBasicMaterial({color:0xeaf4ff,toneMapped:false});
 const mCarShadow=(()=>{const m=new THREE.MeshBasicMaterial({color:0,transparent:true,opacity:.7,depthWrite:false});if(HAS_DOM){const c=document.createElement('canvas');c.width=128;c.height=256;const x=c.getContext('2d');x.fillStyle='#000';x.fillRect(0,0,128,256);x.filter='blur(16px)';x.fillStyle='#fff';x.fillRect(30,30,68,196);m.alphaMap=new THREE.CanvasTexture(c)}return m})();
+const mCarLip=redetail(mCar.clone());mCarLip.userData.lip=1;   // wheel-arch bands: same paint, kept apart because they stay on the car-mode panel only
 function chugoCar(root,parts,wheels,bn){
   const C=new THREE.Group();root.add(C);let CCR='body';const add=(geo,mat,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const m=mk(geo,mat,C,x,y,z,rx,ry,rz);m.userData.cr=CCR;return m};const A6={px:1,nx:1,py:1,ny:1,pz:1,nz:1};
   // Blender-built skin (src/08b8-car2-mesh.js): same surface as the loft below, plus pressed shut-line grooves, rolled arch lips and
   // sealed window openings (grooves are unlit near-black: there is no ambient occlusion, so a lit groove would catch the sky). Both halves are added under their region tag, so the cut below splits them into the panels as before.
-  const C2=typeof CAR2_MESH!=='undefined'&&CAR2_MESH.cb_skin,C2M={paint:mCar,trim:new THREE.MeshBasicMaterial({color:mCar.color.clone().multiplyScalar(.42),side:THREE.DoubleSide}),seal:ccMat({color:0x0b0b0d,metalness:0,roughness:.8,envMapIntensity:.12,side:THREE.DoubleSide}),cab:mCarCab,glass:mCarGlass,piano:mPiano},
+  const C2=typeof CAR2_MESH!=='undefined'&&CAR2_MESH.cb_skin,C2M={paint:mCar,lip:mCarLip,trim:new THREE.MeshBasicMaterial({color:mCar.color.clone().multiplyScalar(.42),side:THREE.DoubleSide}),seal:ccMat({color:0x0b0b0d,metalness:0,roughness:.8,envMapIntensity:.12,side:THREE.DoubleSide}),cab:mCarCab,glass:mCarGlass,piano:mPiano,well:mCarWell},
     car2=pre=>{for(const k in CAR2_MESH)if(k.startsWith(pre))for(const mir of[false,true]){const GS=car2Geos(CAR2_MESH,k,mir);for(const l in GS){const [reg,mt]=l.split('|'),sv=CCR;CCR=reg;const m=add(GS[l],C2M[mt]||mCar);CCR=sv;if(mt==='glass')m.castShadow=false}}};
   // --- body loft with wheel-arch openings, end caps ---
   const ex=[];for(const ac of[1.45,-1.45])ex.push(ac-CC_AR,ac+CC_AR,ac-CC_AR-.003,ac+CC_AR+.003);
@@ -113,8 +115,8 @@ function chugoCar(root,parts,wheels,bn){
   for(const z of[CC.zF,CC.zR]){const s=ccSec(z,CC.sill),sh=new THREE.Shape();sh.moveTo(s[0][0],s[0][1]);for(const q of s.slice(1))sh.lineTo(q[0],q[1]);const g=new THREE.ShapeGeometry(sh,4);g.translate(0,0,z);add(g,mCar)}}
   // under tray, sill skirts, wheel wells, rolled arch lips
   add(sbox(1.66,.08,4.3,.03,{px:1,nx:1,pz:1,nz:1}),mCarWell,0,.27,0);
-  for(const s of[1,-1]){const pts=[];for(const z of ccZs(-.95,.96,.1))pts.push([s*(ccX(z,.33)-.005),.315,z]);add(ccTube(pts,.035,24),mCarbon)}
-  for(const ac of[1.45,-1.45])for(const s of[1,-1]){add(new THREE.CylinderGeometry(CC_AR-.004,CC_AR-.004,.44,40,1,true,-.26,PI+.52),mCarWell,s*(ccA(ac)-.225),CC_AC,ac,0,0,PI/2);add(new THREE.CircleGeometry(CC_AR,40,-.26,PI+.52),mCarWell,s*(ccA(ac)-.44),CC_AC,ac,0,PI/2,0);
+  for(const s of[1,-1]){const pts=[];for(const z of ccZs(-.95,.96,.1))pts.push([s*(ccX(z,.33)-.005),.315,z]);add(ccBar(pts,.035),mCarbon)}
+  if(!C2)for(const ac of[1.45,-1.45])for(const s of[1,-1]){add(new THREE.CylinderGeometry(CC_AR-.004,CC_AR-.004,.44,40,1,true,-.26,PI+.52),mCarWell,s*(ccA(ac)-.225),CC_AC,ac,0,0,PI/2);add(new THREE.CircleGeometry(CC_AR,40,-.26,PI+.52),mCarWell,s*(ccA(ac)-.44),CC_AC,ac,0,PI/2,0);
   }
   // soft contact shadow that travels with the car
   // --- glasshouse, glass, cabin behind it ---
@@ -233,7 +235,7 @@ function chugoCar(root,parts,wheels,bn){
     if(r==='in')return'floorM';
     // cockpit hardware left untagged (yoke, console) stays with the interior, never on a door
     if(r==='body'&&y>.32&&z<.62&&z>-1.75&&Math.abs(x)<ccA(z)-.24&&y<CC_RL(z)-.05)return'floorM';
-    if(r==='gh'){const side=Math.abs(x)>.5&&y<CC_RL(z)-.07;
+    if(r==='gh'){const side=Math.abs(x)>.5&&y<CC_RL(z)-.052;
       if(side){if(z>=-.52)return z>.5?'trunk'+f:'window'+f;return'quarter'+f}
       return z>.1?'trunk'+f:z>-.6?'cabin':'rearWin'}
     if(y<.3){if(z>.48)return'floorF';if(z>-1.0)return'floorM';return'floorR'+f}
@@ -266,7 +268,7 @@ function chugoCar(root,parts,wheels,bn){
       const m=new THREE.Mesh(bg,mat);m.castShadow=!mat.transparent;m.receiveShadow=true;if(mat.transparent)m.renderOrder=2;p.g.add(m)}}
   for(const o of extras){o.updateMatrixWorld();const w=new V3().setFromMatrixPosition(o.matrixWorld).applyMatrix4(Ci),p=parts[idx(cls(w.x,w.y,w.z,'body'))],e=p.carM.elements;o.parent.remove(o);o.position.set(w.x-e[12],w.y-e[13],w.z-e[14]);p.g.add(o)}
   // the rear window lies flush on the roof panel in robot mode: its paint wins depth ties against the roof, so the two never z-fight
-  parts[PIX.rearWin].g.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.polygonOffset){const m=o.material.clone();m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-6;o.material=m}});
+  parts[PIX.rearWin].g.traverse(o=>{if(o.isMesh&&!o.material.transparent&&!o.material.polygonOffset){const m=o.material.clone();m.polygonOffset=true;m.polygonOffsetFactor=-1;m.polygonOffsetUnits=-6;o.material=redetail(m)}});
   // robot mode: limb panels are re-cut into clean pieces (door -> long strip on the forearm, no mirror; rear quarter trimmed on the shin).
   // The car-mode panel is kept untouched and hidden in robot mode; the cut copy shows only in robot mode, with real panel thickness at every cut.
   if(bn){const rob=root.userData.rob||(root.userData.rob=[]),car=root.userData.carOnly||(root.userData.carOnly=[]);
@@ -275,21 +277,25 @@ function chugoCar(root,parts,wheels,bn){
         if((da>=0)!==(db>=0)){const t=da/(da-db),L=(x,y)=>x.map((e,k)=>e+(y[k]-e)*t),q={p:L(A.p,B.p),n:L(A.n,B.n),u:L(A.u,B.u)};out.push(q);hit.push(q)}}
       if(hit.length===2){hit.ax=ax;hit.sg=sg;cut.push(hit)}return out};
     // the paint skin gets real thickness: an inner skin offset along -normal and paint-coloured walls along every cut, so a cut piece looks like solid body panel
-    const recut=(p,keep,T,skip)=>{const G=new THREE.Group(),CG=new THREE.Group(),meshes=p.g.children.filter(m=>m.isMesh);
+    const recut=(p,keep,T,skip,wh)=>{const G=new THREE.Group(),CG=new THREE.Group(),meshes=p.g.children.filter(m=>m.isMesh);
       const paint=meshes.reduce((a,m)=>!a||m.geometry.attributes.position.count>a.geometry.attributes.position.count?m:a,null);
-      for(const m of meshes){if(m.material===skip){CG.add(m);continue}const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,op=[],on=[],ou=[],segs=[];
+      for(const m of meshes){if(m.material===skip||m.material===mCarLip){CG.add(m);continue}const g=m.geometry.index?m.geometry.toNonIndexed():m.geometry,P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,op=[],on=[],ou=[],segs=[];
         for(let t=0;t<P.count;t+=3){let poly=[0,1,2].map(k=>({p:[P.getX(t+k),P.getY(t+k),P.getZ(t+k)],n:N?[N.getX(t+k),N.getY(t+k),N.getZ(t+k)]:[0,1,0],u:U?[U.getX(t+k),U.getY(t+k)]:[0,0]}));
           for(const [ax,sg,v] of keep){if(poly.length<3)break;poly=clipTri(poly,ax,sg,v,segs)}
           for(let k=1;k+1<poly.length;k++)for(const q of[poly[0],poly[k],poly[k+1]]){op.push(...q.p);on.push(...q.n);ou.push(...q.u)}}
         // thickness always grows into the car body: flip if this skin's normals face inward
         if(m===paint&&op.length){let dn=0;for(let i=0;i<on.length;i+=3)dn+=on[i];if(dn*Math.sign(p.carM.elements[12])<0)T=-T}
+        // wh = [y, z, ry, rz]: the wheel parked beside this panel in robot mode; the arch opening is widened round it
+        if(wh)for(let i=0;i<op.length;i+=3){const y=op[i+1]-wh[0],z=op[i+2]-wh[1],d=Math.hypot(y/wh[2],z/wh[3]);if(d<1&&d>.01){op[i+1]=wh[0]+y/d;op[i+2]=wh[1]+z/d}}
         if(m===paint&&op.length){const n0=op.length,off=(i,j)=>op[i+j]-on[i+j]*T;
           // inner skin: same triangles pushed in by T, winding reversed, normals flipped
           for(let i=0;i<n0;i+=9)for(const k of[0,6,3]){const b=i+k;op.push(off(b,0),off(b,1),off(b,2));on.push(-on[b],-on[b+1],-on[b+2]);ou.push(0,0)}
-          // walls along the cut lines, facing out of the cut
-          for(const H2 of segs){const [A,B]=H2,nl=q=>{const l=Math.hypot(...q.n)||1;return q.n.map(x=>x/l)},na=nl(A),nb=nl(B),a2=A.p.map((x,k)=>x-na[k]*T),b2=B.p.map((x,k)=>x-nb[k]*T);
-            const W=[0,0,0];W[H2.ax]=-H2.sg;const u=B.p.map((x,k)=>x-A.p[k]),v=a2.map((x,k)=>x-A.p[k]),cr=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];
-            const tri=(cr[0]*W[0]+cr[1]*W[1]+cr[2]*W[2])>0?[A.p,B.p,a2,B.p,b2,a2]:[A.p,a2,B.p,B.p,a2,b2];for(const q of tri){op.push(...q);on.push(...W);ou.push(0,0)}}}
+          // walls along every open edge of the skin (cuts, arch opening, shut lines), facing out of the panel
+          const E=new Map(),kv=i=>Math.round(op[i]*2e3)+','+Math.round(op[i+1]*2e3)+','+Math.round(op[i+2]*2e3);
+          for(let i=0;i<n0;i+=9){const K=[kv(i),kv(i+3),kv(i+6)];for(let k=0;k<3;k++){const A=K[k],B=K[(k+1)%3];if(A===B)continue;const key=A<B?A+'|'+B:B+'|'+A;E.set(key,E.has(key)?null:[i+k*3,i+(k+1)%3*3,i+(k+2)%3*3])}}
+          for(const e of E.values()){if(!e)continue;const V=i=>[op[i],op[i+1],op[i+2]],N=i=>{const l=Math.hypot(on[i],on[i+1],on[i+2])||1;return[on[i]/l,on[i+1]/l,on[i+2]/l]},A=V(e[0]),B=V(e[1]),D=V(e[2]),na=N(e[0]),nb=N(e[1]),a2=A.map((x,k)=>x-na[k]*T),b2=B.map((x,k)=>x-nb[k]*T);
+            const u=B.map((x,k)=>x-A[k]),v=a2.map((x,k)=>x-A[k]),w=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],l=Math.hypot(...w);if(l<1e-8)continue;
+            const sg=w[0]*(D[0]-A[0])+w[1]*(D[1]-A[1])+w[2]*(D[2]-A[2])>0?-1:1,W=w.map(x=>x*sg/l),tri=sg>0?[A,B,a2,B,b2,a2]:[A,a2,B,B,a2,b2];for(const q of tri){op.push(...q);on.push(...W);ou.push(0,0)}}}
         if(op.length){const bg=new THREE.BufferGeometry();bg.setAttribute('position',new THREE.Float32BufferAttribute(op,3));bg.setAttribute('normal',new THREE.Float32BufferAttribute(on,3));bg.setAttribute('uv',new THREE.Float32BufferAttribute(ou,2));bg.computeBoundingSphere();
           const c=new THREE.Mesh(bg,m.material);c.castShadow=m.castShadow;c.receiveShadow=true;c.renderOrder=m.renderOrder;G.add(c)}
         CG.add(m)}
@@ -297,12 +303,12 @@ function chugoCar(root,parts,wheels,bn){
     for(const f of['R','L']){const dp=parts[idx('door'+f)],dG=recut(dp,[[1,1,-.4],[1,-1,.1],[2,1,-.455],[2,-1,.5]],.11,mCarbon);
       // the black carbon sill strip runs the full length of the door strip, exactly as under the door in car mode, with rounded ends
       {const e=dp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.455,.48,.1).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
-        const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;dG.add(tb);
+        const tb=new THREE.Mesh(ccBar(pts,.035),mCarbon);tb.castShadow=true;dG.add(tb);
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);dG.add(c)}}
       {const wg=parts[idx('window'+f)].g,CG=new THREE.Group();for(const m of[...wg.children])if(m.isMesh)CG.add(m);wg.add(CG);car.push(CG)}
       // shin: the whole rear quarter exactly as on the car (glass, trim, sill strip), with the same thick panel edges as the doors
-      {const qp=parts[idx('quarter'+f)],qG=recut(qp,[[1,1,-.355],[1,-1,.28],[2,1,-.565],[2,-1,.865]],.11,mCarbon),e=qp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.95,-.525,.08).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
-        const tb=new THREE.Mesh(ccTube(pts,.035,24),mCarbon);tb.castShadow=true;qG.add(tb);
+      {const qp=parts[idx('quarter'+f)],qG=recut(qp,[[1,1,-.355],[1,-1,.28],[2,1,-.515],[2,-1,.865]],.11,mCarbon,[CC_AC-qp.carM.elements[13],-1.45-qp.carM.elements[14],.435,.53]),e=qp.carM.elements,sx=f==='R'?1:-1,pts=ccZs(-.95,-.525,.08).map(z=>[sx*(ccX(z,.33)-.005)-e[12],.315-e[13],z-e[14]]);
+        const tb=new THREE.Mesh(ccBar(pts,.035),mCarbon);tb.castShadow=true;qG.add(tb);
         for(const q of[pts[0],pts[pts.length-1]]){const c=new THREE.Mesh(new THREE.SphereGeometry(.035,12,8),mCarbon);c.position.set(...q);qG.add(c)}}}}
   // robot mode: an angular grey bracket on the inner side of each back/shoulder wheel: a hub block on the wheel, an arm angled into the back
   if(bn){const rob=root.userData.rob||(root.userData.rob=[]),g=new THREE.Group();bn.chest.add(g);rob.push(g);g.visible=false;g.userData.kin=[.84,.93];
@@ -316,7 +322,7 @@ function chugoCar(root,parts,wheels,bn){
       ad(new THREE.BoxGeometry(.3,.3,.08),k*.34,wy-.1,-.45)}}
   // robot mode: a second roof-shaped plate (same skin and liner as the roof) hangs below the roof on the back, slightly tucked under it
   if(bn){const rg=parts[PIX.cabin].g,src=rg.children.filter(o=>o.isMesh&&!o.material.transparent),pl=new THREE.Group();
-    pl.position.set(0,-.02,-.66);pl.rotation.x=-.1;pl.scale.set(.92,1,.82);rg.add(pl);
+    pl.position.set(0,-.014,-.668);pl.rotation.x=-.1;pl.scale.set(.92,1,.82);rg.add(pl);
     for(const m of src){const c=new THREE.Mesh(m.geometry,m.material);c.position.copy(m.position);c.quaternion.copy(m.quaternion);c.scale.copy(m.scale);c.castShadow=true;c.receiveShadow=true;pl.add(c)}
     (root.userData.rob||(root.userData.rob=[])).push(pl);pl.visible=false;pl.userData.kin=[.52,.64]}
   // the folded cockpit tucks right inside the pelvis
@@ -329,7 +335,7 @@ function chugoCar(root,parts,wheels,bn){
     // split bumper: each half hinges on the front centre edge, outer end swept back, so the two halves meet in a V crease at the front (seen from above)
     for(const[q,k]of[[P('nose'),1],[parts[NL],-1]]){E(q,[0,.66,.37],[.37,k*.14,0],'ZYX');const pv=new V3(0,-.1,.16);q.pR.add(pv.clone().applyQuaternion(new Q4().setFromEuler(new THREE.Euler(.37,0,0)))).sub(pv.clone().applyQuaternion(q.qR));if(k<0){q.pR.y-=.006;q.pR.z-=.004}}
     // roof folds inward like the mass-production units: roof panel flat on the back, windscreen and rear section hinge in underneath it
-    {const c=P('cabin');c.w0=.3;c.w1=.62;E(c,[0,.55,-.62],[-PI/2+.12,0,0]);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
+    {const c=P('cabin');c.w0=.3;c.w1=.62;E(c,[0,.55,-.62],[-PI/2+.12,0,0]);c.sR.set(.86,1,1);const cM=new THREE.Matrix4().compose(c.pR,c.qR,c.sR),cI=new THREE.Matrix4().copy(c.carM).invert();
       const fold=(p,hz,a)=>{p.bone=c.bone;p.w0=c.w0;p.w1=c.w1;p.bump=undefined;delete p.park;delete p.parkM;const h=new V3(0,CC_RL(hz)-1.1,hz);
         new THREE.Matrix4().copy(cM).multiply(new THREE.Matrix4().makeTranslation(h.x,h.y,h.z)).multiply(new THREE.Matrix4().makeRotationX(a)).multiply(new THREE.Matrix4().makeTranslation(-h.x,-h.y,-h.z)).multiply(cI).multiply(p.carM).decompose(p.pR,p.qR,p.sR)};
       fold(P('rearWin'),-.6,-2.62);for(const q of[P('trunkR'),P('trunkL')]){fold(q,.1,2.5);const h=new V3(0,CC_RL(.1)-1.1,.1);q.rig={part:c,L:new THREE.Matrix4().copy(cI).multiply(q.carM),h:{h,ax:new V3(1,0,0),amp:2.5,a:c.w0,b:c.w1,sk:[c.w0+(c.w1-c.w0)*.35,c.w1]}};q.hideW=[c.w1-.004,c.w1]}// shrinks into the roof hinge while it folds, so it stays attached

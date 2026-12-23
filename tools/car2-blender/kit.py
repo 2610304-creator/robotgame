@@ -42,11 +42,12 @@ def spline_lookup(pts,n=240):
         return dflt
     return f
 # ---------------- pieces ----------------
+CREASE=0    # degrees: grids of meshes keep folds sharper than this (0 = smooth normals everywhere)
 PIECES=[]   # dicts: {kind:'grid'|'mesh', key, ...}
 class Grid:
     def __init__(s,key,rows,flip=False):
         s.key=key; s.rows=[[tuple(p) for p in r] for r in rows]; s.nv=len(rows); s.nu=len(rows[0]); s.flip=flip
-        s.code=[[None]*(s.nu-1) for _ in range(s.nv-1)]; PIECES.append(s); s.kind='grid'
+        s.code=[[None]*(s.nu-1) for _ in range(s.nv-1)]; PIECES.append(s); s.kind='grid'; s.crease=0
     def cen(s,j,i):
         q=[s.rows[j][i],s.rows[j][i+1],s.rows[j+1][i],s.rows[j+1][i+1]]; return tuple(sum(p[k] for p in q)/4 for k in range(3))
     def label(s,fn):
@@ -68,7 +69,7 @@ class Mesh:
     def grid(s,rows,flip=False,skip=None):
         # plain surface patches are stored as compact grids (points only); meshes with modifiers keep real faces
         if not s.mods and not skip:
-            g=Grid(s.key+'_g%d'%len(PIECES),rows,flip); lb=s.label; g.label(lambda j,i,c: lb); return
+            g=Grid(s.key+'_g%d'%len(PIECES),rows,flip); lb=s.label; g.crease=CREASE and (CREASE if s.smooth is True else min(CREASE,s.smooth or 1)); g.label(lambda j,i,c: lb); return
         for j in range(len(rows)-1):
             for i in range(len(rows[0])-1):
                 if skip and skip(j,i): continue
@@ -102,6 +103,22 @@ class Mesh:
             R.append(ring)
         s.grid([r+[r[0]] for r in R] if closed else R)
         return R
+def arch(key,nm,l_lip,l_well,X,S,WX,ac,AC,AR,sill,AH=None):
+    """wheel arch as half an octagon round the tyre: a flat band with chamfers standing off the flank, turned in towards the
+    wheel, and the well behind it with the same outline. X(z,y) = flank, S(z) = shoulder height, WX = half width at the axle"""
+    AT=AR*math.tan(PI/8); AH=AH or AR; ky=AH/AR; oc=[(-AR,sill+.004),(-AR,AC+AT*ky),(-AT,AC+AH),(AT,AC+AH),(AR,AC+AT*ky),(AR,sill+.004)]; path=[]   # AH: height over the axle
+    for (z0,y0),(z1,y1) in zip(oc,oc[1:]):
+        n=max(1,round(math.hypot(z1-z0,y1-y0)/.09)); path+=[(z0+(z1-z0)*q/n,y0+(y1-y0)*q/n) for q in range(n)]
+    path.append(oc[-1]); L=Mesh(key+'lip_'+nm,l_lip,smooth=20); R=[]
+    def out(d,z,y): k=(AR+d)/AR; return (z*k,AC+(y-AC)*k if y>AC else y)      # the same outline d further out (sides keep parallel)
+    for (z,y) in path:
+        r=[]
+        for d,h in ((.072,-.002),(.058,.014),(.010,.018),(.0,.008),(-.001,-.045)):
+            q=out(d,z,y); q=(q[0],min(q[1],S(ac+q[0])-(.003 if d>.06 else .010 if d>.02 else 0))); r.append((X(ac+q[0],min(q[1],S(ac+q[0])))+h,q[1],ac+q[0]))
+        R.append(r)
+    L.grid([list(q) for q in zip(*R)],flip=True)
+    wo=[out(-.006,z,y) for z,y in oc]; W=Mesh(key+'well_'+nm,l_well,smooth=True); wp=[out(-.006,z,y) for z,y in path]
+    W.grid([[(X(ac+z,min(y,S(ac+z)))-.03,y,ac+z) for z,y in wp],[(WX-.42,y,ac+z) for z,y in wp]]); W.f([(WX-.42,y,ac+z) for z,y in wo])
 # ---------------- Blender objects (for the .blend, renders, and baking modifiers into meshes) ----------------
 MATS={}
 def bmat(name,col,met=0,rough=.5,coat=0,emit=0,alpha=1):
@@ -183,7 +200,7 @@ def export(prefix,path,s=4):
                         code[j*(P.nu-1)+i]=L.index(l)+1
             if not L: continue
             pts=np.array([p for r in P.rows for p in r],dtype=np.float64).reshape(-1)
-            out[prefix+P.key]={'k':'g','nu':P.nu,'nv':P.nv,'f':1 if P.flip else 0,'s':s,'p':b64(q16(pts,s)),'c':b64(code),'L':L}
+            out[prefix+P.key]={'k':'g','nu':P.nu,'nv':P.nv,'f':1 if P.flip else 0,'s':s,'p':b64(q16(pts,s)),'c':b64(code),'L':L,'a':P.crease}
             if getattr(P,'ref',None):   # an offset copy of another grid (same points moved along its normals in the game)
                 del out[prefix+P.key]['p']; out[prefix+P.key]['r']=prefix+P.ref[0]; out[prefix+P.key]['o']=P.ref[1]
         else:

@@ -700,7 +700,11 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
     {const t=P('trunk'+f);t.sR.set(.62,1,.85)}
     // rear bumper halves slide into the pelvis and the rear floor folds inside the shin, so the legs stay lean
     {const t=P('tail'+f);t.bone=bn.hips;t.host=bn.kn[s];t.pR.set(s*.16,.02,-.04);t.qR.set(0,0,0,1);t.sR.set(.3,.3,.3)}
-    {const r=P('floorR'+f);r.pR.set(0,-.55,-.02);r.sR.set(.25,.4,.25)}}}
+    {const r=P('floorR'+f);r.pR.set(0,-.55,-.02);r.sR.set(.25,.4,.25)}}
+   // small per-car fits so the wider, sharper panels stay clear of the arms, shoulders, head and chest: panel:[x y z scale, x y z shift]
+   const FEN=[.8,1,1,-.02,0,0],HOO=[1,.95,1,0,-.02,0],FIT={g1:{fender:FEN,hood:HOO},g2:{fender:FEN,hood:HOO,nose:[.94,1,1,0,0,0],trunk:[1,1,1,0,0,.02],quarter:[1,1,1,.015,-.02,0],tail:[.93,.93,.93,0,0,0]},
+    g3:{fender:FEN,hood:HOO,rearWin:[.95,1,1,0,0,0]},g4:{fender:FEN,hood:HOO},g5:{fender:FEN,hood:HOO,rearWin:[.95,1,1,0,0,0]}}[type]||{};
+   for(const n in FIT)for(const f of P(n)?['']:['R','L']){const q=P(n+f),v=FIT[n];q.sR.multiply(new V3(v[0],v[1],v[2]));q.pR.add(new V3((f==='L'?-1:1)*v[3],v[4],v[5]))}}
   {// timing tuned so no visible panel passes through another
    const T={"hood":[0.39,0.69,[0,0.35,0.3]],"fender":[0.37,0.65,[0.3,0.01,-0.3]],"wheelF":[0.11,0.36,[0.3,0.3,0.35]],"wheelR":[0.12,0.42,[0.2,-0.03,0.3]],"door":[0.41,0.58,[0.18,0.3,-0.3]],"window":[0.41,0.58,[0.18,0.3,-0.3]],"nose":[0.17,0.27,[0.05,0.27,0.25]],"cabin":[0.48,0.76,[0.11,0.3,-0.3]],"rearWin":[0.48,0.76,[0.11,0.3,-0.3]],"tail":[0.43,0.51,[0.29,0.0,0.2]],"quarter":[0.12,0.42,[0.2,-0.03,0.3]],"trunk":[0.44,0.62,[0.2,0.3,0.3]]};PN.forEach((n,i)=>{const v=T[n.replace(/[RL]$/,'')]||T[n];if(!v)return;const p=parts[i],sg=Math.sign(p.pR.x)||1;p.w0=v[0];p.w1=v[1];p.bump=new V3(sg*v[2][0],v[2][1],v[2][2])})}
 }

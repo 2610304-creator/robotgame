@@ -18,64 +18,79 @@ def pchip(pts):
         t=(x-xs[i])/h[i]; t2=t*t; t3=t2*t
         return (2*t3-3*t2+1)*ys[i]+(t3-2*t2+t)*h[i]*m[i]+(-2*t3+3*t2)*ys[i+1]+(t3-t2)*h[i]*m[i+1]
     return f
+def plin(pts):
+    """straight lines between the points: a profile with real corners"""
+    pts=sorted(pts)
+    def f(x):
+        if x<=pts[0][0]: return pts[0][1]
+        for p,q in zip(pts,pts[1:]):
+            if x<=q[0]: return p[1]+(q[1]-p[1])*(x-p[0])/((q[0]-p[0]) or 1)
+        return pts[-1][1]
+    return f
+def ramp(a,b,x): return clamp((x-a)/(b-a),0,1)
 class Car:
+    # Every cross-section is a chain of flat faces with corners at the same rows all along the car, so the corners join up into sharp lines:
+    #   sill -> rocker line (Y1) -> body crease (Y2, pressed in between the wheels) -> shoulder line -> chamfer -> bonnet / deck plane
+    Y0,Y1,Y2=.30,.42,.60; FX=.46   # FX: fold of the front and rear faces, as a part of the half width
     def __init__(s,key,P):
         s.key=key; s.P=P; k=s.k=P['k']
-        s.zF=P['zF']*k; s.zR=P['zR']*k; s.W=P['W']; s.yc=P['yc']; s.n=P['n']; s.tuck=P.get('tuck',.05); s.sill=.3
-        s.wz=1.45*k; s.AC=.42; s.AR=.47
+        s.zF=P['zF']*k; s.zR=P['zR']*k; s.W=P['W']; s.sill=s.Y0; s.yc=P['yc']
+        s.wz=1.45*k; s.AC=.42; s.AR=.445; s.AT=s.AR*math.tan(PI/8)      # wheel arch: half an octagon round the tyre
         s.Hf=pchip([(z*k,h) for z,h in P['H']])
         s.bk=P.get('back',.2); s.zA=P['zA']*k; s.zC=(P['zC']-s.bk)*k; s.zB=-.6*k; s.zN=2.05*k; s.zT=-2.05*k; s.zD0=.62*k; s.zD1=-.72*k
         s.zM=P.get('bp',-.04)*k        # B-pillar / rear-door line
-        rl=[((z-s.bk*clamp((-.6-z)/.6,0,1))*k,h if h<=1.2 else 1.2+(h-1.2)*P.get('rlk',.72)) for z,h in P['RL'][1:-1]]   # lower, flatter roof; long raked rear glass (C-pillar base over the rear wheel)
-        s.RLf=pchip([(s.zA,s.H(s.zA)-.045)]+rl+[(s.zC,s.H(s.zC)-.045)])
-        s.wt=P.get('wt',.62)
+        s.roof=[(z*k,h) for z,h in P['roof']]                            # corners of the roof line between the two glass bases
+        s.RLf=plin([(s.zA,s.H(s.zA)-.03)]+s.roof+[(s.zC,s.H(s.zC)-.03)]); s.hm=max(h for _,h in s.roof)
+        s.wt=P.get('wt',.66)
     def A(s,z):
-        P=s.P; a=s.W+P.get('flF',.03)*gs(z,s.wz,.45)+P.get('flR',.04)*gs(z,-s.wz,.5)-P.get('waist',.0)*gs(z,-.1*s.k,.7)
-        rf=P.get('rfA',.14); ef=z-(s.zF-rf)
-        if ef>0: a-=rf-math.sqrt(max(0,rf*rf-ef*ef))
-        rr=P.get('rrA',.12); er=(s.zR+rr)-z
-        if er>0: a-=rr-math.sqrt(max(0,rr*rr-er*er))
+        P=s.P; a=s.W-P.get('waist',.012)*(1-ramp(s.wz-.75,s.wz-.55,abs(z)))
+        c=P.get('chF',(.42,.045,.10,.15))     # front corners in plan: (start, cut there, start of the second face, cut at the end)
+        d=s.zF-z; a-=plin([(0,c[3]),(c[2],c[1]),(c[0],0)])(d) if d<c[0] else 0
+        c=P.get('chR',(.34,.035,.09,.13)); d=z-s.zR; a-=plin([(0,c[3]),(c[2],c[1]),(c[0],0)])(d) if d<c[0] else 0
         return a
     def H(s,z):
-        P=s.P; h=s.Hf(z)+P.get('duck',.022)*ss(s.zR+.6,s.zR+.1,z)   # trunk lid kicks up into an integrated lip
-        rf=P.get('rfH',.14); ef=z-(s.zF-rf)
-        if ef>0: h-=rf-math.sqrt(max(0,rf*rf-ef*ef))
-        rr=P.get('rrH',.1); er=(s.zR+rr)-z
-        if er>0: h-=rr-math.sqrt(max(0,rr*rr-er*er))
+        P=s.P; h=s.Hf(z)+P.get('duck',.03)*ramp(s.zR+.42,s.zR+.12,z)     # deck kicks up into a lip
+        d=s.zF-z; h-=plin([(0,P.get('chH',.07)),(.10,.022),(.42,0)])(d) if d<.42 else 0
+        d=z-s.zR; h-=plin([(0,.05),(.09,0)])(d) if d<.09 else 0
         return h
-    def crown(s,z,x):
-        P=s.P; c=P.get('crown',.015)*(1-min(1,abs(x)/max(.3,s.A(z)))**2)
-        if P.get('bulge') and z>s.zA:  # bonnet power bulge between two creases
-            c+=P['bulge']*gs(abs(x),0,.28)*ss(s.zA,s.zA+.4,z)*ss(s.zF-.05,s.zF-.45,z)
-        return c
-    def char(s,z,y):  # side character line: a crisp shoulder crease and a lower sculpted swage
-        P=s.P; yl=P.get('yl',s.yc-.1); d=P.get('dl',.012)
-        fade=ss(s.zR+.15,s.zR+.45,z)*ss(s.zF-.1,s.zF-.4,z)
-        return (d*math.exp(-(((y-yl)/.03)**2))-P.get('dent',.012)*math.exp(-(((y-(yl-.17))/.07)**2))*ss(-1.0*s.k,-.4*s.k,z)*ss(1.1*s.k,.5*s.k,z))*fade
+    def pts(s,z):
+        """corner points (x,y) of the section, sill first"""
+        A=s.A(z); H=s.H(z); w=1-ramp(s.wz-.66,s.wz-.50,abs(z)); e=ramp(s.zR,s.zR+.5,z)*ramp(s.zF,s.zF-.5,z); P=s.P
+        S=H-P.get('sh',.10); fl=P.get('fl',.022)*(1-w)*e                 # fl: the arches stand out from the flanks
+        return [(A-.075,s.Y0),(A-.02+fl*.6,s.Y1),(A-P.get('dent',.045)*w-.012+fl*.6,s.Y2),(A+fl,S),(A-.048,H-.045),(A-P.get('edge',.135),H-.012)]
+    def bul(s,z,f):
+        P=s.P; b=P.get('bulge',.016) if z>0 else P.get('bulgeR',.0)
+        if not b: return 0
+        return b*(1-ramp(s.W*(s.FX-.08),s.W*s.FX,f))*(ramp(s.zA,s.zA+.25,z) if z>0 else ramp(s.zC,s.zC-.2,z))*ramp(s.zF-.12,s.zF-.55,z)*ramp(s.zR+.1,s.zR+.4,z)
     def X(s,z,y):
-        A=s.A(z)+s.char(z,y); H=s.H(z)
-        if y>=s.yc:
-            t=min(1,(y-s.yc)/max(.05,H-s.yc)); return A*math.pow(max(0,1-t**s.n),1/s.n)
-        return A-s.tuck*((s.yc-y)/(s.yc-s.sill))**2
+        p=s.pts(z)
+        if y<=p[0][1]: return p[0][0]
+        for a,b in zip(p,p[1:]):
+            if y<=b[1]: return a[0]+(b[0]-a[0])*(y-a[1])/max(1e-6,b[1]-a[1])
+        t=min(1,(y-p[-1][1])/.012); return p[-1][0]*(1-t)
     def Y(s,z,x):
-        A=s.A(z); H=s.H(z); t=min(1,abs(x)/A)
-        return s.yc+(H-s.yc)*math.pow(max(0,1-t**s.n),1/s.n)+s.crown(z,x)
+        p=s.pts(z); x=abs(x)
+        if x<=p[5][0]: return p[5][1]+.012*ramp(p[5][0],p[5][0]-.12,x)+s.P.get('crown',.014)*(1-(x/p[5][0])**2)+s.bul(z,x)
+        for a,b in ((p[5],p[4]),(p[4],p[3])):
+            if x<=b[0]: return a[1]+(b[1]-a[1])*(x-a[0])/max(1e-6,b[0]-a[0])
+        return p[3][1]
     def lo(s,z):
         for ac in (s.wz,-s.wz):
             d=abs(z-ac)
-            if d<=s.AR: return s.AC+math.sqrt(s.AR*s.AR-d*d)
+            if d<=s.AR+1e-6: return s.AC+s.AR-max(0,d-s.AT)
         return s.sill
     def RL(s,z): return s.RLf(z)
     def foot(s,z):
-        # greenhouse foot: a little inboard of the body side, well inboard at the C-pillar (sail sits on the rear shoulder)
-        P=s.P; xb=s.X(z,s.H(z)-.045)-P.get('gin',.02)-P.get('ginR',.09)*ss(s.zB+.15,s.zC+.25,z)
-        return xb,min(s.Y(z,xb),s.H(z))-.006
-    def wtop(s,z):   # roof width in plan: narrows toward the rear glass and a little toward the windscreen
-        P=s.P; return s.wt*(1-P.get('tapR',.18)*ss(s.zB+.3,s.zB-.3,z)*(1-.65*ss(s.zC+.5,s.zC,z))-P.get('tapF',.05)*ss(s.zB+.8,s.zA,z))   # narrowest at the top of the rear glass, wide again at its base
+        # greenhouse foot: just inboard of the shoulder chamfer, further inboard at the C-pillar
+        P=s.P; xb=s.A(z)-P.get('gin',.125)-P.get('ginR',.05)*ramp(s.zB+.15,s.zC+.1,z); return xb,s.Y(z,xb)-.008
+    TE,TR=.155*PI,.165*PI
     def gh(s,z,th,off=0):
-        wf,hb=s.foot(z); h=max(0,s.RL(z)-hb)+off; c=0.0 if abs(th-PI/2)<1e-4 else math.cos(th); sn=math.sin(th); n=s.P.get('ghn',5.5)   # exact centre line (no gap between the halves)   # boxy section: upright glass, flat roof
-        ex=math.copysign(abs(c)**(2/n),c); ey=abs(sn)**(2/n); wb=wf; w=wb+(s.wtop(z)-wb)*ey+off
-        return (w*ex,hb+h*ey,z)
+        """glasshouse section: flat side glass leaning in, a chamfered roof rail, a flat roof; the rail runs from the foot's width up to the roof's"""
+        wf,hb=s.foot(z); h=max(0,s.RL(z)-hb); q=clamp(h/max(.05,s.hm-hb),0,1); cr=s.P.get('rcrown',.018)*q
+        wr=wf+(s.wt-s.P.get('tapR',.05)*ramp(s.zB+.2,s.zC,z)-wf)*q; c=.052*q
+        if th<=s.TE: t=th/s.TE; return (wf+(wr-wf)*t+off,hb+(h-c)*t+off*.35*t,z)
+        if th<=s.TR: t=(th-s.TE)/(s.TR-s.TE); return (wr-c*1.15*t+off*(1-t*.6),hb+h-c+(c-.004*q)*t+off*(.35+.65*t),z)
+        u=1-(th-s.TR)/(PI/2-s.TR); u=0 if u<1e-4 else u; return ((wr-c*1.15+off*.4)*u,hb+h-.004*q+cr*(1-u*u)+off,z)
     # ---- surface projections for details ----
     def inside(s,x,y,z): return s.lo(z)-.005<=y and x<=s.X(z,y) and y<=s.Y(z,x)
     def front(s,x,y):
@@ -148,11 +163,13 @@ def bar(M,P,a0,b0,a1,b1,w,d,off=0):
     M.box(c,(u[0]*L/2,u[1]*L/2,u[2]*L/2),(v[0]*w/2,v[1]*w/2,v[2]*w/2),(n[0]*d/2,n[1]*d/2,n[2]*d/2))
 def circle(c,r,n=20,ry=None,a0=0,a1=2*PI):
     ry=ry or r; return [(c[0]+r*math.cos(a0+(a1-a0)*i/n),c[1]+ry*math.sin(a0+(a1-a0)*i/n)) for i in range(n)]
-def roundpoly(pts,rad=.02,seg=3):
-    """rounded corners for a polygon outline"""
+def roundpoly(pts,rad=.02,seg=1):
+    """clipped corners for a polygon outline"""
+    rad*=.7
     out=[]; n=len(pts)
     for i in range(n):
         p=pts[i]; a=pts[i-1]; b=pts[(i+1)%n]
+        if p[0]<.001: out.append(p); continue      # on the centre line: nothing to clip, the other half follows
         da=(a[0]-p[0],a[1]-p[1]); db=(b[0]-p[0],b[1]-p[1]); la=math.hypot(*da) or 1; lb=math.hypot(*db) or 1
         r=min(rad,la*.45,lb*.45); pa=(p[0]+da[0]/la*r,p[1]+da[1]/la*r); pb=(p[0]+db[0]/lb*r,p[1]+db[1]/lb*r)
         for k in range(seg+1):
@@ -218,7 +235,7 @@ def grille(car,P,part,name,outline,ctr,kind,pitch=.05,frame='chrome',bars='chrom
                 if inpoly((x,y),outline) and inpoly((x+pitch*.4,y),outline) and inpoly((max(0,x-pitch*.4),y),outline):
                     d=[(x-pitch*.36,y),(x,y-pitch*.3),(x+pitch*.36,y),(x,y+pitch*.3)]
                     if x<pitch*.2: d=[(0,y-pitch*.3),(x+pitch*.36,y),(0,y+pitch*.3)] if x<.001 else d
-                    rpatch(Ms,P,(x,y),[q for q in d],lift+.014,nr=1)
+                    rpatch(Ms,P,(x,y),d,lift+.014,nr=1); wall(Ms,P,(x,y),d,lift,lift+.014)
                 x+=pitch
             y+=pitch*.62; j+=1
 def tube3(M,pts,r,seg=8): M.tube(pts,r,seg)
@@ -228,36 +245,38 @@ def mirror_pod(car,name,z0,col='paint'):
     Mb=Mesh(name+'_base','door|black',smooth=40)
     Mb.box((x0+.015,y0+.03,z0),(.03,0,0),(0,.035,0),(0,0,.07))
     Mb.box((x0+.075,y0+.065,z0-.01),(.05,0,0),(0,.012,0),(0,0,.025))
-    c=(x0+.17,y0+.085,z0-.03); Mp=Mesh(name+'_pod','door|'+col,smooth=True)
-    R=[]
-    for k,(dx,sy,sz) in enumerate([(-.09,.035,.05),(-.07,.05,.07),(-.03,.058,.085),(.03,.058,.085),(.07,.05,.07),(.09,.032,.045)]):
-        R.append([(c[0]+dx,c[1]+sy*math.sin(2*PI*i/12),c[2]+.01+sz*math.cos(2*PI*i/12)) for i in range(12)])
+    # housing: a wedge with clipped corners, thicker at the glass side, running to a sharper outer end
+    c=(x0+.17,y0+.09,z0-.03); Mp=Mesh(name+'_pod','door|'+col,smooth=20); R=[]
+    for dx,sy,zf in ((-.095,.040,.055),(-.075,.050,.085),(.055,.046,.070),(.095,.030,.030)):
+        k=.016; R.append([(c[0]+dx,c[1]+y,c[2]+z) for y,z in ((-sy,-.045),(-sy,zf*.55),(-sy*.45,zf),(sy*.35,zf*.92),(sy,zf*.35),(sy,-.045))])
     for A_,B_ in zip(R,R[1:]):
-        for i in range(12):
-            j=(i+1)%12; Mp.f([A_[i],A_[j],B_[j],B_[i]])
+        for i in range(6): j=(i+1)%6; Mp.f([A_[i],A_[j],B_[j],B_[i]])
     Mp.f(list(reversed(R[0]))); Mp.f(R[-1])
     Mg=Mesh(name+'_gl','door|chrome',smooth=False)
-    Mg.f([(c[0]-.075,c[1]-.04,c[2]-.06),(c[0]+.075,c[1]-.04,c[2]-.06),(c[0]+.075,c[1]+.04,c[2]-.06),(c[0]-.075,c[1]+.04,c[2]-.06)])
+    Mg.f([(c[0]-.085,c[1]-.038,c[2]-.047),(c[0]+.082,c[1]-.028,c[2]-.047),(c[0]+.082,c[1]+.028,c[2]-.047),(c[0]-.085,c[1]+.038,c[2]-.047)])
 def handle(car,name,z,y,part='door',mat='chrome',L=.15):
-    P=proj(car,car.side,(1,0,0)); M=Mesh(name,part+'|'+mat,smooth=40,mods=(('bev',.006,1),)); bar(M,P,z-L/2,y,z+L/2,y,.026,.018,.0)
+    P=proj(car,car.side,(1,0,0)); M=Mesh(name,part+'|'+mat,smooth=40,mods=(('bev',.006,1),)); bar(M,P,z-L/2,y,z+L/2,y,.020,.012,.0)
     Mr=Mesh(name+'r',part+'|black',smooth=False); rpatch(Mr,P,(z,y-.004),roundpoly([(z-L/2-.01,y-.03),(z+L/2+.01,y-.03),(z+L/2+.01,y+.022),(z-L/2-.01,y+.022)],.02),.0015,nr=2)
 def build_body(c,windows,pillar='black',dlo=None,belt=None):
     """skin + greenhouse + floors + wells, labelled into the panels"""
     k=c.k; GW,GD=.004,.0035
     ZL=[(c.zN,'all'),(c.zT,'all'),(c.zD0,'side'),(c.zD1,'side'),(c.zM,'side'),(c.zA+.03,'in'),(c.zC-.03,'in')]
     ex=[]
-    for ac in (c.wz,-c.wz): ex+=[ac-c.AR,ac+c.AR,ac-c.AR-.003,ac+c.AR+.003]
+    for ac in (c.wz,-c.wz): ex+=[ac-c.AR,ac+c.AR,ac-c.AR-.003,ac+c.AR+.003,ac-c.AT,ac+c.AT]
+    for q in (.10,.42,.5): ex.append(c.zF-q)
+    for q in (.09,.12,.34,.42,.5): ex.append(c.zR+q)
+    for q in (.5,.66,.55,.75): ex+=[c.wz-q,-c.wz+q]
     for z0,_ in ZL: ex+=[z0-GW,z0,z0+GW]
     ex+=[c.zA,c.zC]
-    ZS=zs(c.zR,c.zF,.05,ex); NV=10
-    FT=[.92,.88,.84,.8035,.8,.7965,.74,.64,.52,.38,.24,.12,0]
+    ZS=zs(c.zR,c.zF,.06,ex)
+    FT=[.8035,.8,.7965,.65,.5,.4,.2,0]; XB={.5:c.W*c.FX,.4:c.W*(c.FX-.08)}   # XB: these two rows run at fixed widths - along the fold of the faces and the edges of the bonnet's raised middle
+    SB=[2,3,3]; NV=sum(SB)+2
     def sec(z):
-        lo=c.lo(z); yb=c.H(z)-.05; r=[]
-        for q in range(NV+1):
-            t=q/NV; y=lo+(yb-lo)*(1-(1-t)**1.15); r.append((c.X(z,y),y,z))
+        lo=c.lo(z); p=c.pts(z); ys=[p[0][1]]
+        for (a,b),n in zip(zip(p,p[1:]),SB+[1,1]): ys+=[a[1]+(b[1]-a[1])*q/n for q in range(1,n+1)]
+        r=[(c.X(z,max(y,lo)),max(y,lo),z) for y in ys]
         A=c.A(z)
-        for f in FT:
-            x=A*f; r.append((x,c.Y(z,x),z))
+        for f in FT: x=XB.get(f,A*f); r.append((x,c.Y(z,x),z))
         return r
     cols=[sec(z) for z in ZS]; rows=[[q[j] for q in cols] for j in range(len(cols[0]))]
     NR=len(rows); NZ=len(ZS); JF=NV+1+FT.index(.8)
@@ -271,7 +290,7 @@ def build_body(c,windows,pillar='black',dlo=None,belt=None):
         for z0,kd in ZL:
             if abs(z-z0)<1e-4:
                 if kd=='all': return True
-                if kd=='side': return j<=NV+3
+                if kd=='side': return j<=JF-1
                 if kd=='in': return j>=JF
         return False
     hood_rng=lambda z: c.zA+.03<=z<=c.zN
@@ -299,7 +318,7 @@ def build_body(c,windows,pillar='black',dlo=None,belt=None):
         if hole(j,i): return None
         z=cn[2]; pt=part_of(j,z,cn[0])
         for z0,kd in ZL:
-            if z0-GW-1e-4<=z<=z0+GW+1e-4 and ((kd=='all') or (kd=='side' and j<=NV+2) or (kd=='in' and j>=JF-1)):
+            if z0-GW-1e-4<=z<=z0+GW+1e-4 and ((kd=='all') or (kd=='side' and j<=JF-2) or (kd=='in' and j>=JF-1)):
                 return pt+'|trim'
         if JF-1<=j<=JF and (hood_rng(z) or trunk_rng(z)): return pt+'|trim'
         return pt+'|paint'
@@ -312,31 +331,24 @@ def build_body(c,windows,pillar='black',dlo=None,belt=None):
             for z0,_ in ZL:
                 if abs(z-z0)<GW+1e-4: return part_of(j,z0+(GW/2 if z>z0 else -GW/2),cn[0])+'|trim'
         return l
-    g.label(lab2)
+    g.crease=9; g.label(lab2)
     # caps
     for z,pt in ((c.zF,'nose'),(c.zR,'tail')):
         # end face as a real surface (rows = the section's own heights, so it meets the skin exactly); endshape() later
         # bends it into a sculpted bumper face
-        s=sec(z); NU=12; g_=Grid(c.key+'cap_'+pt,[[(q[0]*u/NU,q[1],z) for u in range(NU+1)] for q in s],flip=z<0)
-        g_.label(lambda j,i,cn,pt=pt: pt+'|paint')
+        s=sec(z); xl=[0,.12,.24,.36,c.W*c.FX,.55,.66,.76,.9]; g_=Grid(c.key+'cap_'+pt,[[(min(u,q[0]) if u<.9 else q[0],q[1],z) for u in xl] for q in s],flip=z<0)
+        g_.crease=9; g_.label(lambda j,i,cn,pt=pt: pt+'|paint')
     # arch lips and wells
     for ac,pt in ((c.wz,'fender'),(-c.wz,'quarter')):
-        L=Mesh(c.key+'lip_'+pt,pt+'|paint',smooth=40); R=[]
-        for z in zs(ac-c.AR+.004,ac+c.AR-.004,.025):
-            y=c.lo(z); x=c.X(z,y); r=norm((0,y-c.AC,z-ac))
-            R.append([(x,y,z),add((x-.006,y,z),r,.005),add((x-.022,y,z),r,.009),add((x-.05,y,z),r,.011)])
-        L.grid([list(q) for q in zip(*R)])
-        Wm=Mesh(c.key+'well_'+pt,pt+'|well',smooth=True)
-        Wm.lathe([(c.AR-.012,c.A(ac)-.05),(c.AR-.012,c.A(ac)-.42)],20,(0,c.AC,ac),'x',a0=-PI/2-.1,a1=PI/2+.1,closed=False)
-        Wm.f([(c.A(ac)-.42,c.AC+(c.AR-.012)*math.cos(-PI/2-.1+(PI+.2)*i/20),ac+(c.AR-.012)*math.sin(-PI/2-.1+(PI+.2)*i/20)) for i in range(21)])
+        arch(c.key,pt,pt+'|paint',pt+'|well',c.X,lambda z: c.pts(z)[3][1],c.A(ac),ac,c.AC,c.AR,c.sill)
     # floors (under tray)
     for z0,z1,pt in ((c.zD0,c.zF-.15,'floorF'),(c.zD1,c.zD0,'floorM'),(c.zR+.15,c.zD1,'floorR')):
         M=Mesh(c.key+pt,pt+'|well',smooth=False); x1=c.A(0)-.16
         M.f([(0,.29,z0),(0,.29,z1),(x1,.29,z1),(x1,.29,z0)])
     # ---- greenhouse ----
     WIN=windows
-    TH=sorted(set([round(.5*PI*q/12,6) for q in range(13)]+[round(v,6) for w in WIN for v in w[2:4]]+[round(.155*PI,6)]))
-    GZ=zs(c.zC,c.zA,.05,[v for w in WIN for v in w[:2]]+[c.zB,c.zB-.0001])
+    TH=sorted(set([round(v,6) for v in (0,.04*PI,.08*PI,.12*PI,.155*PI,.165*PI,.24*PI,.32*PI,.41*PI,.5*PI)]+[round(v,6) for w in WIN for v in w[2:4]]))
+    GZ=zs(c.zC,c.zA,.07,[v for w in WIN for v in w[:2]]+[c.zB,c.zB-.0001]+[q[0] for q in c.roof])
     thE=.155*PI
     def inwin(j,i):
         t=(TH[j]+TH[j+1])/2; z=(GZ[i]+GZ[i+1])/2
@@ -350,7 +362,7 @@ def build_body(c,windows,pillar='black',dlo=None,belt=None):
         t=(TH[j]+TH[j+1])/2; z=(GZ[i]+GZ[i+1])/2; pt=gpart(z,t)
         if pillar and t<thE and any(lo_<z<hi_ for lo_,hi_ in pillar): return pt+'|piano'
         return pt+'|paint'
-    Grid(c.key+'gh',P0,flip=True).label(glab)
+    g_=Grid(c.key+'gh',P0,flip=True); g_.crease=11; g_.label(glab)
     gl_=Grid(c.key+'liner',P1,flip=False); gl_.ref=(c.key+'gh',-.022); gl_.label(lambda j,i,cn: None if inwin(j,i) else gpart((GZ[i]+GZ[i+1])/2,(TH[j]+TH[j+1])/2)+'|cab')
     NJ,NI=len(TH)-1,len(GZ)-1; seals={}
     for j in range(NJ):
@@ -364,7 +376,7 @@ def build_body(c,windows,pillar='black',dlo=None,belt=None):
                     M.f([P0[a_[0]][a_[1]],P0[b_[0]][b_[1]],P1[b_[0]][b_[1]],P1[a_[0]][a_[1]]])
     for q,w in enumerate(WIN):   # glass with rounded corners inside a black frit band
         pt=gpart((w[0]+w[1])/2,(w[2]+min(w[3],PI/2))/2)
-        round_glass(c.key+'glass%d'%q,c.gh,w,pt+'|glass',pt+'|piano',r=.06 if w[2]<.1 else .12)
+        round_glass(c.key+'glass%d'%q,c.gh,w,pt+'|glass',pt+'|piano',r=.03 if w[2]<.1 else .05)
     # chrome / black window surround (DLO) and beltline
     if dlo:
         for w in WIN:
@@ -378,22 +390,20 @@ def build_body(c,windows,pillar='black',dlo=None,belt=None):
             M=Mesh(c.key+'belt_'+pt,pt+'|'+belt,smooth=True); M.tube(pts,.008,6)
     return dict(ZS=ZS,thE=thE)
 def rocker(c,mat='black'):
-    # black sill trim on the skin between the arches (split on the door shut lines)
-    P=proj(c,c.side,(1,0,0))
-    for z0,z1,pt in ((c.zD0+.008,c.wz-c.AR-.01,'fender'),(c.zD1+.008,c.zD0-.008,'door'),(-c.wz+c.AR+.01,c.zD1-.008,'quarter')):
+    # black sill between the arches: a flat step with a chamfered top edge (split on the door shut lines)
+    for z0,z1,pt in ((c.zD0+.008,c.wz-c.AR-.07,'fender'),(c.zD1+.008,c.zD0-.008,'door'),(-c.wz+c.AR+.07,c.zD1-.008,'quarter')):
         if z1<=z0: continue
-        M=Mesh(c.key+'rock_'+pt,pt+'|'+mat,smooth=40); pts=[(z,.345) for z in zs(z0,z1,.08)]
-        ribbon(M,P,pts,.032,.006); wall(M,lambda a,b,o: P(a,b,o),(sum(q[0] for q in pts)/len(pts),.345),[(z0,.313),(z1,.313),(z1,.377),(z0,.377)],0,.006)
+        M=Mesh(c.key+'rock_'+pt,pt+'|'+mat,smooth=20); Z=zs(z0,z1,.09)
+        prof=((.300,-.03),(.300,.022),(.372,.022),(.392,.001)); rows=[[(c.X(z,y)+d,y,z) for z in Z] for y,d in prof]; M.grid(rows,flip=True)
+        for z in (z0,z1): M.f([(c.X(z,y)+d,y,z) for y,d in prof])
 def endshape(c):
-    """sculpt the nose and tail: the last LZ of the car is bent so the end faces curve back at the corners (plan),
-    the bumper stands proud with a crisp shoulder, the face above leans back under the bonnet / boot lip and the
-    bottom tucks under. Applied to every piece of the car, so lamps and grilles follow the surface."""
-    P=c.P; LZ=.6; W=c.W
-    def rf(x,y):   # front: how far the face is pulled back at (x,y)
-        return (P.get('pf',.14)*(x/W)**2+P.get('lf',.36)*max(0,y-.5)**1.5+.02*ss(.5,.54,y)
-                +2.2*max(0,.4-y)**1.5)
-    def rr(x,y):   # rear: lip at the top stays out, lamp band recessed, bumper shoulder, diffuser tucked
-        return (P.get('pr',.12)*(x/W)**2+.045*gs(y,.7,.13)+.016*ss(.52,.56,y)*(1-ss(.8,.9,y))+2.0*max(0,.4-y)**1.5)
+    """sculpt the nose and tail: the last LZ of the car is bent so the end faces fold back at the corners (plan),
+    the face above the bumper leans back and the bottom tucks under. Applied to every piece of the car, so lamps and grilles follow the surface."""
+    P=c.P; LZ=.6; W=c.W; xf=W*c.FX
+    def rf(x,y):   # front: flat middle, corners swept back from a fold; the face above the bumper leans back, the chin tucks under
+        return P.get('pf',.17)*max(0,x-xf)/(W-xf)+.02*x/W+P.get('lf',.34)*max(0,y-c.Y2)+P.get('cf',.38)*max(0,c.Y1-y)
+    def rr(x,y):   # rear: the same, with a shelf under the lip
+        return P.get('pr',.13)*max(0,x-xf)/(W-xf)+P.get('lr',.16)*max(0,y-c.Y2)+P.get('cr',.75)*max(0,c.Y1-y)
     def f(p):
         x,y,z=p
         if z>c.zF-LZ: t_=(z-(c.zF-LZ))/LZ; z-=rf(abs(x),y)*t_*t_
@@ -405,5 +415,6 @@ def endshape(c):
         else: Q.V=[f(q) for q in Q.V]
 def bumper_lip(c,P,part,K,w,y0=.305,y1=.335,d=.035,mat='black'):
     """a solid lip / splitter along the bottom of the bumper (stands d proud, with side walls)"""
-    o=roundpoly([(0,y0),(w,y0),(w+.03,(y0+y1)/2),(w,y1),(0,y1)],.012)
-    M=Mesh(K+'lip',part+'|'+mat,smooth=40); rpatch(M,P,(0,(y0+y1)/2),o,d,nr=1); wall(M,P,(0,(y0+y1)/2),o,0,d)
+    xs=[x for x in (0,.2,c.W*c.FX,.55,.66,.76) if x<w-.02]+[w]
+    M=Mesh(K+'lip',part+'|'+mat,smooth=20); M.grid([[P(x,y,o) for x in xs] for y,o in ((y0,0),(y0,d),(y1-.006,d),(y1,0))],flip=part=='tail')
+    M.f([P(w,y,o) for y,o in ((y0,0),(y0,d),(y1-.006,d),(y1,0))])

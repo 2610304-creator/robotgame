@@ -1,7 +1,7 @@
 import os,sys
 D=os.path.dirname(os.path.abspath(__file__))
 exec(open(os.path.join(D,'kit.py')).read())
-clear_scene()
+clear_scene(); CREASE=24
 exec(open(os.path.join(D,'chugo_body.py')).read())
 objs=build_objects(mirror=True)
 out=export('',os.path.join(D,'chugo.json'),s=4)
