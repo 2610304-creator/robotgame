@@ -13,6 +13,6 @@
 
 `mkjs.py` also adds the per-frame changes and turn room of `tools/overlap` (see its README), so no parts cross in any motion.
 
-## Standing (V333)
-Each side has its own stance in `clips.py`: `HERO` / `HEROF` Chugo, `THUG` / `THUGF` mass-production units, `VILLAIN` Slabshot (idle also in a fight). `aim(side, upper, forearm)` sets an arm from two directions in chest space. Rules: legs wide with the toes out, hips against shoulders, arms clear of the body and never half bent without a reason. `python3 bake.py idle fight` bakes only these.
+## Standing (V334)
+Plain and upright on purpose (the big hero / thug / villain poses were asked to go): `HERO`, `THUG`, `VILLAIN` in `clips.py` differ only slightly, `fight` is the same as `idle`. `python3 bake.py idle fight` bakes only these.
 The joint covers (`chest|waist`) are measured against the standing pose; after a change of `idle` compare them with the older standing pose before trusting the number.
