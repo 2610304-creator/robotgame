@@ -10,3 +10,5 @@
 - `STK` / `STH` cap knee and thigh where the leg panels would touch, `ANKLIM` the ankle: past it the heel or toe comes up
 - the steps of the flight no longer count as walls (`stairSkip`), so robots walk up building stairs instead of hopping
 - pace on a flight: 0.6 of the run going up, 0.66 going down
+
+`mkjs.py` also adds the per-frame changes and turn room of `tools/overlap` (see its README), so no parts cross in any motion.

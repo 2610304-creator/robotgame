@@ -66,3 +66,5 @@ edges folded round the arm or leg. In car mode every panel keeps its exact shape
 
 ## Slabshot's belly (V327)
 - `m_belly` in `panel_form.py` bends the truck's lamps and bumper corners (parts 1 and 2) into stomach plates: they taper straight to the hips, the outer edges fall back, the lower outer corner is cut. Nothing is added between the halves, because the chest comes down there when the robot bends.
+
+Back plates (parts 2, 3): `c_back` and `g_back` press them onto the torso in robot mode; `python3 panel_form.py --refit 2 3` recomputes only those lattices without a dump. The armour on them follows by `BACK_U`/`BACK_L` (tools/mech-blender/build_armor.py) and `GBACK` (src/08d-grunt-bot.js).

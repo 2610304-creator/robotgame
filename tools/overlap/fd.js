@@ -1,0 +1,26 @@
+// full dump: rigid pieces of one robot (bone space geometry) + their matrices in many frames of the real game code.
+// node fd.js page out.json type clips N   -> every clip at N times, both hands for Slabshot | node fd.js page out.json typeA live seconds typeB seed -> a real CPU fight, typeA recorded
+const {chromium}=require('playwright'),fs=require('fs');const [,,file,out,type,mode,arg,foe,seed]=process.argv;
+(async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader']});const p=await (await b.newContext({viewport:{width:320,height:180}})).newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+const NM=__dirname+'/../pw/node_modules/';await p.route('**/three.min.js',r=>r.fulfill({path:NM+'three/build/three.min.js',contentType:'application/javascript'}));
+await p.route('**/rapier.es.js',r=>r.fulfill({path:NM+'@dimforge/rapier3d-compat/rapier.es.js',contentType:'application/javascript'}));await p.route('**/fonts.googleapis.com/**',r=>r.fulfill({body:'',contentType:'text/css'}));
+await p.goto('file://'+file,{timeout:200000});await p.waitForFunction(()=>window.__R&&document.getElementById('ld').classList.contains('hide'),null,{timeout:90000});
+const res=await p.evaluate(([k,mode,arg,foe,seed])=>{const {ALL,pose,MCLIP,applyHero}=__R(),W=__W();window.requestAnimationFrame=()=>0;const F=ALL[k],P=F.P,H=F.H,r=H.root;for(let q=r;q;q=q.parent)q.visible=true;
+ const rest=()=>{P.t=0;F.t=0;P.pos.set(0,0,0);P.face=0;P.vel.set(0,0,0);P.state='move';P.mode='robot';P.K=1;for(let i=0;i<40;i++){pose(F,1/60);applyHero(F,1/60)}r.updateMatrixWorld(true)};
+ rest();const bn=H.bn,PC=[];// pieces: [object that carries it, name]
+ for(const n in bn){const v=bn[n];if(v&&v.isObject3D)PC.push([v,n]);else if(v&&n!=='hands')for(const s of[1,-1])if(v[s]&&v[s].isObject3D)PC.push([v[s],n+(s>0?'R':'L')])}
+ const nb=PC.length;H.parts.forEach((q,i)=>{if(q.g)PC.push([q.g,'part'+i])});for(const s of[1,-1]){const a=r.userData['arm'+s];if(a)PC.push([a,'arm'+(s>0?'R':'L')])}H.parts.forEach((q,i)=>{for(const a of q.att||[])if(!a.l)PC.push([a.o,'stub'+(q.bone===bn.kn[1]?'R':'L')])});
+ const by=new Map(PC),bone=new Map(PC.slice(0,nb)),G={},inv=new Map(PC.map(([o])=>[o,o.matrixWorld.clone().invert()])),M=new (r.matrixWorld.constructor)();
+ r.traverse(o=>{if(!o.isMesh||!o.geometry||!o.geometry.attributes.position)return;for(let q=o;q&&q!==r.parent;q=q.parent)if(!q.visible)return;if(o.material&&o.material.transparent&&o.material.opacity<.3)return;
+  let c=null;for(let q=o;q;q=q.parent)if(by.has(q)){c=q;break}if(!c)return;const g=o.geometry,A=g.attributes.position.array,I=g.index?g.index.array:null,mk=g.userData.mech,n=mk?mk[0]:I?I.length:A.length/3,m=M.multiplyMatrices(inv.get(c),o.matrixWorld).elements,T=G[by.get(c)]||(G[by.get(c)]=[]);
+  for(let i=0;i<n;i++){const v=(I?I[i]:i)*3,x=A[v],y=A[v+1],z=A[v+2];T.push(+(m[0]*x+m[4]*y+m[8]*z+m[12]).toFixed(4),+(m[1]*x+m[5]*y+m[9]*z+m[13]).toFixed(4),+(m[2]*x+m[6]*y+m[10]*z+m[14]).toFixed(4))}});
+ const snap=l=>{r.updateMatrixWorld(true);const X=r.matrixWorld.clone().invert();return[l,Object.fromEntries(PC.filter(([o,n])=>G[n]||bone.has(o)).map(([o,n])=>{let vis=true;for(let q=o;q&&q!==r;q=q.parent)if(!q.visible)vis=false;return[n,vis?Array.from(M.multiplyMatrices(X,o.matrixWorld).elements,v=>+v.toFixed(5)):0]}))]};
+ const FR=[snap('rest')],PB=Object.fromEntries(H.parts.map((q,i)=>['part'+i,bone.get(q.bone)||'?']));
+ if(mode==='clips'){if(foe){for(const q in ALL)if(q!==k)ALL[q].P.pos.set(0,0,6);P.face=-foe}const N=+arg,g=k[0]==='g'&&MCLIP.base_g||{},B=MCLIP[k==='mixer'?'mixer':'base'],L={...B,...g},keep=B.hurt_head,kg=g.hurt_head;
+  for(const c in L){for(const rs of k==='mixer'&&!L[c].loop?[1,-1]:[1]){delete g.hurt_head;B.hurt_head=L[c];for(let i=0;i<N;i++){const t=L[c].dur*(i+.5)/N;P.react='head';P.reactS=rs;P.hurtT=.4;F.tw=0;for(let j=0;j<6;j++){P.st=t;P.state='hurt';pose(F,1)}if(foe)(window.TW=window.TW||[]).push(+F.tw.toFixed(2));applyHero(F,1);FR.push(snap(c+(rs<0?'~':'')+':'+t.toFixed(2)))}}}B.hurt_head=keep;if(kg)g.hurt_head=kg}
+ else{let sd=+seed||1;Math.random=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};const {FIGHTERS,G:GM,update,resetFighter,ARENA}=W,A=F,E=ALL[foe===k?(k==='g1'?'g2':'g1'):foe];FIGHTERS.length=0;FIGHTERS.push(A,E);for(let q=E.H.root;q;q=q.parent)q.visible=true;resetFighter(A,ARENA.x+5,ARENA.z,-1.57);resetFighter(E,ARENA.x-5,ARENA.z,1.57);
+  A.isPlayer=true;E.isPlayer=false;A.ai=A.ai||{};for(const f of FIGHTERS){f.P.mode='robot';f.P.K=1}GM.free=false;GM.squadBattle=false;window.__AI=1;const n=+arg*60;let seen={};
+  for(let i=0;i<n;i++){GM.state='fight';GM.timer=99;for(const f of FIGHTERS){f.P.hp=f.P.lag=Math.max(f.P.hp,f.S.hp*.7);if(i%600===300)f.P.uc=1;f.P.armLost=f.P.legLost=0}update(1/60);for(const f of FIGHTERS){pose(f,1/60);applyHero(f,1/60)}
+   if(i%5===0&&P.mode==='robot'&&P.K>=1&&!A.wreck){const nm=P.state+(P.mv?'.'+P.mv:'')+(P.react&&P.state==='hurt'?'.'+P.react:'');seen[nm]=(seen[nm]||0)+1;(window.TW=window.TW||[]).push(+(F.tw||0).toFixed(2));FR.push(snap(nm+':'+i))}}FR.seen=seen}
+ return {G,PB,FR,TW:window.TW,seen:FR.seen}},[type,mode,arg,foe,seed]);
+fs.writeFileSync(out,JSON.stringify(res));console.log(type,mode,Object.keys(res.G).length,'pieces',res.FR.length,'frames',res.seen?JSON.stringify(res.seen):'');await b.close()})();
