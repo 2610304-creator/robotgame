@@ -183,18 +183,18 @@ function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
 // pose overrides for the ultimate (right hand = -1 holds the sword)
 function ultAtkPose(F,setT){const P=F.P,t=P.st,R=-1,Lh=1,w=t<UA_T.wind,k=!w&&t<UA_T.hit+.18;
   if(P.uv==='side'){const TW=1.57;/* upper arm twisted 90° left: the bent forearm and blade lie flat across the body, then the elbow and torso unwind left -> right */
-    if(w){setT('chest',.1,.6);setT('waist',.05,.25);setT('hips',0,.15);setT('sh'+R,-1.45,TW,0);setT('el'+R,-1.55);setT('sh'+Lh,-.7,0,Lh*.35);setT('el'+Lh,-1.5);setT('th'+Lh,-.3);setT('kn'+Lh,.5);setT('th'+R,.25)}
-      else if(k){setT('chest',.15,-.55);setT('waist',.05,-.25);setT('hips',0,-.12);setT('sh'+R,-1.5,TW,0);setT('el'+R,-.1);setT('sh'+Lh,-.2,0,Lh*.75);setT('el'+Lh,-.7);setT('th'+R,-.55);setT('kn'+R,.55);setT('th'+Lh,.35)}
+    if(w){setT('chest',.1,.48);setT('waist',.05,.37);setT('hips',0,.15);setT('sh'+R,-1.45,TW-.37,0);setT('el'+R,-1.55);setT('sh'+Lh,-.7,0,Lh*.35);setT('el'+Lh,-1.5);setT('th'+Lh,-.3);setT('kn'+Lh,.5);setT('th'+R,.25)}
+      else if(k){setT('chest',.15,-.4);setT('waist',.05,-.4);setT('hips',0,-.12);setT('sh'+R,-1.5,TW,0);setT('el'+R,-.1);setT('sh'+Lh,-.2,0,Lh*.75);setT('el'+Lh,-.7);setT('th'+R,-.55);setT('kn'+R,.55);setT('th'+Lh,.35)}
       else{setT('chest',.1,-.4);setT('waist',0,-.15);setT('sh'+R,-1.35,TW,0);setT('el'+R,-.05)}}
   else{if(w){for(const q of[1,-1]){setT('sh'+q,-3.1,0,q*.08);setT('el'+q,-.6)}setT('chest',-.4);setT('waist',-.15);setT('th'+R,.3);setT('th'+Lh,-.5);setT('kn'+Lh,.5)}
-      else if(k){for(const q of[1,-1]){setT('sh'+q,-.75,0,q*.05);setT('el'+q,-.1)}setT('chest',.75);setT('waist',.3);setT('neck',-.35);setT('th'+R,-.9);setT('kn'+R,1.0);setT('th'+Lh,.4);setT('kn'+Lh,.45)}
+      else if(k){for(const q of[1,-1]){setT('sh'+q,-1,0,q*.08);setT('el'+q,-.1)}setT('chest',.75);setT('waist',.3);setT('neck',-.35);setT('th'+R,-.9);setT('kn'+R,1.0);setT('th'+Lh,.4);setT('kn'+Lh,.45)}
       else{setT('sh'+R,-1.1,0,R*.15);setT('el'+R,-.3);setT('chest',.25)}}
   return k?34:22}
 function ultPose(F,setT,dt=1/60){const P=F.P,t=P.st,R=-1,Lh=1,g=SW_T.grip,sp=Math.hypot(P.vel.x,P.vel.z);let rate;
   // 1) reach up with an open hand while the sword spins down  2) catch: the arm gives a little under the weight, knees dip
   // 3) bring the blade down in an arc into the ready grip
   if(t<g-.12){const u=ss(0,.35,t),br=Math.sin(t*6)*.04;setT('sh'+R,-2.85*u-.2,0,R*(.12+.1*u));setT('el'+R,-.15-.3*(1-u));setT('sh'+Lh,-.35,0,Lh*.45);setT('el'+Lh,-1.3);
-    setT('chest',-.18*u+br,R*.12);setT('waist',-.05*u);setT('neck',.42*u);rate=14}
+    setT('chest',-.18*u+br,R*.12);setT('waist',-.05*u);setT('neck',.2*u);rate=14}
   else if(t<g+.12){setT('sh'+R,-2.4,0,R*.18);setT('el'+R,-.75);setT('sh'+Lh,-.45,0,Lh*.5);setT('el'+Lh,-1.2);setT('chest',.06,R*.1);setT('neck',.15);
     if(sp<.6)for(const q of[1,-1]){setT('th'+q,-.38,0,q*.2);setT('kn'+q,.75);setT('ft'+q,-.3)}rate=30}
   else{const u=ss(g+.12,g+.25,t);setT('sh'+R,lerp(-2.0,-.95,u),0,R*lerp(.5,.18,u));setT('el'+R,lerp(-1.1,-.45,u));setT('sh'+Lh,-.3,0,Lh*.4);setT('el'+Lh,-.9);setT('chest',.05,R*.2*(1-u));setT('neck',0);rate=18}

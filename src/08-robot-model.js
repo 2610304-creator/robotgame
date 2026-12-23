@@ -657,11 +657,11 @@ if(VR){// mass-production layout: hood chest plate, door wings on the back, all 
     set(P('fender'+f),bn.th[s],[s*.44,-.3,0],[-PI/2,0,0],[.36,.66],'XYZ',[s*.55,.01,-.47]);P('fender'+f).host=bn.chest;
     set(P('tail'+f),bn.ft[s],[-s*.04,.12,.82],[0,PI,0],[.43,.54],'XYZ',[s*.29,.14,.2]);
     set(P('quarter'+f),bn.kn[s],[0,-.5,-.6],[-PI/2,s*PI/2,0],[.25,.44],'YXZ',[s*.06,.14,.43]);
-    WING.push(()=>{// door wings: each door stands upright, rear end up, swept out and back at the shoulder wheel's angle and leaned slightly back, above the wheel and clear of the roof;
+    WING.push(()=>{// door wings: each door stands upright, rear end up, lying in the plane of the back (nothing stands out behind), opened a little outwards, above the wheel and clear of the roof;
      // its inner bottom (front) corner sits on a compact hinge right on the outer upper corner of the back, beside the roof corner; the side window slides down inside the door
      const dp=P('door'+f),wp=P('window'+f),al=1.05,S=new V3(1,.9,.85);dp.bone=wp.bone=bn.chest;
      const lb=new THREE.Box3(),v=new V3();dp.g.updateMatrix();for(const o of dp.g.children){if(!o.isMesh)continue;o.updateMatrix();const Pp=o.geometry.attributes.position;for(let i=0;i<Pp.count;i++)lb.expandByPoint(v.fromBufferAttribute(Pp,i).applyMatrix4(o.matrix))}
-     const e=new V3(Math.sin(.7)*s,0,-Math.cos(.7)),Q=new Q4().setFromAxisAngle(e,-s*.26).multiply(new Q4().setFromEuler(_eu.set(0,-s*.7,0))).multiply(new Q4().setFromEuler(_eu.set(PI/2,0,0))),rx=roofX(),H=new V3(s*(rx+.1),Math.max(1.03,.5+.42/RS+.13),-.62),cor=new V3(0,lb.max.y,lb.max.z).multiply(S).multiplyScalar(1/RS).applyQuaternion(Q);
+     const YW=1.4,e=new V3(Math.sin(YW)*s,0,-Math.cos(YW)),Q=new Q4().setFromAxisAngle(new V3(0,0,-1),s*.2).multiply(new Q4().setFromAxisAngle(e,-s*.04)).multiply(new Q4().setFromEuler(_eu.set(0,-s*YW,0))).multiply(new Q4().setFromEuler(_eu.set(PI/2,0,0))),rx=roofX(),H=new V3(s*(rx+.1),1.03,-.57),cor=new V3(0,lb.max.y,lb.max.z).multiply(S).multiplyScalar(1/RS).applyQuaternion(Q);
      const M=new THREE.Matrix4().compose(H.clone().sub(cor),Q,S);M.decompose(dp.pR,dp.qR,dp.sR);
      dp.w0=wp.w0=.36;dp.w1=wp.w1=.54;delete dp.park;delete wp.park;delete dp.parkM;delete wp.parkM;dp.bump=wp.bump=new V3(s*.18,-.06,-.35);dp.park=wp.park=[0,.06];dp.parkOff=wp.parkOff=[s*.05,.3+(KZ-1)*2,-.05];
      wp.pR.copy(dp.pR);wp.qR.copy(dp.qR);wp.sR.copy(dp.sR);wp.ride=dp;
