@@ -52,7 +52,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     P.st+=dt;if((inp.b&&P.st>.15)||P.K<.9||G.state!=='fight'||(F.ai&&!F.isPlayer&&!inp.bh)){P.state='move';sfx.cannon()}}
   else if(P.state==='win'){P.vel.multiplyScalar(Math.pow(.01,dt))}
   else{
-    let ts=0;const mag=live?inp.mag:0;if(mag>.1)ts=mag>.82?S.run:S.walk*(mag/.82);if(P.can)ts*=.8;if(F.back)ts=Math.min(ts,S.walk*.8);if(inPuddle(F)||P.wet)ts*=.45;if(P.legLost)ts*=P.legLost>1?.3:.6;
+    let ts=0;const mag=live?inp.mag:0;if(mag>.1)ts=mag>.82?S.run:S.walk*(mag/.82);if(P.can)ts*=.8;if(F.back)ts=Math.min(ts,S.walk*.8);if(inPuddle(F)||P.wet)ts*=.45;if(P.legLost)ts*=P.legLost>1?.3:.6;if(F.stair&&F.stair.w>0)ts=Math.min(ts,S.run*lerp(1,F.stair.pace>0?.6:.66,ss(.05,.3,Math.abs(F.stair.pace))));// stairs are taken at a climbing pace
     if(P.tfMo>0){P.tfMo-=dt;if(onG&&Math.hypot(P.vel.x,P.vel.z)>6&&Math.random()<.5)puff(P.pos.x,P.pos.y+.15,P.pos.z,1,3,.7)}
     const k=1-Math.exp(-(onG?(P.tfMo>0?1.7+(1.4-P.tfMo)*4:11):3.5)*dt),dx=mag>.1?inp.x/inp.mag:0,dz=mag>.1?inp.z/inp.mag:0;
     P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k);
@@ -117,9 +117,9 @@ function footprint(F){const P=F.P,H=F.H,md=P.mode==='car'?(P.K<.02?'car':null):(
     R.rotation.copy(rs);R.position.copy(rp);R.updateMatrixWorld(true);
     r=r*1.05+.05;H._fp[k]=L?{c:[-1,-.5,0,.5,1].map(f=>[cx,cz+f*L]),r}:{c:[[cx,cz]],r}}
   return H._fp[k]||H._fp[(P.mode==='car'?'car':'robot')+H.HSC]||null}
-function collideFP(P,FP,st,bh){let hit=null;const c=Math.cos(P.face),s=Math.sin(P.face);for(const [lx,lz] of FP.c){const ox=lx*c+lz*s,oz=-lx*s+lz*c;_fpW9.set(P.pos.x+ox,P.pos.y,P.pos.z+oz);
-    const h=collide(_fpW9,FP.r,st,bh);if(h){P.pos.x=_fpW9.x-ox;P.pos.z=_fpW9.z-oz;hit=h}}return hit}
-function climbFP(P,FP){const c=Math.cos(P.face),s=Math.sin(P.face),[lx,lz]=FP.c[0];_fpW9.set(P.pos.x+lx*c+lz*s,P.pos.y,P.pos.z-lx*s+lz*c);return climbCol(_fpW9,FP.r)}
+function collideFP(P,FP,st,bh,sk){let hit=null;const c=Math.cos(P.face),s=Math.sin(P.face);for(const [lx,lz] of FP.c){const ox=lx*c+lz*s,oz=-lx*s+lz*c;_fpW9.set(P.pos.x+ox,P.pos.y,P.pos.z+oz);
+    const h=collide(_fpW9,FP.r,st,bh,sk);if(h){P.pos.x=_fpW9.x-ox;P.pos.z=_fpW9.z-oz;hit=h}}return hit}
+function climbFP(P,FP,sk){const c=Math.cos(P.face),s=Math.sin(P.face),[lx,lz]=FP.c[0];_fpW9.set(P.pos.x+lx*c+lz*s,P.pos.y,P.pos.z-lx*s+lz*c);return climbCol(_fpW9,FP.r,undefined,undefined,sk)}
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3))toggleTf(F);
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
@@ -136,12 +136,12 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   let gy=Math.max(groundAt(P.pos.x,P.pos.z,P.pos.y+Math.max(0,-P.vy*dt)),colTopAt(P.pos.x,P.pos.z,P.pos.y+Math.max(0,-P.vy*dt),(P.mode==='car'?1.5:P.pos.x>20000?1.4:1.1)*s));
   // showroom car: a kerb up to 1.15 m high (the doubled-up road decks with their plates and plaza steps) is driven onto as soon as the bumper reaches it; gentle slopes stay as they were
   if(P.mode==='car'&&P.pos.x>20000&&!P.wasAir){const fp=footprint(F);if(fp){const c=Math.cos(P.face),sn=Math.sin(P.face),y=P.pos.y+.35;for(const [lx,lz] of fp.c){const t=colTopAt(P.pos.x+lx*c+lz*sn,P.pos.z-lx*sn+lz*c,y,fp.r/.6);if(t>gy+.25)gy=t}}}
-  if(P.pos.y<=gy||(!P.wasAir&&P.vy<=0&&P.pos.y-gy<.6)){if(P.wasAir&&P.vy<-10){sfx.land();puff(P.pos.x,gy+.2,P.pos.z,8,5)}
+  if(P.pos.y<=gy||(!P.wasAir&&P.vy<=0&&P.pos.y-gy<(F.stair&&F.stair.w>0?1.3:.6))){if(P.wasAir&&P.vy<-10){sfx.land();puff(P.pos.x,gy+.2,P.pos.z,8,5)}
     if(P.wasAir&&P.mode==='robot'&&P.hp>0&&P.state==='move'&&(P.airTop??gy)-gy>5.5*s&&!(P.climbW>0)){const hv=F.kit==='mixer',hero=F.H.type==='speed';P.landD=P.landT=hero?.75:hv?.7:.55;P.vel.x*=.15;P.vel.z*=.15;
       puff(P.pos.x,gy+.2,P.pos.z,hv?22:14,hv?11:8,hv?1.8:1.3);if(hv){sfx.slam();burst(P.pos.x,gy+.3,P.pos.z,10,7,1)}if(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30)shake=Math.max(shake,hv?.55:.35)}
     P.pos.y=gy;P.vy=0;P.wasAir=false;P.airTop=gy}else{P.wasAir=true;P.airTop=Math.max(P.airTop??P.pos.y,P.pos.y)}
   if(P.landT>0){P.landT=Math.max(0,P.landT-dt);const u=1-P.landT/P.landD,k=Math.pow(u<.6?.08:Math.max(1e-3,ss(.6,1,u)),dt*60);P.vel.x*=k;P.vel.z*=k}
-  P.gy=gy;P.wet=inWater(P.pos.x,P.pos.z,P.pos.y);
+  P.gy=gy;P.wet=inWater(P.pos.x,P.pos.z,P.pos.y);stairStep(F,dt);
   {let tp=0;if(P.mode==='car'&&!P.wasAir){const f=fwd(F),y=P.pos.y+1;const gA=(x,z)=>P.pos.x>20000?Math.max(0,colTopAt(x,z,y,.3)):groundAt(x,z,y);tp=Math.atan2(gA(P.pos.x+f.x*1.9,P.pos.z+f.z*1.9)-gA(P.pos.x-f.x*1.9,P.pos.z-f.z*1.9),3.8)}P.pitch=lerp(P.pitch||0,tp,1-Math.exp(-10*dt))}
   if(P.mode==='car'&&Math.abs(P.carSpd||0)>11){const f=fwd(F);if(breakNear(P.pos.x+f.x*2.2,P.pos.y+1,P.pos.z+f.z*2.2,1.3,f.x,f.z,Math.abs(P.carSpd))){P.carSpd*=.8;if(F.isPlayer)shake=Math.max(shake,.25)}}
   {const f=fwd(F),cv=P.mode==='car'?P.carSpd||0:0;kickSmall(P.pos.x,P.pos.z,P.mode==='car'?f.x*cv:P.vel.x,P.mode==='car'?f.z*cv:P.vel.z,(P.mode==='car'?1.5:1.1)*s)}
@@ -150,13 +150,13 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   // the robot's real standing height (measured once; in the showroom re-measured twice a second and the tallest kept), so nothing hanging can pass through its head
   if(P.mode==='robot'&&P.K>.99&&(!F.H._bh||F.H._bhS!==F.H.HSC||(P.pos.x>20000&&time-(F.H._bhT||0)>.5))&&P.state!=='down'&&P.state!=='getup'){F.H._bhT=time;const B=new THREE.Box3().setFromObject(F.H.root),h=clamp(B.max.y-P.pos.y,2,20);F.H._bh=F.H._bhS===F.H.HSC?Math.max(F.H._bh||0,h):h;F.H._bhS=F.H.HSC}
   // showroom: the body's real footprint (measured unturned, per mode) instead of a thin core, so arms, cannons and bumpers stay out of the buildings
-  const FP=P.pos.x>20000?footprint(F):null;
+  const FP=P.pos.x>20000?footprint(F):null,sk=FP?stairSkip(F):null;// the steps of a flight he walks on do not stop him
   const hit=(()=>{const r=(P.mode==='car'?1.5:1.1)*s,st=P.wasAir?0:P.mode==='car'&&FP?1.15:.65,bh=(P.mode==='car'?1.6*s:(F.H._bh||3.6*s))*(FP?(P.climbW>0?1.25:1.08):1);let h1,h2;
-    if(FP){h1=collideFP(P,FP,st,bh);h2=collideFP(P,FP,st,bh)}else{h1=collide(P.pos,r,st,bh);h2=collide(P.pos,r,st,bh)}
+    if(FP){h1=collideFP(P,FP,st,bh,sk);h2=collideFP(P,FP,st,bh,sk);if(sk&&F.H.MIX)h2=collide(P.pos,1.75,st,bh,stairSkip(F,1))||h2}else{h1=collide(P.pos,r,st,bh);h2=collide(P.pos,r,st,bh)}
     for(const h of[h1,h2])if(h){const vn=P.vel.x*h.x+P.vel.z*h.z;if(vn<0){P.vel.x-=vn*h.x;P.vel.z-=vn*h.z}}return h1||h2})();
   // robot pushing into anything climbs up it (low ledges in a hop, walls and buildings hand over hand); over the top it walks on
   {const inp=F.inp,m=inp.mag||0;P.climb=false;if(P.mode==='robot'&&P.hp>0&&m>.3&&!pushed&&(P.state==='move'||P.state==='air'||P.state==='jump'||P.state===undefined)){
-    const C=FP?climbFP(P,FP):climbCol(P.pos,1.1*s,inp.x/m,inp.z/m);if(C&&(!hit||(inp.x*hit.x+inp.z*hit.z)/m<-.35)){const up=C.h-P.pos.y;
+    const C=FP?climbFP(P,FP,sk):climbCol(P.pos,1.1*s,inp.x/m,inp.z/m);if(C&&(!hit||(inp.x*hit.x+inp.z*hit.z)/m<-.35)){const up=C.h-P.pos.y;
       if(up<3.2*s)P.vy=Math.max(P.vy,Math.sqrt(2*-GRAV*(up+.6)));else{P.vy=Math.max(P.vy,9*s);P.climbW=.25;P.landT=0}P.climb=true;P.wasAir=true;P.airTop=P.pos.y}}}
   if(hit&&P.mode==='car'&&P.carSpd>9){const f=fwd(F),imp=-(f.x*hit.x+f.z*hit.z);
     if(imp>.55){sfx.crash();if(F.isPlayer)shake=Math.max(shake,.35);burst(P.pos.x-hit.x*1.4,P.pos.y+1,P.pos.z-hit.z*1.4,10,7);P.carSpd*=.35}

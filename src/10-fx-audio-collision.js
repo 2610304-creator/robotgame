@@ -32,8 +32,8 @@ const sfx={shot:()=>{noise(.07,.3,3200);tone(380,.08,'square',.07,110)},big:()=>
 
 // ---------- collisions ----------
 function nearCols(x,z,fn,R=1){if(x>20000&&OW2W.on&&ow2In(x)){ow2Cols(x,z,fn);return}if(x>20000){const si=Math.floor((x+HALF)/SHCS),sj=Math.floor((z+HALF)/SHCS);for(let i=si-R;i<=si+R;i++)for(let j=sj-R;j<=sj+R;j++){const L=SHC.get(shcK(i,j));if(L)for(const c of L)fn(c)}pwCols(SHOW.pw,x,z,fn);const m=(R+1)*SHCS;for(const d of SHOW.dyn)if(d.on&&Math.abs(d.x-x)<m+d.rs&&Math.abs(d.z-z)<m+d.rs)for(const c of d.cs)fn(c);return}const ci=Math.floor((x+HALF)/BS),cj=Math.floor((z+HALF)/BS);for(let i=ci-1;i<=ci+1;i++)for(let j=cj-1;j<=cj+1;j++){const L=cells.get(i*1024+j);if(L)for(const c of L)fn(c)}}
-function collide(p,r,step=0,bh=1.2){let hit=null;nearCols(p.x,p.z,c=>{
-  if(c.cam)return;if(p.y>=(c.h??1.8)-step-.03||p.y+bh<(c.y0||0))return;
+function collide(p,r,step=0,bh=1.2,sk=null){let hit=null;nearCols(p.x,p.z,c=>{
+  if(c.cam||(sk&&sk(c)))return;if(p.y>=(c.h??1.8)-step-.03||p.y+bh<(c.y0||0))return;
   if(c.r){const dx=p.x-c.cx,dz=p.z-c.cz,d=Math.hypot(dx,dz),m=c.r+r;if(d<m&&d>1e-4){p.x=c.cx+dx/d*m;p.z=c.cz+dz/d*m;hit={x:dx/d,z:dz/d}}return}
   if(c.rb){const dx=p.x-c.cx,dz=p.z-c.cz,lx=dx*c.c-dz*c.s,lz=dx*c.s+dz*c.c,qx=clamp(lx,-c.hx,c.hx),qz=clamp(lz,-c.hz,c.hz),ex=lx-qx,ez=lz-qz,d=Math.hypot(ex,ez);if(d>=r)return;let nx,nz,px,pz;
     if(d>1e-4){nx=ex/d;nz=ez/d;px=qx+nx*r;pz=qz+nz*r}else{const m=[c.hx+lx,c.hx-lx,c.hz+lz,c.hz-lz],k=m.indexOf(Math.min(...m));nx=k===0?-1:k===1?1:0;nz=k===2?-1:k===3?1:0;px=nx?nx*(c.hx+r):lx;pz=nz?nz*(c.hz+r):lz}
@@ -52,7 +52,7 @@ function colTopAt(x,z,y,r){let g=-1e9;nearCols(x,z,c=>{if(c.cam)return;const h=c
 function colOver(c,x,z,r){if(c.r)return Math.hypot(x-c.cx,z-c.cz)<c.r+r;if(c.rb){const dx=x-c.cx,dz=z-c.cz,lx=dx*c.c-dz*c.s,lz=dx*c.s+dz*c.c;return Math.hypot(Math.max(0,Math.abs(lx)-c.hx),Math.max(0,Math.abs(lz)-c.hz))<r}
   return Math.hypot(x-clamp(x,c.x0,c.x1),z-clamp(z,c.z0,c.z1))<r}
 // the obstacle you are pushing into (for climbing): thin poles don't count
-function climbCol(p,r,hx,hz){let best=null;nearCols(p.x,p.z,c=>{if(c.cam||c.nc||(c.r&&c.r<.6))return;const h=c.h??1.8;if(p.y>=h-.03||p.y+3<(c.y0||0))return;
+function climbCol(p,r,hx,hz,sk){let best=null;nearCols(p.x,p.z,c=>{if(c.cam||c.nc||(c.r&&c.r<.6)||(sk&&sk(c)))return;const h=c.h??1.8;if(p.y>=h-.03||p.y+3<(c.y0||0))return;
   let d;if(c.r)d=Math.hypot(p.x-c.cx,p.z-c.cz)-c.r;else if(c.rb){const dx=p.x-c.cx,dz=p.z-c.cz,lx=dx*c.c-dz*c.s,lz=dx*c.s+dz*c.c;d=Math.hypot(Math.max(0,Math.abs(lx)-c.hx),Math.max(0,Math.abs(lz)-c.hz))}
   else d=Math.hypot(p.x-clamp(p.x,c.x0,c.x1),p.z-clamp(p.z,c.z0,c.z1));if(d<r+.15&&(!best||h>best.h))best={h}});return best}
 function rayDist(o0,d0,max){let t=max;nearCols(o0.x,o0.z,c=>{if(c.r)return;let t0=0,t1=max,o=o0,d=d0,X0=c.x0,X1=c.x1,Z0=c.z0,Z1=c.z1;

@@ -55,3 +55,20 @@ def lens(M,U,L,pal=GLW,gap=.012,rim=.012):
     patch(M,[[tuple(p) for p in U],[tuple(p) for p in L]],pal,.010,.0025,sub=0,edge=False)
 def ear(M,x,y,z,r,prof,seg=28):
     for s in (1,-1):M.turn((s*x,y,z),(s*(x+.1),y,z),[(a,b*r,c) for a,b,c in prof],seg,.003)
+def flat(M,G,pal,th=.02,bev=.004,keel=True,soft=()):
+    """hard-faced plate: every inner row and column of the cage is a sharp fold (soft: columns left smooth)"""
+    n=len(G[0]);patch(M,G,pal,th,bev,sub=1,cr={i:1 for i in range(1,len(G)-1)},cc={j:1 for j in range(0 if keel else 1,n-1) if j not in soft})
+def louvre(M,T,B,cuts,pal,th=.016,tilt=.010,bev=.003):
+    """slats between an upper edge T and a lower edge B (rows of points, right half): one per (from, to) share of the height, the lower edge of each stands out by tilt"""
+    T=[np.array(p,float) for p in T];B=[np.array(p,float) for p in B]
+    for a,b in cuts:
+        r=[[tuple(t+(q-t)*v+np.array([.35*e,0,e])) for t,q in zip(T,B)] for v,e in ((a,0),(b,tilt))];patch(M,r,pal,th,bev,sub=1,cc={j:1 for j in range(1,len(T)-1)})
+def prow(M,I,O,z0,pal,th=.022,bev=.004):
+    """mask of truly flat faces: I = inner fold line (x, y, z) from top to foot (x=0: a keel, else a flat front as wide as the two inner lines),
+    O = outer edge (x, y); its depth starts at z0 and follows the plane of each face, so no face is warped"""
+    I=[np.array(p,float) for p in I];Z=[z0]
+    for k in range(1,len(I)):
+        a=I[k-1];b=np.array([*O[k-1],Z[-1]]);n=np.cross(b-a,I[k]-a);x,y=O[k];Z.append(a[2]-(n[0]*(x-a[0])+n[1]*(y-a[1]))/n[2])
+    G=[[tuple(p),(o[0],o[1],z)] for p,o,z in zip(I,O,Z)]
+    if I[0][0]>1e-6:G=[[(0,p[0][1],p[0][2])]+p for p in G]
+    flat(M,G,pal,th,bev,keel=I[0][0]<1e-6);return G

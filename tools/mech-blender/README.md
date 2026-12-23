@@ -17,3 +17,9 @@ Chugo's head sits 3 cm higher and 2 cm further back than before: the chin must c
 ## Eyes (V321)
 
 No eyeballs: `lens(M, U, L, pal, gap, rim)` in `head_kit.py` sets a flat light plate into a dark plate between the lids. `U` and `L` are its upper and lower edge; if `U` starts at x = 0 the plate runs across the face as one visor, otherwise there is one eye per side. Chugo has two slanted eyes, the mass-production units share a slim chevron visor, Slabshot has a heavy one.
+
+## Mask faces (V322)
+No human features: no nose, lips, cheekbones or chin pieces. Under the helmet's brow lies one dark eye slot with the lenses of V321, below it a
+single plain mask with two side slats and flat cheek guards, open nowhere. `head_kit.py`: `prow()` makes the mask from faces that are really
+planar (inner fold, outer edge, one depth), `flat()` a hard-faced plate, `louvre()` the side slats. The dark core behind reaches the temples, so
+no light shows through beside the eyes.

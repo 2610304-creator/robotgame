@@ -229,6 +229,55 @@ def run_legs(kind, c, a=1.395, b=1.395, legL=2.79):
 
 
 
+# ---------------------------------------------------------------- stairs (0.6 m up per metre); in the game 19b puts the feet on the real treads
+STAIRS = {
+    'stairUp':   dict(S=5.6, duty=.36, zc=1.32, h0=.1, bob=.07, yaw=.09, lst=.05, sway=.05, cc=.15, waist=.13, chest=.2, arm=.62, el=(1.1, .4), ab=.36, lift=.42, slope=.6),
+    'stairDown': dict(S=5.0, duty=.4, zc=.42, h0=.28, bob=.08, yaw=.05, lst=.045, sway=.05, cc=.07, waist=-.02, chest=.02, arm=.34, el=(.75, .2), ab=.42, lift=.3, slope=-.6),
+}
+STAIRS_HEAVY = {
+    'stairUp':   dict(S=4.0, duty=.4, zc=.8, h0=.04, bob=.08, yaw=.05, lst=-.04, sway=.08, cc=.06, waist=.08, chest=.17, arm=.4, el=(.5, .3), ab=.36, lift=.34),
+    'stairDown': dict(S=4.0, duty=.3, zc=.5, h0=.12, bob=.06, yaw=.03, lst=.055, sway=.08, cc=.04, waist=0, chest=0, arm=.2, el=(.45, .12), ab=.34, lift=.26),
+}
+
+
+def stairs(kind, heavy, k, legL=2.79):
+    """a flight at a run, two or three treads a step. Up: the trunk leans into the climb, the lead knee drives high and the foot is set down
+    flat, the rear leg straightens and rolls off its toe, the arms pump. Down: upright, knees soft, toe first, arms held wide for balance."""
+    g = dict(STAIRS[kind])
+    if heavy: g.update(STAIRS_HEAVY[kind])
+    S, beta, sl = g['S'], g['duty'], g['slope']; up = sl > 0; zc = g['zc']; zto = zc - beta * S; N = 24; keys = []; fx = .14 if heavy else -.02
+    pto = .5 if up else .4
+
+    def footq(u):
+        if u < beta:
+            a = u / beta; z = zc - beta * S * a
+            p = pto * smooth(max(0, (a - .6) / .4)) + (0 if up else .3 * (1 - smooth(min(1, a / .2))))
+            f = foot(fx, z, p); return (f[0], f[1] + sl * z, f[2], p, 0)
+        s = (u - beta) / (1 - beta); f0 = footq(beta - 1e-6); f1 = footq(0)
+        x = s - .6 * math.sin(2 * PI * s) / (2 * PI); e = smooth(min(1, s / .74)) if up else smooth(max(0, (s - .24) / .76))
+        p = f0[3] * (1 - smooth(min(1, s * 2.6))) - (.18 if up else .05) * math.sin(PI * s) + f1[3] * smooth(max(0, (s - .5) / .5))
+        return (fx + .05 * math.sin(PI * s), f0[1] + (f1[1] - f0[1]) * e + g['lift'] * math.sin(PI * s) ** 1.2, f0[2] + (f1[2] - f0[2]) * x, p, 0)
+
+    for i in range(N):
+        c = i / N; fR = footq(c); fL = footq((c - .5) % 1)
+        # up: the hips rise over the straightening leg; down: they sink into the landing knee
+        hy = -g['h0'] + g['bob'] * math.cos(4 * PI * (c - beta * (.85 if up else .0) - (0 if up else -.08)))
+        for f in (fR, fL):
+            r = .985 * legL
+            if f[1] < sl * f[2] + .1: hy = min(hy, math.sqrt(max(0, r * r - f[2] * f[2])) - legL + f[1])
+        cs, sn = math.cos(2 * PI * c), math.sin(2 * PI * c); armR = math.cos(2 * PI * (c - .46)); armL = -armR
+        keys.append((c, dict(
+            hp=(g['sway'] * math.sin(2 * PI * (c - .04)), hy, 0),
+            hips=((.05 if up else -.02), -g['yaw'] * cs, g['lst'] * sn),
+            waist=(g['waist'], (g['yaw'] + g['cc']) * .45 * cs, -g['lst'] * .6 * sn),
+            chest=(g['chest'] + .03 * abs(cs), (g['yaw'] + g['cc']) * .55 * cs, -g['lst'] * .4 * sn),
+            neck=((-.12 if up else .12), 0, 0),
+            shR=(-.06 - g['arm'] * armR * (1.1 if armR > 0 else .75), 0, g['ab']), shL=(-.06 - g['arm'] * armL * (1.1 if armL > 0 else .75), 0, g['ab']),
+            elR=-(g['el'][0] + g['el'][1] * max(0, armR)), elL=-(g['el'][0] + g['el'][1] * max(0, armL)),
+            fR=fR, fL=fL, knR=.4, knL=.4, ikR=1, ikL=1), 'B'))
+    return clip(1.0, keys, loop=True, lag={'el': .03, 'neck': .02}, mirror=False, rate=60) | dict(stride=S * k, kind=kind)
+
+
 # ---------------------------------------------------------------- stances
 STAND = dict(hp=(0, -.03, 0), fR=foot(.02, .1, yaw=.12), fL=foot(.02, -.08, yaw=.12), shR=(-.03, 0, .13), shL=(-.03, 0, .13), elR=-.12, elL=-.12)
 # fist stance: side R is the rear side (power hand); hips turned so R sits back, fists up by the chin
@@ -383,15 +432,16 @@ def sword_moves():
         (.8, P(sb), 'B')], lag={'el': .02, 'chest': -.01})
     # spinning wheel: coil against the turn, then both arms snap out level with the blades lying flat (edges leading) and stay
     # level for the whole turn; the body turns with the facing (the game spins it)
-    out = lambda tw: dict(shR=(-.12, -.22, 1.52), shL=(-.12, .22, 1.52), elR=(0, 0, 0), elL=(0, tw, 0))
+    # both arms the same, mirrored about the line of sight: neither forearm is turned over, the trunk faces straight ahead
+    out = dict(shR=(-.12, 0, 1.52), shL=(-.12, 0, 1.52), elR=(0, 0, 0), elL=(0, 0, 0))
     C['sweep'] = clip(.95, [
         (0, P(sb), 'O'),
         (.12, P(arm('R', -1.3, -.42, -.42), arm('L', .35, .5, -1.25), hp=(0, -.46, 0), hips=(0, -.3, 0), waist=(.06, -.15, 0), chest=(.38, -.35, 0),
                 fR=foot(.3, .3, yaw=.1), fL=foot(.3, -.3, yaw=.2)), 'I'),
-        (.24, P(out(PI), hp=(0, -.42, 0), hips=(0, .05, 0), waist=(.04, .05, 0), chest=(.12, .1, 0), fR=heel(foot(.3, .3, yaw=.1), .2),
+        (.24, P(out, hp=(0, -.42, 0), hips=(0, 0, 0), waist=(.04, 0, 0), chest=(.12, 0, 0), fR=heel(foot(.3, .3, yaw=.1), .2),
                 fL=heel(foot(.3, -.3, yaw=.2), .2)), 'L'),
-        (.66, P(out(PI), chest=(.12, .12, 0)), 'O'),
-        (.78, P(arm('R', -.3, 1.0, -.25), arm('L', -.3, 1.0, -.25, tw=PI * .5), hp=(0, -.36, 0), chest=(.15, 0, 0), fR=foot(.3, .3, yaw=.1),
+        (.66, P(out, chest=(.12, 0, 0)), 'O'),
+        (.78, P(arm('R', -.3, 1.0, -.25), arm('L', -.3, 1.0, -.25), hp=(0, -.36, 0), chest=(.15, 0, 0), fR=foot(.3, .3, yaw=.1),
                 fL=foot(.3, -.3, yaw=.2)), 'B'),
         (.95, P(sb), 'B')], lag={'el': .02}, gaze=True)
     C['heart'] = clip(1.0, [
@@ -582,6 +632,7 @@ def make(skel, ty='speed'):
     C = {}
     for kind in ('walk', 'run', 'sprint'):
         C[kind] = loco(kind, hv, k, 2.79)
+    for kind in STAIRS: C[kind] = stairs(kind, hv, k, 2.79)
     C.update(hero_moves(hv))
     if not hv: C.update(sword_moves())
     C.update(misc(hv, ty, k))
