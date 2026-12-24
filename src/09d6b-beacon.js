@@ -30,7 +30,7 @@ function bcBuild(G){const D=bcData(),MP=shMatsP(),x=OW2X,z=OW2Z,Y=OW2.oct.TOP+1.
   const fa=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.72,roughness:.42}),far=bcMetal(fa,0,1.5,Y);
   // warm light behind the tower's windows
   {const m=near.room=MP.room.clone(),f=MP.room.onBeforeCompile;m.defines=MP.room.defines;m.extensions=MP.room.extensions;m.onBeforeCompile=(s,r)=>{f(s,r);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>','totalEmissiveRadiance*=vec3(1.7,1.05,.5);\n#include <lights_physical_fragment>')};m.customProgramCacheKey=()=>'bcnroom'}
-  const inst=(g,m,y)=>{const I=new THREE.InstancedMesh(g,m,4),M=new THREE.Matrix4();for(let k=0;k<4;k++)I.setMatrixAt(k,M.makeRotationY(k*PI/2));I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(12).fill(1),3);
+  const inst=(g,m,y)=>{const I=new THREE.InstancedMesh(g,m,4),M=new THREE.Matrix4();for(let k=0;k<4;k++)I.setMatrixAt(k,M.makeRotationY(k*PI/2+PI/4))/* its gates face the four open avenues; the grand one (09d6d) ends at one of them */;I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(12).fill(1),3);
     I.position.set(x,y,z);I.frustumCulled=false;I.receiveShadow=true;I.updateMatrixWorld(true);G.add(I);return I};
   const TC={brass:0xb87a2a,steel:0x7d6544,gun:0x43372b,dark:0x1d1916};
   for(const n of['b200','b201','b202']){const b=D[n],l=D[n+'_l'],y=Y+b.meta.y,q={y,h:n==='b202'?285:n==='b201'?403:312,meta:b.meta};
@@ -70,4 +70,4 @@ function bcBuild(G){const D=bcData(),MP=shMatsP(),x=OW2X,z=OW2Z,Y=OW2.oct.TOP+1.
 function bcTick(){const c=camera.position,k=OW2.sky.scale.y;BCN.line.position.y=430-(60+Math.min(1500,Math.max(0,c.y)))/k;const d=Math.hypot(c.x-OW2X,c.z-OW2Z);for(const q of BCN.mods){const v=Math.max(0,q.y-c.y,c.y-q.y-q.h),n=Math.hypot(Math.max(0,d-150),v)<BCN.R0;if(q.on!==n){q.on=n;for(const m of q.n)m.visible=n;for(const m of q.f)m.visible=!n}}}
 // colliders: every octagon as four turned boxes, the buttresses as turned boxes
 function bcCols(rb){const Y=OW2.oct.TOP+1.1;for(const q of BCN.mods){const y=Y+q.meta.y;for(const [A,y0,y1] of q.meta.oct)for(let k=0;k<4;k++)rb(OW2X,OW2Z,2*A,2*A*Math.tan(PI/8),k*PI/4,y+y0,y+y1);
-  for(const [a,x,hw,r0,r1,h] of q.meta.fin)for(let k=0;k<4;k++){const t=a+k*PI/2,c=Math.cos(t),s=Math.sin(t),z=-(r0+r1)/2;rb(OW2X+x*c+z*s,OW2Z-x*s+z*c,2*hw,r1-r0,t,y,y+h)}}}
+  for(const [a,x,hw,r0,r1,h] of q.meta.fin)for(let k=0;k<4;k++){const t=a+k*PI/2+PI/4,c=Math.cos(t),s=Math.sin(t),z=-(r0+r1)/2;rb(OW2X+x*c+z*s,OW2Z-x*s+z*c,2*hw,r1-r0,t,y,y+h)}}}
