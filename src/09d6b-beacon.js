@@ -57,10 +57,10 @@ function bcBuild(G){const D=bcData(),MP=shMatsP(),x=OW2X,z=OW2Z,Y=OW2.oct.TOP+1.
     const rows=[['#2b383e',.96,150,.34],['#1c2a31',.78,150,.6],['#101a20',.56,170,.9]],LC=['255,180,90','255,196,120','255,170,80','79,214,208','255,92,110'];
     for(const [col,hm,n,la] of rows)for(let i=0;i<n;i++){const w=24+r()*64,tall=r()<.2,h=Hh*hm*(tall?.72+r()*.28:.26+r()*.4),x0=(i+r())/n*W,st=2+Math.floor(r()*4),q0=[];let q=w,y=0;
       for(let s=0;s<st;s++){const hh=h/st*(.7+r()*.6);q0.push([q,y,hh]);y+=hh;q*=.6+r()*.3}const nl=Math.floor(w*h/150),L=[];
-      for(let k=0;k<nl;k++){const [a,b,e]=q0[Math.floor(r()*st)];L.push([(Math.round((r()-.5)*a/4*.86))*4,b+Math.floor(r()*e/5)*5,r()<.12?3:1.6,LC[Math.floor(r()**1.5*5)],la*(.2+.8*r()*r())])}
+      for(let k=0;k<nl;k++){const [a,b,e]=q0[Math.floor(r()*st)];L.push([(Math.round((r()-.5)*a/4*.86))*4,b+Math.floor(r()*e/5)*5,r()<.12?3:1.6,LC[Math.floor(r()**1.5*5)],Math.min(1,la*(.45+1.1*r()*r()))])}
       const sg=r()<.16?[(r()-.5)*w*.4,h*(.25+r()*.35),4+r()*7,18+r()*34,LC[2+Math.floor(r()*3)]]:null;
       for(const dx of[0,-W,W]){const X=x0+dx;if(X+w<0||X-w>W)continue;for(const [a,b,e] of q0){g.fillStyle=col;g.fillRect(X-a/2,Hh-b-e,a,e+1);g.fillStyle='rgba(255,220,170,.05)';g.fillRect(X-a/2,Hh-b-e,a*.3,e)}
-        g.fillStyle=col;if(tall)g.fillRect(X-1.5,Hh-y-h*.12,3,h*.12);for(const [a,b,e,l,o] of L){g.fillStyle=`rgba(${l},${o.toFixed(2)})`;g.fillRect(X+a,Hh-b-3,2,e)}
+        g.fillStyle=col;if(tall)g.fillRect(X-1.5,Hh-y-h*.12,3,h*.12);for(const [a,b,e,l,o] of L){g.fillStyle=`rgba(${l},${o.toFixed(2)})`;g.fillRect(X+a,Hh-b-3,2.4,e+.6)}
         if(sg){g.fillStyle=`rgba(${sg[4]},${(la*.75).toFixed(2)})`;g.fillRect(X+sg[0],Hh-sg[1]-sg[3],sg[2],sg[3])}}}
     const f=g.createLinearGradient(0,0,0,Hh);f.addColorStop(0,'rgba(30,39,44,0)');f.addColorStop(.6,'rgba(30,39,44,.08)');f.addColorStop(.9,'rgba(30,39,44,.6)');f.addColorStop(1,'rgba(30,39,44,1)');g.globalCompositeOperation='source-atop';g.fillStyle=f;g.fillRect(0,0,W,Hh);
     const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.repeat.set(3,1);t.anisotropy=4;
