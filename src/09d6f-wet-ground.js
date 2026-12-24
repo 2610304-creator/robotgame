@@ -43,14 +43,15 @@ function wetMat(src,o){const m=src.clone(),f=src.onBeforeCompile,ck=src.customPr
     wq=instanceMatrix*wq;wn=mat3(instanceMatrix)*wn;
     #endif
     vWG=vec3(modelMatrix[3].x-${OW2X}.,modelMatrix[3].y,modelMatrix[3].z)+mat3(modelMatrix)*wq.xyz;vWU=wn;vWL=position.y;}`);
-    s.fragmentShader=WET_FN+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    stUse(s);s.fragmentShader=WET_FN+ST_FN+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     float wetK=smoothstep(.75,.95,normalize(vWU).y)*step(dot(vWG.xz,vWG.xz),2.5e8)${o.low?`*(1.-smoothstep(${o.low.toFixed(1)},${(o.low+.5).toFixed(1)},vWL))`:''};
     if(wetK>0.){vec3 wv=vWG-(cameraPosition-vec3(${OW2X}.,0.,0.));float wd=length(wv);wv/=wd;
       vec2 wa=texture2D(wetN,vWG.xz/210.).rg,wb=texture2D(wetN,vWG.zx/47.).rg;float wet=smoothstep(.34,.62,wa.x*.62+wb.y*.38);
       vec2 wn=(texture2D(wetN,vWG.xz/73.).rg-.5)*(.009-.004*wet)*(1.-smoothstep(80.,500.,wd));
       float wf=pow(1.-clamp(-wv.y,0.,1.),4.);vec3 wm=wetMirror(vWG,wv,wet,wn);
       diffuseColor.rgb*=mix(1.,${o.k.toFixed(3)}*(1.-.35*wet),wetK);roughnessFactor=mix(roughnessFactor,mix(.62,.3,wet),wetK);
-      totalEmissiveRadiance+=wetK*(wm*(.13+1.05*wf)*(.55+.45*wet)+vec3(.017,.040,.050)*(.1+1.3*wf)*(.3+.7*wet))*${(o.r===undefined?1:o.r).toFixed(2)};}`)
+      totalEmissiveRadiance+=wetK*(wm*(.13+1.05*wf)*(.55+.45*wet)+vec3(.017,.040,.050)*(.1+1.3*wf)*(.3+.7*wet))*${(o.r===undefined?1:o.r).toFixed(2)};}
+    ${o.av?'':`totalEmissiveRadiance+=stFace(vWG,normalize(vWU))*(min(diffuseColor.rgb,vec3(.06))*2.7+.03);`}`)
       // the low sun would lay a grey veil over every flat face
       .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=1.-.92*wetK;reflectedLight.indirectSpecular*=1.-.55*wetK;')};
   m.customProgramCacheKey=()=>ck+'|wet'+(o.key||'')+(o.av?'a':'')+(o.low||'')+o.k+(o.r===undefined?'':o.r);return m}

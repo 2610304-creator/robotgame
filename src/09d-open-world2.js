@@ -240,7 +240,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
       let nx=uz,nz=-ux;if(nx*((ax+bx)/2-cx)+nz*((az+bz)/2-cz)<0){nx=-nx;nz=-nz}const t0=L*.15,P=(t,l)=>[ax+ux*t+nx*l,az+uz*t+nz*l];
       OW2.ob.push([ax,az,bx,bz,40,0,yt+2]);for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(14,ax,az,bx,bz,y,y+(i%2?.22:.2),26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.22:.2]);
         for(const e of[-1,1]){const seg=(ta,tb)=>{const [px,pz]=P(ta,e*13.4),[qx,qz]=P(tb,e*13.4);strip(7,px,pz,qx,qz,y,y+3.6,1.2,.6);fine(()=>{const [lx,lz]=P(ta,e*12.76),[mx,mz]=P(tb,e*12.76);strip(1,lx,lz,mx,mz,y+2.25,y+2.39,.1)})};
-          fine(()=>{for(let t=30;t<L-10;t+=60){const [lx,lz]=P(t,e*13.4),[hx,hz]=P(t,e*11.4);const g=y+Math.min(18,(decks.find(v=>v>y)||1e9)-4.5-y);box(0,lx,y+3.6,g,lz,.5,.5,.6,yaw);box(0,hx,g-.4,g,hz,4.4,.6,.6,yaw);box(9,hx-nx*e*1.4,g-.55,g-.4,hz-nz*e*1.4,1.6,.8,1,yaw)}});if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
+          fine(()=>{for(let t=30;t<L-10;t+=60){const [lx,lz]=P(t,e*13.4),[hx,hz]=P(t,e*11.4);const g=y+Math.min(18,(decks.find(v=>v>y)||1e9)-4.5-y);box(0,lx,y+3.6,g,lz,.5,.5,.6,yaw);box(0,hx,g-.4,g,hz,4.4,.6,.6,yaw);box(9,hx-nx*e*1.4,g-.55,g-.4,hz-nz*e*1.4,1.6,.8,1,yaw);(OW2.xl=OW2.xl||[]).push([hx-nx*e*1.4,hz-nz*e*1.4,g-.5,y+.22,-nx*e,-nz*e])}});if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
           fine(()=>{const [px,pz]=P(0,e*14.2),[qx,qz]=P(L,e*14.2);strip(1,px,pz,qx,qz,y-2.6,y-2,.4)})}}
       for(let t=70;t<L-30;t+=140){if(Math.abs(t-t0)<40)continue;const [px,pz]=P(t,0);if(avLat(px,pz)<95||nearEX(px,pz,30))continue;
         for(const e of[-1,1]){const [qx,qz]=P(t,e*17);box(0,qx,0,yt,qz,4,6,.5,yaw)}for(const y of decks)box(0,px,y-7,y-4,pz,38,4,.55,yaw)}
@@ -257,11 +257,11 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const o of SG.get((i+a)*1e5+j+b)||[]){const m=(w+o[4])/2+.5;
       if(segD(S[0],S[1],o[0],o[1],o[2],o[3])<m||segD(S[2],S[3],o[0],o[1],o[2],o[3])<m||segD(o[0],o[1],S[0],S[1],S[2],S[3])<m||segD(o[2],o[3],S[0],S[1],S[2],S[3])<m||(sg(S[0],S[1],o)*sg(S[2],S[3],o)<0&&sg(o[0],o[1],S)*sg(o[2],o[3],S)<0))u.add(o[5])}
     while(u.has(S[5])&&S[5]<4)S[5]++;const k=i*1e5+j;if(!SG.has(k))SG.set(k,[]);SG.get(k).push(S);return .326+S[5]*.005};
-  const street=(a,b,sw,tr)=>{const [ax,az]=a,[bx,bz]=b,mx=(ax+bx)/2,mz=(az+bz)/2;if(cliff(ax,az)||cliff(bx,bz)||inShaft(mx,mz,0)||nearEX(mx,mz,0))return;const y=gy(mx,mz),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
-    let h=0;if(y<1){h=lvl(ax,az,bx,bz,sw);const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,h])}
+  const street=(a,b,sw,tr,zn)=>{const [ax,az]=a,[bx,bz]=b,mx=(ax+bx)/2,mz=(az+bz)/2;if(cliff(ax,az)||cliff(bx,bz)||inShaft(mx,mz,0)||nearEX(mx,mz,0))return;const y=gy(mx,mz),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
+    let h=0;if(y<1){h=lvl(ax,az,bx,bz,sw);const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,h,undefined,zn])}
     if(y>1){if(rnd()<.4)rnd();return}  // nothing on the plaza (the draws are kept, so the rest of the map stays as it was)
     box(14,mx,y,y+h,mz,sw,L+sw,3.9,yaw);
-    if(rnd()<.4)fine(()=>{const c=Math.cos(yaw),s=Math.sin(yaw),e=rnd()<.5?-1:1,px=mx+c*e*(sw/2+3),pz=mz-s*e*(sw/2+3);if(octR(px,pz)<OW2.stair[2]+3)return;box(0,px,y,y+16,pz,1,1,.6);box(2,px-c*e*2.5,y+15.4,y+16.2,pz+s*e*2.5,1.4,4.5,1,yaw)})};
+    if(rnd()<.4)rnd()};// the lamps stand in 09d6g (the draws are kept)
   const deckCell=(D,C)=>{const E=D.E,{i,j}=C,U=D.U,V=D.V,a0=U[i],a1=U[i+1],b0=V[j],b1=V[j+1],W=D.W,yaw=D.a,sw=D.T.sw,[x,z]=W((a0+a1)/2,(b0+b1)/2);
     box(13,x,E-6,E,z,a1-a0,b1-b0,.45,yaw);
     for(const [ua,va,ub,vb,du,dv,ni,nj] of[[a0,b0,a0,b1,-1,0,i-1,j],[a1,b0,a1,b1,1,0,i+1,j],[a0,b0,a1,b0,0,-1,i,j-1],[a0,b1,a1,b1,0,1,i,j+1]]){
@@ -275,8 +275,8 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
       fine(()=>{for(const e of[-1,1]){const [px,pz]=W((C.u0+C.u1)/2+e*12.3,(C.v0+C.v1)/2),[qx,qz]=W((C.u0+C.u1)/2,(C.v0+C.v1)/2+e*12.3);box(1,px,4,E+26,pz,.6,4,1,yaw);box(1,qx,4,E+26,qz,4,.6,1,yaw)}})}};
   const kindOf=(t,w,d)=>t==='core'&&w>45&&d>45?'tower':t==='slab'?'slab':'bld';let nb=0;
   for(const D of DIS){yield;const T=D.T,sw=T.sw,U=D.U,V=D.V,W=D.W,E=D.E;
-    for(let i=0;i<U.length;i++)for(let j=0;j<V.length-1;j++)if(D.mine(U[i],(V[j]+V[j+1])/2))street(W(U[i],V[j]),W(U[i],V[j+1]),sw,1);
-    for(let j=0;j<V.length;j++)for(let i=0;i<U.length-1;i++)if(D.mine((U[i]+U[i+1])/2,V[j]))street(W(U[i],V[j]),W(U[i+1],V[j]),sw,-1);
+    for(let i=0;i<U.length;i++)for(let j=0;j<V.length-1;j++)if(D.mine(U[i],(V[j]+V[j+1])/2))street(W(U[i],V[j]),W(U[i],V[j+1]),sw,1,D.t);
+    for(let j=0;j<V.length;j++)for(let i=0;i<U.length-1;i++)if(D.mine((U[i]+U[i+1])/2,V[j]))street(W(U[i],V[j]),W(U[i+1],V[j]),sw,-1,D.t);
     for(const C of D.C.values()){nb++;const {u0,u1,v0,v1,x,z}=C,bw=u1-u0,bd=v1-v0,r=Math.hypot(x-cx,z-cz),dens=clamp(1-r/CITY,0,1),hf=(.55+ow2Noise(x/900,z/900)*.9)*(.6+dens*.7),y0=gy(x,z);
       const hMin=Math.max(12,T.h[0]*hf),hMax=Math.max(hMin+12,T.h[1]*hf),zb={zone:D.t,yaw:D.a};
       // a deck that would cut into the stands round the plaza is left out (its cell is planned all the same)
@@ -350,7 +350,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   OW2.BR=BR;yield*ow2BldPlan();yield;
   // the plaza wall: four petals over the four ramp avenues, which pass through their gates
   OW2.pw=pwAdd(G,[0,1,2,3].map(k=>({x:cx,y:TOP+1.1,z:cz,a:k*PI/2})));
-  yield;bcBuild(G);gavBuild(G);yield*twBuild(G,{octR,avLat,inShaft,nearEX});yield;yield*sgBuild(G);yield;airBuild(G);
+  yield;bcBuild(G);gavBuild(G);yield*twBuild(G,{octR,avLat,inShaft,nearEX});yield;yield*sgBuild(G);yield;yield*stBuild(G,{octR,inShaft,nearEX});yield;airBuild(G);
   OW2.stat={map:K.flush(),lots:OW2.lots.length,blocks:nb,bridges:BR.length,decks:DIS.filter(D=>D.E).length};G.visible=false;
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
@@ -366,7 +366,7 @@ function ow2Tick(){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&(G.free||CB
   // the stands: every step near the camera, flights as slopes further out
   for(const S of OW2.stS||[]){const n=S.d(px,camera.position.y,pz)<400;S.g[0].visible=n;S.g[1].visible=!n}
   // on foot the spectator camera does not run: the sky follows the camera here
-  if(OW2W.on&&OW2.sky){OW2.sky.position.copy(camera.position);OW2.sky.scale.setScalar(camera.far*.9/4000)}ow2GroundTick();ow2BldTick();pwTick(OW2.pw);bcTick();gavTick();twTick();sgTick();airTick();wetTick()}
+  if(OW2W.on&&OW2.sky){OW2.sky.position.copy(camera.position);OW2.sky.scale.setScalar(camera.far*.9/4000)}ow2GroundTick();ow2BldTick();pwTick(OW2.pw);bcTick();gavTick();twTick();sgTick();airTick();wetTick();stTick()}
 // spectator camera: looks where the drag points, moves on the ground plane with the stick, climbs/sinks with the buttons
 function ow2Cam(dt,S=OW2.sp,B=null){let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const ky=1-Math.exp(-16*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);

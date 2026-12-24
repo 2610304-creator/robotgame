@@ -89,3 +89,12 @@ roads, deck modules, yards at a building's foot, the grand avenue). Dry colour d
 in the shader, with nothing drawn twice: the golden tower through the gaps of the plaza wall, the avenue's pylon lamps, the fighters as dark shapes
 (`wetTick`). If the tower, the petals or the pylons change, change `wetW`/`wetE` and the numbers in `wetMirror` too. Broken pylons keep their
 mirror image. The stands' stairs are dark stone now.
+
+Street light (V356, `src/09d6g-street-light.js`, model `tools/showroom-blender/b240_lamp.py`: `PAT='^b2[0-4]' DEST=09d6a-city-data.js NAME=CT_DATA
+node pack.mjs`): lamps of one own design along the streets, ring roads and avenues of map 2, one colour per kind of district (`ST_COL`). No light
+source of three.js is used. The light of lamps, low signs and tower gates is drawn from above into two pictures (`stDraw`: 1.5 m a texel round the
+camera, and the whole city once); ground and walls read them through `stFace`. `stMat(material,{dark,top,sign})` gives a material this light: `dark`
+holds pale colours down (old buildings), `sign` adds the light of a tower's own signs from a small picture per tower (`stAtlas`). Mirror images of
+the lamps in the wet road are flat streaks lifted a little off the floor; the alpha of the near picture holds the ground plans of towers and old
+buildings, so a streak fades before it meets a wall. `stPlan` keeps lamps off roads, piers, buildings, shafts and canals; `stCols` makes them solid
+on foot. The golden avenue takes none of this light.

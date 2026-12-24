@@ -69,15 +69,15 @@ function twGlow(col){const m=new THREE.MeshBasicMaterial({color:col,toneMapped:f
     s.fragmentShader='varying float vTY;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(vTY<26.)diffuseColor.rgb*=mix(1.,.3,clamp((vTY-3.)/18.,0.,1.))*mix(.2,1.,smoothstep(.06,.1,fract(vTY/3.1)));')};
   m.customProgramCacheKey=()=>'twg';return m}
 function*twBuild(G,q){const D=bcData(),MP=shMatsP();yield*twPlan(D,q);yield;const t0=performance.now();
-  const C={gun:0x20262b,dark:0x101418,steel:0x3a4046,brass:0x8a6028,conc:0x212529},GC={glowA:0xd98a3a,glowC:0x2f7f88,glowR:0xc03a30},near={room:twRoom()};for(const k in GC)near[k]=twGlow(GC[k]);const fg=twGlow(0xffffff);for(const k in C)near[k]=twMetal(MP[k==='conc'?'gun':k],C[k]);
-  const win=twWin(),fa=twMetal(new THREE.MeshStandardMaterial({color:0x626262,vertexColors:true,metalness:.4,roughness:.78}));TW.G=new THREE.Group();G.add(TW.G);
+  const C={gun:0x20262b,dark:0x101418,steel:0x3a4046,brass:0x8a6028,conc:0x212529},GC={glowA:0xd98a3a,glowC:0x2f7f88,glowR:0xc03a30},near={room:twRoom()};for(const k in GC)near[k]=twGlow(GC[k]);const fg=twGlow(0xffffff);for(const k in C)near[k]=stMat(twMetal(MP[k==='conc'?'gun':k],C[k]),{sign:1});
+  const win=twWin(),fa=stMat(twMetal(new THREE.MeshStandardMaterial({color:0x626262,vertexColors:true,metalness:.4,roughness:.78})),{sign:1,top:.4});TW.G=new THREE.Group();G.add(TW.G);
   const mk=(g,m,A,B,cap,sh)=>{const I=new THREE.InstancedMesh(g,m,cap);I.instanceMatrix=A;I.instanceColor=B;I.count=0;I.visible=false;I.frustumCulled=false;I.receiveShadow=sh;I.position.set(OW2X,0,OW2Z);TW.G.add(I);return I},
     at=(n,c)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*c),c);a.setUsage(THREE.DynamicDrawUsage);return a};
-  for(const t of TW.T){if(!t.n)continue;yield;const c0=Math.min(TW.cap,t.n);t.L=[[at(c0,16),at(c0,3),c0,[],0],[at(t.n,16),at(t.n,3),t.n,[],0]];
+  for(const t of TW.T){if(!t.n)continue;yield;const c0=Math.min(TW.cap,t.n);t.L=[[at(c0,16),at(c0,3),c0,[],0,at(c0,3)],[at(t.n,16),at(t.n,3),t.n,[],0,at(t.n,3)]];t.q=[2/Math.max(t.w,t.d),1/t.h];
     for(const m of D[t.bl].parts[0].mats)t.L[0][3].push(mk(shGeo(D[t.bl],m),near[m.m]||MP[m.m]||near.gun,t.L[0][0],t.L[0][1],c0,true));
     // the light model: its metals in one mesh with their colours, windows, lights
     const sv={};for(const k in near)if(k!=='room'){sv[k]=MP[k];MP[k]=near[k]}const f=ow2BFar(D[t.bl+'_l']);for(const k in sv)MP[k]=sv[k];
-    for(const [g,m] of f)t.L[1][3].push(mk(g,m===MP.room?win:m===OW2BL.FM.g?fg:m===OW2BL.FM.a||m===OW2BL.FM.b?fa:m,t.L[1][0],t.L[1][1],t.n,false));t.r=Math.hypot(t.w,t.d)/2}
+    for(const [g,m] of f)t.L[1][3].push(mk(g,m===MP.room?win:m===OW2BL.FM.g?fg:m===OW2BL.FM.a||m===OW2BL.FM.b?fa:m,t.L[1][0],t.L[1][1],t.n,false));t.r=Math.hypot(t.w,t.d)/2;for(const l of t.L)for(const I of l[3])I.geometry.setAttribute('twi',l[5])/* the signs' light on the walls (09d6g) */}
   TW.stat.ms=Math.round(performance.now()-t0)}
 // refill the lists when the camera has moved or turned, or every half second
 function twTick(){if(!TW.G)return;const c=camera.position,L=TW.last,now=performance.now();camera.updateMatrixWorld();const e=camera.matrixWorld.elements;
@@ -86,7 +86,7 @@ function twTick(){if(!TW.G)return;const c=camera.position,L=TW.last,now=performa
   for(let i=Math.floor((c.x-R)/500);i<=Math.floor((c.x+R)/500);i++)for(let j=Math.floor((c.z-R)/500);j<=Math.floor((c.z+R)/500);j++)for(const n of TW.H.get(i*100000+j)||[]){const p=TW.P[n],t=TW.T[p.k],h=t.h*p.sy,d=Math.hypot(p.x-c.x,p.z-c.z)-t.r;if(d>R)continue;
     sp.center.set(p.x,h/2,p.z);sp.radius=Math.hypot(t.r,h/2+40)+20+.06*Math.max(0,d);if(!TW.fr.intersectsSphere(sp))continue;const nr=Math.hypot(Math.max(0,d),Math.max(0,c.y-h))<TW.R0&&t.L[0][4]<t.L[0][2],l=t.L[nr?0:1],o=l[4]++,a=l[0].array,b=l[1].array,k=o*16;
     a[k]=p.c*p.sx;a[k+1]=0;a[k+2]=-p.s*p.sx;a[k+3]=0;a[k+4]=0;a[k+5]=p.sy;a[k+6]=0;a[k+7]=0;a[k+8]=p.s*p.sx;a[k+9]=0;a[k+10]=p.c*p.sx;a[k+11]=0;a[k+12]=p.x-OW2X;a[k+13]=0;a[k+14]=p.z-OW2Z;a[k+15]=1;
-    b[o*3]=p.tone*(1+.1*p.warm);b[o*3+1]=p.tone;b[o*3+2]=p.tone*(1.12-.2*p.warm)}
-  for(const t of TW.T)if(t.L)for(const l of t.L){if(l[4]){for(const [A,s] of[[l[0],16],[l[1],3]]){A.updateRange.offset=0;A.updateRange.count=l[4]*s;A.needsUpdate=true}}for(const I of l[3]){I.count=l[4];I.visible=l[4]>0}}}
+    b[o*3]=p.tone*(1+.1*p.warm);b[o*3+1]=p.tone;b[o*3+2]=p.tone*(1.12-.2*p.warm);l[5].array[o*3]=n;l[5].array[o*3+1]=t.q[0];l[5].array[o*3+2]=t.q[1]}
+  for(const t of TW.T)if(t.L)for(const l of t.L){if(l[4]){for(const [A,s] of[[l[0],16],[l[1],3],[l[5],3]]){A.updateRange.offset=0;A.updateRange.count=l[4]*s;A.needsUpdate=true}}for(const I of l[3]){I.count=l[4];I.visible=l[4]>0}}}
 // colliders: the blocks of each tower as turned boxes
 function twCols(rb){for(const p of TW.P)for(const [x,z,hx,hz,y0,y1] of TW.T[p.k].box)rb(p.x+(x*p.c+z*p.s)*p.sx,p.z+(-x*p.s+z*p.c)*p.sx,2*hx*p.sx,2*hz*p.sx,p.ya,y0*p.sy,y1*p.sy)}

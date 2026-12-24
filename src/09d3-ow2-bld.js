@@ -75,11 +75,12 @@ function*ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
   if(drop.size){const Q=P.filter((_,i)=>!drop.has(i));OW2BL.plaza=[...drop].map(i=>T[P[i][0]].bl).join(' ');P.length=0;for(const p of Q)P.push(p);for(const t of T)t.n=0;for(const p of P)T[p[0]].n++}
   // spatial hash (400 m) and the instanced meshes: per building a near set (full model, per material) and a far set
   for(let i=0;i<P.length;i++){const q=Math.floor(P[i][5]/400)*100000+Math.floor(P[i][6]/400);if(!OW2BL.H.has(q))OW2BL.H.set(q,[]);OW2BL.H.get(q).push(i)}
-  const WM={},G=OW2BL.G=new THREE.Group();OW2.grp.add(G);const MP=shMatsP(),mk=(geo,mat,A,cap)=>{const I=new THREE.InstancedMesh(geo,mat,cap);I.instanceMatrix=A;I.count=0;I.visible=false;I.frustumCulled=false;
+  // the old buildings are held darker than in the showroom, their roofs most, and take the street's light
+  const WM={},OM=new Map(),old=m=>{if(m.type!=='MeshStandardMaterial'||m===MP.room||m===MP.win||m===MP.sign||m===MP.glass)return m;if(!OM.has(m))OM.set(m,stMat(m,{dark:.05,top:.5}));return OM.get(m)},G=OW2BL.G=new THREE.Group();OW2.grp.add(G);const MP=shMatsP(),mk=(geo,mat,A,cap)=>{const I=new THREE.InstancedMesh(geo,mat,cap);I.instanceMatrix=A;I.count=0;I.visible=false;I.frustumCulled=false;
     I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);G.add(I);return I};
   for(const t of T){if(!t.n)continue;yield;const c0=Math.min(t.n,40),c1=Math.min(t.n,1500);t.A0=new THREE.InstancedBufferAttribute(new Float32Array(c0*16),16);t.A1=new THREE.InstancedBufferAttribute(new Float32Array(c1*16),16);
-    t.A0.setUsage(THREE.DynamicDrawUsage);t.A1.setUsage(THREE.DynamicDrawUsage);t.c0=c0;t.c1=c1;t.M0=[];t.M1=t.far.map(([g,m])=>mk(g,m,t.A1,c1));
-    const B=D[t.bl];for(const part of B.parts)for(const m of part.mats){let g=shGeo(B,m);if(part.n!==B.name){g=g.clone();g.translate(part.p[0],part.p[1],part.p[2])}t.M0.push(mk(g,/^(conc|curb|asph|tar)$/.test(m.m)?WM[m.m]||(WM[m.m]=wetMat(MP[m.m],{k:.13,low:5})):MP[m.m]||MP.gun,t.A0,c0))}
+    t.A0.setUsage(THREE.DynamicDrawUsage);t.A1.setUsage(THREE.DynamicDrawUsage);t.c0=c0;t.c1=c1;t.M0=[];t.M1=t.far.map(([g,m])=>mk(g,m===OW2BL.FM.a||m===OW2BL.FM.b?old(m):m,t.A1,c1));
+    const B=D[t.bl];for(const part of B.parts)for(const m of part.mats){let g=shGeo(B,m);if(part.n!==B.name){g=g.clone();g.translate(part.p[0],part.p[1],part.p[2])}t.M0.push(mk(g,old(/^(conc|curb|asph|tar)$/.test(m.m)?WM[m.m]||(WM[m.m]=wetMat(MP[m.m],{k:.13,low:5})):MP[m.m]||MP.gun),t.A0,c0))}
     t.R=Math.min(OW2BL.R1,Math.max(1300,650+t.h*4+t.r));t.R0=OW2BL.R0+t.r}
   OW2BL.stat={types:T.length,placed:P.length,bridges:XB.length,ms:Math.round(performance.now()-t0)}}
 // refill the instance lists when the camera has moved or turned (or every half second)
