@@ -387,9 +387,9 @@ def m_kn(M):
     m_limb(M,Limb([(-1.59,.68,.6,-.02),(-.4,.68,.6,-.02),(-.15,.56,.5,-.05)]),-.155,-1.585,1.2,{'+z':seat,'-z':barrels,'+x':seat,'-x':heavy})
 def m_neck(M):
     # short and thick: a cup that rides on the ball in the chest's neck well (m_chest in build_armor.py) and carries the head; the bone turns about the ball's centre
-    # hollow, with 3 mm of air to the ball (radius .088)
+    # hollow, with 3 mm of air to the ball (radius .062)
     A=lambda r,a:(r*math.cos(math.radians(a)),r*math.sin(math.radians(a)))
-    M.lathe((0,0,0),(0,1,0),[(*A(.091,a),DRK) for a in (3,18,34,49)]+[(*A(.093,50),STL),(*A(.101,48),GRA),(*A(.103,40),GRA),(*A(.099,39),GUN),(*A(.099,29),GUN),(.092,.046,GUN),(.125,.040,GUN),(.125,.003,GUN)],20,cap=False)
+    M.lathe((0,0,0),(0,1,0),[(*A(.065,a),DRK) for a in (3,18,32,44)]+[(*A(.067,45),STL),(*A(.075,43),GRA),(*A(.075,28),GUN),(.070,.033,GUN),(.120,.030,GUN),(.120,.003,GUN)],20,cap=False)
 G={k:globals()[k] for k in ('m_hips','m_waist','m_sh','m_el','m_th','m_kn','m_neck')}
 for q in 'cs':
     for n,fn in dict(hips=hips,waist=waist,chest=chest,sh=shoulder,el=elbow,th=thigh,kn=knee,ft=foot,collar=collar,neck=neck).items():G[q+'_'+n]=lambda M,fn=fn,q=q:fn(M,q)

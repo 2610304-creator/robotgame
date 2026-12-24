@@ -233,7 +233,7 @@ const DARMS=[],WELLS=[];const MIX=type==='mixer',HSC=MIX?1.4:1,CHUTE={},HIPh=MIX
 const root=new THREE.Group();scene.add(root);
 const rig=grp(root);
 const bn={};
-bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,MIX?.38:.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,SK?.85:MIX?.95:1.02,SK?-.02:-.06);bn.head=grp(bn.neck,0,SK?.1:MIX?.12:.14,0);
+bn.hips=grp(rig,0,HIPh,0);bn.waist=grp(bn.hips,0,MIX?.38:.26,0);bn.chest=grp(bn.waist,0,.45,0);bn.neck=grp(bn.chest,0,SK?.85:MIX?.935:1.02,SK?-.02:MIX?0:-.06);bn.head=grp(bn.neck,0,SK?.1:MIX?.1:.14,0);
 bn.sh={},bn.el={},bn.hand={},bn.th={},bn.kn={},bn.ft={},bn.hands={};
 for(const s of[1,-1]){bn.sh[s]=grp(bn.chest,s*(SK?1.02:1.24),SK?.72:.74,0);bn.el[s]=grp(bn.sh[s],0,SK?-.8:-.92,0);bn.hand[s]=grp(bn.el[s],0,SK?-.88:-1.1,0);
   bn.th[s]=grp(bn.hips,s*.4,-.16,0);bn.kn[s]=grp(bn.th[s],0,-LK,0);bn.ft[s]=grp(bn.kn[s],0,-LF,0)}
