@@ -6,7 +6,7 @@ import {MeshoptEncoder as E} from 'meshoptimizer';
 const D=path.dirname(fileURLToPath(import.meta.url)),O=path.join(D,'out'),SRC=path.join(D,'..','..','src');
 await E.ready;
 const only=process.argv.slice(2);
-const files=fs.readdirSync(O).filter(f=>/^b\d+.*\.json$/.test(f)).sort();
+const files=fs.readdirSync(O).filter(f=>new RegExp((process.env.PAT||'^b\\d')+'.*\\.json$').test(f)).sort();
 const B=[],bufs=[];let off=0;const push=u=>{bufs.push(Buffer.from(u.buffer,u.byteOffset,u.byteLength));const o=off;off+=u.byteLength;return [o,u.byteLength]};
 let rawT=0;
 for(const f of files){const h=JSON.parse(fs.readFileSync(path.join(O,f)));const bin=fs.readFileSync(path.join(O,f.replace('.json','.bin')));
@@ -19,10 +19,10 @@ for(const f of files){const h=JSON.parse(fs.readFileSync(path.join(O,f)));const 
       op.mats.push({m:m.m,nv:nu,ni:m.ni,st:m.st,v:push(ev),i:push(ei)})}
     ob.parts.push(op)}
   B.push(ob)}
-const signs=JSON.parse(fs.readFileSync(path.join(O,'_signs.json')));
+const signs=process.env.PAT?[]:JSON.parse(fs.readFileSync(path.join(O,'_signs.json')));// PAT, DEST, NAME: pack only some models into a file of their own
 const hdr=Buffer.from(JSON.stringify({signs,b:B}));const len=Buffer.alloc(4);len.writeUInt32LE(hdr.length);
 const all=Buffer.concat([len,hdr,...bufs]);const z=zlib.deflateRawSync(all,{level:9});const b64=z.toString('base64');
-fs.writeFileSync(path.join(SRC,'09aa-sh-data.js'),`// ---------- showroom buildings modelled in Blender (tools/showroom-blender: kit.py, bNN_*.py -> pack.mjs) ----------\n// deflate(header json + meshoptimizer-compressed vertex/index buffers), decoded by shData() in 09a8-sh-decode.js\nconst SH_DATA={n:${all.length},d:"${b64}"};\n`);
+fs.writeFileSync(path.join(SRC,process.env.DEST||'09aa-sh-data.js'),`// ---------- showroom buildings modelled in Blender (tools/showroom-blender: kit.py, bNN_*.py -> pack.mjs) ----------\n// deflate(header json + meshoptimizer-compressed vertex/index buffers), decoded by shData() in 09a8-sh-decode.js\nconst ${process.env.NAME||'SH_DATA'}={n:${all.length},d:"${b64}"};\n`);
 console.log('buildings',B.length,'raw',(rawT/1024|0)+'KB','meshopt',(all.length/1024|0)+'KB','deflate',(z.length/1024|0)+'KB','b64',(b64.length/1024|0)+'KB');
 // decoders (written once)
 const dec=path.join(SRC,'09a8-sh-decode.js');

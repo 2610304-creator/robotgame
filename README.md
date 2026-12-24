@@ -62,3 +62,6 @@
 
 ### Chugo's ultimate: gun mode (V342)
 `src/19g-chugo-gun-ult.js` (`GUN_ULT`): the ultimate no longer calls the sword down, it unfolds both arm cannons for ten seconds. Blades are stowed first, the cannons follow, never both. Holding attack 1 fires; every sixth round bursts. Running speed stays full, the clock stands still in car mode. Poses and aiming are those of `19e-gun-pose.js`. The flame sword (`12-ult-flame-sword.js`) is still in the source but nothing starts it.
+
+## Map 2: the golden beacon and the air (V343, src/09d6a data, src/09d6b code)
+First step towards the reference pictures (a golden tower in a dense hazy machine city; no buildings hanging from a ceiling). `tools/showroom-blender/b200_beacon.py` models a quarter turn of the tower in three modules; `PAT='^b20' DEST=09d6a-city-data.js NAME=CT_DATA node pack.mjs` packs it into a file of its own. `bcMetal` adds the floodlight by height (`BCN.H`: the steps), `bcBuild` the tower, its glow, the shafts of light and the painted far skyline; `bcCols` the colliders. Sky, fog (`BCN.FOG`, shown as it is) and sun are set in `ow2Set`. Next steps: dense real towers between plaza and horizon, dark avenue with pylons, coloured signs and air traffic, wet ground and street light.
