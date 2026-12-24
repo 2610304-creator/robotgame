@@ -330,28 +330,22 @@ def neckwell(M):
 
 def m_yoke(M):
     """right half of Slabshot's trapezius (mirrored in the game), a group of its own that grows out of the shoulder late in the transformation; origin at (.75, 1, -.1) of the chest.
-    A sloping mass of dark stacked blocks with a ram, carrying two long folded blades that sweep from the back down to a point beside the chin."""
-    from head_kit import flat
+    Heavy, no blades: square armour blocks stepped like a tank's, a tall one beside the head and a lower one outside, each a massive painted cap on a dark body, and a thick dark buffer slab in front."""
     M.M=np.eye(4);M.M[:3,3]=(-.75,-1.,.1)
-    M.hull([(.60,.99,-.41),(.62,1.31,-.39),(.735,1.285,-.39),(.835,1.150,-.39),(.865,.99,-.41),(.62,1.195,-.09),(.735,1.180,-.07),(.830,1.050,-.05),(.865,.99,.02),(.60,1.060,.17),(.70,1.055,.19),(.80,.99,.205),(.60,.99,.20)],GUN,.014)
-    M.hull([(x,y,z) for z,q in ((-.33,.0),(-.05,-.045)) for x,y in ((.835,.985),(.835,1.105+q),(.860,1.090+q),(.885,1.02),(.885,.985))]+[(.80,.985,.225),(.80,1.005,.215),(.845,.985,.21)],GRA,.010)
-    # the slope from the shoulder to the neck: three stacked wedge blocks, a thick ram lying in the step between them, a cable
-    for s in (1,):
-        P=lambda L:[(s*x,y,z) for x,y,z in L]
-        M.hull(P([(.335,.985,-.345),(.335,1.005,-.335),(.445,1.050,-.345),(.445,.985,-.355),(.335,.985,.20),(.340,1.005,.18),(.445,1.040,.17),(.445,.985,.25)]),GUN,.010)
-        M.hull(P([(.440,.985,-.40),(.440,1.110,-.38),(.560,1.165,-.38),(.560,.985,-.40),(.440,.985,.17),(.440,1.045,.13),(.560,1.060,.12),(.560,.985,.19)]),GRA,.012)
-        M.hull(P([(.535,.985,-.42),(.535,1.235,-.40),(.635,1.300,-.40),(.655,.985,-.42),(.535,.985,.02),(.535,1.170,-.10),(.635,1.190,-.08),(.655,.985,.06)]),GUN,.012)
-        M.hull(P([(.440,.985,.215),(.440,1.065,.245),(.440,1.065,.290),(.440,.980,.320),(.385,.985,.215),(.390,1.050,.250),(.390,1.050,.290),(.385,.980,.320)]),GRA,.010)
-        M.ram((s*.418,1.030,.262),(s*.492,1.215,-.345),.032,GUN,.60);M.hull(P([(x,y,z) for x in (.455,.545) for y,z in ((1.10,-.40),(1.245,-.395),(1.245,-.345),(1.10,-.325))]),GRA,.010)
-        M.tube(P([(.392,1.020,.165),(.396,1.052,.10),(.398,1.066,-.06),(.398,1.068,-.24),(.402,1.030,-.33)]),.0155,RUB,6,3)
-    # two blades a side, each one slab with a hard lengthwise fold and one bend: the upper long and steep, the lower one broad and starting further out; posts carry them
-    def blade(S,th):
-        G=[[tuple(np.add(r,u)) for r,u,l in S],[r for r,u,l in S],[tuple(np.add(r,l)) for r,u,l in S]];flat(M,G,PNT,th,.008,keel=False,one=True)
-    blade([((.205,1.046,.455),(-.040,.022,-.018),(.012,-.022,.008)),((.552,1.270,.170),(-.085,.055,-.050),(.034,-.072,.020)),((.594,1.605,-.375),(-.072,.045,-.030),(.028,-.075,.010))],.044)
-    blade([((.340,1.020,.488),(-.045,.012,-.020),(.030,-.022,-.004)),((.738,1.105,.250),(-.120,.030,-.055),(.072,-.068,.015)),((.795,1.318,-.265),(-.130,.045,-.050),(.070,-.115,.030))],.050)
-    for s in (1,):
-        M.hull([(s*x,y,z) for y,z,a,b in ((1.18,-.33,.545,.625),(1.18,-.20,.545,.625),(1.50,-.325,.535,.585),(1.455,-.245,.535,.585)) for x in (a,b)],GRA,.008)
-        M.hull([(s*x,y,z) for y,z,a,b in ((1.16,-.24,.69,.79),(1.10,-.10,.69,.79),(1.265,-.22,.70,.775),(1.205,-.11,.70,.775)) for x in (a,b)],GRA,.008)
+    def blk(x0,x1,y0,y1,z0,z1,c,pal,r,lean=0):   # upright block, corners cut by c, inner side leaning outwards by lean per metre of height
+        M.hull([(x+(lean*(y-1.) if x<(x0+x1)/2 else 0),y,z) for y in (y0,y1) for x,z in ((x0+c,z0),(x0,z0+c),(x0,z1-c),(x0+c,z1),(x1-c,z1),(x1,z1-c),(x1,z0+c),(x1-c,z0))],pal,r)
+    # dark foot on the deck, step towards the neck
+    M.hull([(x,y,z) for x,z in ((.60,-.41),(.60,.262),(.745,.262),(.865,.115),(.865,-.41)) for y in (.985,1.045)],GUN,.012)
+    M.hull([(.335,.985,-.345),(.335,1.005,-.335),(.480,1.060,-.345),(.480,.985,-.355),(.335,.985,.20),(.340,1.005,.18),(.480,1.045,.17),(.480,.985,.25)],GUN,.010)
+    # tall block beside the head: dark body, one massive cap reaching down over it
+    blk(.440,.675,.985,1.14,-.400,.105,.025,GUN,.012,.20)
+    blk(.415,.690,1.095,1.345,-.418,.135,.040,PNT,.018,.20)
+    # lower block outside, just as thick
+    blk(.660,.825,.985,1.10,-.400,.140,.025,GUN,.012)
+    M.hull([(x,y,z) for y,x1 in ((1.050,.848),(1.125,.848),(1.205,.800)) for x,z in ((.672,-.418),(x1-.03,-.418),(x1,-.388),(x1,.132),(x1-.04,.172),(.672,.172))],PNT,.018)
+    # buffer in front: two thick slabs lying on each other, a dark line between them
+    blk(.445,.785,.985,1.040,.060,.262,.030,GUN,.010,.20)
+    blk(.430,.805,1.026,1.112,.060,.290,.035,GRA,.014,.20)
     M.M=np.eye(4)
 def m_chest(M):
     # neck well (the trapezius on the top deck: m_yoke); side cladding of the cab stack

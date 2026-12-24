@@ -1,6 +1,7 @@
-# Shoulder line round the neck (robot mode only): no ring round the head. On each side a dark mass of long lapped wedges and a ram climbs from the shoulder to the
-# neck; over it one long folded blade sweeps from high outside and behind down to a point beside the chin, a second, steeper one stands behind it next to the head.
-#  c_trap Chugo (frame: chest, .96 up)   g_trap mass-production units (frame: the plane of the bonnet, as g_yoke)
+# Shoulder line round the neck (robot mode only): no ring round the head.
+#  c_trap Chugo (frame: chest, .96 up): one clean low panel a side, lying on the bonnet, swept back like a car's body
+#  g_trap mass-production units (frame: the plane of the bonnet, as g_yoke): dark lapped wedges and a ram climb from the shoulder to the neck, over them a long
+#         folded blade down to a point beside the chin and a steeper one behind it
 from armor_kit import *
 def strip(st,L=.30):
     """folded sheet: st = [(ridge point, direction of the face on the one side (t < 0), of the face on the other)]; first axis along the ridge, second across it, metres"""
@@ -45,20 +46,40 @@ def trap(M,o):
         for st,P in o['blades']:blade(M,st,P)
     M.M=np.eye(4)
 def ridge(a,b,*R):return [(r,a,b) for r in R]   # the same two directions all along: every face is really flat
+def block(*H):
+    """corners of the convex block a.p <= d for every (a, d) in H: slabs given by their planes, so that every face is really flat"""
+    from itertools import combinations
+    A=np.array([h[0] for h in H],float);D=np.array([h[1] for h in H],float);P=[]
+    for i in combinations(range(len(H)),3):
+        i=list(i)
+        if abs(np.linalg.det(A[i]))<1e-6:continue
+        p=np.linalg.solve(A[i],D[i])
+        if (A@p<=D+1e-7).all() and not any(np.linalg.norm(p-q)<1e-5 for q in P):P.append(p)
+    return [tuple(p) for p in P]
+def under(p,sx,sz):   # below the plane through p that falls by sx per metre outwards and sz per metre forwards
+    return ((sx,1.,sz),p[1]+sx*p[0]+sz*p[2])
+def bonnet(x,z):
+    X=(.32,.40,.50,.55,.60,.65);Z=(-.24,-.18,-.10,0,.06,.12,.16)
+    H=((.938,.942,.942,.941,.933,.926),(.943,.947,.950,.951,.941,.933),(.950,.954,.960,.962,.952,.942),(.957,.961,.968,.971,.961,.950),(.957,.961,.967,.969,.959,.948),(.949,.953,.955,.955,.944,.932),(.940,.941,.941,.941,.937,.923))
+    return float(np.interp(z,Z,[np.interp(x,X,h) for h in H]))-.96
 def c_trap(M):
-    A=ridge((-.62,-.38,-.26),(.27,-.60,.68),(.685,.300,-.270),(.530,.232,-.060),(.345,.130,.110),(.150,.058,.232))
-    B=ridge((-.42,-.50,-.52),(.62,-.46,.42),(.560,.465,-.330),(.440,.325,-.200),(.330,.180,-.040))
-    trap(M,dict(up=.96,x0=.312,x1=.700,zf=.120,zb=-.245,y=.014,h=.205,
-        blades=[(A,[(.02,.0),(.10,-.045),(1,-.060),(2,-.052),(2.98,.0),(2.1,.080),(1.35,.070),(1.05,.112),(.30,.105)]),
-                (B,[(.02,.0),(.35,-.050),(1.2,-.065),(1.97,-.035),(1.97,.050),(1.1,.095),(.45,.070)])],
-        post=[[(x,v,z) for x,z in ((.600,-.215),(.600,-.120),(.660,-.225),(.660,-.140)) for v in (.06,)]+[(x,v,z) for x,v,z in ((.610,.215,-.170),(.650,.228,-.215),(.600,.205,-.130),(.640,.215,-.180))]]))
-    front(M,.96,.150,.150,.262,.001)
-def front(M,up,w,z0,z1,y):
-    # under the chin: two lapped dark plates that run to a point between the blades
-    flip(M,1,up)
-    M.hull([(s*x,v,z) for s in (1,-1) for x,z in ((w,z0),(w*.80,z0+(z1-z0)*.55),(.018,z1)) for v in (y-.012,y+.004)],GUN,.004)
-    M.hull([(s*x,v,z) for s in (1,-1) for x,z in ((w*.70,z0),(w*.52,z0+(z1-z0)*.40),(.014,z0+(z1-z0)*.74)) for v in (y,y+.014)],STL,.005)
+    """Chugo: a clean, low, fast trapezius, cut like a car's body. One flat panel a side falls in a single slope from the neck to the shoulder, its front edge swept back,
+    parted by one dark line; nothing stands up beside the head. (Slabshot's is the opposite: square, stepped blocks, m_yoke.)"""
+    for s in (1,-1):
+        flip(M,s,.96);y=.014
+        sweep=lambda x0,x1,z0,z1,lo,h,*more:block(under((.330,.158+h,-.245),.29,.06),((-1,.35,0),-x0+.35*y),((1,.15,0),x1+.15*y),((0,.25,-1),-z0+.25*y),((.62,.55,1),.62*.322+z1+.55*y),((.9,0,-1),.9*x1-z0-.075),((0,-1,0),-lo),*more)
+        # dark foot: follows the bonnet (its height over the frame, measured in the game) 2 mm above it, so that no gap shows under the edge
+        zf=lambda x:.146-.62*(x-.322);X=(.326,.40,.50,.55,.60,.645);W=(0,.42,.76,1)
+        for a,b in zip(X,X[1:]):
+            for u,v in zip(W,W[1:]):
+                P=[(x,-.232+(zf(x)+.232)*w) for x in (a,b) for w in (u,v)];M.hull([(x,q,z) for x,z in P for q in (bonnet(x,z)+.002,.036)],GUN,.001)
+        M.hull(sweep(.332,.655,-.234,.156,.027,-.022),GUN,.005)
+        cut=.525   # the dark line runs with the slope of the front edge
+        M.hull(sweep(.320,.672,-.246,.172,.027,.0,((1,0,.30),cut-.008)),PNT,.009)
+        M.hull(sweep(.320,.672,-.246,.172,.027,.0,((-1,0,-.30),-cut-.008)),PNT,.009)
     M.M=np.eye(4)
+    # under the chin: one plain dark plate
+    flip(M,1,.96);M.hull([(s*x,v,z) for s in (1,-1) for x,z in ((.150,.150),(.120,.212),(.030,.262)) for v in (-.011,.007)],GUN,.004);M.M=np.eye(4)
 def g_trap(M):
     A=ridge((-.62,-.38,-.24),(.29,-.60,.66),(.640,.285,-.235),(.500,.215,.010),(.330,.125,.200),(.140,.055,.335))
     B=ridge((-.42,-.50,-.52),(.62,-.46,.42),(.515,.430,-.330),(.420,.300,-.175),(.330,.165,.015))

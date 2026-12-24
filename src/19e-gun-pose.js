@@ -3,7 +3,7 @@
 // muzzles point low; pulling the trigger brings both barrels up to the line of fire with bent elbows. The legs belong to the way he goes, the trunk
 // turns towards the target as far as it can and the arms do the rest, so he shoots to the side and backwards without breaking his stride.
 const _gA=new Float32Array(50),_gB=new Float32Array(50),_gC=new Float32Array(50),_gQ=new Q4(),_gQ2=new Q4(),_gQ3=new Q4(),_gE=new THREE.Euler(),_gV=new V3();
-const gclip=(F,n)=>MCLIP.base_g[n];// Chugo's cannons (his ultimate) use the same clips
+const gclip=(F,n)=>MCLIP.base_g[n];// Chugo's cannons (19g) use the same clips
 // inC: how far Chugo's arm may turn inwards (his cannons sit further apart), shx: how far his shoulders slide out for it
 const GUN={up:9,hold:.45,down:2.6,tw:1.35,out:1.05,in_:.24,inC:.72,shx:.04,kick:.34};
 // the enemy he shoots at (null: straight ahead)
@@ -12,7 +12,7 @@ const gunYaw=(F,O)=>Math.atan2(O.P.pos.x-F.P.pos.x,O.P.pos.z-F.P.pos.z);
 // per physics step, before the movement: trigger, how far the guns are up, which way the legs run
 function gunStep(F,dt,live){const P=F.P,i=F.inp;if(F.H.MIX)return;
   const on=P.can&&P.mode==='robot'&&P.state==='move'&&live;P.trig=on&&(i.a||i.ah)?.3:Math.max(0,(P.trig||0)-dt);if(P.trig>0)P.aimT=GUN.hold;else P.aimT=Math.max(0,(P.aimT||0)-dt);
-  P.aimW=appr(P.aimW||0,on&&P.aimT>0&&F.H.CAN.c>.6?1:0,dt*(on&&P.aimT>0?GUN.up:GUN.down));for(const s of[1,-1])if(P.kick)P.kick[s]+=dt*(P.gunT>0?1.15:1);
+  P.aimW=appr(P.aimW||0,on&&P.aimT>0&&F.H.CAN.c>.6?1:0,dt*(on&&P.aimT>0?GUN.up:GUN.down));for(const s of[1,-1])if(P.kick)P.kick[s]+=dt;
   // shooting at something behind him: the legs run backwards (the running clips played the other way round), at the same pace
   const O=P.aimW>0&&i.mag>.1?gunFoe(F):null;if(!O||!(P.aimT>0))F.gunRev=false;else{const d=Math.abs(angD(Math.atan2(i.x,i.z),gunYaw(F,O)));F.gunRev=d>(F.gunRev?1.4:1.8)}}
 // heading while the guns are up: along the way he goes (or against it), on the spot towards the target. true: taken care of

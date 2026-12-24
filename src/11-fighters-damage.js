@@ -166,7 +166,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.08?"down":"heavy"}
   dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
   // super charges from damage dealt (not from the super itself)
-  if(A.P&&A!==T&&A.S&&!A.S.noUlt&&A.P.state!=='ult'&&!(A.P.swT>0||A.P.gunT>0)&&kind!=='chip')A.P.uc=Math.min(1,(A.P.uc||0)+dmg/(A.isPlayer?430:150));if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
+  if(A.P&&A!==T&&A.S&&!A.S.noUlt&&A.P.state!=='ult'&&!(A.P.swT>0)&&kind!=='chip')A.P.uc=Math.min(1,(A.P.uc||0)+dmg/(A.isPlayer?430:150));if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
   try{const amt=kind==='chip'?14:dmg;sparkHit(hx??P.pos.x,hy??P.pos.y+2*T.H.HSC,hz??P.pos.z,dir,amt)}catch(e){}
   if(P.hp<=0&&!P.exploded&&!(P.deathT>0))P.deathT=.5;
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);return true}
@@ -179,7 +179,7 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   else if(P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.faceTo=Math.atan2(-dir.x,-dir.z);P.spinV=0;P.conc=0}
   else if(kind==='chip'){P.vel.addScaledVector(dir,1.5)}
   else if(kind==='conc'&&P.state==='stun'){}
-  else if(kind==='conc'){P.state='stun';P.st=0;P.conc=toPl?.45:3;P.vel.set(0,0,0);P.can=false;P.blade=false;T.crust.visible=true;if(T.isPlayer)$('bB').classList.remove('on2')}
+  else if(kind==='conc'){P.state='stun';P.st=0;P.conc=toPl?.45:3;P.vel.set(0,0,0);P.can=false;P.blade=false;P.gun=false;T.crust.visible=true;if(T.isPlayer)$('bB').classList.remove('on2')}
   else if(kind==='down'||P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.faceTo=Math.atan2(-dir.x,-dir.z);P.react=react||null;P.spinV=0;
     if(react==='launch'){P.vy=17;P.vel.multiplyScalar(.4)}else if(react==='crush'){P.vy=2;P.vel.multiplyScalar(.25)}else if(react==='sweep'){P.vy=6;P.vel.multiplyScalar(.3)}else if(react==='push'){P.vy=6;P.vel.multiplyScalar(1.5)}if(toPl){P.vel.multiplyScalar(.35);P.vy=Math.min(P.vy,4.5)}if(A.isPlayer&&!T.isPlayer)P.vel.multiplyScalar(1.3);if(P.legLost>1){P.vy=Math.min(P.vy,2.5);P.vel.multiplyScalar(.6)}}
   else{const wasH=P.state==='hurt'&&P.st<P.hurtT,hT=(react==='body'?.5:react==='side'?.42:kind==='heavy'?.45:.3)*(toPl?.3:1);P.state='hurt';

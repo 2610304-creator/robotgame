@@ -1,4 +1,4 @@
-// ---------- Chugo's arm cannons (his ultimate, 19g): a three-barrel rail cannon on each forearm ----------
+// ---------- Chugo's arm cannons (his gun mode, 19g): a three-barrel rail cannon on each forearm ----------
 // Four steps, each ends where the next one starts, so nothing passes through anything: the hand folds flat into the wrist, the receiver with its cheek
 // armour comes out of the forearm and spreads past the door shield, the rails with coils and muzzle run out of the receiver, two fins fold up beside the energy cell. The barrels turn
 // while he shoots. Pieces: tools/mech-blender/build_chugo_cannon.py (c_/ac_ gb receiver, gr rails, gs barrels, gf fin), data in 08b3b, forearm coordinates.
