@@ -162,7 +162,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
         return{i,j,i1,j1,k:g.k,P:R,sd,seam:s1,u0,u1,v0:a0,v1:a1,x,z,D,t:D.t,full:sd.every(w=>w),deck:false,well:false}};
     const sup=(q,J)=>{const pos=q>=0,c=pos?q*2:-q*2-2,i=pos?g.c0+c:g.c0-2-c;return i<0||i+2>NU?null:[i,i+2,J*2,J*2+2]};
     for(let J=0;J*2<n;J++)for(let q=-Math.ceil(NU/4);q<=NU/4;q++){const S=sup(q,J);if(!S)continue;const [i0,i1,j0,j1]=S,mu=(g.U[i0]+g.U[i1])/2,mv=(VL[j0]+VL[j1])/2,[x,z]=g.W(clamp(mu,-seam(mv),seam(mv)),mv),D=dist(g.k,owner(x,z)),far=mu>0?i1:i0;
-      if(D.T.big&&ex(g,far,j0)&&ex(g,far,j1-1)){const C=cell(i0,i1,j0,j1,D);if(C){C.big=true;for(const i of[i0,i0+1])for(const j of[j0,j0+1])F.set(i*1000+j,C);D.C.set(i0*1000+j0,C);continue}}
+      if(D.T.big&&ex(g,far,j0)&&ex(g,far,j1-1)){const C=cell(i0,i1,j0,j1,D);if(C){C.big=true;if(C.t==='park'&&ow2Hash(i0*7+g.k,j0+3)>.4)C.t='hab';/* a park, not a dark plain */for(const i of[i0,i0+1])for(const j of[j0,j0+1])F.set(i*1000+j,C);D.C.set(i0*1000+j0,C);continue}}
       for(const i of[i0,i0+1])for(const j of[j0,j0+1]){if(!ex(g,mu>0?i:i+1,j))continue;const C=cell(i,i+1,j,j+1,D);if(!C)continue;F.set(i*1000+j,C);D.C.set(i*1000+j,C);
         if(D.E&&C.full&&!C.seam&&![90,76,70].some(w=>C.sd.includes(w)))C.deck=rnd()>.14,C.well=!C.deck;else if(!D.T.big&&j>3&&rnd()<.05)C.t='park'}}}
   // platforms: a hub plaza in the middle, two lift cores, a few open plazas; too small a platform stays on the ground
@@ -176,11 +176,11 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
     D.nb=opt.length;opt.sort((a,b)=>a[0]-b[0]);const o=opt.find(o=>!BR.some(B=>B.k===D.k&&B.s===o[2]&&Math.abs(B.t-VL[o[1]])<60));if(!o)continue;const [,j,s,l,u]=o,[ax,az]=g.W(s*u,VL[j]),[bx,bz]=g.W(s*17,VL[j]);
     BR.push({ax,az,ay:D.E,bx,bz,by:SKY,yc:SKY,t:VL[j],L:u-17,yaw:Math.atan2(bx-ax,bz-az),k:D.k,j,s,l,u,D})}
   // the street pieces between the nodes; those nothing is built along and those that would end nowhere are taken out again
-  const SE=[];{const ND=new Map(),deg=(n,d)=>ND.set(n,(ND.get(n)||0)+d);for(const g of WG){const {F,U,SU,k}=g,at=(i,j)=>F.get(i*1000+j),nd=(i,j)=>k+'|'+i+'|'+j,clr=(a,b,w)=>{const [ax,az]=g.W(...a),[bx,bz]=g.W(...b),n=Math.ceil(Math.hypot(bx-ax,bz-az)/20);for(let q=0;q<=n;q++){const x=lerp(ax,bx,q/n),z=lerp(az,bz,q/n);if(inShaft(x,z,w/2+4)||nearX0(x,z,w/2))return false}return true};
+  const SE=[];{const ND=new Map(),deg=(n,d)=>ND.set(n,(ND.get(n)||0)+d);for(const g of WG){const {F,U,SU,k}=g,at=(i,j)=>F.get(i*1000+j),nd=(i,j)=>k+'|'+i+'|'+j,cat=(c,j)=>{/* the block there; one at a seam reaches past lines that end before it */for(let q=c;Math.abs(q-c)<4;q+=c>=g.c0?-1:1){const C=at(q,j);if(C)return q===c||C.seam?C:undefined}},clr=(a,b,w)=>{const [ax,az]=g.W(...a),[bx,bz]=g.W(...b),n=Math.ceil(Math.hypot(bx-ax,bz-az)/20);for(let q=0;q<=n;q++){const x=lerp(ax,bx,q/n),z=lerp(az,bz,q/n);if(inShaft(x,z,w/2+4)||nearX0(x,z,w/2))return false}return true};
       const add=(o,a,b,w)=>{if(clr(a,b,w)){o.a=a;o.b=b;o.w=w;o.g=g;SE.push(o)}};
       for(let j=0;j<VL.length-1;j++)for(let i=0;i<U.length;i++){if(i===g.c0||!ex(g,i,j))continue;const A=at(i-1,j),B=at(i,j);if(!A&&!B||A===B)continue;add({l:'u',i,j,n0:nd(i,j),n1:nd(i,j+1),t:(A||B).D.t},[U[i],VL[j]],[U[i],VL[j+1]],SU[i])}
       for(let j=0;j<VL.length;j++){if(VR[j])continue;const X=U.map((u,i)=>[u,nd(i,j),i]).filter(([u,,i])=>i===g.c0||Math.abs(u)+SU[i]/2+5<seam(VL[j])),e=seam(VL[j]);X.unshift([-e,'S|'+(k+7)%8+'|'+j,-1]);X.push([e,'S|'+k+'|'+j,-2]);
-        for(let q=0;q<X.length-1;q++){const mid=(X[q][0]+X[q+1][0])/2;let c=0;while(c<U.length-1&&U[c+1]<mid)c++;const A=at(c,j-1),B=at(c,j);if(!A&&!B||A===B)continue;add({l:'v',i:q,j,n0:X[q][1],n1:X[q+1][1],t:(B||A).D.t,s0:X[q][2]===-1,s1:X[q+1][2]===-2},[X[q][0],VL[j]],[X[q+1][0],VL[j]],SV[j])}}}
+        for(let q=0;q<X.length-1;q++){const mid=(X[q][0]+X[q+1][0])/2;let c=0;while(c<U.length-1&&U[c+1]<mid)c++;const A=cat(c,j-1),B=cat(c,j);if(!A&&!B||A===B)continue;add({l:'v',i:q,j,n0:X[q][1],n1:X[q+1][1],t:(B||A).D.t,s0:X[q][2]===-1,s1:X[q+1][2]===-2},[X[q][0],VL[j]],[X[q+1][0],VL[j]],SV[j])}}}
     // nodes on an avenue or a ring always lead somewhere
     const fix=n=>{const [k,i,j]=n.split('|');return k!=='S'&&(+i===WG[+k].c0||VR[+j]===1)};for(const e of SE){deg(e.n0,1);deg(e.n1,1)}
     for(let go=true;go;){go=false;for(const e of SE)if(!e.off&&[e.n0,e.n1].some(n=>ND.get(n)<2&&!fix(n))){e.off=true;deg(e.n0,-1);deg(e.n1,-1);go=true}}}

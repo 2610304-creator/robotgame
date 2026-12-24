@@ -1,7 +1,7 @@
 // ---------- map 2: dense real towers between the plaza and the painted skyline (V351) ----------
 // Eight models in four height classes (tools/showroom-blender/b210_towers.py: about 130, 240, 380 and 550 m) stand on ground the map left
-// open: in rows round the foot of the plaza's stands (the avenues stay clear) and wherever a gap in the city is wide enough. Nothing that
-// was there is moved: every footprint is tested against roads, decks, ramps, canals, shafts, landmarks, buildings and the other towers.
+// open: square to their block on its building line, front to the wider street, in regular groups in the core and along the big roads
+// further out (V361). Every footprint is tested against decks, ramps, canals and landmarks; the rows of buildings go round them.
 // Drawing: per model one instanced mesh for each material, the full model near the camera, the light one further out. Positions are
 // relative to the city's centre, so a tower keeps its lit windows and its tone. The windows of the light model are points of light whose
 // grid grows coarser with the distance: they stay a pixel or two wide and do not flicker.
@@ -9,37 +9,26 @@ const TW={T:[],P:[],H:new Map(),G:null,R0:380,R1:3500,cap:40,last:[1e9,0,0,0,0,0
 const TW_OB=(x,z,a,w,d)=>[x,z,Math.cos(a),Math.sin(a),w/2,d/2],TW_PR=(O,ux,uz)=>Math.abs(O[2]*ux-O[3]*uz)*O[4]+Math.abs(O[3]*ux+O[2]*uz)*O[5],
   TW_LAP=(A,B)=>{for(const [ux,uz] of[[A[2],-A[3]],[A[3],A[2]],[B[2],-B[3]],[B[3],B[2]]])if(Math.abs((A[0]-B[0])*ux+(A[1]-B[1])*uz)>TW_PR(A,ux,uz)+TW_PR(B,ux,uz))return false;return true};
 // where they stand (called by 09d3, before the streets get their fronts). q: tests of the map's plan (octR, avLat, inShaft, nearEX)
-function*twPlan(D,q){const tt=performance.now();let sd=90210;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},T=TW.T,P=TW.P,HS=300,QH=new Map(),DH=new Map(),key=(x,z)=>Math.floor(x/HS)*100000+Math.floor(z/HS);
+function*twPlan(D,q){const tt=performance.now();let sd=90210;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},T=TW.T,P=TW.P;
   for(const n in D){const m=D[n].meta;if(!m||m.cls===undefined)continue;const b=m.box[0];T.push({bl:n,cls:m.cls,box:m.box,col:m.col||m.box,w:2*b[2],d:2*b[3],h:Math.max(...m.box.map(o=>o[5])),n:0})}
-  for(const C of OW2.cells)if(C.E>0&&!C.cut){const k=key(C.x,C.z);if(!DH.has(k))DH.set(k,[]);DH.get(k).push(TW_OB(C.x,C.z,C.a,C.w+22,C.d+22))}
   const seg=(ax,az,bx,bz,w,e=0)=>TW_OB((ax+bx)/2,(az+bz)/2,Math.atan2(bx-ax,bz-az),w,Math.hypot(bx-ax,bz-az)+e),
-    line=[...OW2.sl.map(s=>seg(s[0],s[1],s[3],s[4],2*s[6]+26,10)),...OW2.ob.map(s=>seg(s[0],s[1],s[2],s[3],s[4]+10,10)),...OW2.CAN.map(s=>seg(s[0],s[1],s[2],s[3],84,20))],rdB=[];
-  const free=(x,z,a,w,d)=>{const r=Math.hypot(w,d)/2,A=TW_OB(x,z,a,w,d);
-    if(q.octR(x,z)<OW2.stair[2]+14+r*.9||q.avLat(x,z)<88+r*.75||q.inShaft(x,z,r+6)||q.nearEX(x,z,r))return false;
-    for(const L of line)if(TW_LAP(A,L))return false;const A6=TW_OB(x,z,a,w+12,d+12),A9=TW_OB(x,z,a,w+14,d+14),m=r+90;
-    for(let i=Math.floor((x-m)/HS);i<=Math.floor((x+m)/HS);i++)for(let j=Math.floor((z-m)/HS);j<=Math.floor((z+m)/HS);j++){const k=i*100000+j;
-      for(const n of OW2.rh.get(k)||[]){const B=rdB[n]||(rdB[n]=(o=>seg(o[0],o[1],o[2],o[3],o[4]))(OW2.rd[n]));if(TW_LAP(A6,B))return false}
-      for(const B of DH.get(k)||[])if(TW_LAP(A,B))return false;for(const B of QH.get(k)||[])if(TW_LAP(A9,B))return false}
-    for(let i=Math.floor((x-r-200)/400);i<=Math.floor((x+r+200)/400);i++)for(let j=Math.floor((z-r-200)/400);j<=Math.floor((z+r+200)/400);j++)for(const n of OW2BL.H.get(i*100000+j)||[]){const p=OW2BL.P[n],t=OW2BL.T[p[0]];
-      if(TW_LAP(A9,TW_OB(p[5],p[6],p[4],t.w,t.d)))return false}
+    line=[...OW2.sl.map(s=>seg(s[0],s[1],s[3],s[4],2*s[6]+16,10)),...OW2.ob.map(s=>seg(s[0],s[1],s[2],s[3],s[4]+10,10)),...OW2.CAN.map(s=>seg(s[0],s[1],s[2],s[3],76,10))];
+  const free=(x,z,a,w,d)=>{const r=Math.hypot(w,d)/2,A=TW_OB(x,z,a,w,d);for(const L of line)if(TW_LAP(A,L))return false;
+    const A9=TW_OB(x,z,a,w+14,d+14);for(let i=Math.floor((x-r-200)/400);i<=Math.floor((x+r+200)/400);i++)for(let j=Math.floor((z-r-200)/400);j<=Math.floor((z+r+200)/400);j++)for(const n of OW2BL.H.get(i*100000+j)||[]){const p=OW2BL.P[n],t=OW2BL.T[p[0]];if(TW_LAP(A9,TW_OB(p[5],p[6],p[4],t.w,t.d)))return false}
     return true};
-  // a tower of the class wanted, or a smaller one where that does not fit; the tallest keep apart, so the skyline has peaks
-  const top=[],put=(x,z,a,c,thin=1)=>{if(!free(x,z,a,30,30))return false;for(;c>=0;c--){if(c===3&&top.some(([u,v])=>Math.hypot(u-x,v-z)<250))continue;const L=T.map((t,i)=>i).filter(i=>T[i].cls===c),o=Math.floor(rnd()*2);
-      for(let e=0;e<L.length;e++){const k=L[(o+e)%L.length],t=T[k],s=(.9+rnd()*.2)*thin,sy=[.68,.8,.92,1.02][c]+rnd()*[.42,.36,.3,.2][c],ya=a+Math.floor(rnd()*4)*PI/2;if(!free(x,z,ya,t.w*s,t.d*s))continue;
-        const n=P.length,kk=key(x,z);P.push({k,x,z,c:Math.cos(ya),s:Math.sin(ya),ya,sx:s,sy,tone:.62+rnd()*.5,warm:rnd()});if(!QH.has(kk))QH.set(kk,[]);QH.get(kk).push(TW_OB(x,z,ya,t.w*s,t.d*s));if(c===3)top.push([x,z]);t.n++;return true}}return false};
-  const cls=r=>{const u=rnd(),p=r<2300?[.10,.36,.72]:r<3800?[.07,.27,.62]:[.03,.16,.5];return u<p[0]?3:u<p[1]?2:u<p[2]?1:0};
-  // rows round the foot of the stands, square to the octagon's sides
-  // first the big ones, then the rows between them
-  for(let l=OW2.stair[2]+100;l<2140;l+=190)for(let i=0;i<8;i++){yield;const a=i*PI/4,ux=Math.sin(a),uz=Math.cos(a),L=l*Math.tan(PI/8);
-    for(let u=-L+60;u<L;u+=150){const v=u+(rnd()-.5)*50,m=l+(rnd()-.5)*50;if(rnd()<.78)put(OW2X+ux*m+uz*v,OW2Z+uz*m-ux*v,a,l>1400&&rnd()<.5?3:2)}}
-  for(let l=OW2.stair[2]+74,row=0;l<2140;l+=112,row++)for(let i=0;i<8;i++){yield;const a=i*PI/4,ux=Math.sin(a),uz=Math.cos(a),L=l*Math.tan(PI/8);
-    for(let u=-L+20+(row%2)*50;u<L;u+=104){const v=u+(rnd()-.5)*26,m=l+(rnd()-.5)*24;put(OW2X+ux*m+uz*v,OW2Z+uz*m-ux*v,a,Math.min(1,cls(l)))}}
-  const nr=P.length;
-  // the gaps of the city further out, square to the nearest block
-  const CH=new Map();for(const C of OW2.cells){const k=key(C.x,C.z);if(!CH.has(k))CH.set(k,[]);CH.get(k).push(C)}
-  for(let n=0;n<60000&&P.length<2200;n++){if(n%60===0)yield;const r=1250+4300*rnd()**1.3,g=rnd()*2*PI,x=OW2X+Math.sin(g)*r,z=OW2Z+Math.cos(g)*r;let b=1e9,a=Math.round(g/(PI/4))*PI/4;
-    const i=Math.floor(x/HS),j=Math.floor(z/HS);for(let e=-1;e<=1;e++)for(let f=-1;f<=1;f++)for(const C of CH.get((i+e)*100000+j+f)||[]){const d=(C.x-x)**2+(C.z-z)**2;if(d<b){b=d;a=C.a}}put(x,z,a,n<12000&&r<4200?(rnd()<.35?3:2):cls(r))||n>12000&&put(x,z,a,rnd()<.4?1:0,.7)}
-  P.forEach((p,i)=>{const k=Math.floor(p.x/500)*100000+Math.floor(p.z/500);if(!TW.H.has(k))TW.H.set(k,[]);TW.H.get(k).push(i)});TW.stat={t:Math.round(performance.now()-tt),ring:nr,all:P.length,cls:[0,1,2,3].map(c=>T.filter(t=>t.cls===c).reduce((s,t)=>s+t.n,0))}}
+  // The skyline is a plan: in the core every block has a regular group of one to four, round it they stand where avenues, rings and main
+  // streets pass, further out only on the big roads. A tower takes the corner of its block (or the middle of the widest side) on the
+  // building line, front to the wider street; a class that does not fit gives way to a smaller one, and the tallest keep apart
+  const top=[],BY=[0,1,2,3].map(c=>T.map((t,i)=>i).filter(i=>T[i].cls===c));
+  const put=(C,Y,o,e,c,v)=>{for(;c>=0;c--){for(let f=0;f<2;f++){const k=BY[c][(v+f)%BY[c].length],t=T[k],s=.92+rnd()*.14,w=t.w*s,d=t.d*s;if(w>o.L)continue;const r=Y.rect(o,e<0?w/2:e>0?o.L-w/2:o.L/2,w,d);
+      if(!Y.in(r)||!Y.ok(r,16))continue;const [x,z]=C.W((r[0]+r[1])/2,(r[2]+r[3])/2),ya=C.a+o.ph;if(c===3&&top.some(([a,b])=>Math.hypot(a-x,b-z)<330)||!free(x,z,ya,w,d))continue;
+      const sy=[.68,.8,.92,1.02][c]+rnd()*[.42,.36,.3,.2][c];P.push({k,x,z,c:Math.cos(ya),s:Math.sin(ya),ya,sx:s,sy,tone:.62+rnd()*.5,warm:rnd()});r.push(2);Y.R.push(r);if(c===3)top.push([x,z]);t.n++;return true}}return false};
+  let nc=0;for(const C of OW2.cells){if(++nc%40===0)yield;if(C.E||C.big||C.t==='park'||C.t==='ind'||!C.top)continue;const Y=ow2Lay(C),o=q.octR(C.x,C.z),h=Y.h*577%1,g=Y.h*1409%1,S=Y.S.filter(s=>s.w).sort((a,b)=>b.w-a.w||b.L-a.L);if(!S.length||Y.sq===2)continue;const m=S[0],w=m.w,core=C.t==='core';
+    const n=core?(h<.12?1:h<.52?2:h<.82?3:4):o<3900?(w>=70?(h<.5?2:1):w===30?(h<.52?1:h<.66?2:0):h<.2?1:0):o<5300?(w>=70?(h<.62?1:0):h<.05?1:0):w>=70&&h<.3?1:0;if(!n)continue;
+    const p=core?(o<2300?[.12,.45,.82]:[.1,.36,.74]):o<3900?(w>=70?[.06,.3,.72]:[.02,.15,.5]):[0,.05,.36],cls=()=>{const u=rnd();return u<p[0]?3:u<p[1]?2:u<p[2]?1:0},v=Math.floor(g*8),c=cls();
+    // the corner at the wider side road first; then its counterpart, then the far side
+    const a=Y.S[(m.n+1)%4].w>=Y.S[(m.n+3)%4].w?1:-1,b=Y.S[(m.n+2)%4],Q=n===1&&g<.4?[[m,0]]:[[m,a],[m,-a],...(b.w?[[b,a],[b,-a]]:[])];let i=0;for(const [s,e] of Q){if(i>=n)break;if(put(C,Y,s,e,i?Math.max(0,c-(i>1?1:0)):c,v))i++}}
+  P.forEach((p,i)=>{const k=Math.floor(p.x/500)*100000+Math.floor(p.z/500);if(!TW.H.has(k))TW.H.set(k,[]);TW.H.get(k).push(i)});TW.stat={t:Math.round(performance.now()-tt),all:P.length,cls:[0,1,2,3].map(c=>T.filter(t=>t.cls===c).reduce((s,t)=>s+t.n,0))}}
 // ---- materials ----
 // every tower shows other rooms, and has its own share of lit ones and its own colour of light (vTS: a number per tower)
 const TW_UV=`#include <uv_vertex>

@@ -1,68 +1,75 @@
-// ---------- map 2: buildings along the streets (V359) ----------
-// ow2BldPlan (09d3) sets one exhibit into the middle of a block. Here, when that plan and the towers' (09d6c) are done, single places are
-// changed without moving anything else: road and track pieces that joined no street give way to real buildings, and in the trial district
-// (the industrial one at the grand avenue) every street gets a front: first the corners, then rows of buildings side by side 7 m behind the
-// kerb, with a gateway into the yard behind them; one block in six leaves a side open as a square. Towers standing loose between the streets
-// move up to the building line. Everything placed is tested against roads, buildings, towers, skyways, bridges, canals and shafts.
-const OW2R={IN:3,GAP:1.6,GATE:17,OUT:new Set(['b06','b12','b08']),
-  // width along the street decides what fits; weight, and whether it may stand on a corner
-  ROW:[['b37',1.4,0],['b17',2,0],['b38',2.4,1.2],['b35',2,1],['b34',1.2,1],['b18',.6,0],['b02',.3,0],['b260',.6,2.3],['b261',2.4,0],['b262',1.8,0]],
-  YARD:['b46','b47','b16','b20','b25','b04','b18'],stat:null};
-function*ow2RowPlan(X){const t0=performance.now(),{P,T,ti,hit,put,fill,q,seg}=X,A2=(x,z,a,w,d)=>TW_OB(x,z,a,w,d);let sd=7717;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
-  const st=OW2R.stat={swap:0,corner:0,row:0,yard:0,tower:0,cells:0};
-  // ---- what the first plan does not test: towers, skyways and bridges, canals, shafts ----
-  const TQ=new Map(),tk=(x,z)=>Math.floor(x/300)*100000+Math.floor(z/300),tb=p=>{const t=TW.T[p.k];return A2(p.x,p.z,p.ya,t.w*p.sx,t.d*p.sx)},tadd=(p,n)=>{const k=tk(p.x,p.z);if(!TQ.has(k))TQ.set(k,[]);TQ.get(k).push([n,tb(p)])};TW.P.forEach(tadd);
-  const LN=[...OW2.sl.map(s=>seg(s[0],s[1],s[3],s[4],2*s[6]+26,10)),...OW2.ob.map(s=>seg(s[0],s[1],s[2],s[3],s[4]+10,10)),...OW2.CAN.map(s=>seg(s[0],s[1],s[2],s[3],84,20))];
-  const open=(x,z,a,w,d,not=-1,m=14)=>{const r=Math.hypot(w,d)/2,B=A2(x,z,a,w,d),B7=A2(x,z,a,w+m,d+m);if(q.octR(x,z)<OW2.stair[2]+14+r||q.inShaft(x,z,r+4)||q.nearEX(x,z,r))return false;for(const L of LN)if(TW_LAP(B,L))return false;
-    for(let i=Math.floor((x-r-90)/300);i<=Math.floor((x+r+90)/300);i++)for(let j=Math.floor((z-r-90)/300);j<=Math.floor((z+r+90)/300);j++)for(const [n,o] of TQ.get(i*100000+j)||[])if(n!==not&&TW_LAP(B7,o))return false;return true};
-  X.open=(k,x,z,yaw)=>open(x,z,yaw,T[k].w,T[k].d);
-  // ---- the pieces of road and track ----
-  const bad=P.filter(p=>OW2R.OUT.has(T[p[0]].bl));{let n=0;for(const p of P)if(!OW2R.OUT.has(T[p[0]].bl))P[n++]=p;P.length=n}
-  const D=q.DIS.find(d=>d.t==='ind'&&Math.abs(d.a-1.118)<.01);
-  const inD=(x,z)=>{if(!D)return false;const [u,v]=D.I(x,z);for(const C of D.C.values())if(u>C.u0-1&&u<C.u1+1&&v>C.v0-1&&v<C.v1+1)return true;return false};
-  if(D){let n=0;for(const p of P)if(!inD(p[5],p[6]))P[n++]=p;P.length=n}
-  // the pavements lie at .7 m since V357: the buildings planned for the old platforms (1.1 m) come down on them
-  for(const p of P)if(Math.abs(p[2]%1-.1)<1e-4)p[2]-=.4;
-  X.reset();
-  for(const p of bad){if(inD(p[5],p[6]))continue;st.swap++;const g=p[7];if(Math.abs(p[2]%1-.1)<1e-4)p[2]-=.4;if(g)fill(g[0],g[1],g[2],g[3],g[4],p[2],g[6],g[7].filter(b=>!OW2R.OUT.has(b)),0);else for(const b of['b25','b03','b15']){const k=ti(b);if(k>=0&&!hit(k,p[5],p[2],p[6],p[4],1)){put(k,p[5],p[2],p[6],p[4]);break}}}
-  yield;ow2GatePlan(X);X.reset();
-  if(!D)return;yield;
-  // ---- the trial district ----
-  const sw=D.T.sw,RW=OW2R.ROW.map(([b,w,c])=>[ti(b),w,c]).filter(o=>o[0]>=0),YD=OW2R.YARD.map(ti).filter(k=>k>=0),IN=OW2R.IN,GP=OW2R.GAP,PH=[0,-PI/2,PI,PI/2],cap=(x,z,r,y)=>X.capBR(x,z,r,1e9,y);
-  const road=(x,z)=>{for(const n of OW2.rh.get(tk(x,z))||[]){const r=OW2.rd[n];if(r[5]<1&&r[4]===sw&&segDW(x,z,r)<r[4]/2)return true}return false},segDW=(px,pz,r)=>{const dx=r[2]-r[0],dz=r[3]-r[1],t=clamp(((px-r[0])*dx+(pz-r[1])*dz)/(dx*dx+dz*dz||1),0,1);return Math.hypot(r[0]+dx*t-px,r[1]+dz*t-pz)};
-  let nc=0;
-  for(let i=0;i<D.U.length-1;i++)for(let j=0;j<D.V.length-1;j++){const u0=D.U[i]+sw/2+4+IN,u1=D.U[i+1]-sw/2-4-IN,v0=D.V[j]+sw/2+4+IN,v1=D.V[j+1]-sw/2-4-IN,W=u1-u0,H=v1-v0;if(W<60||H<60)continue;
-    const [mx,mz]=D.W((u0+u1)/2,(v0+v1)/2);if(Math.hypot(mx-D.x,mz-D.z)>2600)continue;const C=D.C.get(i*1000+j),y=C?.7:.25;yield;nc++;
-    // the four building lines, walked so that each ends at the corner its corner building looks at
-    const S=PH.map((ph,n)=>{const c=Math.round(Math.cos(ph)),s=Math.round(Math.sin(ph)),L=n%2?H:W;return{ph,L,tu:c,tv:-s,nu:s,nv:c,u:n===0||n===3?u0:u1,v:n<2?v0:v1}}),
-      at=(o,s,n)=>D.W(o.u+o.tu*s+o.nu*n,o.v+o.tv*s+o.nv*n),yw=o=>D.a+o.ph,fr=(o,s)=>{const [x,z]=at(o,s,-9-IN+3);return road(x,z)};
-    const can=(o,k,s,ex=GP)=>{const t=T[k],[x,z]=at(o,s,t.d/2);return D.mine(...D.I(x,z))&&!hit(k,x,y,z,yw(o),1)&&open(x,z,yw(o),t.w,t.d)&&t.h<cap(x,z,t.r,y)?[x,z]:null};
-    // towers inside the block that stand back from every street move up to the nearest line
-    const TI=[];for(const n of[...new Set([[mx,mz],...S.map(o=>at(o,0,0)),...S.map(o=>at(o,o.L/2,0))].map(([x,z])=>tk(x,z)))].flatMap(k=>(TQ.get(k)||[]).map(e=>e[0]))){const p=TW.P[n],[u,v]=D.I(p.x,p.z);if(u>u0-9&&u<u1+9&&v>v0-9&&v<v1+9)TI.push([n,u,v])}
-    for(const [n,u,v] of TI){const p=TW.P[n],t=TW.T[p.k],da=((p.ya-D.a)%PI+PI)%PI,tw=da>.7&&da<2.4,hu=(tw?t.d:t.w)*p.sx/2,hv=(tw?t.w:t.d)*p.sx/2,opt=[];
-      S.forEach((o,q0)=>{const hs=o.tu?hu:hv,hn=o.tu?hv:hu,s=(u-o.u)*o.tu+(v-o.v)*o.tv,dn=(u-o.u)*o.nu+(v-o.v)*o.nv-hn;for(const e of[0,8,-8,18,-18,30,-30,45,-45])opt.push([Math.abs(dn)+Math.abs(e)*.8,o,clamp(s+e,hs,o.L-hs),hn])});opt.sort((a,b)=>a[0]-b[0]);
-      for(const [c,o,s,hn] of opt){if(c>150)break;const [x,z]=at(o,s,hn);if(!fr(o,s)||!open(x,z,p.ya,t.w*p.sx,t.d*p.sx,n)||X.lapRoad(x,z,p.ya,t.w*p.sx,t.d*p.sx)||t.h*p.sy>cap(x,z,60,0))continue;
-        const L=TQ.get(tk(p.x,p.z));L.splice(L.findIndex(e=>e[0]===n),1);p.x=x;p.z=z;tadd(p,n);st.tower++;break}}
-    // corners first
-    const cw=[0,0,0,0],cd=[0,0,0,0];
-    S.forEach((o,n)=>{const e=S[(n+1)%4];if(!fr(o,o.L-14)||!fr(e,14))return;const c=RW.filter(r=>r[2]),pool=c.slice();while(pool.length){let tot=0;for(const r of pool)tot+=r[2];let g=rnd()*tot,m=0;for(;m<pool.length-1;m++){g-=pool[m][2];if(g<=0)break}
-        const k=pool.splice(m,1)[0][0],t=T[k],p=can(o,k,o.L-t.w/2);if(p){put(k,p[0],y,p[1],yw(o));cw[n]=t.w;cd[n]=t.d;st.corner++;return}}});
-    // then the rows; a gateway in one or two of the sides, and now and then a whole side left open
-    const big=W>150&&H>150,sq=big&&C&&Math.hypot(mx-OW2X-1237,mz-OW2Z-2299)>420&&nc%7===3?Math.floor(rnd()*4):-1,g0=Math.floor(rnd()*4);
-    S.forEach((o,n)=>{if(n===sq)return;const a=cd[(n+3)%4]?cd[(n+3)%4]+GP:0,b=o.L-(cw[n]?cw[n]+GP:0),iv=[];
-      const gt=big&&sq<0&&(n===g0||n===(g0+2)%4)?lerp(a,b,.35+rnd()*.3):-1;let s0=-1;
-      for(let s=a;s<=b+.01;s+=3){const ok=s+3<=b+.01&&!(gt>0&&s+3>gt-OW2R.GATE/2&&s<gt+OW2R.GATE/2)&&fr(o,s+1.5)&&(([x,z])=>!X.lapRoad(x,z,yw(o),3,30)&&open(x,z,yw(o),3,28))(at(o,s+1.5,15));if(ok&&s0<0)s0=s;if(!ok&&s0>=0){iv.push([s0,s+3>b?Math.min(b,s+2):s]);s0=-1}}
-      for(const [p,r] of iv)row(o,p,r)});
-    function row(o,p,r){const L=r-p;if(L<16)return;
-      // sequences drawn at random, the best fitting first; no two alike side by side
-      const Q=[];for(let n=0;n<70;n++){const s=[];let l=0,lk=-1,sc=0;for(let e=0;e<14;e++){const f=RW.filter(c=>c[0]!==lk&&l+T[c[0]].w<=L);if(!f.length)break;let tot=0;for(const c of f)tot+=c[1];let g=rnd()*tot,m=0;for(;m<f.length-1;m++){g-=f[m][1];if(g<=0)break}
-          lk=f[m][0];s.push(lk);l+=T[lk].w+GP}
-        if(!s.length)break;l-=GP;sc=(L-l)+(s.length-new Set(s).size)*3;Q.push([sc,s,L-l])}
-      Q.sort((a,b)=>a[0]-b[0]);
-      for(const [,s,re] of Q.slice(0,12)){const g=s.length>1?Math.min(3,GP+re/(s.length-1)):GP,l=s.reduce((v,k)=>v+T[k].w,0)+g*(s.length-1);let c=p+(L-l)*(s.length>1?.5:0);const pl=[];
-        for(const k of s){const t=T[k],w=can(o,k,c+t.w/2);if(!w)break;pl.push([k,w]);c+=t.w+g}if(pl.length<s.length)continue;for(const [k,w] of pl){put(k,w[0],y,w[1],yw(o));st.row++}return}
-      // nothing fits as a whole: halves
-      if(L>40){row(o,p,p+L/2-1);row(o,p+L/2+1,r)}}
-    // something of the works in the yard, with room to walk and fight round it
-    if(C&&big&&nc%3){const w=W-2*72,h=H-2*72,c=[];for(const k of YD)for(const f of[0,PI/2]){const t=T[k];if((f?t.d:t.w)<w-26&&(f?t.w:t.d)<h-26)c.push([k,f])}if(c.length){const [k,f]=c[Math.floor(rnd()*c.length)];if(!hit(k,mx,y,mz,D.a+f)&&open(mx,mz,D.a+f,T[k].w+10,T[k].d+10)){put(k,mx,y,mz,D.a+f);st.yard++}}}}
-  st.cells=nc;TW.H.clear();TW.P.forEach((p,i)=>{const k=Math.floor(p.x/500)*100000+Math.floor(p.z/500);if(!TW.H.has(k))TW.H.set(k,[]);TW.H.get(k).push(i)});st.ms=Math.round(performance.now()-t0)}
+// ---------- map 2: the buildings of the blocks, in rows along the streets (V361) ----------
+// Every block of the plan (OW2.cells, a rectangle in the frame u,v of its wedge) is built as blocks of real cities are: buildings side by
+// side on the building lines, fronts to the street, the corner ones looking at the wider road; one or two gateways lead into an open
+// yard. A block keeps to a small palette of models of like height; the height follows a plan: the core and the sides at avenues and
+// rings high, side streets lower, the outskirts low. Housing estates are slabs in parallel lines, plants are halls in lines behind the
+// works' front along the main road, parks stay open. Towers (09d6c) stand first, the rows go round them.
+// Everything is tested in the block's own frame as rectangles: between two of them less than 2 m (nobody gets in) or at least 6 m.
+const OW2R={IN:3,GAP:1.6,
+  // palettes by height level (metres): 0 to 45, 1 to 60, 2 to 100, 3 to 110, 4 to 160, 5 over 150
+  LV:[[['b37','b17','b18'],['b17','b37','b261'],['b18','b37','b17'],['b37','b17','b261']],[['b37','b38','b18'],['b38','b37','b17'],['b38','b37','b18']],[['b38','b35','b37'],['b38','b34','b35'],['b35','b38','b34']],
+    [['b35','b34','b38'],['b34','b35','b38'],['b34','b38','b35']],[['b34','b24','b35'],['b35','b34','b38'],['b34','b35','b24'],['b34','b38','b35']],[['b34','b24','b35'],['b02','b34','b35'],['b31','b34','b35'],['b32','b35','b34'],['b24','b34','b38']]],
+  LO:[['b18','b37','b38'],['b38','b18','b37'],['b37','b18','b38']],IND:[['b18','b37','b25'],['b18','b46','b17'],['b25','b18','b46'],['b37','b18','b17']],FILL:[['b17','b261','b262'],['b17','b261'],['b260','b17','b261'],['b260','b17','b24'],['b24','b260','b17'],['b24','b260','b17']],
+  EST:['b34','b35','b38','b34','b13','b35','b24'],HALL:['b41','b40','b42','b39'],SHED:['b46','b11','b46'],TANK:['b47','b20','b16','b04','b20'],YARD:['b262','b261','b20','b17','b261','b47'],stat:null};
+// a block's sides (0 v0, 1 u1, 2 v1, 3 u0) as building lines, walked with the block on the left hand: start, length, direction, the way in;
+// w the width of its road (0: none). R: ground taken, as [u0,u1,v0,v1,kind] (kind 1: kept free, 2: a tower). A bent block ends at the seam.
+function ow2Lay(C){if(C.Y)return C.Y;const T8=Math.SQRT2-1,I=n=>C.sd[n]>=60?0:C.sd[n]<0?0:OW2R.IN,u0=C.u0+I(0),u1=C.u1-I(1),v0=C.v0+I(2),v1=C.v1-I(3),sm=C.seam,b=T8*(v1-46)-3,ua=sm<0?-b:u0,ub=sm>0?b:u1,h=ow2Hash(C.k*977+C.i,C.j*31+7);
+  const S=[[0,u0,v0,u1-u0,2],[-PI/2,u1,v0,v1-v0,1],[PI,ub,v1,ub-ua,3],[PI/2,u0,v1,v1-v0,0]].map(([ph,u,v,L,q],n)=>{const c=Math.round(Math.cos(ph)),s=Math.round(Math.sin(ph));return{n,ph,u,v,L,tu:c,tv:-s,nu:s,nv:c,w:Math.max(0,C.sd[q])}});
+  const Y=C.Y={S,R:[],u0,u1,v0,v1,h,at:(o,s,n)=>[o.u+o.tu*s+o.nu*n,o.v+o.tv*s+o.nv*n],rect:(o,s,w,d,n=0)=>{const [u,v]=Y.at(o,s,n+d/2),a=(o.tu?w:d)/2,e=(o.tu?d:w)/2;return[u-a,u+a,v-e,v+e]},
+    in:r=>r[2]>v0-.1&&r[3]<v1+.1&&(sm<0?r[0]>-(T8*r[2]-3):r[0]>u0-.1)&&(sm>0?r[1]<T8*r[2]-3:r[1]<u1+.1),
+    // free ground: next to or behind something either tight or a passage
+    ok:(r,m=6)=>{for(const o of Y.R){const a=Math.max(o[0]-r[1],r[0]-o[1]),b=Math.max(o[2]-r[3],r[2]-o[3]);if(a<.9&&b<.9)return false;if(o[4]===1)continue;const g=a<0?b:b<0?a:99;if(g>2.1&&g<m)return false}return true}};
+  if(C.svc)Y.R.push([...C.svc,1]);
+  // now and then a small square at a main crossing, or the whole block as a market place
+  else if(!C.E&&!C.big&&C.t!=='park'&&C.t!=='ind'&&u1-u0>150&&v1-v0>90){const e=[0,1,2,3].filter(n=>S[n].w>=30&&S[(n+1)%4].w>=30);if(e.length&&h<.075){const o=S[e[Math.floor(h*997)%e.length]];if(h<.014)Y.sq=2;else{Y.sq=1;Y.R.push([...Y.rect(o,o.L-34,70,62),1])}}}
+  return Y}
+function*ow2RowPlan(X){const t0=performance.now(),{P,T,ti,put,q}=X,st=OW2R.stat={cells:0,row:0,yard:0,est:0,plant:0,park:0,sq:0},GP=OW2R.GAP;
+  yield;ow2GatePlan(X);
+  // what crosses or touches a block: skyways, bridges, ramps, canals, landmarks and gates placed before, as boxes in a 300 m grid
+  const EG=new Map(),ex=(b,y0=0)=>{const r=Math.hypot(b[4],b[5]);for(let i=Math.floor((b[0]-r)/300);i<=Math.floor((b[0]+r)/300);i++)for(let j=Math.floor((b[1]-r)/300);j<=Math.floor((b[1]+r)/300);j++){const k=i*100000+j;if(!EG.has(k))EG.set(k,[]);EG.get(k).push(b)}b[6]=y0};
+  const sg=(ax,az,bx,bz,w,y0)=>{const n=Math.ceil(Math.hypot(bx-ax,bz-az)/400);for(let i=0;i<n;i++)ex(X.seg(lerp(ax,bx,i/n),lerp(az,bz,i/n),lerp(ax,bx,(i+1)/n),lerp(az,bz,(i+1)/n),w,4),y0)};
+  for(const s of OW2.sl)sg(s[0],s[1],s[3],s[4],2*s[6]+10,Math.min(s[2],s[5])-14);for(const s of OW2.ob)sg(s[0],s[1],s[2],s[3],s[4]+8,s[5]-12);for(const s of OW2.CAN)sg(s[0],s[1],s[2],s[3],72,-9);
+  for(const p of P){const t=T[p[0]];ex(TW_OB(p[5],p[6],p[4],t.w+3,t.d+3),-9)}
+  yield;const roadAt=(x,z)=>{for(const n of OW2.rh.get(Math.floor(x/300)*100000+Math.floor(z/300))||[]){const r=OW2.rd[n];if(r[5]>1)continue;const dx=r[2]-r[0],dz=r[3]-r[1],t=clamp(((x-r[0])*dx+(z-r[1])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(r[0]+dx*t-x,r[1]+dz*t-z)<r[4]/2)return true}return false};
+  let nc=0,sd=1;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},pick=A=>A[Math.floor(rnd()*A.length)],ks=A=>A.map(ti).filter(k=>k>=0);
+  for(const C of OW2.cells){if(++nc%10===0)yield;sd=1+Math.floor(ow2Hash(C.k*7919+C.i*131,C.j*17+3)*2147483000);const Y=ow2Lay(C),{S,R}=Y,o=q.octR(C.x,C.z),W=Y.u1-Y.u0,H=Y.v1-Y.v0;if(W<14||H<14)continue;st.cells++;
+    const E9=[],es=new Set();{const r=Math.hypot(C.w,C.d)/2+60;for(let i=Math.floor((C.x-r)/300);i<=Math.floor((C.x+r)/300);i++)for(let j=Math.floor((C.z-r)/300);j<=Math.floor((C.z+r)/300);j++)for(const b of EG.get(i*100000+j)||[])if(!es.has(b)){es.add(b);if(TW_LAP(b,TW_OB(C.x,C.z,C.a,C.w+80,C.d+4)))E9.push(b)}}
+    let y=.7,hm=1e9;const t=C.t,far=o>5900;// the outskirts: looser rows, an alley after every second building
+    const can=(o,k,s,n=0,m=6)=>{const t=T[k];if(t.h>hm)return null;const r=Y.rect(o,s,t.w,t.d,n);if(!Y.in(r)||!Y.ok(r,m))return null;if(E9.length){const [x,z]=C.W((r[0]+r[1])/2,(r[2]+r[3])/2),b=TW_OB(x,z,C.a+o.ph,t.w,t.d);for(const e of E9)if(y+t.h>e[6]&&(y<18||e[6]>0)&&TW_LAP(b,e))return null}return r},
+      set=(o,k,r)=>{const [x,z]=C.W((r[0]+r[1])/2,(r[2]+r[3])/2);put(k,x,y,z,C.a+o.ph);R.push(r)};
+    // the free lengths of a building line for a row at least 30 m deep
+    const free=(o,p=0,r=o.L)=>{let F=[[p,r,1,1]];for(const e of R){const s0=o.tu?(o.tu>0?e[0]-o.u:o.u-e[1]):(o.tv>0?e[2]-o.v:o.v-e[3]),s1=s0+(o.tu?e[1]-e[0]:e[3]-e[2]),n0=o.nu?(o.nu>0?e[0]-o.u:o.u-e[1]):(o.nv>0?e[2]-o.v:o.v-e[3]);if(n0>31)continue;const g=e[4]===1?3:GP,G=[];
+          for(const f of F){if(s1+g<=f[0]||s0-g>=f[1]){G.push(f);continue}if(s0-g>f[0])G.push([f[0],s0-g,f[2],0]);if(s1+g<f[1])G.push([s1+g,f[1],0,f[3]])}F=G}return F.filter(f=>f[1]-f[0]>=16)};
+    // one row: sequences drawn at random from the palette, no two alike side by side; the best fitting stands. c0,c1: the end is a street corner
+    const row=(o,[p,r,c0,c1],K,FL,gate,cr)=>{const L=r-p,co=cr>=0&&rnd()<.45;let B=null,bc=1e9;
+      for(let n=0;n<26&&bc>1.2;n++){const s=[];let c=p,lk=-1,pr=0,gt=gate&&L>70?p+L*(.3+rnd()*.4):1e9,al=0;
+        const cap=co&&c1?T[cr].w+GP:0;if(co&&c0){const t=T[cr],m=S[(o.n+3)%4];if(roads.includes(m)&&t.w<L-20){const R0=can(o,cr,c+t.w/2);if(R0){s.push([cr,R0,m]);c+=t.w+GP}}}
+        for(let e=0;e<16;e++){if(c>gt||far&&pr>1&&r-c>75){c+=8.6+rnd()*5;if(c>gt)al=1;gt=1e9;lk=-1;pr=0}const m=r-cap-c,f=[];for(const k of K)if(k!==lk&&T[k].w<=m){const q0=can(o,k,c+T[k].w/2);if(q0)f.push([k,q0])}if(!f.length)for(const k of FL)if(k!==lk&&T[k].w<=m){const q0=can(o,k,c+T[k].w/2);if(q0)f.push([k,q0])}
+          if(!f.length){const m0=r-cap-c;if(m0>50&&e<12){c+=8;lk=-1;al++;continue}break}const g=pick(f);s.push([g[0],g[1],o]);pr++;lk=g[0];c+=T[lk].w+GP}
+        if(!s.length)continue;if(cap){const t=T[cr],q0=can(o,cr,r-t.w/2);if(q0&&c<=r-t.w+.1){const re=r-t.w-c;s.push([cr,q0,o]);const v=re+al*3;if(v<bc&&(re<.5||re>4.4)){bc=v;B=[s,0]}continue}}
+        const re=r-c+GP,v=(c1?re<6?re:re*1.4:re<.4?0:re<4.4?30+re:re)+al*3+(s.length>2&&new Set(s.map(e=>e[0])).size<2?4:0);if(v<bc){bc=v;B=[s,re]}}
+      if(!B)return;for(const [k,r0,f] of B[0]){set(f,k,r0);st.row++}};
+    const grid=(k,o,s0,s1,n0,g)=>{const t=T[k],L=s1-s0,m=Math.floor((L+g)/(t.w+g));for(let i=0;i<m;i++){const s=m>1?s0+t.w/2+(L-t.w)*i/(m-1):s0+L/2,r=can(o,k,s,n0,8);if(r)set(o,k,r)}return m};
+    // which sides have a road (or the canal's quay): the wider one first, of two alike the longer
+    const roads=S.filter(o=>o.w&&o.L>14&&(o.w===76||[.5,.2,.8].some(f=>roadAt(...C.W(...Y.at(o,o.L*f,-(o.w>=90?25:o.w>=70?20:4+OW2R.IN)-4)))))).sort((a,b)=>b.w-a.w||b.L-a.L);
+    const main=roads[0]||S[0];
+    const block=(lv,PAL,cap)=>{const v=Math.floor(Y.h*7919),pal=l=>ks(PAL?PAL[v%PAL.length]:far&&l<2?OW2R.LO[v%3]:OW2R.LV[l][v%OW2R.LV[l].length]).filter(k=>T[k].h<=cap),fil=l=>ks(far?['b17','b260']:OW2R.FILL[l]).filter(k=>T[k].h<=cap),ord=[...roads].sort((a,b)=>(b.n%2===main.n%2)-(a.n%2===main.n%2)||b.w-a.w),cr=ti('b260');
+      ord.forEach((s,i)=>{const l=clamp(lv+(s.w>=70?1:s.w===20&&i>1&&v%3?-1:0),0,5),K=pal(l),F=fil(l),c=l<2&&T[cr].h<=cap?cr:-1;if(!K.length||i>1&&s.w<30&&(far?v%4:v%4===0))return;/* side streets of the outskirts: open yards */for(const f of free(s))row(s,f,K,F,i===1||ord.length<2?1:0,i<2?c:-1)})};
+    if(Y.sq===2){st.sq++;const k=ti(rnd()<.5?'b21':'b10'),r=can(main,k,main.L/2,(main.n%2?W:H)/2-T[k].d/2,8);if(r&&rnd()<.7)set(main,k,r);continue}
+    if(C.big&&t==='hab'){st.est++;const k=ti(pick(OW2R.EST)),D=T[k].d,s0=S[0],s2=S[2],g=T[k].w>100?34:T[k].w>75?30:26,m=clamp(Math.floor((H-2*D-34)/(D+36)),0,3),gap=(H-(m+2)*D)/(m+1);grid(k,s0,0,s0.L,0,g);grid(k,s2,0,s2.L,0,g);
+      // the lines between: some leave the middle open as a green with a pavilion
+      const op=W>300&&m&&rnd()<.5;for(let i=1;i<=m;i++){const n=i*(D+gap);if(op){grid(k,s0,0,W*.29,n,g);grid(k,s0,W*.71,W,n,g)}else grid(k,s0,0,W,n,g)}
+      if(op){const p=ti(pick(['b21','b15','b21'])),r=can(s0,p,W/2,H/2-T[p].d/2,10);if(r)set(s0,p,r)}continue}
+    if(C.big&&t==='ind'){st.plant++;const a=main.n%2?(S[0].w>=S[2].w?S[0]:S[2]):main,b=S[(a.n+2)%4],K=ks(OW2R.IND[Math.floor(Y.h*7919)%4]);for(const f of free(a))row(a,f,K,ks(OW2R.FILL[0]),1,ti('b260'));
+      const dm=Math.max(...K.map(k=>T[k].d))+22,N=H-dm,hk=ks(OW2R.HALL).filter(k=>T[k].d<=N&&T[k].w<=W-60),flip=rnd()<.5;let u0=0,u1=b.L;
+      const big=()=>{const k=pick(hk),w=T[k].w,r=can(b,k,flip?b.L-w/2:w/2);if(!r)return false;set(b,k,r);if(flip)u1=b.L-w-24;else u0=w+24;return true};
+      if(!(hk.length&&rnd()<.42&&big())){const k=ti(pick(OW2R.SHED)),t=T[k],w=Math.min(b.L-90,3*t.w+48),m=Math.max(1,Math.floor((N+28)/(t.d+28))),p=m>1?Math.min((N-t.d)/(m-1),t.d+44):0;if(w>=t.w){for(let i=0;i<m;i++)grid(k,b,flip?b.L-w:0,flip?b.L:w,i*p,24);if(flip)u1=b.L-w-24;else u0=w+24}}
+      // tanks and chimneys in lines on the rest of the yard
+      const tk=ks(OW2R.TANK).filter(k=>T[k].w<=u1-u0);if(tk.length){const k=pick(tk),t=T[k],m=clamp(Math.floor((N+20)/(t.d+26)),1,3),p=m>1?(N-t.d)/(m-1):0;for(let i=0;i<m;i++)grid(k,b,u0,u1,i*p,22)}continue}
+    if(t==='park'){st.park++;const pv=ti('b21'),c=k=>can(main,k,main.L/2,(main.n%2?W:H)/2-T[k].d/2,8);if(C.big){const k=ti(pick(['b26','b10','b15','b01'])),r=c(k);if(r)set(main,k,r);if(rnd()<.8)for(const f of[.16,.84])for(const e of rnd()<.6?[0,2]:[0]){const s=S[e],r=can(s,pv,s.L*f,26,8);if(r)set(s,pv,r)}}else if(rnd()<.75){const k=rnd()<.7?pv:ti('b10'),r=c(k);if(r)set(main,k,r)}continue}
+    // the dense quarters: rows round a yard; on a platform the same up on the deck, and low ones between the columns under it
+    const lv=t==='core'?(o<3000?4:3):t==='slab'?(far?2:3):t==='mid'?(o<3400?3:o<5600?2:1)+(Y.h*31%1<.22?1:0):t==='hab'?2:(o<4200?1:0)+(Y.h*31%1<.3?1:0);
+    if(C.E){if(!C.lift){hm=C.E-11.3;const n0=R.length;for(const a of[C.u0+2,C.u1-10])for(const b of[C.v0+2,C.v1-10])R.push([a,a+8,b,b+8,0]);block(0,null,hm);R.length=n0;hm=1e9}if(C.top){y=C.E+.7;block(Math.min(lv,3),null,1e9)}continue}
+    block(t==='ind'?1:lv,t==='ind'?OW2R.IND:null,1e9);
+    if(Y.h*53%1<.42&&W>120&&H>90){const k=ti(pick(t==='ind'?OW2R.TANK:OW2R.YARD)),r=can(main,k,main.L*(.4+rnd()*.2),(main.n%2?W:H)/2-T[k].d/2,9);if(r){set(main,k,r);st.yard++}}}
+  st.ms=Math.round(performance.now()-t0)}

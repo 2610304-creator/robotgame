@@ -1,16 +1,10 @@
 // ---------- open world 2: the showroom's Blender buildings set into the city ----------
-// Every block of a district is filled with exhibits that suit the district (towers downtown, low shops in the old town, plants in the
-// industrial belt); a block no exhibit fills half of is cut in two, and each building faces the nearest street. Platform districts get
-// buildings on the deck and low ones under it, parcels under a bridge stay below it, landmarks and the frontier parcels take the exhibits
-// made for them, and suspension bridges cross the energon canals.
+// The blocks are built in rows along their streets by 09d3a, the towers set by 09d6c; here are the types, the tests, the landmarks and
+// the parcels outside the city, and the drawing.
 // Drawing: one instanced mesh per building, material and distance. Near the camera the full model; further out the Blender far
 // version (bNN_l: small parts dropped, flat runs merged) in four merged materials; nothing past the fog, nothing outside the view.
 const OW2BL={T:[],P:[],H:new Map(),G:null,f:new THREE.Vector3(0,0,-1),last:{x:1e9,y:0,z:1e9,t:0},fr:new THREE.Frustum(),pm:new THREE.Matrix4(),sp:new THREE.Sphere(),R0:380,R1:1900,stat:null};
-const OW2B_Z={core:['b30','b31','b32','b33','b34','b35','b13','b24','b02','b10','b14','b18','b21','b05'],slab:['b31','b34','b35','b38','b02','b33'],
-  mid:['b34','b35','b37','b38','b02','b17','b18','b10','b14','b01','b05','b21','b03','b23'],old:['b37','b17','b01','b09','b38','b21'],
-  ind:['b39','b40','b41','b42','b46','b47','b11','b16','b20','b23','b25','b07','b04','b12','b03','b06'],hab:['b02','b34','b38','b13','b10','b15','b21'],park:['b21','b26','b15','b14'],
-  under:['b37','b17','b01','b09','b23','b18','b38','b21','b25','b10'],ruin:['b45'],plant:['b46','b39','b11'],reactor:['b47','b04','b20','b16'],mast:['b48','b05'],free:['b25','b03','b06','b15','b12','b08']};
-const OW2B_H={core:2000,slab:260,mid:170,old:70,ind:220,hab:230,park:50};
+const OW2B_Z={ruin:['b45'],plant:['b46','b39','b11'],reactor:['b47','b04','b20','b16'],mast:['b48','b05'],free:['b25','b03','b15','b23','b10','b01']};// the parcels outside the city
 // far version: four merged materials (painted metal, matte, glow, sign) plus the interior-mapped glass
 function ow2BFar(L){const MP=shMatsP(),G={};if(!OW2BL.FM)OW2BL.FM={a:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.72,roughness:.42}),b:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.08,roughness:.85}),
     g:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),r:MP.room,w:MP.win,s:MP.sign};
@@ -42,47 +36,17 @@ function*ow2BldPlan(q){const t0=performance.now(),BC=bcData(),D={...shData().B,.
   const put=(k,x,y,z,yaw)=>{const t=T[k],c=Math.cos(yaw),s=Math.sin(yaw);P.push([k,x-(t.ox*c+t.oz*s),y,z-(-t.ox*s+t.oz*c),yaw,x,z]);t.n++;
     const q=Math.floor(x/200)*100000+Math.floor(z/200);if(!QH.has(q))QH.set(q,[]);QH.get(q).push([ob(x,z,yaw,t.w,t.d),y,y+t.h])};
   const segD=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1,t=clamp(((px-ax)*dx+(pz-az)*dz)/L2,0,1);return Math.hypot(ax+dx*t-px,az+dz*t-pz)};
-  // suspension bridges across the canals, where no road runs within 110 m; the ground round them stays open
-  const XB=[],nearRoad=(x,z,m)=>{const q=OW2.rh.get(Math.floor(x/300)*100000+Math.floor(z/300))||[];return q.some(i=>{const r=OW2.rd[i];return r[5]<1&&segD(x,z,r[0],r[1],r[2],r[3])<m+r[4]/2})};
-  const kb=ti('b22');if(kb>=0)for(const [ax,az,bx,bz] of OW2.CAN){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L;
-    for(let t=.18;t<.9;t+=.16){const x=ax+ux*L*t,z=az+uz*L*t;if(nearRoad(x,z,110)||XB.some(([qx,qz])=>Math.hypot(qx-x,qz-z)<600))continue;XB.push([x,z]);put(kb,x,0,z,Math.atan2(ux,uz))}}
-  const nearXB=(x,z,r)=>XB.some(([qx,qz])=>Math.hypot(qx-x,qz-z)<r+110);
-  // height under a bridge from a platform to a skyway
-  const capBR=(x,z,r,h,y)=>{for(const B of OW2.BR||[]){const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz,t=clamp(((x-B.ax)*dx+(z-B.az)*dz)/L2,0,1);if(Math.hypot(B.ax+dx*t-x,B.az+dz*t-z)<r+20)h=Math.min(h,lerp(B.ay,B.yc??B.by,t)-16-y)}return h};
-  const X={};// what the second plan (09d3a) adds: its tests
-  // fill part of a block: (u,v) its centre and (w,d) its size in the block's frame, (BW,BD) the block's size
-  const fill=(C,u,v,w,d,y,hMax,list,dep)=>{const c=Math.cos(C.a),s=Math.sin(C.a),x=C.x+u*c+v*s,z=C.z-u*s+v*c;if(nearXB(x,z,Math.hypot(w,d)/2))return;
-    const e=[[C.d/2+v,0],[C.d/2-v,PI],[C.w/2+u,PI/2],[C.w/2-u,-PI/2]].sort((p,q)=>p[0]-q[0]),cand=[];
-    for(const bl of list){const k=ti(bl);if(k<0)continue;const t=T[k];if(t.h>hMax)continue;
-      for(const [,ph] of e.slice(0,2)){const sw=Math.abs(Math.sin(ph))>.5,fw=sw?t.d:t.w,fd=sw?t.w:t.d;if(fw<=w-10&&fd<=d-10){const q=t.w*t.d/(w*d);cand.push([k,ph,q,q>(dep&&(t.h>150||Math.max(t.w,t.d)>3.5*Math.min(t.w,t.d))?.22:.45)]);break}}}
-    const good=cand.filter(q=>q[3]);
-    if(!good.length&&dep<4&&Math.max(w,d)>=90){if(w>=d){const m=w*(.42+rnd()*.16);fill(C,u-w/2+m/2,v,m,d,y,hMax,list,dep+1);fill(C,u+m/2,v,w-m,d,y,hMax,list,dep+1)}
-      else{const m=d*(.42+rnd()*.16);fill(C,u,v-d/2+m/2,w,m,y,hMax,list,dep+1);fill(C,u,v+m/2,w,d-m,y,hMax,list,dep+1)}return}
-    // weighted draw (fewer of a kind already in the city weigh more); one that would stand on a road gives way to the next, and if none fits the part is cut again
-    const pool=good.length?good:cand.sort((p,q)=>q[2]-p[2]).slice(0,2),wt=q=>q[2]/(1+T[q[0]].n/30);
-    while(pool.length){let tot=0;for(const q of pool)tot+=wt(q);let r=rnd()*tot,pi=0;for(;pi<pool.length-1;pi++){r-=wt(pool[pi]);if(r<=0)break}const pk=pool.splice(pi,1)[0];
-      if(!hit(pk[0],x,y,z,C.a+pk[1],X.open?1:0)&&(!X.open||X.open(pk[0],x,z,C.a+pk[1]))){put(pk[0],x,y,z,C.a+pk[1]);if(OW2R.OUT.has(T[pk[0]].bl))P[P.length-1][7]=[C,u,v,w,d,y,hMax,list];return}}
-    if(dep<4&&Math.max(w,d)>=60){if(w>=d){fill(C,u-w/4,v,w/2,d,y,hMax,list,dep+1);fill(C,u+w/4,v,w/2,d,y,hMax,list,dep+1)}else{fill(C,u,v-d/4,w,d/2,y,hMax,list,dep+1);fill(C,u,v+d/4,w,d/2,y,hMax,list,dep+1)}}};
-  const drop=new Set();
-  let nc=0;for(const C of OW2.cells){if(++nc%12===0)yield;const n0=P.length,list=OW2B_Z[C.t]||OW2B_Z.mid,hz=(OW2B_H[C.t]||170)*(C.r<3200?1:C.r<6000?.85:.65);
-    if(C.E){if(C.top)fill(C,0,0,C.w,C.d,C.E+1.1,capBR(C.x,C.z,Math.hypot(C.w,C.d)/2,hz,C.E+1.1),list,0);if(!C.lift)fill(C,0,0,C.w-12,C.d-12,C.y+1.1,C.E-10.5-C.y,OW2B_Z.under,0)}
-    else if(C.top)fill(C,0,0,C.w,C.d,C.y+1.1,capBR(C.x,C.z,Math.hypot(C.w,C.d)/2,hz,C.y+1.1),list,0);
-    if(C.y>1||C.cut)for(let i=n0;i<P.length;i++)drop.add(i)}
-  // nor does the ground under the stepped stands round the plaza
-  {const [sx,sz,sR]=OW2.stair;for(let i=0;i<P.length;i++){const a=Math.abs(P[i][5]-sx),b=Math.abs(P[i][6]-sz);if(Math.max(a,b,(a+b)/Math.SQRT2)<sR+T[P[i][0]].r+4)drop.add(i)}}  // the central plaza keeps no buildings (planned all the same, so every other block keeps its draw)
+  const X={};// what the second plan (09d3a) uses: types, tests, the way to place
   // landmarks and frontier parcels
   const LM={arena:['b49','b26'],gate:['b50'],tether:['b51'],obelisk:['b53']};let na=0;
   for(const L of OW2.lots){if(LM[L.kind]){const k=ti(L.kind==='arena'?LM.arena[na++%2]:LM[L.kind][0]);if(k>=0)put(k,L.x,L.base+(L.base>1?1.1:0),L.z,L.yaw||0);continue}
     const list=L.zone==='fr'&&OW2B_Z[L.kind];if(!list)continue;const R=Math.hypot(L.w,L.d)/2+30,ok=list.map(ti).filter(k=>k>=0&&T[k].r<=R);
     while(ok.length){const k=ok.splice(Math.floor(rnd()*ok.length),1)[0],yaw=(L.yaw||0)+Math.floor(rnd()*4)*PI/2;if(!hit(k,L.x,L.base,L.z,yaw)){put(k,L.x,L.base,L.z,yaw);break}}}
-  if(drop.size){const Q=P.filter((_,i)=>!drop.has(i));OW2BL.plaza=[...drop].map(i=>T[P[i][0]].bl).join(' ');P.length=0;for(const p of Q)P.push(p);for(const t of T)t.n=0;for(const p of P)T[p[0]].n++}
   // spatial hash (400 m)
   const hash=()=>{OW2BL.H.clear();for(const t of T)t.n=0;for(let i=0;i<P.length;i++){const q=Math.floor(P[i][5]/400)*100000+Math.floor(P[i][6]/400);if(!OW2BL.H.has(q))OW2BL.H.set(q,[]);OW2BL.H.get(q).push(i);T[P[i][0]].n++}};hash();
-  // the towers are planned round this first plan, then single places change: no more loose road pieces, and streets with fronts (09d3a)
+  // the towers are set first (09d6c), then every block gets its rows of buildings (09d3a)
   yield*twPlan(bcData(),q);
-  Object.assign(X,{P,T,ti,hit,put,fill,q,capBR,seg:(ax,az,bx,bz,w,e=0)=>TW_OB((ax+bx)/2,(az+bz)/2,Math.atan2(bx-ax,bz-az),w,Math.hypot(bx-ax,bz-az)+e),
-    reset:()=>{QH.clear();for(const p of P){const t=T[p[0]],k=Math.floor(p[5]/200)*100000+Math.floor(p[6]/200);if(!QH.has(k))QH.set(k,[]);QH.get(k).push([ob(p[5],p[6],p[4],t.w,t.d),p[2],p[2]+t.h])}},
-    lapRoad:(x,z,a,w,d)=>{const A=ob(x,z,a,w,d);for(const n of OW2.rh.get(Math.floor(x/300)*100000+Math.floor(z/300))||[]){const r=OW2.rd[n];if(r[5]>1)continue;const L=Math.hypot(r[2]-r[0],r[3]-r[1]);if(L>1&&lap(A,ob((r[0]+r[2])/2,(r[1]+r[3])/2,Math.atan2(r[2]-r[0],r[3]-r[1]),r[4],L)))return true}return false}});
+  Object.assign(X,{P,T,ti,hit,put,q,seg:(ax,az,bx,bz,w,e=0)=>TW_OB((ax+bx)/2,(az+bz)/2,Math.atan2(bx-ax,bz-az),w,Math.hypot(bx-ax,bz-az)+e)});
   yield*ow2RowPlan(X);hash();
   // the instanced meshes: per building a near set (full model, per material) and a far set
   // the old buildings are held darker than in the showroom, their roofs most, and take the street's light
@@ -91,10 +55,29 @@ function*ow2BldPlan(q){const t0=performance.now(),BC=bcData(),D={...shData().B,.
   for(const t of T){if(!t.n)continue;yield;const c0=Math.min(t.n,40),c1=Math.min(t.n,1500);t.A0=new THREE.InstancedBufferAttribute(new Float32Array(c0*16),16);t.A1=new THREE.InstancedBufferAttribute(new Float32Array(c1*16),16);
     t.A0.setUsage(THREE.DynamicDrawUsage);t.A1.setUsage(THREE.DynamicDrawUsage);t.c0=c0;t.c1=c1;t.M0=[];t.M1=t.far.map(([g,m])=>mk(g,m===OW2BL.FM.a||m===OW2BL.FM.b?old(m):m,t.A1,c1));
     const B=D[t.bl];for(const part of B.parts)for(const m of part.mats){let g=shGeo(B,m);if(part.n!==B.name){g=g.clone();g.translate(part.p[0],part.p[1],part.p[2])}t.M0.push(mk(g,old(/^(conc|curb|asph|tar)$/.test(m.m)?WM[m.m]||(WM[m.m]=wetMat(MP[m.m],{k:.13,low:5,fl:1,yard:1})):MP[m.m]||MP.gun),t.A0,c0))}
-    t.R=Math.min(OW2BL.R1,Math.max(1300,650+t.h*4+t.r));t.R0=OW2BL.R0+t.r}
-  OW2BL.stat={types:T.length,placed:P.length,bridges:XB.length,ms:Math.round(performance.now()-t0)}}
+    t.bx=/^b(01|05|1[045]|2[0126]|4[589]|5\d|06)/.test(t.bl)?0:/^b(04|16|47)$/.test(t.bl)?.75:1;/* masts, domes, pavilions, landmarks: no box (09d3 ow2BoxTick), round ones a slim one */t.R=t.bx?clamp(850+t.h*4+t.r,1000,OW2BL.R1):Math.min(OW2BL.R1,Math.max(1300,650+t.h*4+t.r));t.R0=OW2BL.R0+t.r}
+  ow2BoxMake(G);
+  OW2BL.stat={types:T.length,placed:P.length,ms:Math.round(performance.now()-t0)}}
+// past the reach of the models the city goes on to the haze as plain boxes with lit windows: one mesh, one draw. A box is a little
+// smaller than its building, so where both are drawn it hides inside. The windows fade to their mean where they get smaller than a pixel.
+const OW2BX={R:4200,cap:12000,I:null,l:[1e9,0,0,0,0]};
+function ow2BoxMake(G){const g=new THREE.BoxGeometry(1,1,1);g.translate(0,.5,0);g.setIndex([...g.index.array].filter((_,i)=>i<18||i>=24));// no floor
+  const m=new THREE.MeshStandardMaterial({color:0x0e1114,metalness:.1,roughness:.95,envMapIntensity:.14});m.extensions={derivatives:true};m.onBeforeCompile=s=>{s.vertexShader='varying vec3 vBq;varying vec2 vBs;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
+    #ifdef USE_INSTANCING
+    {vec3 q=position*vec3(length(instanceMatrix[0].xyz),instanceMatrix[1].y,length(instanceMatrix[2].xyz));vBq=vec3(abs(normal.x)>.5?q.z+40.:q.x,q.y,normal.y);vBs=fract(sin(vec2(dot(instanceMatrix[3].xz,vec2(.129,.782)),dot(instanceMatrix[3].xz,vec2(.397,.113))))*437.58);}
+    #endif`);
+    s.fragmentShader='varying vec3 vBq;varying vec2 vBs;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\ndiffuseColor.rgb*=(.7+.6*vBs.x)*(vBq.z>.5?.6:1.);').replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    if(vBq.z<.5){vec2 c=vBq.xy/vec2(7.,6.),id=floor(c),f=fract(c),w=fwidth(c);float h=fract(sin(dot(id+floor(vBs*91.),vec2(12.9898,78.233)))*43758.5453),k=clamp(max(w.x,w.y)*1.6-.3,0.,1.),d=.06+.2*vBs.y;
+      float a=mix(step(h,d)*step(.18,f.x)*step(f.x,.82)*step(.2,f.y)*step(f.y,.75),d*.35,k);totalEmissiveRadiance+=mix(vec3(1.,.62,.3),vec3(.75,.85,.95),step(.6,vBs.x))*a*1.1;}`)};
+  m.customProgramCacheKey=()=>'ow2box';const I=OW2BX.I=new THREE.InstancedMesh(g,m,OW2BX.cap);I.instanceMatrix.setUsage(THREE.DynamicDrawUsage);I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(OW2BX.cap*3).fill(1),3);I.count=0;I.frustumCulled=false;I.position.set(OW2X,0,OW2Z);G.add(I)}
+function ow2BoxTick(c,fx,fy,fz){const I=OW2BX.I,L=OW2BX.l;if(!I)return;const h=Math.hypot(fx,fz)||1,ux=fx/h,uz=fz/h,all=h<.5?1:0;if((c.x-L[0])**2+(c.z-L[1])**2<8100&&(L[4]&&all||ux*L[2]+uz*L[3]>.95&&L[4]===all))return;OW2BX.l=[c.x,c.z,ux,uz,all];
+  const lim=all?-2:Math.cos(Math.min(3,Math.atan(1/camera.projectionMatrix.elements[0])+.45+Math.abs(fy)*.7)),R=OW2BX.R*GOV.far(),a=I.instanceMatrix.array,T=OW2BL.T;let n=0;
+  for(let i=Math.floor((c.x-R)/400);i<=Math.floor((c.x+R)/400);i++)for(let j=Math.floor((c.z-R)/400);j<=Math.floor((c.z+R)/400);j++){const A=OW2BL.H.get(i*100000+j);if(!A)continue;const X=i*400+200-c.x,Z=j*400+200-c.z,D=Math.hypot(X,Z);if(D>R+280||D>600&&X*ux+Z*uz<lim*D-290)continue;
+    for(const q of A){const p=OW2BL.P[q],t=T[p[0]],d=Math.hypot(p[5]-c.x,p[6]-c.z)-t.r;if(!t.bx||d<t.R-130||d>R||n>=OW2BX.cap)continue;const yc=Math.cos(p[4]),ys=Math.sin(p[4]),w=(t.w-5)*t.bx,e=(t.d-5)*t.bx,o=n++*16;
+      a[o]=yc*w;a[o+1]=0;a[o+2]=-ys*w;a[o+3]=0;a[o+4]=0;a[o+5]=t.h*.94;a[o+6]=0;a[o+7]=0;a[o+8]=ys*e;a[o+9]=0;a[o+10]=yc*e;a[o+11]=0;a[o+12]=p[5]-OW2X;a[o+13]=p[2];a[o+14]=p[6]-OW2Z;a[o+15]=1}}
+  I.count=n;I.visible=n>0;const M=I.instanceMatrix;M.updateRange.offset=0;M.updateRange.count=n*16;M.needsUpdate=true}
 // refill the instance lists when the camera has moved or turned (or every half second)
-function ow2BldTick(){if(!OW2BL.G)return;const c=camera.position,L=OW2BL.last,now=performance.now();camera.updateMatrixWorld();const e=camera.matrixWorld.elements,fx=-e[8],fy=-e[9],fz=-e[10];
+function ow2BldTick(){if(!OW2BL.G)return;const c=camera.position,L=OW2BL.last,now=performance.now();camera.updateMatrixWorld();const e=camera.matrixWorld.elements,fx=-e[8],fy=-e[9],fz=-e[10];ow2BoxTick(c,fx,fy,fz);
   if((c.x-L.x)**2+(c.y-L.y)**2+(c.z-L.z)**2<400&&fx*OW2BL.f.x+fy*OW2BL.f.y+fz*OW2BL.f.z>.998&&now-L.t<500)return;L.x=c.x;L.y=c.y;L.z=c.z;L.t=now;OW2BL.f.set(fx,fy,fz);
   OW2BL.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);OW2BL.fr.setFromProjectionMatrix(OW2BL.pm);const T=OW2BL.T,P=OW2BL.P,fr=OW2BL.fr,sp=OW2BL.sp,R1=OW2BL.R1;
   const ox=insO(c.x),oz=insO(c.z);for(const t of T){t.k0=0;t.k1=0}

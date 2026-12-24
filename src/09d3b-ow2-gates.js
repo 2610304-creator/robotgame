@@ -2,10 +2,9 @@
 // The showroom's round gate (b06: ring, two gatehouses) brings its own piece of road along. Here it stands over a street of the city instead:
 // b06r is the same model without that road, its kerbs, markings, lamps and barrier arms, made at load from the packed data; the four light carriages sit on the
 // ring's rail. Each gate spans the first stretch of a street that leads from an avenue or a ring road into a district, front to the big road,
-// the gatehouses on the pavement left and right. Sites were searched offline on the map's plan; each is checked again here, and left out
-// if the plan has changed under it.
-// x, z from the city's centre, yaw, width of the street, scale
-const OW2_GATES=[[2690.3,2328.1,2.689,30,1.15],[2381,-416.8,1.346,24,1],[-269.6,-2338.5,-3.088,18,1],[3315.4,-2967.5,1.057,20,1],[-4550.4,2498.7,-.279,24,1],[-227,5079.9,-2.08,24,1]];
+// the gatehouses on the pavement left and right. Since V361 the sites follow the street net: main streets (30 m) that leave a grand avenue, one on each
+// side of it at most, 95 m from its middle; each is checked here, and the next street is tried where something is in the way.
+const OW2_GATE={n:6,w:30,s:1.15,u:97,first:[6,10,2,14,8,16]};
 // the model without its road, scaled by s, as type nm: near and far meshes and colliders
 function ow2GateType(nm,s){const D=shData().B;if(D[nm])return;const POD=[.402,.751,2.391,2.74],near=D.b06,
     // what goes: beyond the gatehouses; slab, kerbs and markings; the barriers before the windows; the carriages parked in the ring's centre
@@ -29,8 +28,8 @@ function ow2GateType(nm,s){const D=shData().B;if(D[nm])return;const POD=[.402,.7
 // X: {P,T,ti,hit,put} of ow2BldPlan, after its buildings are placed. Returns the ground the gates take: [box, y0, y1], box as [x,z,cos,sin,w/2,d/2]
 function ow2GatePlan(X){const F=[],{P,T}=X,seg=(ax,az,bx,bz,w,e)=>TW_OB((ax+bx)/2,(az+bz)/2,Math.atan2(bx-ax,bz-az),w,Math.hypot(bx-ax,bz-az)+e),
     line=[...OW2.sl.map(r=>seg(r[0],r[1],r[3],r[4],2*r[6]+10,10)),...OW2.ob.map(r=>seg(r[0],r[1],r[2],r[3],r[4]+8,8)),...OW2.CAN.map(r=>seg(r[0],r[1],r[2],r[3],80,10)),
-      ...OW2.cells.filter(C=>C.E>0&&!C.cut||C.lift).map(C=>TW_OB(C.x,C.z,C.a,C.w+22,C.d+22))];OW2BL.gates=[];
-  OW2_GATES.forEach(([gx,gz,a,w,s],n)=>{const x=OW2X+gx,z=OW2Z+gz,c=Math.cos(a),sn=Math.sin(a),q=Math.floor(x/300)*100000+Math.floor(z/300),all=TW_OB(x,z,a,80*s,30*s),no=t=>{OW2BL.gates.push([n,t])};
+      ...OW2.cells.filter(C=>C.E>0&&!C.cut||C.lift).map(C=>TW_OB(C.x,C.z,C.a,C.w+22,C.d+22)),...OW2.svc.map(o=>TW_OB(o.x,o.z,o.yaw,o.w+4,o.d+4))];OW2BL.gates=[];
+  const {w,s}=OW2_GATE,{WG,VL,SV,VR}=X.q;let left=OW2_GATE.n;const one=(x,z,a,n)=>{const c=Math.cos(a),sn=Math.sin(a),q=Math.floor(x/300)*100000+Math.floor(z/300),all=TW_OB(x,z,a,80*s,30*s),no=t=>{OW2BL.gates.push([n,t]);return t==='ok'};
     const hut=[-1,1].map(e=>TW_OB(x+e*27.6*s*c,z-e*27.6*s*sn,a,24*s,25*s));let st=0;
     // over the middle of its street and over no other road, deck, ramp or canal
     for(const i of OW2.rh.get(q)||[]){const r=OW2.rd[i];if(!TW_LAP(all,seg(r[0],r[1],r[2],r[3],r[4],0)))continue;const l=Math.hypot(r[2]-r[0],r[3]-r[1]),ux=(r[2]-r[0])/l,uz=(r[3]-r[1])/l;
@@ -44,5 +43,6 @@ function ow2GatePlan(X){const F=[],{P,T}=X,seg=(ax,az,bx,bz,w,e)=>TW_OB((ax+bx)/
     const B=[];P.forEach((p,i)=>{const t=T[p[0]];if(Math.hypot(p[5]-x,p[6]-z)<t.r+60*s&&p[2]<82&&hut.some(h=>TW_LAP(h,TW_OB(p[5],p[6],p[4],t.w,t.d))))B.push(i)});
     if(B.length>2||B.some(i=>/^b(22|49|5\d)/.test(T[P[i][0]].bl)))return no('building');for(const i of B.reverse()){T[P[i][0]].n--;P.splice(i,1)}
     // the floors inside lie 5 cm over the pavement, the walls stand a little in it
-    const nm='b06r'+(s===1?'':Math.round(s*100));ow2GateType(nm,s);const k=X.ti(nm),y=.47;X.put(k,x,y,z,a);F.push([TW_OB(x,z,a,T[k].w,T[k].d),y,y+T[k].h]);no('ok')});
+    const nm='b06r'+(s===1?'':Math.round(s*100));ow2GateType(nm,s);const k=X.ti(nm),y=.47;X.put(k,x,y,z,a);F.push([TW_OB(x,z,a,T[k].w,T[k].d),y,y+T[k].h]);return no('ok')};
+  for(const [k,e] of[[0,1],[2,-1],[4,1],[6,-1],[2,1],[0,-1],[4,-1],[6,1]])for(let q=0;left&&q<OW2_GATE.first.length;q++){const j=OW2_GATE.first[(q+k/2)%OW2_GATE.first.length];if(VR[j]||SV[j]!==w)continue;const [x,z]=WG[k].W(e*OW2_GATE.u,VL[j]);if(one(x,z,WG[k].a+e*PI/2,k+'|'+j+'|'+e)){left--;break}}
   return F}
