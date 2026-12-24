@@ -70,7 +70,7 @@ function startSquadBattle(){const A=FIGHTERS[0],enemies=FIGHTERS.slice(1);dmgWar
   G.free=false;G.squadBattle=true;G.squadCount=enemies.length;G.timer=0;G.state='intro';G.t=0;G.winner=-1;G.scored=false;slowmo=1;
   document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');$('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=`적 부대 ${enemies.length}/${enemies.length}`;
   camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;banner('적 부대 접근!');}
-function restoreMenuRoster(){clearFx();G.squadBattle=false;G.free=false;setArena(false);FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;ALL.mixer.isPlayer=false;
+function restoreMenuRoster(){cbStop();clearFx();G.squadBattle=false;G.free=false;setArena(false);FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;ALL.mixer.isPlayer=false;
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F!==ALL.speed&&F!==ALL.mixer){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}
   ALL.speed.H.root.visible=true;ALL.mixer.H.root.visible=true;resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('squadBattle','free','car');}
 let gmode='fight';
@@ -127,7 +127,7 @@ $('tfPrev').addEventListener('click',()=>{initAudio();if(!PREV||Math.abs(PREV.P.
 $('toRobot').addEventListener('click',()=>{initAudio();showM('mRobot')});$('toSet').addEventListener('click',()=>{initAudio();showM('mSet')});
 document.querySelectorAll('#battleCount button').forEach(b=>b.addEventListener('click',()=>{battleEnemyCount=+b.dataset.enemies;syncBattleCount()}));
 syncBattleCount();
-$('battleStart').addEventListener('click',async()=>{initAudio();goFull();if(!await bootNeed('fight'))return;PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');startSquadBattle()});
+$('battleStart').addEventListener('click',async()=>{if(CB.city&&CB.city()){cbPlay(false);return}initAudio();goFull();if(!await bootNeed('fight'))return;PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');startSquadBattle()});
 {let pd=null;const st=$('start'),PT=new Map();
 // robot preview zoom: mouse wheel or two-finger pinch
 st.addEventListener('wheel',e=>{if(!PREV||e.target.closest('.mm'))return;e.preventDefault();PVZ.z=clamp(PVZ.z*(e.deltaY>0?1.12:1/1.12),.35,1.8)},{passive:false});
@@ -145,7 +145,7 @@ renderStats();
 document.querySelectorAll('[data-play]').forEach(b=>b.addEventListener('click',async()=>{initAudio();if(b.dataset.play==='fight'){syncBattleCount();showM('mBattle');return}
   goFull();if(!await bootNeed(b.dataset.play))return;PREV=null;assign(true);menuPos();started=true;$('start').classList.add('hide');document.body.classList.add('playing');G.squadBattle=false;if(b.dataset.play==='free')startFree();else if(b.dataset.play==='free2')startFree2()}));
 {let at=0;const xb=$('exitBtn');xb.addEventListener('click',e=>{e.stopPropagation();if(performance.now()-at<2200){at=0;xb.classList.remove('arm');xb.textContent='나가기';$('menuBtn').dispatchEvent(new Event('click'))}else{at=performance.now();xb.classList.add('arm');xb.textContent='한 번 더 누르면 나가요';setTimeout(()=>{if(performance.now()-at>=2150){xb.classList.remove('arm');xb.textContent='나가기'}},2200)}})}
-$('again').addEventListener('click',()=>{if(G.squadBattle){assignSquad(battleEnemyCount);started=true;startSquadBattle()}else startMatch()});
+$('again').addEventListener('click',()=>{if(G.squadBattle){assignSquad(battleEnemyCount);started=true;if(CB.on)cbStart(CB.mov);else startSquadBattle()}else startMatch()});
 $('menuBtn').addEventListener('click',()=>{restoreMenuRoster();$('result').classList.add('hide');$('start').classList.remove('hide');showM('mMain');document.body.classList.remove('playing');started=false;G.state='menu';G.squadBattle=false;banner('')});
 
 // ---------- map: minimap (top-left, free mode) + full map with zoom / pan and a checkpoint ----------

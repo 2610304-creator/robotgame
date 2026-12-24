@@ -35,7 +35,7 @@ function readPlayer(F){const i=F.inp;if((OW2.on&&!OW2W.on)||(M1S.on&&F===FIGHTER
 function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i.j=i.t=i.s=0;i.ah=false;i.boost=false;a.gT=(a.gT||0)-dt;i.bh=a.gT>0;
   if(G.state!=='fight'||P.hp<=0||(P.armLost>1&&P.legLost>1)){i.x=i.z=i.mag=0;return}
   const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,s=F.H.HSC;
-  let rank=0,foes=null;if(O.isPlayer){foes=FIGHTERS.filter(E=>E!==O&&E.P.hp>0&&E.H.root.visible&&E.P.pos.x<50000);if(foes.length>2){foes.sort((p,q)=>p.P.pos.distanceTo(O.P.pos)-q.P.pos.distanceTo(O.P.pos));rank=foes.indexOf(F)}}
+  let rank=0,foes=null;if(O.isPlayer){foes=FIGHTERS.filter(E=>E!==O&&E.P.hp>0&&E.H.root.visible&&E.P.pos.z<50000);if(foes.length>2){foes.sort((p,q)=>p.P.pos.distanceTo(O.P.pos)-q.P.pos.distanceTo(O.P.pos));rank=foes.indexOf(F)}}
   // squad roles: cannon units hold back and shoot, melee units close in
   a.wait=false;a.ranged=F.kit==='speed'&&F.type!=='speed'&&F.S.fight==='ranged';
   if(a.ranged&&P.mode==='car'){i.x=ux;i.z=uz;i.mag=d>30?1:0;if(P.K<.05&&d<36)i.t=1;return}

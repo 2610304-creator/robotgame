@@ -355,8 +355,8 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   scene.traverse(o=>{if(o.isInstancedMesh&&!o.instanceColor)o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3).fill(1),3)});
   yield;ow2GroundInit(G);yield;stillGroup(G,[OW2.sky]);OW2.built=true};
 function ow2Set(on){if(OW2.on===on)return;OW2.on=on;if(on)ow2Build();OW2.grp.visible=on;document.body.classList.toggle('ow2',on);cyEnv('ow2',on);skyDome.visible=!on;if(on){scene.fog.color.setHex(BCN.FOG);scene.background.copy(scene.fog.color);sun.color.set(0xffc58a);sun.intensity=1.7;if(HEMI){OW2.hc=[HEMI.color.getHex(),HEMI.groundColor.getHex()];HEMI.intensity=.6;HEMI.color.set(0x7391a6);HEMI.groundColor.set(0x3b3026)}}
-  else if(HEMI&&OW2.hc){HEMI.color.set(OW2.hc[0]);HEMI.groundColor.set(OW2.hc[1])}applyGfx();if(!on&&OW2W.on){OW2W.on=false;document.body.classList.remove('ow2w');$('ow2m').textContent='캐릭터'}const F=FIGHTERS[0];if(F)F.H.root.visible=!on;if(on)shWarm()}
-function ow2Tick(){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&G.free&&P&&P.pos.x>OW2X-OW2H-500&&P.pos.x<OW2X+OW2H+500);ow2Set(on);if(!on)return;
+  else if(HEMI&&OW2.hc){HEMI.color.set(OW2.hc[0]);HEMI.groundColor.set(OW2.hc[1])}applyGfx();if(!on&&OW2W.on){OW2W.on=false;document.body.classList.remove('ow2w');$('ow2m').textContent='캐릭터'}const F=FIGHTERS[0];if(F)F.H.root.visible=!on||CB.on;if(on)shWarm()}
+function ow2Tick(){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&(G.free||CB.on)&&P&&P.pos.x>OW2X-OW2H-500&&P.pos.x<OW2X+OW2H+500);ow2Set(on);if(!on)return;
   // the body waits under the spectator (map arrow, area check); it never moves on its own (on foot it is the player again)
   if(!OW2W.on){const S=OW2.sp;P.pos.set(S.x,0,S.z);P.vel.set(0,0,0);P.vy=0;P.face=camYawV+PI;FIGHTERS[0].H.root.visible=false}
   // fine detail only near the camera

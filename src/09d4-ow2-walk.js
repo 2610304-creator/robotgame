@@ -9,7 +9,7 @@ function ow2In(x){return OW2.on&&x>OW2X-OW2H-600&&x<OW2X+OW2H+600}
 function ow2WalkInit(){if(OW2W.grid)return;const g=OW2W.grid=new Map(),CS=OW2W.CS,x0=OW2X-OW2H-600,z0=OW2Z-OW2H-600;
   const add=c=>{const e=Math.abs(c.hx*c.c)+Math.abs(c.hz*c.s),f=Math.abs(c.hx*c.s)+Math.abs(c.hz*c.c);
     for(let i=Math.floor((c.cx-e-x0)/CS);i<=Math.floor((c.cx+e-x0)/CS);i++)for(let j=Math.floor((c.cz-f-z0)/CS);j<=Math.floor((c.cz+f-z0)/CS);j++){const k=i*4096+j;let A=g.get(k);if(!A)g.set(k,A=[]);A.push(c)}};
-  const rb=(cx,cz,w,d,yaw,y0,h)=>add({rb:true,cx,cz,hx:w/2,hz:d/2,c:Math.cos(yaw),s:Math.sin(yaw),y0,h});
+  const rb=OW2W.rb=(cx,cz,w,d,yaw,y0,h)=>{const c={rb:true,cx,cz,hx:w/2,hz:d/2,c:Math.cos(yaw),s:Math.sin(yaw),y0,h};add(c);return c};
   // buildings: listed by their bounds, read in detail by ow2Cols
   const T=OW2BL.T;OW2BL.P.forEach((p,i)=>{const t=T[p[0]];add({pl:i,cx:p[5],cz:p[6],hx:t.w/2,hz:t.d/2,c:Math.cos(p[4]),s:Math.sin(p[4])})})
   // raised decks (with their edge streets) and lift towers

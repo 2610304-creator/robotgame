@@ -191,7 +191,7 @@ function hideBrk(g){for(const [im,i] of g.parts){if(!im.instanceMatrix||!im.inst
   const c=g.col;if(c){physDropCol(c);const A=cells.get(CKEY(Math.floor((c.cx+HALF)/BS),Math.floor((c.cz+HALF)/BS)));if(A){const k=A.indexOf(c);if(k>=0)A.splice(k,1)}}}
 function nearChunks(x,z,fn){const ci=Math.floor((x+HALF)/CS),cj=Math.floor((z+HALF)/CS);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const C=CHK.get((ci+a)*1024+cj+b);if(C&&C.full)fn(C)}}
 // knock over every tree / pole / lamp the blow reaches; returns how many fell
-function breakNear(x,y,z,rad,dx,dz,pow){let n=0;nearChunks(x,z,C=>{if(!C.brk)return;for(const g of C.brk){if(g.broken)continue;const d=Math.hypot(g.x-x,g.z-z);
+function breakNear(x,y,z,rad,dx,dz,pow){if(CB.on)return cbHit(x,y,z,rad,dx,dz,pow,FIGHTERS[0]);let n=0;nearChunks(x,z,C=>{if(!C.brk)return;for(const g of C.brk){if(g.broken)continue;const d=Math.hypot(g.x-x,g.z-z);
   if(d<rad+(g.kind==='tree'?.8:g.kind==='small'?.6:.4)&&y>g.y-2&&y<g.y+g.h+2){breakIt(g,dx,dz,pow);n++}}});return n}
 // a moving body kicks loose street furniture (bins, hydrants, bollards, benches) out of its way
 function kickSmall(x,z,vx,vz,r){const sp=Math.hypot(vx,vz);if(sp<1.5)return 0;let n=0;nearChunks(x,z,C=>{if(!C.brk)return;for(const g of C.brk){if(g.broken||g.kind!=='small')continue;

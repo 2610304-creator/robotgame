@@ -51,7 +51,7 @@ function playerTarget(F){const L=opponentsOf(F).filter(T=>T.P.hp>0&&T.H.root.vis
     if(T===F.tgt)sc-=3;                                          /* small hysteresis vs jitter */
     if(sc<bs){bs=sc;best=T}}
   F.tgt=best;return best||NOTGT}
-const opp=F=>F.isPlayer&&started&&!G.free?playerTarget(F):nearestOpponent(F);
+const opp=F=>F.isPlayer&&started&&!G.free&&!CB.mov?playerTarget(F):nearestOpponent(F);
 const fwd=F=>new V3(Math.sin(F.P.face),0,Math.cos(F.P.face));
 let shake=0,hitstop=0,slowmo=1;
 function strike(cx,cy,cz,rad,dx,dz,pow,up){let n=0;if(PHYS.ok)n+=physStrike(cx,cy,cz,rad,dx,dz,pow,up);for(const p of props){if(p.rb)continue;const ox=p.pos.x-cx,oy=p.pos.y-cy,oz=p.pos.z-cz,d=Math.hypot(ox,oy,oz);if(d>rad+p.r)continue;

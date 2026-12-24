@@ -74,7 +74,7 @@ function physCar(c){if(!PHYS.ok||c.rb||c.dead||!c.col)return null;const col=c.co
       still=Math.hypot(v.x,v.y,v.z)+Math.hypot(w.x,w.y,w.z)<.15?still+1:0;if(c.dead||rb.isSleeping()||still>240)physDel(r)}});
   rec.onDel=()=>{col.dyn=false;c.vx=c.vz=0};return rec}
 function physProp(p){const R=PHYS.R,cyl=p.ex[0]===p.ex[2]&&p.ex[1]!==p.ex[0];
-  physAdd(p,'prop',{p:p.pos,q:p.q,v:p.vel,w:p.w,shapes:[(cyl?R.ColliderDesc.cylinder(p.ex[1],p.ex[0]):R.ColliderDesc.cuboid(p.ex[0],p.ex[1],p.ex[2])).setDensity(p.mass*.35)],gm:p.mass*.6,rad:p.r,ccd:true,fr:.45,rs:.3,ld:.05,ad:.3,
+  physAdd(p,'prop',{p:p.pos,q:p.q,v:p.vel,w:p.w,shapes:[(cyl?R.ColliderDesc.cylinder(p.ex[1],p.ex[0]):R.ColliderDesc.cuboid(p.ex[0],p.ex[1],p.ex[2])).setDensity(p.mass*.35)],gm:p.mass*.6,rad:p.r,ccd:p.ccd!==false,fr:.45,rs:.3,ld:.05,ad:.3,
     sync(r){const t=r.rb.translation(),q=r.rb.rotation();p.pos.set(t.x,t.y,t.z);p.q.set(q.x,q.y,q.z,q.w);p.m.position.copy(p.pos);p.m.quaternion.copy(p.q)}})}
 function grpSync(grp){return r=>{const t=r.rb.translation(),q=r.rb.rotation();grp.position.set(t.x,t.y,t.z);grp.quaternion.set(q.x,q.y,q.z,q.w)}}
 // broken street furniture (small) and felled trees / poles (big)

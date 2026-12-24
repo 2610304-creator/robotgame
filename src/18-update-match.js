@@ -185,6 +185,7 @@ function update(dt){
   const PL=FIGHTERS[0];
   if(started)readPlayer(PL);else{const i=PL.inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.boost=false}
   if(!G.free){if(G.squadBattle){for(const E of FIGHTERS.slice(1))if(E.P.hp>0)aiThink(E,dt)}else if(FIGHTERS[1])aiThink(FIGHTERS[1],dt)}
+  if(CB.on)cbThink(dt);
   for(const F of FIGHTERS)if(!(G.free&&!F.isPlayer))stepFighter(F,dt);
   for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}
   // all active robots gently push one another apart
@@ -202,7 +203,7 @@ function update(dt){
   for(const p of props){if(PHYS.ok){if(!p.rb)physProp(p);if(p.rb)continue}p.vel.y-=30*dt;p.pos.addScaledVector(p.vel,dt);
     const dq=_q.set(p.w.x*dt*.5,p.w.y*dt*.5,p.w.z*dt*.5,1);p.q.premultiply(dq).normalize();
     const e=new THREE.Matrix4().makeRotationFromQuaternion(p.q).elements,hy=Math.abs(e[1])*p.ex[0]+Math.abs(e[5])*p.ex[1]+Math.abs(e[9])*p.ex[2];
-    if(p.pos.y<hy){p.pos.y=hy;if(p.vel.y<-4){p.vel.y*=-.3;puff(p.pos.x,.1,p.pos.z,2,2,.6)}else p.vel.y=0;p.vel.x*=Math.pow(.05,dt);p.vel.z*=Math.pow(.05,dt);p.w.multiplyScalar(Math.pow(.02,dt));
+    const gy=CB.on?groundAt(p.pos.x,p.pos.z,p.pos.y+1):0;if(p.pos.y<gy+hy){p.pos.y=gy+hy;if(p.vel.y<-4){p.vel.y*=-.3;puff(p.pos.x,gy+.1,p.pos.z,2,2,.6)}else p.vel.y=0;p.vel.x*=Math.pow(.05,dt);p.vel.z*=Math.pow(.05,dt);p.w.multiplyScalar(Math.pow(.02,dt));
       if(p.vel.lengthSq()<4){let best=null,bd=0;for(const a of[[1,0,0],[0,1,0],[0,0,1]]){const w=new V3(...a).applyQuaternion(p.q);if(Math.abs(w.y)>bd){bd=Math.abs(w.y);best=w}}
         const tq=new Q4().setFromUnitVectors(best,new V3(0,Math.sign(best.y)||1,0)).multiply(p.q);p.q.slerp(tq,Math.min(1,5*dt))}}
     const h=collide(p.pos,p.r);if(h){const vn=p.vel.x*h.x+p.vel.z*h.z;if(vn<0){p.vel.x-=1.5*vn*h.x;p.vel.z-=1.5*vn*h.z}}
@@ -234,7 +235,7 @@ function koEvent(T){if(G.state!=='fight')return;G.state='ko';G.t=0;slowmo=.45;ba
 function pips(){for(let i=0;i<2;i++)$('pips'+i).innerHTML=[0,1].map(k=>`<b class="${G.wins[i]>k?'on':''}"></b>`).join('')}
 function finishSquadBattle(won){if(G.state!=='fight')return;G.state='end';slowmo=1;banner(won?'부대 격파!':'전투 실패','ko');
   $('resT').textContent=won?'부대 격파!':'전투 실패';$('resS').textContent=won?`적 로봇 ${G.squadCount}대를 모두 격파했어.`:`적 로봇 ${FIGHTERS.slice(1).filter(F=>F.P.hp<=0).length}대 격파 · 다시 도전할 수 있어.`;$('result').classList.remove('hide')}
-function updGame(dt){G.t+=dt/Math.max(slowmo,.01);
+function updGame(dt){G.t+=dt/Math.max(slowmo,.01);if(CB.on){cbGame(dt);hud(dt);return}
   if(G.state==='intro'){if(G.t>1.3&&$('banner').textContent!=='FIGHT!'){banner('FIGHT!','go');sfx.go()}if(G.t>2.1){G.state='fight';banner('')}}
   else if(G.state==='fight'&&G.squadBattle){const left=FIGHTERS.slice(1).filter(F=>F.P.hp>0).length;if(FIGHTERS[0].P.hp<=0)finishSquadBattle(false);else if(left===0)finishSquadBattle(true)}
   else if(G.state==='fight'&&!G.free){G.timer-=dt;if(G.timer<=0){G.timer=0;const [A,B]=FIGHTERS;const ra=A.P.hp/A.S.hp,rb=B.P.hp/B.S.hp;G.winner=Math.abs(ra-rb)<.001?-1:ra>rb?0:1;G.state='ko';G.t=.9;slowmo=1;banner('TIME UP','ko')}}
