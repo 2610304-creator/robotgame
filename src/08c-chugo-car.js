@@ -423,7 +423,9 @@ function chugoCar(root,parts,wheels,bn){
       mech('chest',C);// rib block, vented side shells, neck well with its yoke and collar guards
       // back armour with the spine on the roof panel and the two arms that carry the front wheels (grow in when the panels are in place)
       const B=new THREE.Group();bn.chest.add(B);B.visible=false;B.userData.kin=[.84,.93];(root.userData.rob||(root.userData.rob=[])).push(B);mech('back',B);
-      for(const s of[1,-1]){const A=new THREE.Group();bn.chest.add(A);A.visible=false;A.userData.kin=[.84,.93];root.userData.rob.push(A);const a=root.userData['arm'+s]=new THREE.Group();A.add(a);mech('warm',a,s<0)}}
+      for(const s of[1,-1]){const A=new THREE.Group();bn.chest.add(A);A.visible=false;A.userData.kin=[.84,.93];root.userData.rob.push(A);const a=root.userData['arm'+s]=new THREE.Group();A.add(a);mech('warm',a,s<0)}
+      // shoulder line round the neck with its blades (tools/mech-blender/build_traps.py)
+      const Q=new THREE.Group();bn.chest.add(Q);Q.visible=false;Q.userData.kin=[.84,.93];root.userData.rob.push(Q);mech('trap',Q)}
     // ---- neck: modelled in Blender: a faceted socket collar rises out of the chest top (fixed to the chest) around a column
     // of vertebra rings, overlapping chevron throat plates and side struts (moves with the neck); the head sits down on it with the neck tucked in ----
     const JM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),JM[JOINT_MESH[k].m]||mSk,p);m.userData.hard=1;return m};

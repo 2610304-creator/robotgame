@@ -21,7 +21,9 @@ function gruntBot(root,parts,wheels,bn,VR){
   {const N=wipe(bn.neck),np=bn.neck.userData.rp||bn.neck.position;
     {const c=fm('collar',vis(bn.chest));c.position.copy(np);c.position.y-=HDROP;c.userData.collar=1;fm('neck',N)}
     // rim of the neck well, in the plane of this unit's bonnet: [height, pitch, width, length]
-    const Y=YOKE[Object.keys(YOKE).find(k=>GRUNT[k]===VR)],y=new THREE.Group();vis(bn.chest).add(y);fm('yoke',y);y.position.y=Y[0];y.rotation.x=Y[1];y.scale.set(Y[2],1,Y[3])}
+    const Y=YOKE[Object.keys(YOKE).find(k=>GRUNT[k]===VR)],y=new THREE.Group();vis(bn.chest).add(y);fm('yoke',y);y.position.y=Y[0];y.rotation.x=Y[1];y.scale.set(Y[2],1,Y[3]);
+    // shoulder line round the neck with its blades (tools/mech-blender/build_traps.py), in the same plane
+    const g=new THREE.Group(),q=new THREE.Group();bn.chest.add(g);g.visible=false;g.userData.kin=[.84,.93];(root.userData.rob||(root.userData.rob=[])).push(g);g.add(q);q.position.copy(y.position);q.rotation.copy(y.rotation);q.scale.copy(y.scale);fm('trap',q)}
   {const H0=wipe(bn.head),H=new THREE.Group();H.position.y=-HDROP;H0.add(H);fm('head',H);if(typeof glow==='function')for(const k of[1,-1])glow(H,k*.07,.322,.28,.13,0xff1018,.22)}
   {const W=wipe(bn.waist);fm('waist',W)}
   {const H=wipe(bn.hips);fm('hips',H)}

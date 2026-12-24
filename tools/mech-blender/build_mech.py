@@ -267,8 +267,19 @@ def collar(M,sty):
     for g in (0,62,118,180,242,298):
         a=math.radians(g);u=V(math.sin(a),0,math.cos(a));w=V(u[2],0,-u[0])
         M.hull([tuple(c+u*r+w*(q*k)+V(0,y,0)) for q in (1,-1) for r,y,k in ((.150,-.03,.024),(.206,-.03,.030),(.206,.008,.030),(.190,.046,.022),(.158,.052,.018),(.150,.030,.018))],GRA if g%180 else GUN,.006)
+def throat(M,y0,y1,r):
+    # lapped straps from behind the ears down to a point in front, stepped guards over the cables at the nape. r: radius of the column inside (axis z = -.04)
+    for s in (1,-1):
+        for k,(pal,d,w) in enumerate(((GUN,.004,.050),(GRA,.018,.030))):
+            h=y1-y0;P=lambda a,y,e:(s*math.sin(a)*(r+e),y,-.04+math.cos(a)*(r+e))
+            M.hull([P(a,y,e) for e in (d-.012,d+.014) for a,y in ((.10,y0),(.10+w*4.4,y0),(1.45,y1),(1.45-w*5.5,y1),(.62,y0+h*.36),(1.12-w*4,y0+h*.62))],pal,.005)
+    n=3
+    for i in range(n):
+        a=y0+(y1-y0)*i/n;b=y0+(y1-y0)*(i+1)/n
+        M.hull([(s*x,y,-.04-r-z) for s in (1,-1) for x,y,z in ((.085,a,.030),(.085,b-.004,.022),(.050,a,.052),(.050,b+.006,.034),(.085,a,.0),(.085,b-.004,.0))],GRA if i%2 else GUN,.006)
 def neck(M,sty):
     M.lathe((0,-.12,-.04),(0,.32,-.04),[(0,.07,DRK),(.44,.07,DRK)],14)
+    throat(M,*((.065,.235,.130) if sty=='c' else (-.085,.125,.122)))
     if sty=='c':
         # armoured column, two throat rams and a smooth larynx plate, cables at the back
         M.conduit([(0,.02,-.045),(0,.15,-.045),(0,.31,-.045)],.1,GUN,18,.6)

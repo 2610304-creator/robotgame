@@ -144,15 +144,9 @@ def c_chest(M):
         g=(lambda P:P) if s>0 else mx
         pn(M,S,g([(e+.04,.82),(e+.23,.82),(e+.325,.70),(e+.30,.42),(e+.17,.255),(e+.05,.30)]),.022,.035,PNT,.010,vents=[(sg.Polygon(g([(e+.085,.76),(e+.19,.76),(e+.25,.69),(e+.24,.56),(e+.085,.52)])),6,0)])
     M.hull([(s*.028,y,z) for s in (1,-1) for y,z in ((.39,.340),(.55,.402),(.68,.448),(.745,.446),(.80,.396),(.875,.255),(.860,.165),(.765,.140),(.50,.270))],DRK,.004)   # strut behind the line where the bumper halves meet: no light shows through it
-    # neck well with its yoke; on the yoke a folded collar guard each side, high behind the neck and swept down to the front
+    # neck well with its yoke; the shoulder line with its blades is a part of its own (build_traps.py)
     well(M,.283,-.250,.050,.150,.788,.955,.85,'c')
-    yoke(M,[(.205,-.255,.968),(.272,-.185,.968),(.272,.050,.968),(.160,.160,.952),(0,.178,.950)],.098,.030,.150)
-    G=[(.215,-.330),(.325,-.215),(.325,.058),(.205,.182)];T=[(.285,-.375),(.408,-.245),(.408,.082),(.265,.225)]
-    for s in (1,-1):
-        flipx(M,s);K=Fold([(.985,G),(1.13,T)],out=(0,-.06))
-        solid(M,K,sg.Polygon(K.P([(.55,.975),(2.55,.975),(2.42,1.006),(1.92,1.034),(1.30,1.104),(.86,1.112),(.55,1.070)])),.016,.026,PNT,.007,crease=K.crease,gs=.06,back=True)
-        solid(M,K,sg.Polygon(K.P([(.68,.975),(2.30,.975),(1.86,1.014),(1.28,1.078),(.92,1.086),(.68,1.050)])),-.009,.016,GUN,.004,crease=K.crease,gs=.06,back=True)
-    M.M=np.eye(4)
+    yoke(M,[(.205,-.255,.968),(.272,-.185,.968),(.272,.050,.968),(.160,.160,.952),(0,.178,.950)],.080,.022,.150,DRK)
 def c_sh(M):
     # pauldron: a long cap that sweeps out over a metal guard, a lapped cheek in front and behind, metal shield on the upper arm
     L,c=curve([(-.185,.17),(-.13,.27),(.0,.325),(.13,.325),(.26,.275),(.345,.165),(.375,.02),(.36,-.13),(.325,-.25)])
@@ -488,7 +482,7 @@ def c_warm(M):
     M.tube([(.300,.880,-.450),(.300,.912,-.500),(.372,.940,-.580),(.450,.985,-.680),(.505,.995,-.735),(.522,.985,-.752)],.0115,RUB,10,5)
 def g_yoke(M):
     # rim of the neck well in the plane of the bonnet (y = 0 its surface beside the opening, z = 0 above the shoulders' axis); every unit has it at its own height and pitch
-    yoke(M,[(.215,-.225,.006),(.282,-.155,.006),(.282,.125,.006),(.165,.245,.000),(0,.258,-.002)],.092,.026,.205)
+    yoke(M,[(.215,-.225,.006),(.282,-.155,.006),(.282,.125,.006),(.165,.245,.000),(0,.258,-.002)],.092,.026,.205,DRK)
     # breast plate that closes the bonnet in front of the well, a second layer on it
     B=[(.0,.268),(.170,.255),(.318,.150),(.318,.440),(.0,.448)];F=Skin(lambda S_,T:np.stack([S_,-.010*np.maximum(0,np.abs(S_)-.17)/.14,T],-1),(-.35,.35),(.10,.50),(0,-1,.3))
     full=lambda P:sg.Polygon([(x,z) for x,z in P]+[(-x,z) for x,z in P[::-1] if x>0])
@@ -613,6 +607,8 @@ globals().update({k:v for k,v in vars(_H).items() if k in ('c_head','g_head','m_
 import build_blades as _B
 globals().update({k:v for k,v in vars(_B).items() if k in ('c_bb','c_br')})
 import build_cannon as _K
+import build_traps as _T
+globals().update({k:v for k,v in vars(_T).items() if k in ('c_trap','g_trap')})
 globals().update({k:v for k,v in vars(_K).items() if k in ('g_gb','g_gr')})
 import build_chugo_cannon as _R
 globals().update({k:v for k,v in vars(_R).items() if k in ('c_gb','c_gr','c_gs','c_gf')})
