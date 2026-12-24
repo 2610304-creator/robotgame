@@ -4,7 +4,8 @@
 // turns towards the target as far as it can and the arms do the rest, so he shoots to the side and backwards without breaking his stride.
 const _gA=new Float32Array(50),_gB=new Float32Array(50),_gC=new Float32Array(50),_gQ=new Q4(),_gQ2=new Q4(),_gQ3=new Q4(),_gE=new THREE.Euler(),_gV=new V3();
 const gclip=(F,n)=>MCLIP.base_g[n];// Chugo's cannons (his ultimate) use the same clips
-const GUN={up:9,hold:.45,down:2.6,tw:1.35,out:1.05,in_:.24,kick:.34};
+// inC: how far Chugo's arm may turn inwards (his cannons sit further apart), shx: how far his shoulders slide out for it
+const GUN={up:9,hold:.45,down:2.6,tw:1.35,out:1.05,in_:.24,inC:.72,shx:.04,kick:.34};
 // the enemy he shoots at (null: straight ahead)
 function gunFoe(F){if(G.free)return null;const O=opp(F);return O&&O.P.hp>0&&O.P.pos.distanceTo(F.P.pos)<=50?O:null}
 const gunYaw=(F,O)=>Math.atan2(O.P.pos.x-F.P.pos.x,O.P.pos.z-F.P.pos.z);
@@ -43,7 +44,7 @@ function gunArms(F,T,loco){const P=F.P,H=F.H;if(!gunOn(F))return;const w=ss(0,1,
     _gV.set(0,0,1).applyQuaternion(_gQ);const ch=Math.atan2(_gV.x,_gV.z);_gQ.invert();
     const M=msample(gclip(F,'gunAim'),time+(F.idleO||0),false,_gA);if(run>0||!F.gunStand)mmix(M,msample(gclip(F,'gunMove'),P.cyc||0,false,_gC),F.gunStand?0:1);
     const D={1:[0,0,0,0],'-1':[0,0,0,0]};gunKick(F,(d,s)=>{const o=IA[s],q=D[s];for(let i=0;i<4;i++)q[i]+=d(o+i)});
-    for(const s of[1,-1]){const o=IA[s],q=D[s],r=s*angD(ch,yaw),y=ch+s*clamp(r,-GUN.in_,GUN.out);
+    for(const s of[1,-1]){const o=IA[s],q=D[s],r=s*angD(ch,yaw),y=ch+s*clamp(r,-(F.type==='speed'?GUN.inC:GUN.in_),GUN.out);
       _gQ2.setFromEuler(_gE.set(-pit,y,0,'YXZ'));_gQ3.setFromEuler(_gE.set(M[o]+q[0],M[o+1]+q[1],M[o+2]+q[2],'XYZ'));_gQ2.premultiply(_gQ).multiply(_gQ3);_gE.setFromQuaternion(_gQ2,'XYZ');up[s]=[_gE.x,_gE.y,_gE.z,M[o+3]+q[3]]}
     // the head looks where he shoots
     const hy=clamp(angD(ch,yaw)-T.neck[1],-.5,.5),h=T.head||[0,0,0];T.head=[h[0]+(-pit*.4-h[0])*w*.6,h[1]+(hy-h[1])*w,h[2]*(1-w)]}

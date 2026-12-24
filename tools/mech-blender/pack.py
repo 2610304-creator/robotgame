@@ -1,9 +1,11 @@
 # out/*.npz -> out/mech.bin + mech.json (vertex 12 bytes: position int16x3, normal octahedral 2x12 bit, tone u8, ao u8, rim u8; j_* = glowing cabin parts: u8, v8 of the UI picture; index = full faces then the light version's)
 # armour (a?_*.npz, build_armor.py) is split: its paint stays a group of its own (a?_*), its bare metal and lights go into the mechanics of the same bone (tone 40 = light -> 16)
-import os,json,numpy as np
+# Chugo's cannon (ac_g?) has a file of its own: python3 pack.py chugo && node pack.mjs chugo -> src/08b3b-chugo-cannon-mesh.js
+import os,sys,json,numpy as np
+CH='chugo' in sys.argv;OWN={'ac_gb','ac_gr','ac_gs','ac_gf'};OUT_='chugo' if CH else 'mech'
 D=os.path.dirname(os.path.abspath(__file__));O=os.path.join(D,'out');H=[];B=b'';Z={}
 for f in sorted(os.listdir(O)):
-    if f.endswith('.npz'):z=np.load(os.path.join(O,f));Z[f[:-4]]={k:z[k] for k in z.files}
+    if f.endswith('.npz') and (f[:-4] in OWN)==CH:z=np.load(os.path.join(O,f));Z[f[:-4]]={k:z[k] for k in z.files}
 for z in Z.values():
     for q in 'fl':z.setdefault(q+'E',np.zeros(len(z[q+'P'])))
 def octa(N):   # unit vectors -> 2 x 12 bit: high bytes, then the two low halves
@@ -33,4 +35,4 @@ for n in sorted(Z):
     a['p']=np.round(P/s*32767);a['n']=octa(np.concatenate([z['fN'],z['lN']]));a['c']=np.concatenate([z['fC'],z['lC']]);A=np.clip(np.concatenate([z['fA'],z['lA']]),0,1);a['a']=np.round(A*255) if n[0]=='j' else np.round(A*31)*8
     if n[0]=='a':a['c']=0;a['z']=np.round(np.concatenate([z['fE'],z['lE']])*255)
     I=np.concatenate([z['fI'].ravel(),z['lI'].ravel()+nf]).astype('<u4');vb=a.tobytes();ib=I.tobytes();H.append(dict(n=n,s=round(s,5),nv=len(P),ni=len(I),nf=int(z['fI'].size),v=len(B),i=len(B)+len(vb)));B+=vb+ib
-open(os.path.join(O,'mech.bin'),'wb').write(B);json.dump(H,open(os.path.join(O,'mech.json'),'w'));print(len(H),'groups',len(B)//1024,'KB')
+open(os.path.join(O,OUT_+'.bin'),'wb').write(B);json.dump(H,open(os.path.join(O,OUT_+'.json'),'w'));print(len(H),'groups',len(B)//1024,'KB')

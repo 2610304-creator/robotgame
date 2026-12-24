@@ -41,3 +41,9 @@ Slabshot's drum shield (V328): `m_d*` in `build_armor.py` are the pieces one dru
 
 ## Arm cannons of the mass-production units
 `build_cannon.py`: `g_gb` collar, receiver, armour and charging tube, `g_gr` barrel and muzzle, one design for g1-g5. `src/19d-arm-cannons.js` folds the hand flat into the wrist, then draws the receiver and out of it the barrel; `CNG.muz` is where shots and the flash start. Checked with `tools/overlap/fdw.js`.
+
+## Chugo's arm cannons (V342)
+`build_chugo_cannon.py`: `c_gb` receiver (collar, folded cheek armour, energy cell, sight, power pack), `c_gr` two rails held by three coils, muzzle with jaws, `c_gs` three barrels round a glowing core (turn while he shoots), `c_gf` one fin. Everything in front of the collar is drawn at 1 : `K` (1.2 stouter).
+Own data file, so the big one stays as it is: `python3 build_armor.py ac_gb ac_gr ac_gs ac_gf && python3 pack.py chugo && node pack.mjs chugo` -> `src/08b3b-chugo-cannon-mesh.js`; without `chugo` both leave these pieces out.
+`src/19f-chugo-cannon.js`: hand folds into the wrist, receiver comes out and spreads (only once it is past the door shield, so the cheeks never touch it), rails run out, fins open. `CGN.muz` is the muzzle. Checked with `CN=1 node tools/overlap/fdw.js page out.json speed open | gun ... | live ... | dashr`; only the set-in mounts touch (collar in the wrist, barrels in the receiver, fin pins).
+In his gun mode the off-side arm may turn further in (`GUN.inC` .72 instead of .24, aim error 25 -> about 7 degrees when he runs sideways) and the shoulders slide out by `GUN.shx` .04, otherwise they graze the doors with both arms up.
