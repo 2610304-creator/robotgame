@@ -23,8 +23,7 @@ function makeFighter(type){const H=makeHero(type);H.root.rotation.order='YXZ';
     P:{pos:new V3(),vel:new V3(),vy:0,face:0,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,ph:0,wasAir:false,
        can:false,blade:false,fcd:0,fireT:0,side:1,ucd:0,rec:{1:0,'-1':0},bCd:0,hp:STATS[type].hp,lag:STATS[type].hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,hurtT:.3,ramCd:0},
     T:{},hyCur:H.HIP,prevK:1,inp:{x:0,z:0,mag:0,a:0,ah:false,b:0,j:0,t:0,s:0,boost:false},ai:{think:0,strafe:1,mode:'approach'}};
-  const cr=new THREE.Group();for(let k=0;k<22;k++){const m=slabMesh(k);m.userData.k=k;m.scale.setScalar(.92+((k*37)%10)*.05);const a=k*2.4,lv=k%6,rr=lv>3?1.05:.82;
-    m.position.set(Math.cos(a)*rr,.3+lv*.68,Math.sin(a)*rr*.85);m.rotation.set(k,k*2,0);m.castShadow=true;cr.add(m)}
+  const cr=makeCrust();
   cr.visible=false;H.root.add(cr);F.crust=cr;FIGHTERS.push(F);return F}
 function opponentsOf(F){
   if(G.squadBattle){

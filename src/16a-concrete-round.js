@@ -1,11 +1,23 @@
 // ---------- Slabshot's concrete round: a ball of concrete plates over a glowing core (tools/mech-blender/build_shell.py, data in 08b3c) ----------
 // It leaves the bore small and swells to its full size, light in every joint and a hot white and pink glow over it and a tail of the same light. On the hit a blue-white blast covers
-// the target and smoke rises; slabs of concrete fly out of it and the same slabs encase the target. Geometry is shared.
+// the target and smoke rises; splashes of concrete fly out of it, and what hit the target has run over it and set. Geometry is shared.
 const RND={s:1.35,open:[0,.09]};let RND_M=null,RND_S=null;
 function rndInit(){if(RND_M)return RND_M;const s=atob(SHELL_D.d),z=new Uint8Array(s.length),keep=MECH_U;for(let i=0;i<s.length;i++)z[i]=s.charCodeAt(i);SHELL_D.d='';
   MECH_U=SH_INFL(z,new Uint8Array(SHELL_D.n));for(const k in SHELL_T){MECH_T[k]=SHELL_T[k];mechGeo(k,false)}MECH_U=keep;
   return RND_M={m:mechMat(0xffffff,0,0xff2f66)}}
-const slabMesh=k=>{const M=rndInit(),m=new THREE.Group();mechMesh('m_r'+k%3,false,M.m,m);const o=m.children[0];m.remove(o);return o};
+// set concrete: matt and grey, with the sand in it, damp streaks along the fall line; `wet` 1 = just hit (dark, shining), 0 = set
+let CRT_M=null;function crustMat(){rndInit();const m=new THREE.MeshStandardMaterial({color:0xffffff,map:RND_M.m.map,roughness:.9,metalness:0,envMapIntensity:.55}),u=m.userData.wet={value:0};
+  m.onBeforeCompile=s=>{s.uniforms.uWet=u;s.vertexShader='varying vec3 vCp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCp=position;');
+    s.fragmentShader=('varying vec3 vCp;uniform float uWet;\nfloat ch(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat cn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+s.fragmentShader)
+     .replace('#include <map_fragment>','#include <map_fragment>\nfloat cW=cn(vec3(vCp.x*7.,vCp.y*.8,vCp.z*7.)+7.),cG=cn(vCp*44.),cH=smoothstep(.86,.93,cn(vCp*15.+3.));diffuseColor.rgb*=mix((1.0+.30*cW)*(.88+.24*cG)*(1.-.45*cH),.62+.2*cW,uWet)*vec3(.97,1.,1.04);')
+     .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.93,.22,uWet);')};m.customProgramCacheKey=()=>'crust1';return m}
+const crustPart=(k,m)=>{const g=new THREE.Group();mechMesh(k,false,m,g);const o=g.children[0];g.remove(o);return o};
+const slabMesh=k=>crustPart('m_r'+k%3,CRT_M||(CRT_M=crustMat()));
+// the target cast in: one piece over the robot, another over the car. It arrives as a liquid (runs out over him, sags) and sets within half a second
+function makeCrust(){const g=new THREE.Group(),m=crustMat();g.add(crustPart('m_xr',m),crustPart('m_xc',m));g.userData={m,t:9};return g}
+function crustPose(F,dt){const P=F.P,g=F.crust,U=g.userData;if(!(P.conc>0)){g.visible=false;U.t=0;return}
+  if(!g.visible)U.t=0;g.visible=true;const t=U.t=(U.t||0)+dt,c=P.K<.5,o=ss(0,.16,t),s=1-ss(.1,.5,t),w=1+.07*Math.sin(Math.min(t,.5)*PI*4)*s;g.children[0].visible=!c;g.children[1].visible=c;
+  if(F.H.MIX)c?g.scale.set(1.15,1.35,1.2):g.scale.set(1.17,1.18,1.12);else g.scale.set(1,1,1);const q=.72+.28*o;g.scale.x*=q*(2-w);g.scale.z*=q*(2-w);g.scale.y*=(.86+.14*o)*w;U.m.userData.wet.value=1-ss(.12,.75,t)}
 function roundMesh(){const M=rndInit(),g=new THREE.Group(),r=new THREE.Group();g.add(r);mechMesh('m_rb',false,M.m,r);g.userData.r=r;
   if(!glowTex)return g;if(!RND_S){// hot light: white in the middle, pink, nothing at the rim
     const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),q=x.createRadialGradient(64,64,0,64,64,64);for(const [a,s] of[[0,'255,255,255,.96'],[.26,'255,236,242,.9'],[.44,'255,120,165,.72'],[.62,'255,50,110,.42'],[.8,'255,40,100,.14'],[1,'255,40,100,0']])q.addColorStop(a,'rgba('+s+')');

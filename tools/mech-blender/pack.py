@@ -3,7 +3,7 @@
 # Slabshot's concrete round (build_shell.py) likewise: pack.py shell && node pack.mjs shell -> src/08b3c-shell-mesh.js
 # Chugo's cannon (ac_g?) has a file of its own: python3 pack.py chugo && node pack.mjs chugo -> src/08b3b-chugo-cannon-mesh.js
 import os,sys,json,numpy as np
-OWNS={'chugo':{'ac_gb','ac_gr','ac_gs','ac_gf'},'shell':{'am_rb','am_r0','am_r1','am_r2','am_hg'}};CH=next((k for k in OWNS if k in sys.argv),None);OUT_=CH or 'mech';OWN=OWNS[CH] if CH else set().union(*OWNS.values())
+OWNS={'chugo':{'ac_gb','ac_gr','ac_gs','ac_gf'},'shell':{'am_rb','am_r0','am_r1','am_r2','am_xr','am_xc','am_hg'}};CH=next((k for k in OWNS if k in sys.argv),None);OUT_=CH or 'mech';OWN=OWNS[CH] if CH else set().union(*OWNS.values())
 D=os.path.dirname(os.path.abspath(__file__));O=os.path.join(D,'out');H=[];B=b'';Z={}
 for f in sorted(os.listdir(O)):
     if f.endswith('.npz') and (f[:-4] in OWN)==bool(CH):z=np.load(os.path.join(O,f));Z[f[:-4]]={k:z[k] for k in z.files}

@@ -66,8 +66,10 @@ function updBlobs(dt){for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],q=b.m.
   for(let i=puddles.length-1;i>=0;i--){const p=puddles[i];p.t-=dt;if(p.t<1)p.m.scale.set(p.r*Math.max(.01,p.t),1,p.r*Math.max(.01,p.t));if(p.t<=0){scene.remove(p.m);puddles.splice(i,1)}}}
 const shards=[];
 function breakCrust(F){const P=F.P,s=F.H.HSC;P.conc=0;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1.5*s,P.pos.z,14,9,1.2);puff(P.pos.x,1,P.pos.z,8,5);sfx.crack()}
-function shatterCrust(F){F.H.root.updateMatrixWorld(true);const c=F.P.pos;for(const m of F.crust.children){const w=new V3().setFromMatrixPosition(m.matrixWorld);
-    const d=slabMesh(m.userData.k);d.position.copy(w);d.scale.setScalar(F.H.HSC*m.scale.x);d.rotation.copy(m.rotation);d.castShadow=true;scene.add(d);
+const _shP=new V3();
+function shatterCrust(F){F.H.root.updateMatrixWorld(true);const c=F.P.pos,car=F.P.K<.5,h=F.H.HSC*(F.H.MIX?1.17:1);for(let k=0;k<20;k++){// splashes from all over the crust, thrown outwards
+    const a=k*2.39996,u=(k+.5)/20,w=car?_shP.set(Math.cos(a)*1.05,.25+.9*(k%4)/3,Math.sin(a)*1.9):_shP.set(Math.cos(a)*(u>.4?1:.75),.3+u*4,Math.sin(a)*(u>.4?.85:.8));F.crust.parent.localToWorld(w);
+    const d=slabMesh(k);d.position.copy(w);d.scale.setScalar(h*(.75+Math.random()*.45));d.rotation.set(Math.random()*6,a,Math.random()*6);d.castShadow=true;scene.add(d);
     const ox=w.x-c.x,oz=w.z-c.z,l=Math.hypot(ox,oz)||1;shards.push({m:d,v:new V3(ox/l*(3+Math.random()*4),2+Math.random()*4,oz/l*(3+Math.random()*4)),w:new V3(Math.random()*8,Math.random()*8,0),t:.55+Math.random()*.3})}}
 function updShards(dt){for(let i=shards.length-1;i>=0;i--){const s=shards[i],m=s.m;s.t-=dt;s.v.y-=25*dt;m.position.addScaledVector(s.v,dt);m.rotation.x+=s.w.x*dt;m.rotation.y+=s.w.y*dt;
     const r=.35*m.scale.x;if(m.position.y<r){m.position.y=r;s.v.y*=-.25;s.v.x*=.6;s.v.z*=.6;s.w.multiplyScalar(.6)}
