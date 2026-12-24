@@ -21,7 +21,9 @@ const MECH_PAL=[[0x3b3f45,.6,.55],[0x595e65,.62,.53],[0x7f858d,.8,.42],[0xb4b8bd
   // cabins: light satin shell, dark suede, grey leather, piano black, carpet, satin accent metal
   [0xc3c8ce,.12,.4],[0x34373d,0,.88],[0x70757d,0,.55],[0x0b0c0f,.15,.16],[0x1f2125,0,.95],[0xa9b4c0,.85,.32],
   // armour lights
-  [0x101114,0,.4]];
+  [0x101114,0,.4],
+  // cast concrete (Slabshot's round)
+  [0x9c978e,0,.92],[0x7d7870,0,.95]];
 let MECH_TX=null;
 function mechMat(tint,env,lit){if(!MECH_TX){const A=new Uint8Array(32*32*4),R=new Uint8Array(32*32*4),E=new Uint8Array(32*4),c=new THREE.Color();for(let x=0;x<32;x++){E[x*4]=E[x*4+1]=E[x*4+2]=x===16?255:0;E[x*4+3]=255}
     for(let y=0;y<32;y++)for(let x=0;x<32;x++){const p=MECH_PAL[Math.min(x,MECH_PAL.length-1)],o=(y*32+x)*4,a=y/31,k=.1+.9*Math.pow(a,1.25);c.setHex(p[0]);

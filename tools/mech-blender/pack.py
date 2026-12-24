@@ -1,11 +1,12 @@
 # out/*.npz -> out/mech.bin + mech.json (vertex 12 bytes: position int16x3, normal octahedral 2x12 bit, tone u8, ao u8, rim u8; j_* = glowing cabin parts: u8, v8 of the UI picture; index = full faces then the light version's)
 # armour (a?_*.npz, build_armor.py) is split: its paint stays a group of its own (a?_*), its bare metal and lights go into the mechanics of the same bone (tone 40 = light -> 16)
+# Slabshot's concrete round (build_shell.py) likewise: pack.py shell && node pack.mjs shell -> src/08b3c-shell-mesh.js
 # Chugo's cannon (ac_g?) has a file of its own: python3 pack.py chugo && node pack.mjs chugo -> src/08b3b-chugo-cannon-mesh.js
 import os,sys,json,numpy as np
-CH='chugo' in sys.argv;OWN={'ac_gb','ac_gr','ac_gs','ac_gf'};OUT_='chugo' if CH else 'mech'
+OWNS={'chugo':{'ac_gb','ac_gr','ac_gs','ac_gf'},'shell':{'am_rb','am_rf','am_r0','am_r1','am_r2'}};CH=next((k for k in OWNS if k in sys.argv),None);OUT_=CH or 'mech';OWN=OWNS[CH] if CH else set().union(*OWNS.values())
 D=os.path.dirname(os.path.abspath(__file__));O=os.path.join(D,'out');H=[];B=b'';Z={}
 for f in sorted(os.listdir(O)):
-    if f.endswith('.npz') and (f[:-4] in OWN)==CH:z=np.load(os.path.join(O,f));Z[f[:-4]]={k:z[k] for k in z.files}
+    if f.endswith('.npz') and (f[:-4] in OWN)==bool(CH):z=np.load(os.path.join(O,f));Z[f[:-4]]={k:z[k] for k in z.files}
 for z in Z.values():
     for q in 'fl':z.setdefault(q+'E',np.zeros(len(z[q+'P'])))
 def octa(N):   # unit vectors -> 2 x 12 bit: high bytes, then the two low halves

@@ -538,6 +538,27 @@ def gun_moves(k):
     return C
 
 
+def can_fire():
+    """Slabshot's shoulder cannon (side R), 1.9 s: he drops into a wide stance with the leg under the cannon behind, throws the forearm up beside the
+    barrel and steadies it with the flat hand, the other fist goes back low; .7 the shot: the blow runs from the shoulder through trunk and hips into the
+    rear leg, the free arm swings out against it, he rolls forward again and is back in the aim at 1.65, where the next round starts over at .6."""
+    st = lambda **k: P(dict(fR=foot(.42, -.7, yaw=.42), fL=foot(.36, .9, yaw=.1)), **k)
+    hold = lambda u=(.06, -.3, .95), f=(-.02, 1, -.1): aim('R', u, f)
+    free = lambda u=(.42, -.9, -.34), f=(.16, -.55, .82): aim('L', u, f)
+    aimed = P(VILLAIN, st(), hold(), free(), hp=(.05, -.4, -.04), hips=(.05, .3, 0), waist=(.02, -.16, 0), chest=(.03, -.14, 0), neck=(-.02, 0, 0), head=(-.02, 0, 0))
+    tense = P(aimed, free((.46, -.88, -.42), (.14, -.42, .9)), hp=(.05, -.44, .06), waist=(.05, -.16, 0), chest=(.05, -.14, 0))
+    return clip(1.9, [
+        (0, P(VILLAIN), 'B'),
+        (.2, P(aimed, aim('R', (.3, -.7, .6), (.1, .35, .9)), free((.4, -.9, .1), (.0, -.7, .7)), hp=(0, -.22, .02), hips=(.04, .1, 0), waist=(.08, -.05, 0), chest=(.08, -.05, 0)), 'B'),
+        (.42, P(aimed, hold((.08, -.34, .94), (-.02, 1, -.06)), hp=(.05, -.52, -.02), chest=(.09, -.14, 0)), 'B'),
+        (.6, P(aimed), 'B'), (.7, P(tense), 'O'),
+        (.755, P(aimed, hold((.1, -.24, .97), (-.02, 1, -.1)), free((.72, -.62, .1), (.5, -.2, .84)), hp=(.1, -.5, -.34), hips=(-.03, .42, 0), waist=(-.18, -.05, 0), chest=(-.07, -.04, .02), neck=(.1, -.1, 0), head=(.08, -.12, 0)), 'O'),
+        (.88, P(aimed, hold(), free((.66, -.7, .06), (.42, -.3, .84)), hp=(.09, -.56, -.28), hips=(-.01, .4, 0), waist=(-.10, -.08, 0), chest=(-.06, -.05, .02), neck=(.08, -.06, 0), head=(.04, -.08, 0)), 'B'),
+        (1.18, P(aimed, free((.36, -.92, -.42), (.12, -.62, .78)), hp=(.04, -.36, .08), waist=(.05, -.17, 0), chest=(.07, -.16, 0)), 'B'),
+        (1.42, P(aimed, hp=(.05, -.41, -.05), chest=(.02, -.14, 0)), 'B'),
+        (1.65, P(aimed), 'B'), (1.9, P(aimed, hold((.16, -.62, .77), (.02, .6, .8)), hp=(.03, -.3, 0)), 'B')], mirror=False, rate=60, lag={'neck': .02, 'head': .03})
+
+
 def misc(hv, ty, k=1.0):
     C = {}
     st = STAND if not hv else P(STAND, fR=foot(.1, .1, yaw=.15), fL=foot(.1, -.08, yaw=.15), shR=(-.03, 0, .24), shL=(-.03, 0, .24), hp=(0, -.06, 0))
@@ -556,6 +577,7 @@ def misc(hv, ty, k=1.0):
     else: C['idle'] = stand(THUG, 4.0, .015, .025, .08, up=.01)
     C['fight'] = C['idle']
     if not hv and ty != 'speed': C.update(gun_moves(k))
+    if hv: C['canFire'] = can_fire()
     # guard (arms come from the game's tuned GUARD table): weight low, feet staggered, a slow sway
     gs = dict(hp=(0, -.28, 0), fR=foot(.1, -.35, yaw=.2), fL=foot(.06, .35, yaw=.05), hips=(0, .1, 0), chest=(.12, -.05, 0))
     C['guard'] = clip(1.6, [(0, P(gs), 'B'), (.8, dict(hp=(.03, -.31, -.02), hips=(0, .13, .01)), 'B'), (1.6, dict(hp=(0, -.28, 0), hips=(0, .1, 0)), 'B')],
