@@ -2,7 +2,7 @@
 // mass-production cars (g1_* .. g5_*, wheels gw_*). Right halves in car space; the game mirrors each piece for the left.
 // k:'g' = surface grid (quantised points + one byte per cell naming its 'part|material', 0 = hole): triangulated here
 // with smooth normals; k:'m' = Blender mesh with its own normals (modifiers applied).
-function car2Buf(s){const t=atob(s),u=new Uint8Array(t.length);for(let i=0;i<t.length;i++)u[i]=t.charCodeAt(i);return u.buffer}
+function car2Buf(s){return txU8(s).buffer}
 // grid points (right half); r:'key',o:off = the points of grid 'key' moved o along its outward normals
 function car2Pts(T,k){const d=T[k];if(d._p)return d._p;let pf;
   if(d.r){const R=car2Pts(T,d.r),nu=d.nu,nv=d.nv,at=(j,i)=>(Math.min(nv-1,Math.max(0,j))*nu+Math.min(nu-1,Math.max(0,i)))*3;pf=new Float32Array(R.length);

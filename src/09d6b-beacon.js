@@ -4,7 +4,7 @@
 // Floodlights: no real lights; every step of the tower lights the metal above it (a term by height in the material).
 // Air: a dusk haze (sky, fog), a painted skyline far behind the real city, a glow round the tower and shafts of light from above.
 const BCN={H:[7,58,128,214,312,512,715,757,806,824,854],mods:[],shafts:null,line:null,R0:1500,FOG:0x1e272c};
-let BCD=null;function bcData(){if(BCD)return BCD;const t=atob(CT_DATA.d),z=new Uint8Array(t.length);for(let i=0;i<t.length;i++)z[i]=t.charCodeAt(i);const u=SH_INFL(z,new Uint8Array(CT_DATA.n)),hl=u[0]|u[1]<<8|u[2]<<16|u[3]<<24,H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),B={};
+let BCD=null;function bcData(){if(BCD)return BCD;const z=txU8(CT_DATA.d);const u=SH_INFL(z,new Uint8Array(CT_DATA.n)),hl=u[0]|u[1]<<8|u[2]<<16|u[3]<<24,H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),B={};
   for(const b of H.b){b.u=u;b.o=4+hl;B[b.name]=b}return BCD=B}
 // a metal of the tower: its colour and the floodlight; y0 = height of the tower's foot
 function bcMetal(src,col,k,y0){const m=src.clone(),f=src.onBeforeCompile;if(src.defines)m.defines=src.defines;m.extensions=src.extensions;if(col){m.color.set(col);m.roughness=.62;m.metalness=.75;m.envMapIntensity=.7}

@@ -136,11 +136,11 @@ function shPart(build){const K=shKit();build(K);const g=shFinish(K,0,0);return g
 // ---------- buildings modelled in Blender (tools/showroom-blender) ----------
 // the pack (09aa) holds every building's static meshes per material and its moving parts, with baked ambient occlusion per vertex
 let SHD=null,SMB_=null,SHW=null,SHA=null;
-function shData(){if(SHD)return SHD;const t=atob(SH_DATA.d),z=new Uint8Array(t.length);for(let i=0;i<t.length;i++)z[i]=t.charCodeAt(i);
+function shData(){if(SHD)return SHD;const z=txU8(SH_DATA.d);
   const u=SH_INFL(z,new Uint8Array(SH_DATA.n)),hl=u[0]|u[1]<<8|u[2]<<16|u[3]<<24,H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),B={};
   for(const b of H.b){b.u=u;b.o=4+hl;B[b.name]=b}return SHD={signs:H.signs,B}}
 // colliders of the Blender buildings worked out offline in this same layout (tools/showroom-blender/cols.mjs); a building that moved is rasterised as before
-let SHCD=null;function shPre(bl,gx,gz=SHZ){if(SHCD===null){SHCD=false;if(typeof SH_COLS!=='undefined'&&!window.__SHNOPRE){const t=atob(SH_COLS.d),z=new Uint8Array(t.length);for(let i=0;i<t.length;i++)z[i]=t.charCodeAt(i);
+let SHCD=null;function shPre(bl,gx,gz=SHZ){if(SHCD===null){SHCD=false;if(typeof SH_COLS!=='undefined'&&!window.__SHNOPRE){const z=txU8(SH_COLS.d);
     const u=SH_INFL(z,new Uint8Array(SH_COLS.n));SHCD={a:new Int16Array(u.buffer,u.byteOffset,u.length>>1),h:SH_COLS.h}}}
   // boxes of building bl with its origin at (gx,gz) (0,0: the building's own frame)
   const e=SHCD&&SHCD.h[bl];if(!e)return null;const a=SHCD.a,out=[],ox=gx-e[0],oz=gz-(e[3]||0);

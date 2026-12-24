@@ -4,7 +4,7 @@
 // while he shoots. Pieces: tools/mech-blender/build_chugo_cannon.py (c_/ac_ gb receiver, gr rails, gs barrels, gf fin), data in 08b3b, forearm coordinates.
 const CGN={wrist:-.79,ring:-1.265,muz:-1.90,fin:[.1704,-1.215,.1704],lean:50*PI/180,open:40*PI/180};
 // the pieces have a file of their own: read once into the store the mechanics use
-function chugoGunGeo(){if(MECH_T.c_gb)return;const s=atob(CHUGO_GUN_D.d),z=new Uint8Array(s.length),keep=MECH_U;for(let i=0;i<s.length;i++)z[i]=s.charCodeAt(i);CHUGO_GUN_D.d='';
+function chugoGunGeo(){if(MECH_T.c_gb)return;const z=txU8(CHUGO_GUN_D.d),keep=MECH_U;CHUGO_GUN_D.d='';
   MECH_U=SH_INFL(z,new Uint8Array(CHUGO_GUN_D.n));for(const k in CHUGO_GUN_T){MECH_T[k]=CHUGO_GUN_T[k];mechGeo(k,false);if(!/_gf$/.test(k))mechGeo(k,true)}MECH_U=keep}
 function chugoCannon(E,s,add){chugoGunGeo();const g=new THREE.Group();E.add(g);g.visible=false;const m=s<0,grow=y=>{const p=new THREE.Group(),q=new THREE.Group();p.position.y=y;q.position.y=-y;p.add(q);g.add(p);return[p,q]};
   const [B,b]=grow(CGN.wrist),[R,r]=grow(CGN.ring),S=new THREE.Group();r.add(S);add('gb',b,m);add('gr',r,m);add('gs',S,m);

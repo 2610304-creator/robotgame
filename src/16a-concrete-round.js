@@ -2,7 +2,7 @@
 // It leaves the bore small and swells to its full size, flies point first and spins, a tail of white and pink light behind it. On the hit a blue-white blast covers the side that was hit
 // and smoke rises; splashes fly off, and what hit the target spreads over the skin round that spot, runs down and sets. Geometry is shared.
 const RND={s:1.15,open:[0,.09]};let RND_M=null,RND_S=null;
-function rndInit(){if(RND_M)return RND_M;const s=atob(SHELL_D.d),z=new Uint8Array(s.length),keep=MECH_U;for(let i=0;i<s.length;i++)z[i]=s.charCodeAt(i);SHELL_D.d='';
+function rndInit(){if(RND_M)return RND_M;const z=txU8(SHELL_D.d),keep=MECH_U;SHELL_D.d='';
   MECH_U=SH_INFL(z,new Uint8Array(SHELL_D.n));for(const k in SHELL_T){MECH_T[k]=SHELL_T[k];mechGeo(k,false)}MECH_U=keep;
   return RND_M={m:mechMat(0xffffff,0,0xff2f66)}}
 // set concrete: matt and grey, with the sand in it, damp streaks along the fall line; `wet` 1 = just hit (dark, shining), 0 = set
