@@ -7,21 +7,19 @@
 import sys
 import kit
 from b210_towers import *
-LO=False;BOX=[]
+import row_hall as rh
+from row_hall import LAMPS,Col,lampq,sheet,poly,hwall,reveal,gate,windowh,polybox,alcove,wheel,arm,crate,bench,rack,fitbox
+from row_hall import bx
+LO=False;BOX=[];HCOL=Col()
 S2=math.sqrt(2)
-# baked shade: points hidden inside another part would blacken the whole face they belong to
-_bk=kit._bake
-def _bake(bs):
-    r=_bk(bs)
-    for a in r:a[a<.1]=.62;np.maximum(a,.34,out=a)
-    return r
-kit._bake=_bake
 def trim(nm):
     # makes the pack small: positions on a 24 mm grid, the shade in 8 steps, the two triangles of a sheet side by side with the same start
     p=os.path.join(OUT,nm+'.bin');B=bytearray(open(p,'rb').read())
-    for m in json.load(open(os.path.join(OUT,nm+'.json')))['parts'][0]['mats']:
-        a=np.frombuffer(B,np.uint8,m['nv']*m['st'],m['vb']).reshape(-1,m['st']);q=a[:,:6].copy().view(np.int16);a[:,:6]=np.clip(np.round(q/16)*16,-32752,32752).astype(np.int16).view(np.uint8).reshape(-1,6)
-        if not (a[:,6]==255).all():a[:,6]=a[:,6]//32*32+31
+    hd=json.load(open(os.path.join(OUT,nm+'.json')));gs=min(16,2**int(math.log2(.0246*32767/hd['s'])))
+    for m in hd['parts'][0]['mats']:
+        a=np.frombuffer(B,np.uint8,m['nv']*m['st'],m['vb']).reshape(-1,m['st']);q=a[:,:6].copy().view(np.int16);a[:,:6]=np.clip(np.round(q/gs)*gs,-32752,32752).astype(np.int16).view(np.uint8).reshape(-1,6)
+        if m['m'] in rh.IN:a[:,6]=a[:,6]//4*4+2
+        elif not (a[:,6]==255).all():a[:,6]=a[:,6]//32*32+31
         I=np.frombuffer(B,np.uint32,m['ni'],m['ib']);T=[tuple(map(int,v)) for v in I.reshape(-1,3)];by={};out=[];rest=[];done=set()
         for k,f in enumerate(T):
             for v in f:by.setdefault(v,set()).add(k)
@@ -75,7 +73,7 @@ def floors(b,L,n,y0,fl,nf,R,rib='conc',rw=1.2,rd=.8,sp='gun',sh=1.5,balc=(),ends
     if LO:
         for f in range(nf):bx(b,sp,L,sh+.18,.5,x0,y0+f*fl,-.25,'f')
     for i in range(0 if ends else 1,n+1 if ends else n):bx(b,rib,rw,y1-y0,rd,x0-L/2+s*i,y0,-rd/2,'flr')
-G0=.6;GH=9.5   # floor of the shops, top of their openings
+G0=.35;GH=9.6   # floor of the shops, top of their openings
 def recess(b,x,w,dp,m='gun',h=GH):
     for s in(-1,1):quad4(b,m,[(x+s*w/2,G0,0),(x+s*w/2,G0,dp),(x+s*w/2,h,dp),(x+s*w/2,h,0)],(-s,0,0))
     quad4(b,'dark',[(x-w/2,h,0),(x+w/2,h,0),(x+w/2,h,dp),(x-w/2,h,dp)],(0,-1,0))
@@ -147,39 +145,75 @@ def tank(b,x,y,z,r=2.6,h=1.5,m='steel',g=.7):
 def fp(a,c=None):
     # its outline, the three street walls set in by a, the two plain ones by c
     c=a if c is None else c;k=10+a-S2*a;return [(-20+c,-20+a),(k,-20+a),(20-a,-k),(20-a,20-c),(-20+c,20-c)]
+def icon(b,k,x,y,z,h,acc='glowC'):
+    # lit sign without letters on a dark board, z = its back: 'bat' battery (charging), 'whl' wheel (parts), 'tool' spanner (repair)
+    w=h*(.42 if k=='bat' else 1.);bx(b,'dark',w+.5,h+.5,.35,x,y-h/2-.25,z-.175,'f' if LO else 'flrtu');f=z-.42
+    def bar(a,c,ww,hh):quad4(b,acc,[(x+a-ww/2,y+c-hh/2,f),(x+a+ww/2,y+c-hh/2,f),(x+a+ww/2,y+c+hh/2,f),(x+a-ww/2,y+c+hh/2,f)],(0,0,-1))
+    if k=='bat':
+        t=.11*w;H=h*.86;c=-h*.05;bar(0,h/2-h*.05,w*.34,h*.05)
+        for s in(-1,1):bar(s*(w/2-t/2),c,t,H-2*t);bar(0,c+s*(H/2-t/2),w,t)
+        for i in range(3):bar(0,c-H/2+t*2+(H-t*4)*(i+.5)/4,w-t*4,(H-t*4)/4*.78)
+    elif k=='whl':
+        n=12
+        for r0,r1 in((.47,.36),(.2,.1)):
+            for i in range(n):
+                p,q=TAU*i/n,TAU*(i+1)/n;quad4(b,acc,[(x+math.cos(u)*r*h,y+math.sin(u)*r*h,f) for u,r in((p,r0),(q,r0),(q,r1),(p,r1))],(0,0,-1))
+        for i in range(5):
+            u=TAU*(i+.25)/5;c,s_=math.cos(u),math.sin(u);quad4(b,acc,[(x+(c*r-s_*v)*h,y+(s_*r+c*v)*h,f) for r,v in((.22,-.03),(.34,-.03),(.34,.03),(.22,.03))],(0,0,-1))
+    else:
+        c=S2/2;P=lambda L:quad4(b,acc,[(x+(u*c-v*c)*h,y+(u*c+v*c)*h,f) for u,v in L],(0,0,-1))
+        P([(-.2,-.055),(.2,-.055),(.2,.055),(-.2,.055)])
+        for s_ in(-1,1):P([(s_*.3,-.15),(s_*.42,-.15),(s_*.42,-.05),(s_*.3,-.05)]);P([(s_*.3,.05),(s_*.42,.05),(s_*.42,.15),(s_*.3,.15)]);P([(s_*.2,-.15),(s_*.3,-.15),(s_*.3,.15),(s_*.2,.15)])
+def hall_lights(b,L):
+    for a in L:lampq(b,*a[:7],**(a[7] if len(a)>7 else {}))
+HC=11.6    # ceilings of the halls
 def b260(b):
     R=random.Random(260);L=29.286;Y0=13.4;FL=4.7;Y1=Y0+6*FL
-    slab(b,'conc',fp(0),0,G0,'t')
+    n=5;P5=fp(0);cx=cz=0
+    for i in range(5):(ax,az),(cx_,cz_)=P5[i],P5[(i+1)%5];quad4(b,'conc',[(ax,0,az),(cx_,0,cz_),(cx_,G0,cz_),(ax,G0,az)],((ax+cx_)/2,0,(az+cz_)/2))
+    # what the hall does not cover of the base: the strip in front of the walls (the gates have their own sills)
     W=((-5.057,-19,0,L),(19,5.057,-PI/2,L),(14.293,-14.293,-PI/4,13.314))
-    s=L/5
+    s=L/5;GW=10.2
     for k,(x,z,ry,w) in enumerate(W):
         with b.at((x,0,z),ry):
             if k<2:
                 floors(b,w,5,Y0,FL,6,R,balc=(1+k*2,),ac=.2)
                 e=1 if k==0 else -1    # the side on which the cut corner lies (local x)
-                if k==0:sp=((-1.5*s,2*s),(.5*s,2*s),(2*s,s))
-                else:sp=((-2*s,s),(-.5*s,2*s),(1.5*s,2*s))
-                bx(b,'gun',w,Y0-1-GH,.3,0,GH,-.15,'f' if LO else 'fu')
-                for i,(u,sw) in enumerate(sp):
-                    ow=sw-1.5
-                    if sw<7:
-                        (door if k==0 else shutter)(b,u,ow)
-                    else:
-                        shopw(b,u,ow,R,n=4);canopy(b,u,ow+.8,acc=('glowA','glowC','glowA','glowG')[k*2+(i>0)])
-                        board(b,(('noodle','open'),('hab_h1','depot'))[k][i if k==0 else i-1],1.4,u,11.5,-.3)
+                bx(b,'gun',w,Y0-1-GH-.02,.3,0,GH+.02,-.15,'f' if LO else 'fu')
+                gx,w2,w1=-e*8.59,e*.5*s,e*2*s       # gate away from the corner, a wide window, a narrow one
+                GA=9.82 if k<2 else GW;gate(b,gx,GA,G0,GH,.9,acc='glowA',LO=LO)
+                windowh(b,w2,GW,G0,GH,.9,n=4,LO=LO);windowh(b,w1,s-1.5,G0,GH,.9,n=2,LO=LO)
+                canopy(b,w2,GW+.8,acc='glowC');canopy(b,gx,GA+1.1,acc='glowA')
+                icon(b,'bat',gx-e*3.9,11.15,-.3,2.);board(b,('chg_h','volt')[k],1.3,gx+e*.6,11.35,-.3)
                 for u in (-2.5*s,-.5*s,1.5*s,2.5*s) if k==0 else (-2.5*s,-1.5*s,.5*s,2.5*s):
                     if abs(abs(u)-2.5*s)<.1 and (u>0)==(e>0):continue
-                    q=u+(0 if abs(u)<2.4*s else .75 if u<0 else -.75);bx(b,'conc',1.5,Y0-1-G0,.8,q,G0,-.4,'flr')
+                    q=u+(0 if abs(u)<2.4*s else .57 if u<0 else -.57);bx(b,'conc',1.5 if abs(u)<2.4*s else 1.14,Y0-1-G0,.8,q,G0,-.4,'flr')
+                    if not LO:bx(b,'steel',1.,.3,.18,q,3.2,-.88,'fut');bx(b,'glowA' if abs(q)<9 else 'glowC',.16,3.4,.1,q,4.6,-.85,'flrtu')
                 q=-e*(2.5*s-.6);bx(b,'conc',1.2,Y1-Y0,.8,q,Y0,-.4,'flr')
-                bladeS(b,('bar','kr3')[k],7,(-.5*s,.5*s)[k],25.5,out=.4)
+                bladeS(b,('chg_v','kr1')[k],(8.4,4.9)[k],(-.5*s,.5*s)[k],25.5,out=.4)
+                if LO:quad4(b,'dark',[(-w/2,G0,0),(w/2,G0,0),(w/2,GH,0),(-w/2,GH,0)],(0,0,-1));continue
+                x0,x1=(-14.143,14.27) if k==0 else (-14.27,14.143);hwall(b,x0,x1,G0,HC,.9,[(gx-GA/2,gx+GA/2,G0,GH),(w2-GW/2,w2+GW/2,G0+1.3,GH),(w1-s/2+.75,w1+s/2-.75,G0+1.3,GH)])
+                for u,v in((-14.643,gx-GA/2),(gx+GA/2,14.643)):HCOL.add(b,v-u,1.8,(u+v)/2,0,0,GH)
+                HCOL.add(b,w,1.8,0,0,GH,HC)
+                # the strip of base in front, dark stone, beside the gate's sill
+                for u,v in((-14.643,gx-GA/2),(gx+GA/2,14.9))if e>0 else((-14.9,gx-GA/2),(gx+GA/2,14.643)):quad4(b,'conc',[(u,G0,-1),(v,G0,-1),(v,G0,0),(u,G0,0)],(0,1,0))
             else:
-                # the cut corner: portal below, a glazed bay with fins above it
+                # the cut corner: the main gate below, a glazed bay with fins above it
                 floors(b,w,3,Y0,FL,6,R,rib='steel',rw=.5,rd=.55,sh=1.05,panes=2,ac=0)
-                door(b,0,6.8)
-                for s_ in(-1,1):bx(b,'conc',1.95,10.1-G0,.95,s_*4.375,G0,-.475,'flrt')
-                bx(b,'gun',w,Y0-1-GH,.3,0,GH,-.15,'fu')
-                canopy(b,0,10.4,acc='glowA',out=3.3,y=10.2);board(b,'gate2',1.1,0,11.7,-.3)
-                board(b,'ad_robo',10.5,0,27.5,-.6)
+                gate(b,0,GW,G0,GH,.9,acc='glowC',LO=LO)
+                for s_ in(-1,1):
+                    bx(b,'conc',1.55,10.1-G0,.95,s_*5.88,G0,-.475,'flrt')
+                    if not LO:bx(b,'glowC',.16,6.,.1,s_*5.88,2.2,-1.,'flrtu')
+                bx(b,'gun',w,Y0-1-GH-.02,.3,0,GH+.02,-.15,'fu')
+                canopy(b,0,11.6,acc='glowC',out=3.3,y=10.2);board(b,'gate2',1.1,1.3,11.75,-.3)
+                icon(b,'bat',-2.6,11.72,-.3,1.7)
+                # a narrow upright light board in the middle bay instead of a poster
+                bx(b,'dark',2.7,19.4,.5,0,15.4,-.75,'f' if LO else 'flrtu');icon(b,'bat',0,31.6,-1.02,4.6)
+                for i in range(5):bx(b,'glowC',1.5,.5,.06,0,17.2+i*2.1,-1.03,'f')
+                if LO:quad4(b,'dark',[(-w/2,G0,0),(w/2,G0,0),(w/2,GH,0),(-w/2,GH,0)],(0,0,-1));continue
+                hwall(b,-6.284,6.284,G0,HC,.9,[(-GW/2,GW/2,G0,GH)])
+                for s_ in(-1,1):HCOL.add(b,1.9,1.85,s_*6.05,-.02,0,GH);quad4(b,'conc',[(s_*GW/2,G0,-1),(s_*6.9,G0,-1),(s_*6.6,G0,0),(s_*GW/2,G0,0)],(0,1,0))
+                HCOL.add(b,w,1.8,0,0,GH,HC)
     # columns where the street walls meet
     for y0,y1,t,m in((G0,Y0-1,1.5,'conc'),(Y0,Y1,1.1,'conc')):
         for m_ in(0,1):
@@ -192,23 +226,70 @@ def b260(b):
                 o={0:(0,-1),1:(r,-r),2:(r,r),5:(-1,0)}[a]
                 if m_:o=(-o[1],-o[0])
                 quad4(b,m,[(ax,y0,az),(cx,y0,cz),(cx,y1,cz),(ax,y1,az)],(o[0],0,o[1]))
+            if y0<1:BOX.extend(polybox(P[:3]+P[3:],0,GH,.8))
     # courses round the whole house
-    slab(b,'conc',fp(.05,.1),Y0-1,Y0);slab(b,'conc',fp(.0,.1),Y1,Y1+.9)
+    slab(b,'conc',fp(.05,.1),Y0-1,Y0,'t' if LO else 'tu');slab(b,'conc',fp(.0,.1),Y1,Y1+.9)
     slab(b,'brass',fp(.35,.2),Y1+.9,Y1+1.25,'');ring(b,'gun',fp(.15,.14),fp(.75,.7),Y1+1.25,Y1+2.5)
     slab(b,'dark',fp(.7,.65),Y1,Y1+1.3,'t');YR=Y1+1.3
-    # plain walls: towards the neighbour (-x) and the yard (+z)
+    # plain walls: towards the neighbour (-x) and the yard (+z), nothing on them further out than .25 m
     for x,z,ry in((-19.7,.35,PI/2),(-.35,19.7,PI)):
         with b.at((x,0,z),ry):
             plain(b,'gun',38.7,G0,Y0-1,0,1 if LO else 3,1);plain(b,'gun',38.7,Y0,Y1,0,1 if LO else 3,1 if LO else 2)
-            if ry==PI:
-                for i in range(2):
-                    for f in range(6):
-                        u=(-9,7)[i];y=Y0+f*FL+1.2
-                        if not LO:bx(b,'dark',5.,3.,.16,u,y-.2,-.08,'fut')
-                        room(b,u-2.2,u+2.2,y,y+2.6,-.2,2,1,R)
-                if not LO:
-                    bx(b,'steel',5.,8.6,.25,-1,G0,-.125,'flrt');bx(b,'dark',4.2,7.9,.04,-1,G0,-.27,'ft')
-                    for u in(-15,14.6):bx(b,'steel',.5,Y0-1-G0,.28,u,G0,-.14,'flr');bx(b,'steel',.5,Y1-Y0,.28,u,Y0,-.14,'flr')
+            far=1 if ry==PI else -1    # the end of the wall that is seen from the yard
+            for i in range(2 if ry==PI else 1):
+                for f in range(6):
+                    u=(9,-7)[i]*far*(1 if ry==PI else 1.1);y=Y0+f*FL+1.2
+                    if not LO:bx(b,'dark',5.,3.,.16,u,y-.2,-.08,'fut')
+                    room(b,u-2.2,u+2.2,y,y+2.6,-.2,2,1,R)
+            if not LO:
+                for u in(-15,14.6):bx(b,'steel',.5,Y0-1-G0,.24,u,G0,-.12,'flr');bx(b,'steel',.5,Y1-Y0,.24,u,Y0,-.12,'flr')
+                bx(b,'dark',4.4,2.2,.2,far*3,8.6,-.1,'fut')
+                for i in range(4):bx(b,'steel',4.,.16,.05,far*3,8.85+i*.5,-.225,'fut')
+                for i in range(3):bx(b,'glowA',2.2,.3,.1,far*(8+i*3.6),3.4,-.06,'futlr')
+    if not LO:
+        # ---- the hall: charging alcoves along the two closed walls, the energy counter in the middle ----
+        HP=[(-19.2,-18.1),(9.213,-18.1),(18.1,-9.213),(18.1,19.2),(-19.2,19.2)];poly(b,'inF',HP,G0,1,3.7);poly(b,'inC',HP,HC,-1,6.2)
+        with b.at((-19.2,0,0),PI/2):hwall(b,-19.2,18.1,G0,HC,0,[(-19.2,10.4,G0,8.4)],foot=None)   # local x = -z ... mirrored below
+        with b.at((0,0,19.2),PI):hwall(b,-18.1,19.2,G0,HC,0,[(-10.4,19.2,G0,8.4)],foot=None)
+        for q,ry,sg in(((-19.2,0,0),-PI/2,1),((0,0,19.2),0,-1)):
+            with b.at(q,ry):
+                for i in range(4):
+                    u=(-10.4 if sg>0 else -16)+6.6*(i+.5);alcove(b,HCOL,u,0,6.6,G0,first=i==0,end=i==3)
+        with b.at((-17.7,0,17.7)):bx(b,'inS',3.,HC-G0,3.,0,G0,0,'fr',c=3.);HCOL.add(b,3.,3.,0,0,0,HC)
+        # counter: a round desk, the energy column in it up to the ceiling
+        def drum(m,r0,r1,y0,y1,n=16,sides=True,top=True):
+            for i in range(n):
+                p,q=TAU*i/n,TAU*(i+1)/n;A=[(math.cos(u),math.sin(u)) for u in(p,q)];(a,c),(d,e)=A
+                if sides:
+                    if r0<0:quad4(b,m,[(-a*r0,y0,-c*r0),(-d*r0,y0,-e*r0),(-d*r0,y1,-e*r0),(-a*r0,y1,-c*r0)],(-a-d,0,-c-e))
+                    else:quad4(b,m,[(a*r1,y0,c*r1),(d*r1,y0,e*r1),(d*r1,y1,e*r1),(a*r1,y1,c*r1)],(a+d,0,c+e))
+                if top:r_=abs(r0);quad4(b,m,[(a*r_,y1,c*r_),(d*r_,y1,e*r_),(d*r1,y1,e*r1),(a*r1,y1,c*r1)],(0,1,0))
+        drum('inA',2.4,3.6,G0,G0+2.3);drum('glowC',3.5,3.66,G0+2.0,G0+2.14,top=False);drum('inS',1.5,3.9,G0+2.3,G0+2.6)
+        drum('inS',1.2,1.9,G0+2.6,G0+3.8,12);drum('glowC',1.,1.1,G0+3.8,HC-1.4,10,top=False)
+        for i in range(6):
+            with b.at((0,0,0),TAU*i/6):bx(b,'inC',.35,HC-1.4-G0-3.8,.5,0,G0+3.8,-1.35,'flr',c=3.)
+        for i in range(12):
+            p,q=TAU*i/12,TAU*(i+1)/12;quad4(b,'inS',[(math.cos(p)*2.6,HC-1.4,math.sin(p)*2.6),(math.cos(q)*2.6,HC-1.4,math.sin(q)*2.6),(math.cos(q)*2.6,HC,math.sin(q)*2.6),(math.cos(p)*2.6,HC,math.sin(p)*2.6)],(math.cos((p+q)/2),0,math.sin((p+q)/2)))
+            quad4(b,'inS',[(math.cos(p)*2.6,HC-1.4,math.sin(p)*2.6),(math.cos(q)*2.6,HC-1.4,math.sin(q)*2.6),(math.cos(q)*1.1,HC-1.4,math.sin(q)*1.1),(math.cos(p)*1.1,HC-1.4,math.sin(p)*1.1)],(0,-1,0))
+        for w_,d_ in((7.4,3.),(3.,7.4),(5.6,5.6)):BOX.append([0,0,w_/2,d_/2,0,G0+2.6])
+        BOX.append([0,0,1.7,1.7,0,HC])
+        for i in range(8):
+            a=TAU*i/8;LAMPS.append((Vector((math.cos(a)*1.5,6.5,math.sin(a)*1.5)),Vector((math.cos(a),0,math.sin(a))),3.))
+        for x,z,w_,d_ in((-17.3,-9.2,.3,16.4),(-8.6,-13.2,.3,8.4),(8.8,17.3,17.2,.3),(13.2,8.6,8.4,.3)):bx(b,'inA',w_,.045,d_,x,G0,z,'fklrt',c=4.)
+        # columns
+        for x,z in((-7.5,-9),(9,7.5),(-9,9),(1.5,-11.5),(11.5,-1.5)):
+            with b.at((x,0,z)):
+                bx(b,'inA',2.,2.4,2.,0,G0,0,'fklrt');bx(b,'inW',1.5,HC-G0-2.4,1.5,0,G0+2.4,0,'fklr',c=3.2)
+                bx(b,'inS',1.9,.9,1.9,0,HC-.9,0,'fklru')
+                for ry in(0,PI/2,PI,-PI/2):
+                    with b.at(ry=ry):lampq(b,'glowW',.2,3.,0,4.2,-.75,I=1.2,ax='f',th=.08)
+            BOX.append([x,z,1.,1.,0,HC])
+        # lamps: a ring round the column and strips running out from it, girders between them
+        for i in range(24):
+            p,q=TAU*i/24,TAU*(i+1)/24;quad4(b,'glowW',[(math.cos(u)*r,HC-.06,math.sin(u)*r) for u,r in((p,6.),(q,6.),(q,6.9),(p,6.9))],(0,-1,0));LAMPS.append((Vector((math.cos(p)*6.4,HC-.12,math.sin(p)*6.4)),Vector((0,-1,0)),2.1))
+        for x,z,w_,d_ in((-12.5,-13,8,.9),(-12.5,-4.4,8,.9),(-12.5,4.4,8,.9),(-6,13,14,.9),(9,13,10,.9),(13,4.4,8,.9),(13,-4.4,6,.9),(4.4,-14.5,10,.9)):lampq(b,'glowW',w_,d_,x,HC,z,I=1.55,th=.12)
+        for q in(-8.7,8.7):
+            bx(b,'inS',37.2 if q>0 else 36.8,.7,.6,-.55 if q>0 else -.75,HC-.7,q,'fku',c=6.) if q>0 else bx(b,'inS',37.2,.7,.6,-.6,HC-.7,q,'fku',c=6.)
     # the head of the corner and the roof
     P=[(1.5,-18.9),(fp(1.1)[1][0],-18.9),(18.9,-fp(1.1)[1][0]),(18.9,-1.5),(1.5,-1.5)]
     slab(b,'gun',P,YR,45.2,'');slab(b,'dark',[(x+(.25 if x>9 else -.25),z+(.25 if z>-9 else -.25)) for x,z in P],45.2,45.9)
@@ -220,32 +301,37 @@ def b260(b):
     if not LO:bx(b,'dark',2.4,2.6,.1,-9,YR,5.71,'f');bx(b,'glowA',1.,.25,.1,-9,YR+2.7,5.7,'fu')
     for x,z,r_ in((-12,-10,0),(-6,-10,0),(-1,8,PI/2)):acu(b,x,YR,z,3.2,r_)
     if not LO:bx(b,'steel',.7,.7,14.5,-14.5,YR+.3,-2,'fklrtu');bx(b,'steel',9.,.7,.7,-9.6,YR+.3,-4.6,'fkrtu')
-    # colliders: the body, the cut corner in steps of 1 m
-    BOX.append([-5,0,15,20,0,Y1+2.5]);BOX.append([15,5,5,15,0,Y1+2.5])
-    for i in range(10):BOX.append([10.5+i,(i-29.5)/2,.5,(9.5-i)/2,0,Y1+2.5])
+    # colliders: floor and storeys above the hall, the cut corner in steps of 1 m; the two closed walls
+    for y0,y1 in((0,G0),(HC,Y1+2.5)):
+        BOX.append([-5,0,15,20,y0,y1]);BOX.append([15,5,5,15,y0,y1])
+        for i in range(10):BOX.append([10.5+i,(i-29.5)/2,.5,(9.5-i)/2,y0,y1])
+    BOX.append([-19.6,0,.4,20,0,HC]);BOX.append([0,19.6,20,.4,0,HC]);BOX.extend(HCOL)
 # ---------------------------------------------------------------- the narrow infill
 def sides(b,w,d,y0,y1,z0=0,m='gun',n=3,ny=2):
     for s in(-1,1):
         with b.at((s*w/2,0,z0),-s*PI/2):plain(b,m,d,y0,y1,0,1 if LO else n,1 if LO else ny)
 def b261(b):
+    # parts and wheel shop: a gate to the street, one to the yard behind, racks along both sides, the wheel of the day on a podium
     R=random.Random(261);Y0=13.4;FL=4.4;Y1=Y0+4*FL;YR=33.
-    slab(b,'conc',rect(-12,12,-15,15),0,G0,'t')
-    sides(b,23.7,28.65,G0,Y1,z0=.325,m='gun')
+    for f_,w_,d_,x_,z_ in(('fk',24,30,0,0),('lr',24,30,0,0)):bx(b,'conc',w_,G0,d_,x_,0,z_,f_)
+    sides(b,23.7,28.65,G0,Y1,z0=.325,m='gun');gx,gw,wx,ww=-5.45,9.6,5.6,9.2
     with b.at((0,0,-14)):
-        # street floor: a shop, the house door beside it
-        bx(b,'dark',23.6,Y0-.9-GH,.3,0,GH,-.15,'f' if LO else 'fu')
-        shopw(b,-3.6,13.6,R,n=4);canopy(b,-3.6,14.4,acc='glowC');board(b,'hab_h1',1.5,-3.6,11.5,-.3)
-        door(b,7.6,5.2,acc='glowA')
-        for x,w in((-11.15,1.5),(4.1,1.8),(11.,1.6)):bx(b,'steel',w,Y0-.9-G0,.85,x,G0,-.425,'flr')
-        slab(b,'gun',rect(-12,12,-.95,.3),Y0-.9,Y0)
+        bx(b,'dark',23.6,Y0-.9-GH-.02,.3,0,GH+.02,-.15,'f' if LO else 'fu')
+        gate(b,gx,gw,G0,GH,.9,acc='glowA',LO=LO);windowh(b,wx,ww,G0,GH,.9,n=4,LO=LO)
+        canopy(b,wx,ww+.8,acc='glowC');canopy(b,gx,gw+1.1,acc='glowA');board(b,'hab_h1',1.4,wx+.6,11.4,-.3);icon(b,'whl',gx-2.2,11.42,-.3,1.7,acc='glowA')
+        for i in range(3):bx(b,'glowA',1.1,.4,.1,gx+1.2+i*1.7,11.2,-.35,'flrtu')
+        for x,w in((-11.05,1.5),(.17,1.5),(11.,1.6)):
+            bx(b,'steel',w,Y0-.9-G0,.85,x,G0,-.425,'flr')
+            if not LO:bx(b,'dark',w-.3,.3,.18,x,3.2,-.92,'fut');bx(b,'glowA',.16,3.2,.1,x,4.6,-.9,'flrtu')
+        slab(b,'gun',rect(-12,12,-.95,.3),Y0-.9,Y0,'t' if LO else 'tu')
         # upper floors: windows in a steel frame that stands out, a stair with a lit slit beside them
-        floors(b,15.2,3,Y0,FL,4,R,rib='gun',rw=.8,rd=.6,sp='dark',sh=1.4,panes=2,ac=.35,x0=-3.6,ends=True)
+        floors(b,15.2,3,Y0,FL,4,R,rib='gun',rw=.8,rd=.6,sp='dark',sh=1.4,panes=2,ac=.35,x0=-3.6,ends=True,balc=(1,))
         for x in(-11.5,4.3):bx(b,'steel',.7,Y1+.1-Y0,.94,x,Y0,-.47,'flr')
         bx(b,'steel',15.1,.65,.94,-3.6,Y1-.55,-.47,'fu')
         x=8.2;quad4(b,'gun',[(4.6,Y0,0),(11.85,Y0,0),(11.85,Y1+.1,0),(4.6,Y1+.1,0)],(0,0,-1))
         bx(b,'dark',2.6,Y1-Y0-2,.3,x,Y0+1,-.15,'flrtu');bx(b,'glowA',.9,Y1-Y0-3.4,.1,x,Y0+1.7,-.34,'flr')
         if not LO:
-            for k in range(1,5):bx(b,'dark',1.2,.3,.16,x,Y0+1.7+k*(Y1-Y0-3.4)/5,-.42,'flrtu')
+            for k in range(1,9):bx(b,'dark',1.2,.3,.16,x,Y0+1.7+k*(Y1-Y0-3.4)/9,-.42,'flrtu')
             for s in(-1,1):
                 for k in range(3):bx(b,'steel',1.5,4.6,.18,x+s*2.35,Y0+.9+k*5.5,-.09,'flrtu')
         bladeS(b,'hab_v2',4.9,4.3,24.2,z0=-.92,out=.3)
@@ -260,29 +346,84 @@ def b261(b):
         for s in(-1,1):b.hull('gun',[(s*q,y,z) for q in(11.2,11.95) for y,z in((Y1,-.9),(Y1+1.,-.9),(YR+.45,zb-1.),(YR+.45,28.8),(Y1,28.8))])
     # roof and back
     bx(b,'dark',22.4,.12,29-(YR-Y1)+.6,0,YR-.1,14.8-(29-(YR-Y1)+.6)/2,'ft');bx(b,'steel',22.4,.5,.6,0,YR,-14+YR-Y1-.6,'fkt')
+    bg=-5.6    # middle of the yard gate in the frame of the back wall (x turned round)
     with b.at((0,0,14.65),PI):
-        plain(b,'gun',23.7,G0,Y1,0,1 if LO else 2,1 if LO else 3);bx(b,'gun',22.4,YR+.45-Y1,.5,0,Y1,.1,'fkt')
+        for u,v,p,q in((-11.85,bg-gw/2,G0,GH),(bg+gw/2,11.85,G0,GH),(-11.85,11.85,GH,Y0)):bx(b,'gun',v-u,q-p,.02,(u+v)/2,p,.01,'f')
+        plain(b,'gun',23.7,Y0,Y1,0,1 if LO else 2,1 if LO else 2);bx(b,'gun',22.4,YR+.45-Y1,.5,0,Y1,.1,'fkt')
+        gate(b,bg,gw,G0,GH,.5,acc='glowA',LO=LO,lead=.35)
         for f in range(4):
             for u in(-5,4.5):
                 y=Y0+f*FL+1.2
                 if not LO:bx(b,'dark',4.6,3.,.14,u,y-.2,-.07,'fut')
                 room(b,u-2.,u+2.,y,y+2.6,-.18,2,1,R)
-        if not LO:bx(b,'steel',5.,8.6,.22,0,G0,-.11,'flrt');bx(b,'dark',4.2,7.9,.08,0,G0,-.25,'ft');bx(b,'steel',.5,Y1-G0,.26,-9.6,G0,-.13,'flr')
-    acu(b,-6,YR+.02,-3,2.0);acu(b,-2,YR+.02,-3,2.0)
-    BOX.append([0,0,12,15,0,YR+.45])
+        if not LO:
+            bx(b,'steel',.5,Y1-G0,.26,9.6,G0,-.13,'flr');bx(b,'dark',3.6,2.2,.2,5.,8.,-.1,'fut');bx(b,'steel',2.6,3.,.3,5.2,G0,-.15,'flrt');bx(b,'glowA',1.8,.3,.08,5.2,2.8,-.33,'f')
+            for i in range(4):bx(b,'steel',3.2,.16,.05,5.,8.25+i*.5,-.225,'fut')
+    for x,z in((-6,-3),(-2,-3)):acu(b,x,YR+.02,z,2.0)
+    if LO:
+        quad4(b,'dark',[(-11.85,G0,-14),(11.85,G0,-14),(11.85,GH,-14),(-11.85,GH,-14)],(0,0,-1));BOX.append([0,0,12,15,0,YR+.45]);return
+    # ---- the hall ----
+    X=11.35;z0,z1=-13.1,14.15;C=HCOL
+    for z,ry in((-14.9,0),(14.93,PI)):    # strips of base beside the sills
+        for u,v in((-12,gx-gw/2),(gx+gw/2,12)) if ry==0 else((-12,bg-gw/2),(bg+gw/2,12)):
+            with b.at((0,0,z),ry):quad4(b,'conc',[(u,G0,-.1),(v,G0,-.1),(v,G0,.9 if ry==0 else .28),(u,G0,.9 if ry==0 else .28)],(0,1,0))
+    sheet(b,'inF',-X,X,z0,z1,G0,g=2.6);sheet(b,'inC',-X,X,z0,z1,HC,-1,g=5.6)
+    with b.at((0,0,-14)):
+        hwall(b,-X,X,G0,HC,.9,[(gx-gw/2,gx+gw/2,G0,GH),(wx-ww/2,wx+ww/2,G0+1.3,GH)])
+        for u,v in((-12,gx-gw/2),(gx+gw/2,12)):C.add(b,v-u,1.8,(u+v)/2,0,0,GH)
+        C.add(b,24,1.8,0,0,GH,HC)
+    with b.at((0,0,14.65),PI):
+        hwall(b,-X,X,G0,HC,.5,[(bg-gw/2,bg+gw/2,G0,GH)])
+        for u,v in((-12,bg-gw/2),(bg+gw/2,12)):C.add(b,v-u,.95,(u+v)/2,.05,0,GH)
+        C.add(b,24,.95,0,.05,GH,HC)
+    with b.at((-X,0,0),PI/2):hwall(b,-z1,-z0,G0,HC,0,foot='inC')
+    with b.at((X,0,0),-PI/2):hwall(b,z0,z1,G0,HC,0,foot='inC')
+    BOX.append([-11.68,.3,.33,14.9,0,HC]);BOX.append([11.68,.3,.33,14.9,0,HC]);BOX.append([0,0,12,15,0,G0]);BOX.append([0,0,12,15,HC,YR+.45])
+    # left wall: wheels on racks, their faces to the hall; right wall: arms, crates
+    def wheels(x,y,z,w,h):
+        n=max(1,int(w//2.5));r=min(1.12,h/2-.12)
+        for i in range(n):
+            if R.random()<.12:continue
+            wheel(b,x+w*((i+.5)/n-.5),y+r+.0,z,r,.75,hub=R.choice(('inS','inS','inA','inB')),seg=10)
+    def arms(x,y,z,w,h):
+        n=max(2,int(w//1.7))
+        for i in range(n):
+            q=x+w*((i+.5)/n-.5);t=R.random()
+            if t<.45:arm(b,q,y,z,R.choice(('inA','inB','inS')),min(1.,(h-.1)/2.75))
+            elif t<.85:crate(b,q,y,z,1.25,R.uniform(1.,1.9),1.2,R.choice(('inB','inA','inC')))
+    with b.at((-X,0,0),-PI/2):
+        for i in range(3):rack(b,C,-2.6+(i-1)*7.1+.8,0,6.9,G0,fill=wheels,m='inA')
+    with b.at((X,0,0),PI/2):
+        for i in range(3):rack(b,C,2.4+(i-1)*7.1+.8,0,6.9,G0,fill=arms,m='inB')
+        for i in range(3):lampq(b,'glowA',4.6,.16,2.4+(i-1)*7.1+.8,9.9,-.1,I=1.6,ax='f',th=.12)
+    with b.at((-X,0,0),-PI/2):
+        for i in range(3):lampq(b,'glowA',4.6,.16,-2.6+(i-1)*7.1+.8,9.9,-.1,I=1.6,ax='f',th=.12)
+    # the podium in the middle: a wheel upright on it, lit from its rim
+    b.cyl('inS',2.5,2.8,.9,2.2,G0+.45,-.6,seg=16,G=9);b.cyl('glowA',2.62,2.62,.12,2.2,G0+.62,-.6,seg=16,caps=False,G=9)
+    wheel(b,2.2,G0+.9+2.1,-.6,2.1,1.5,ry=-.5,hub='inA',seg=16);bx(b,'inS',1.6,.7,1.7,2.2,G0+.9,-.6,'fklrt')
+    with b.at((2.2,0,-.6),-.5+PI):wheel(b,0,G0+3.0,.0,1.98,1.5,hub='inS',seg=16)
+    for w_,d_ in((5.4,2.6),(2.6,5.4),(4.2,4.2)):BOX.append([2.2,-.6,w_/2,d_/2,0,G0+5.1 if w_==4.2 else G0+.9])
+    # counter on the closed half of the back wall, a lit board over it
+    with b.at((-6.2,0,14.15),0):
+        bench(b,C,0,-3.0,6.4,G0,d=1.8,h=3.);bx(b,'glowA',5.6,.14,.06,0,G0+2.2,-4.83,'f');bx(b,'inB',7.,4.6,.3,0,4.4,-.17,'flrtu')
+        for i in range(3):lampq(b,'glowC',1.7,2.6,(i-1)*2.1,5.4,-.34,I=.35,ax='f',th=.06)
+    for x in(-6,0,6):
+        for z in(-9,0,9):lampq(b,'glowW',3.6,1.,x,HC,z,I=1.75,th=.12)
+    for z in(-4.5,4.5):bx(b,'inS',2*X,.6,.6,0,HC-.6,z,'fku',c=5.)
+    BOX.extend(HCOL)
 # ---------------------------------------------------------------- the low workshop
 def b262(b):
-    R=random.Random(262);YB=12.6;YP=16.2
-    slab(b,'conc',rect(-8,8,-14,14),0,G0,'t')
+    # repair workshop: a turntable behind the gate, the cradle at the back, a tool wall and work block, a crane bridge under the roof
+    R=random.Random(262);YB=12.6;YP=16.2;gx,gw,wx,ww=-2.25,9.,5.05,3.1;HT=12.2
+    bx(b,'conc',16,G0,28,0,0,0,'fklr')
     sides(b,15.7,26.65,G0,15.4,z0=.325,m='panel',ny=1)
     with b.at((0,0,-13)):
-        # the big door, a window with the counter behind it
-        shutter(b,-2.4,8.4,m='red');shopw(b,5.05,3.,R,n=2)
-        for x,w in((-7.15,1.1),(2.65,1.7),(7.2,1.3)):bx(b,'gun',w,YB-G0,.8,x,G0,-.4,'flr')
-        bx(b,'gun',15.7,YB-GH,.3,0,GH,-.15,'fu');canopy(b,-2.4,9.4,acc='glowA',out=3.);board(b,'maint',1.7,-2.4,11.55,-.3)
+        gate(b,gx,gw,G0,GH,.9,acc='glowA',post='brass',LO=LO);windowh(b,wx,ww,G0,GH,.9,n=2,LO=LO)
+        for x,w in((-7.3,1.05),(2.88,1.2),(7.2,1.25)):
+            bx(b,'gun',w,YB-G0,.8,x,G0,-.4,'flr')
+            if not LO:bx(b,'brass',w-.25,2.6,.12,x,G0,-.86,'flrt');bx(b,'glowA',.16,2.8,.1,x,4.4,-.85,'flrtu')
+        bx(b,'gun',15.7,YB-GH-.02,.3,0,GH+.02,-.15,'fu');canopy(b,gx,10.1,acc='glowA',out=3.);board(b,'maint',1.5,gx+1.,11.5,-.3);icon(b,'tool',gx-3.7,11.5,-.3,1.7,acc='glowA')
         if not LO:bx(b,'glowA',.5,.8,.4,5.05,10.6,-.5,'fulr');bx(b,'steel',.9,.3,.6,5.05,11.4,-.6,'flrtu')
-        for x in(-6.9,2.1):
-            if not LO:bx(b,'brass',.6,3.2,.12,x if x<0 else 2.4,G0,-.86,'flrt')
         # the office over it
         slab(b,'conc',rect(-7.95,7.95,-.95,.4),YB,YB+.7);room(b,-7.85,7.85,YB+.7,15.6,0,5,1,R)
         for i in range(6):bx(b,'gun',.7 if i in(0,5) else .4,15.6-YB-.7,.6,(i-2.5)*(15.-.0)/5,YB+.7,-.3,'flr')
@@ -293,14 +434,79 @@ def b262(b):
     for z in(-6.5,-.2,6.1):
         b.hull('steel',[(s*5.6,y,q) for s in(-1,1) for y,q in((15.4,z-1.6),(17.9,z-.7),(15.4,z+3.2))])
         with b.at((0,15.4,z-1.6),0,math.atan2(.9,2.5)):room(b,-5.2,5.2,.3,2.4,-.05,4,1,R)
-    if not LO:b.cyl('steel',.5,.5,2.4,6.6,16.6,11.6,seg=8,G=9);b.cyl('dark',.75,.75,.25,6.6,17.85,11.6,seg=8)
+    if not LO:b.cyl('steel',.5,.5,2.4,6.6,16.6,11.6,seg=8,G=9);b.cyl('dark',.75,.75,.25,6.6,17.75,11.6,seg=8)
     with b.at((0,0,13.65),PI):
         plain(b,'panel',15.7,G0,15.4,0,1 if LO else 2,1)
-        if not LO:bx(b,'steel',5.4,8.6,.22,2,G0,-.11,'flrt');bx(b,'dark',4.6,7.9,.08,2,G0,-.25,'ft');bx(b,'steel',.4,14.8,.26,-6,G0,-.13,'flr')
-    BOX.append([0,0,8,14,0,YP])
+        if not LO:
+            # a service bay with a rolled door, a duct to the roof, two high lit slits, a louvre
+            bx(b,'steel',6.,8.6,.22,2,G0,-.11,'flrt')
+            for i in range(7):bx(b,'dark',5.2,1.,.1,2,G0+.25+i*1.12,-.27,'fut')
+            bx(b,'steel',.9,12.2,.3,-5.9,2.8,-.15,'flrtu');bx(b,'dark',1.3,2.,.34,-5.9,1.2,-.17,'flrtu')
+            for u in(-3.4,6.4):bx(b,'dark',1.5,3.2,.12,u,9.6,-.06,'flrtu');bx(b,'glowA',.9,2.6,.06,u,9.9,-.15,'f')
+            bx(b,'glowA',5.2,.16,.14,2,9.25,-.12,'fut')
+    if LO:
+        quad4(b,'dark',[(-7.85,G0,-13),(7.85,G0,-13),(7.85,GH,-13),(-7.85,GH,-13)],(0,0,-1));BOX.append([0,0,8,14,0,YP]);return
+    # ---- the hall ----
+    X=7.35;z0,z1=-12.1,13.15;C=HCOL
+    for u,v in((-8,gx-gw/2),(gx+gw/2,8)):quad4(b,'conc',[(u,G0,-14),(v,G0,-14),(v,G0,-13),(u,G0,-13)],(0,1,0))
+    sheet(b,'inF',-X,X,z0,z1,G0,g=2.6);sheet(b,'inC',-X,X,z0,z1,HT,-1,g=4.6)
+    with b.at((0,0,-13)):
+        hwall(b,-X,X,G0,HT,.9,[(gx-gw/2,gx+gw/2,G0,GH),(wx-ww/2,wx+ww/2,G0+1.3,GH)])
+        for u,v in((-8,gx-gw/2),(gx+gw/2,8)):C.add(b,v-u,1.8,(u+v)/2,0,0,GH)
+        C.add(b,16,1.8,0,0,GH,HT)
+    for q,ry,p,r in(((-X,0,0),PI/2,-z1,-z0),((X,0,0),-PI/2,z0,z1),((0,0,z1),PI,-X,X)):
+        with b.at(q,ry):hwall(b,p,r,G0,HT,0,foot='inC')
+    BOX.append([-7.68,.3,.33,13.8,0,HT]);BOX.append([7.68,.3,.33,13.8,0,HT]);BOX.append([0,13.6,8,.45,0,HT]);BOX.append([0,0,8,14,0,G0]);BOX.append([0,0,8,14,HT,YP+.4])
+    # turntable: a plate in the floor with a painted rim and a lit joint
+    tx,tz=-1.6,-5.;b.cyl('inS',3.3,3.3,.1,tx,G0+.05,tz,seg=24,G=9);b.cyl('inA',2.7,2.7,.05,tx,G0+.125,tz,seg=24,G=9);b.cyl('inS',2.35,2.35,.05,tx,G0+.175,tz,seg=24,G=9)
+    for r,m in((3.55,'glowA'),):
+        for i in range(24):
+            p,q=TAU*i/24,TAU*(i+1)/24;quad4(b,m,[(tx+math.cos(u)*k,G0+.045,tz+math.sin(u)*k) for u,k in((p,r-.12),(q,r-.12),(q,r),(p,r))],(0,1,0))
+    for w_,d_ in((1.1,.18),(.18,1.1)):
+        for s in(-1,1):bx(b,'inC',w_,.04,d_,tx+(s*1.3 if w_>d_ else 0),G0+.2,tz+(s*1.3 if d_>w_ else 0),'t')
+    # cradle at the back: two posts, a head beam, a padded back and arm rests, work lights on the posts
+    with b.at((-1.6,0,z1)):
+        for s in(-1,1):
+            bx(b,'inA',1.,8.6,1.1,s*3.1,G0,-1.5,'fklr',c=3.);C.add(b,1.,1.1,s*3.1,-1.5,G0,G0+8.6);bx(b,'inS',1.5,.5,2.9,s*3.1,G0,-1.6,'flrt');C.add(b,1.5,2.9,s*3.1,-1.6,G0,G0+.5)
+            bx(b,'inC',.5,.55,1.9,s*2.5,G0+4.1,-2.6,'fklrtu');bx(b,'inS',.8,.9,.5,s*2.5,G0+3.9,-3.6,'fklrtu');C.add(b,.9,2.7,s*2.55,-2.4,G0+3.9,G0+4.9)
+            lampq(b,'glowW',.22,4.,s*3.1,3.2,-2.06,I=2.2,ax='f',th=.08)
+        bx(b,'inA',7.2,1.2,1.4,0,G0+8.6,-1.5,'fklrtu',c=3.);C.add(b,7.2,1.4,0,-1.5,G0+8.6,G0+9.8)
+        bx(b,'inB',3.,7.2,.5,0,G0+.6,-.35,'flrt',c=3.);bx(b,'inS',1.7,3.,.4,0,G0+2.9,-.8,'flrtu');bx(b,'inS',3.6,.3,2.4,0,G0,-1.3,'flrt',c=3.);C.add(b,5.,1.05,0,-.52,G0,G0+8.6)
+        for s in(-1,1):bx(b,'glowC',.16,5.6,.08,s*1.25,G0+1.4,-.64,'flrtu')
+    # right wall: tool board over a work block, wheels by the window
+    with b.at((X,0,0),PI/2):
+        bench(b,C,-3.2,0,9.,G0,d=2.,h=2.8);C.add(b,9.4,2.,-3.2,-1.,G0,G0+6.2);bx(b,'inB',9.4,4.6,.2,-3.2,4.1,-.12,'flrtu',c=3.2)
+        lampq(b,'glowW',8.,.22,-3.2,9.0,-.1,I=2.,ax='f',th=.35)
+        def T(u,v,w,h,m='inS'):bx(b,m,w,h,.12,-3.2+u,v,-.3,'flrtu')
+        for u in(-3.9,-2.9):T(u,4.9,.28,2.4);T(u,7.3,.75,.5);T(u,4.5,.6,.4)
+        T(-1.7,4.6,.3,3.4,'inA');T(-1.7,8.,1.3,.6);T(-.2,4.8,1.2,.9,'inA');T(-.2,5.7,.5,1.9);T(-.2,7.6,.2,.8,'inC')
+        T(1.6,5.,1.9,.35);T(1.6,5.75,1.9,.35,'inA');T(1.6,6.5,1.9,.35);T(1.6,7.25,1.9,.35,'inC');T(3.6,4.7,.35,3.35);T(3.6,8.05,1.1,.35);T(3.6,4.4,1.1,.3)
+        crate(b,-6.,G0+2.8,-1.,1.5,1.1,1.1,'inA');arm(b,-2.4,G0+2.8,-1.,'inA',.95);bx(b,'inC',2.2,.9,1.1,.1,G0+2.8,-1.,'flrt');bx(b,'glowC',1.7,.55,.06,.1,G0+2.95,-1.58,'f')
+        def wh(x,y,z,w,h):
+            n=max(1,int(w//2.3))
+            for i in range(n):wheel(b,x+w*((i+.5)/n-.5),y+1.1,z,1.05,.75,hub=R.choice(('inS','inA')),seg=10)
+        rack(b,C,5.6,0,5.6,G0,fill=wh,m='inA')
+    # left wall: oil and coolant tanks with their pipes, a stack of crates
+    with b.at((-X,0,0),-PI/2):
+        for u,m in((-3.6,'inA'),(-1.3,'inB'),(1.,'inS')):
+            b.cyl(m,.95,.95,4.6,u,G0+2.6,-1.05,seg=12,G=2.4);b.cyl('inC',1.05,1.05,.3,u,G0+.15,-1.05,seg=12,G=9);bx(b,'inS',.34,HT-G0-4.9,.34,u,G0+4.9,-1.05,'fklr',c=3.4);bx(b,'inC',.5,1.,.1,u,G0+2.2,-2.02,'flrtu')
+        C.add(b,6.9,2.,-1.3,-1.03,G0,G0+7.);bx(b,'inS',5.4,.3,.3,-1.3,7.4,-.4,'fkut',c=3.)
+        crate(b,5.1,G0,-1.,2.4,1.7,1.8,'inB');crate(b,7.7,G0,-1.,1.9,2.2,1.8,'inC');crate(b,5.3,G0+1.7,-1.,1.8,1.4,1.6,'inA');C.add(b,5.,1.9,6.3,-1.,G0,G0+2.9)
+        lampq(b,'glowW',9.,.22,.6,9.0,-.1,I=1.5,ax='f',th=.35)
+    # crane bridge on its two rails
+    for s in(-1,1):
+        bx(b,'inA',.55,.6,z1-z0-.1,s*(X-.33),10.2,(z0+z1)/2,'fk'+('r' if s<0 else 'l')+'tu',c=4.)
+        for z in(-8,-1,6):bx(b,'inC',.5,1.3,.5,s*(X-.27),8.9,z,'fku'+('r' if s<0 else 'l'))
+    bx(b,'inA',2*X-1.2,.9,.8,0,10.85,3.6,'fklrtu',c=3.);bx(b,'inS',1.6,.35,1.6,1.5,11.76,3.6,'fklr')
+    for z in(-9,-3.2,1.4,8.4):lampq(b,'glowW',7.,.9,-.4,HT,z,I=1.35,th=.12)
+    BOX.extend(HCOL)
+# planning boxes (first entry = footprint) and the outermost corners of the far models, as they were in V359: the plan of map 2 hangs on them
+OLDBOX={'b260':[[-5,0,15,20,0,44.1],[15,5,5,15,0,44.1]]+[[10.5+i,(i-29.5)/2,.5,(9.5-i)/2,0,44.1] for i in range(10)],'b261':[[0,0,12,15,0,33.45]],'b262':[[0,0,8,14,0,16.2]]}
+OLD=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'oldbox.json')))
 if __name__=='__main__':
     for nm in('b260','b261','b262'):
         if sys.argv[1:] and nm not in sys.argv[1:]:continue
         for LO in(False,True):
-            reset();BOX.clear();b=Bld(nm+('_l' if LO else ''));globals()[nm](b);b.meta={} if LO else dict(box=[[round(v,2) for v in o] for o in BOX]);export(b,lod=False);trim(b.name)
+            reset();BOX.clear();HCOL.clear();LAMPS.clear();b=Bld(nm+('_l' if LO else ''));globals()[nm](b);b.meta={} if LO else dict(box=OLDBOX[nm],col=[[round(v,2) for v in o] for o in BOX]);export(b,lod=False);trim(b.name)
+            if LO:fitbox(b.name,OLD[b.name])
             xs=[v.co for v in b.bm.verts];print('  ',[round(f(v[i] for v in xs),2) for i in range(3) for f in(min,max)])

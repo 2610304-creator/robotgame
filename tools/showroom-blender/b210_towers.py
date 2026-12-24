@@ -7,21 +7,9 @@
 # All towers stand upright on the ground (nothing hangs or tapers downwards).
 import sys
 from kit import *
-LO=False;BOX=[]
-def quad4(b,m,P,out,uv=None):
-    vs=[b.bm.verts.new(b.M@Vector(p)) for p in P];f=b._f(vs,m);f.normal_update()
-    if f.normal.dot(b.M.to_3x3()@Vector(out))<0:f.normal_flip()
-    if uv:
-        for lp in f.loops:lp[b.uvl].uv=uv[vs.index(lp.vert)]
-def bx(b,m,w,h,d,x,y,z,f='flrt'):
-    # box standing on y, centred on x,z, only the faces named (f -z, k +z, l -x, r +x, t top, u bottom)
-    a,c,e,g=x-w/2,x+w/2,z-d/2,z+d/2;y1=y+h
-    if 'f' in f:quad4(b,m,[(a,y,e),(c,y,e),(c,y1,e),(a,y1,e)],(0,0,-1))
-    if 'k' in f:quad4(b,m,[(a,y,g),(c,y,g),(c,y1,g),(a,y1,g)],(0,0,1))
-    if 'l' in f:quad4(b,m,[(a,y,e),(a,y,g),(a,y1,g),(a,y1,e)],(-1,0,0))
-    if 'r' in f:quad4(b,m,[(c,y,e),(c,y,g),(c,y1,g),(c,y1,e)],(1,0,0))
-    if 't' in f:quad4(b,m,[(a,y1,e),(c,y1,e),(c,y1,g),(a,y1,g)],(0,1,0))
-    if 'u' in f:quad4(b,m,[(a,y,e),(c,y,e),(c,y,g),(a,y,g)],(0,-1,0))
+import tower_foot as TF
+from tower_foot import quad4,bx
+LO=False;BOX=[];FT={}
 def cap(b,m,w,d,h,x,y,z,tx=0,tz=0,k=.5,kz=None):
     # tapered block (roof, spike): the top is k of the foot, moved by tx,tz
     kz=k if kz is None else kz
@@ -31,7 +19,8 @@ def wall(b,w,y0,y1,z,n,R,rib='gun',rw=1.8,rd=1.7,band=32.,bm='dark',lit=None,bla
     h=y1-y0;s=w/n
     for i in range(n):
         x=-w/2+s*(i+.5);nc=max(1,round(s/3));u0,v0=R.randrange(90)*2,R.randrange(60);nv=h/4
-        a,c=x-s/2,x+s/2;quad4(b,'room',[(a,y0,z),(c,y0,z),(c,y1,z),(a,y1,z)],(0,0,-1),[(u0,v0),(u0+nc,v0),(u0+nc,v0+nv),(u0,v0+nv)])
+        a,c=x-s/2,x+s/2;yb=max(y0,TF.CUT[0] or y0);vb=v0+(yb-y0)/4
+        if yb<y1-1:quad4(b,'room',[(a,yb,z),(c,yb,z),(c,y1,z),(a,y1,z)],(0,0,-1),[(u0,vb),(u0+nc,vb),(u0+nc,v0+nv),(u0,v0+nv)])
         y=y0+band*.1
         while y<y1-band:
             if R.random()<blank:
@@ -80,20 +69,9 @@ def plant(b,w,d,y,R,x=0,z=0,n=4):
         ww,dd,h=R.uniform(.16,.34)*w,R.uniform(.16,.34)*d,R.uniform(3,9)+i*.071;px,pz=x+R.uniform(-.28,.28)*w,z+R.uniform(-.28,.28)*d
         bx(b,('gun','steel','dark')[i%3],ww,h,dd,px,y,pz,'fklrt')
         if i==0 and not LO:bx(b,'glowA',ww*.8,.6,.3,px,y+h*.6,pz-dd/2-.15,'f')
-def foot(b,w,d,R,h=9,gate='f'):
-    # plinth, stepped base wall and lit gates
-    bx(b,'conc',w+8,4.2,d+8,0,-1.2,0,'fklrt');bx(b,'gun',w+3.8,h-3,d+3.8,0,3,0,'fklrt');BOX.append([0,0,w/2+4,d/2+4,-1.2,3]);BOX.append([0,0,w/2+1.7,d/2+1.7,3,h])
-    for ry,L,D in((0,w,d),(PI,w,d),(PI/2,d,w),(-PI/2,d,w)):
-        with b.at(ry=ry):
-            z=-D/2-1.9;bx(b,'glowA',min(16,L*.3),h+7,.5,0,3,z-.4,'flrt')
-            for s in(-1,1):cap(b,'gun',3.4,5,h+13,s*(min(16,L*.3)/2+2),2.8,z-.6,k=.7)
-            bx(b,'steel',min(16,L*.3)+8,2.6,6,0,h+10,z-1.4,'flrtu')
-            if not LO:
-                for i in range(-2,3):bx(b,'dark',.6,h+7,.7,i*min(16,L*.3)/5,3,z-.8,'flr')
-                n=max(2,int(L//11))
-                for i in range(n):
-                    x=-L/2+L*(i+.5)/n
-                    if abs(x)>min(16,L*.3)/2+5:bx(b,'steel',L/n*.6,h-5.4,.5,x,4.2,z-.25,'flrt');bx(b,'glowC' if i%3 else 'glowA',L/n*.6,.35,.2,x,h-.7,z-.1,'f')
+def foot(b,w,d,R,h=9):
+    # the base (tower_foot.py) is a part of its own; the planning boxes stay what they were
+    BOX.append([0,0,w/2+4,d/2+4,-1.2,3]);BOX.append([0,0,w/2+1.7,d/2+1.7,3,h]);FT.update(w=w,d=d)
 # ---- class 1 ----
 def b210(b):
     R=random.Random(1);foot(b,72,46,R)
@@ -126,7 +104,7 @@ def b213(b):
             b.hull('gun',[(a*13.4,H,c*28.4) for a in(-1,1) for c in(-1,1)]+[(-s*13.4,h,c*28.4) for c in(-1,1)]+[(-s*9,h+3,c*20) for c in(-1,1)])
             for a in(-1,1):
                 for c in(-1,1):bx(b,'gun',4,H-3,4,a*12,3,c*27,'fklr')
-    quad4(b,'glowA',[(-6,16,-20),(6,16,-20),(6,150,-20),(-6,150,-20)],(0,0,-1));quad4(b,'glowA',[(-6,16,20),(6,16,20),(6,150,20),(-6,150,20)],(0,0,1))
+    quad4(b,'glowA',[(-6,28.4,-20),(6,28.4,-20),(6,150,-20),(-6,150,-20)],(0,0,-1));quad4(b,'glowA',[(-6,28.4,20),(6,28.4,20),(6,150,20),(-6,150,20)],(0,0,1))
     bx(b,'dark',12,1,40,0,150,0,'t');BOX.append([0,0,6,20,3,151])
     for y in range(26,150,9 if not LO else 18):bx(b,'dark',12,3.4 if not LO else 6,41.6,0,y,0,'fkut')
     mast(b,-23,214,0,30)
@@ -172,8 +150,15 @@ def b217(b):
         for t in(-1,1):blade(b,'gun',7,30,s*21,500,t*21,s,t)
     bx(b,'gun',26,16,26,0,500,0,'fklrt');mast(b,0,516,0,70,r=1.6)
 CLS=dict(b210=0,b211=0,b212=1,b213=1,b214=2,b215=2,b216=3,b217=3)
+VAR=dict(b210='charge',b211='expo',b212='service',b213='expo',b214='charge',b215='service',b216='charge',b217='expo')
+RD=dict(b210=1.7,b211=1.7,b212=2.2,b213=2.4,b214=2.6,b215=2.2,b216=3.,b217=2.6)
+FL=(.62,.58,.56,.56)   # floor of the hall: clear of the ground when the tower is low, one step when it is high
 if __name__=='__main__':
     for nm,c in CLS.items():
         if sys.argv[1:] and nm not in sys.argv[1:]:continue
         for LO in(False,True):
-            reset();BOX.clear();b=Bld(nm+('_l' if LO else ''));globals()[nm](b);b.meta={} if LO else dict(cls=c,box=[[round(v,2) for v in o] for o in BOX]);export(b,lod=False)
+            reset();BOX.clear();b=Bld(nm+('_l' if LO else ''));TF.CUT[0]=TF.TOP-.5;globals()[nm](b);TF.CUT[0]=None
+            f=Bld('foot');F=TF.Foot(f,FT['w'],FT['d'],FL[c],VAR[nm],random.Random(40+int(nm[1:])),LO);r=RD[nm]-.3
+            # walking: the base's own colliders, and the blocks above it as far out as their ribs
+            col=F.col+[[round(x,2),round(z,2),round(p+r,2),round(q+r,2),TF.TOP,round(y1,2)] for x,z,p,q,y0,y1 in BOX if y1>TF.TOP]
+            TF.export(b.name,[b,f],F.lamps,{} if LO else dict(cls=c,box=[[round(v,2) for v in o] for o in BOX],col=col),[] if LO else [f])

@@ -44,7 +44,7 @@ function wetMat(src,o){const m=src.clone(),f=src.onBeforeCompile,ck=src.customPr
     wq=instanceMatrix*wq;wn=mat3(instanceMatrix)*wn;
     #endif
     vWG=vec3(modelMatrix[3].x-${OW2X}.,modelMatrix[3].y,modelMatrix[3].z)+mat3(modelMatrix)*wq.xyz;vWU=wn;vWL=position.y;vWY=vec3(position.xz,wq.y+modelMatrix[3].y-position.y);}`);
-    stUse(s);if(o.yard)s.uniforms.flT={value:flTex()};s.fragmentShader=WET_FN+ST_FN+(o.yard?FL_FN+FL_YARD:'')+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    stUse(s);if(o.yard)flUse(s);s.fragmentShader=WET_FN+ST_FN+(o.yard?FL_FN+FL_YARD:'')+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     float wetK=smoothstep(.75,.95,normalize(vWU).y)*step(dot(vWG.xz,vWG.xz),2.5e8)${o.low?`*(1.-smoothstep(${o.low.toFixed(1)},${(o.low+.5).toFixed(1)},vWL))`:''};
     ${o.yard?`float yfp=max(fwidth(vWG.x),fwidth(vWG.z));${o.yard===1?'wetK*=smoothstep(.96,.985,normalize(vWU).y)*(abs(vWY.z)<3.||abs(vWY.z-64.)<3.||abs(vWY.z-96.)<3.?1.:0.);':''}if(wetK>0.)flYard(${o.yard===2?'vWG.xz':'vWY.xy'},vWG.xz,max(yfp,.004));`:''}
     ${o.fl?`{vec3 wv=vWG-(cameraPosition-vec3(${OW2X}.,0.,0.));float wd=length(wv);wv/=wd;vec3 wu=normalize(vWU);
@@ -52,7 +52,7 @@ function wetMat(src,o){const m=src.clone(),f=src.onBeforeCompile,ck=src.customPr
       vec2 wn=((texture2D(wetN,vWG.xz/73.).rg-.5)*(.009-.005*wet)+flN*(1.-pu)*.5)*(1.-smoothstep(80.,500.,wd));
       vec3 al=flA*mix(1.,mix(.66,.30,pu),wet);${o.yard?'vec3 y0=min(diffuseColor.rgb,vec3(.06))*2.7+.03;diffuseColor.rgb=mix(diffuseColor.rgb,al*.16,wetK);':'diffuseColor.rgb=al*.16;'}roughnessFactor=mix(roughnessFactor,mix(.6,.25,pu),wet);
       totalEmissiveRadiance+=stFace(vWG,wu)*${o.yard?'mix(y0,al*1.45,wetK)':'al*1.45'};
-      if(wetK>0.)totalEmissiveRadiance+=wetK*(wetMirror(vWG,wv,wet,wn)*(.13+1.05*wf)*(${o.key||o.yard?'.14+.2*wet+.6*pu':'.45+.55*wet'})+vec3(.017,.040,.050)*(.05+1.3*wf)*(.12+.88*wet)+stL(vWG+vec3(wv.x,0.,wv.z)*mix(9.,26.,wf),step(16.,vWG.y))*pu*(.012+.09*wf));}`:`if(wetK>0.){vec3 wv=vWG-(cameraPosition-vec3(${OW2X}.,0.,0.));float wd=length(wv);wv/=wd;
+      if(wetK>0.)totalEmissiveRadiance+=wetK*(wetMirror(vWG,wv,wet,wn)*(.13+1.05*wf)*mix(.14+.2*wet+.6*pu,.45+.55*wet,flK)+vec3(.017,.040,.050)*(.05+1.3*wf)*(.12+.88*wet)+stL(vWG+vec3(wv.x,0.,wv.z)*mix(9.,26.,wf),step(16.,vWG.y))*pu*(.012+.09*wf));}`:`if(wetK>0.){vec3 wv=vWG-(cameraPosition-vec3(${OW2X}.,0.,0.));float wd=length(wv);wv/=wd;
       vec2 wa=texture2D(wetN,vWG.xz/210.).rg,wb=texture2D(wetN,vWG.zx/47.).rg;float wet=smoothstep(.34,.62,wa.x*.62+wb.y*.38);
       vec2 wn=(texture2D(wetN,vWG.xz/73.).rg-.5)*(.009-.004*wet)*(1.-smoothstep(80.,500.,wd));
       float wf=pow(1.-clamp(-wv.y,0.,1.),4.);vec3 wm=wetMirror(vWG,wv,wet,wn);

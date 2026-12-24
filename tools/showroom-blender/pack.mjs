@@ -11,8 +11,9 @@ const B=[],bufs=[];let off=0;const push=u=>{bufs.push(Buffer.from(u.buffer,u.byt
 let rawT=0;
 for(const f of files){const h=JSON.parse(fs.readFileSync(path.join(O,f)));const bin=fs.readFileSync(path.join(O,f.replace('.json','.bin')));
   const ob={name:h.name,s:h.s,meta:h.meta,parts:[]};
-  for(const p of h.parts){const op={n:p.n,p:p.p,mats:[]};
-    for(const m of p.mats){const vb=new Uint8Array(bin.buffer,bin.byteOffset+m.vb,m.nv*m.st),ib=new Uint32Array(bin.buffer.slice(bin.byteOffset+m.ib,bin.byteOffset+m.ib+m.ni*4));rawT+=vb.length+ib.length*4;
+  for(const p of h.parts){const op={n:p.n,p:p.p,mats:[]};if(p.sym)op.sym=1;
+    for(const m of p.mats){if(p.sym){m.nv/=2;m.ni/=2}// point-symmetric part: the page adds the turned half
+      const vb=new Uint8Array(bin.buffer,bin.byteOffset+m.vb,m.nv*m.st),ib=new Uint32Array(bin.buffer.slice(bin.byteOffset+m.ib,bin.byteOffset+m.ib+m.ni*4));rawT+=vb.length+ib.length*4;
       const [remap,nu]=E.reorderMesh(ib,true,true);const nv=new Uint8Array(nu*m.st);
       for(let i=0;i<m.nv;i++){const r=remap[i];if(r!==0xffffffff)nv.set(vb.subarray(i*m.st,(i+1)*m.st),r*m.st)}
       const ev=E.encodeVertexBuffer(nv,nu,m.st),ei=E.encodeIndexBuffer(new Uint8Array(ib.buffer),ib.length,4);

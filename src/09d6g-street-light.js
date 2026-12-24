@@ -63,6 +63,7 @@ function*stPlan(q){let sd=60607;const rnd=()=>{sd=(sd*16807)%2147483647;return(s
 function stLights(){const Q=ST.Q,add=(x,z,r,e,c,k,s=.12)=>Q.push(x,z,r,e,(c[0]*(1-s)+s)*k,(c[1]*(1-s)+s)*k,(c[2]*(1-s)+s)*k,0);
   for(const l of ST.R)add(l.x+l.dx*(l.m?2.45:0)-OW2X,l.z+l.dz*(l.m?2.45:0)-OW2Z,l.fl?34:42,l.fl?1:0,l.c,1);
   for(const p of TW.P){const t=TW.T[p.k],a=Math.min(16,t.w*.3)/16;for(let k=0;k<4;k++){const f=k*PI/2,lx=-Math.sin(f)*(t.w/2+7),lz=-Math.cos(f)*(t.d/2+7);add(p.x-OW2X+(lx*p.c+lz*p.s)*p.sx,p.z-OW2Z+(-lx*p.s+lz*p.c)*p.sx,26,0,[1,.5,.18],.55*a)}}
+  prLights(add);
   // signs low enough to reach the street
   SGN.LI.forEach((L,kd)=>{for(const [e,c] of L){const y=e[13],w=Math.hypot(e[0],e[2]),h=Math.abs(e[5]),d=Math.hypot(e[8],e[10]),nx=e[8]/d,nz=e[10]/d;if(y>95)continue;const A=Math.min(1.3,(kd?d*.62:w)*h/70),o=6+y*.3;
     add(e[12]+nx*o,e[14]+nz*o,18+y*.6,0,c,.8*A*Math.exp(-Math.max(0,y-20)/38),.05);ST.R.push({x:e[12]+nx*d*.6+OW2X,z:e[14]+nz*d*.6+OW2Z,dx:nx,dz:nz,h:y,fl:0,c,w:Math.max(.9,(kd?d*.4:w*.42)),hh:h/2,m:false,s:true})}})}
@@ -94,14 +95,14 @@ function*stAtlas(){const N=Math.min(2048,TW.P.length),W=2048,A=new Uint8Array(W*
     const X=i%64*32,Y=Math.floor(i/64)*32;for(let q=0;q<32;q++)for(let a=0;a<32;a++){const o=(q*32+a)*3,d=((Y+q)*W+X+a)*4;for(let j=0;j<3;j++)A[d+j]=Math.min(255,Math.sqrt(Math.min(1,T[o+j]))*255);A[d+3]=255}}
   const x=new THREE.DataTexture(A,W,1024,THREE.RGBAFormat);x.minFilter=x.magFilter=THREE.LinearFilter;x.generateMipmaps=false;x.needsUpdate=true;ST.u.stA.value=x}
 // ---- lamps, points of light, streaks ----
-function*stBuild(G,q){const t0=performance.now();yield*stPlan(q);yield;stLights();yield;yield*stAtlas();yield;stMap();
+function*stBuild(G,q){const t0=performance.now();yield*stPlan(q);yield;yield*prPlan(q);prBuild(G);/* the robots' structures (09d6j) */yield;stLights();yield;yield*stAtlas();yield;stMap();
   const D=bcData(),g=ST.G=new THREE.Group(),R=ST.R;G.add(g);
   R.forEach((l,i)=>{const k=Math.floor((l.x-OW2X)/200)*1000+Math.floor((l.z-OW2Z)/200);if(!ST.H.has(k))ST.H.set(k,[]);ST.H.get(k).push(i)});
   const pl=c=>stMat(new THREE.MeshStandardMaterial({color:c,vertexColors:true,metalness:.45,roughness:.5,envMapIntensity:.6}),{g:.22}),mt={gun:pl(0x161a1f),steel:pl(0x2c3238),dark:pl(0x0b0d10),glowA:new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false})},at=(n,c)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*c),c);a.setUsage(THREE.DynamicDrawUsage);return a};
   ST.l=['b240','b240_l'].map((nm,j)=>{const cap=j?900:90,A=at(cap,16),C=at(cap,3),W=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);
     return{cap,A,C,n:0,M:D[nm].parts[0].mats.map(m=>{const lit=m.m==='glowA',I=new THREE.InstancedMesh(shGeo(D[nm],m),mt[m.m]||mt.gun,cap);I.instanceMatrix=A;I.instanceColor=lit?C:W;I.count=0;I.visible=false;I.frustumCulled=false;I.position.set(OW2X,0,OW2Z);g.add(I);return I})}});
   // points: every lamp of the city, down to a pixel and a half far away, with a soft halo near by
-  const L=R.filter(l=>!l.s),n=L.length,P=new Float32Array(n*3),C=new Float32Array(n*3);L.forEach((l,i)=>{const k=l.m?2.45:0;P[i*3]=l.x-OW2X+l.dx*k;P[i*3+1]=l.fl+l.h-.1;P[i*3+2]=l.z-OW2Z+l.dz*k;C.set(l.c,i*3)});ST.n=n;
+  const L=R.filter(l=>!l.s&&!l.p),n=L.length,P=new Float32Array(n*3),C=new Float32Array(n*3);L.forEach((l,i)=>{const k=l.m?2.45:0;P[i*3]=l.x-OW2X+l.dx*k;P[i*3+1]=l.fl+l.h-.1;P[i*3+2]=l.z-OW2Z+l.dz*k;C.set(l.c,i*3)});ST.n=n;
   const ge=new THREE.BufferGeometry();ge.setAttribute('position',new THREE.BufferAttribute(P,3));ge.setAttribute('lc',new THREE.BufferAttribute(C,3));
   ST.pm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uH:{value:900},uF:{value:3400}},
     vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec3 lc;uniform float uH,uF;varying vec3 vC;varying float vP,vK;void main(){vec4 w=modelMatrix*vec4(position,1.);vec3 e=cameraPosition-w.xyz;float d=length(e);w.xyz+=e/d*min(1.2,d*.2);vec4 q=viewMatrix*w;float px=uH*8.5/max(d,1.);vC=lc*exp(-d/uF)*smoothstep(7200.,5200.,d)*smoothstep(4.,16.,d)*(.45+.55*smoothstep(1.5,7.,px));vK=smoothstep(3.,12.,px);gl_PointSize=clamp(px,3.,110.);vP=min(1.,1.6*3./gl_PointSize);gl_Position=projectionMatrix*q;if(d>7200.)gl_Position=vec4(2.,2.,2.,1.);\n#include <logdepthbuf_vertex>\n}',
@@ -133,7 +134,7 @@ void main(){
   vec2 wa=texture2D(wetN,vG.xz/210.).rg,wb=texture2D(wetN,vG.zx/47.).rg;float wet=smoothstep(.34,.62,wa.x*.62+wb.y*.38);
   gl_FragColor=vec4(vC*f*(.35+.65*wet),1.);}`});
   const sM=ST.str=new THREE.Mesh(sg,ST.sm);sM.frustumCulled=false;sM.renderOrder=2;g.add(sM);ST.stat={lamps:R.filter(l=>l.m).length,old:(OW2.xl||[]).length,all:R.length,ms:Math.round(performance.now()-t0)}}
-function stTick(){if(!ST.G)return;const c=camera.position,x=c.x-OW2X,z=c.z-OW2Z,F=GOV.far();ST.pm.uniforms.uH.value=renderer.domElement.height;ST.sm.uniforms.uC.value.set(x,c.y,z);
+function stTick(){prTick();if(!ST.G)return;const c=camera.position,x=c.x-OW2X,z=c.z-OW2Z,F=GOV.far();ST.pm.uniforms.uH.value=renderer.domElement.height;ST.sm.uniforms.uC.value.set(x,c.y,z);
   if(!ST.done){ST.done=true;stDraw(ST.F,0,0,1/ST.W,0)}
   if(Math.max(Math.abs(x-ST.c[0]),Math.abs(z-ST.c[1]))>90){const t=ST.S/1024;ST.c=[Math.round(x/t)*t,Math.round(z/t)*t];ST.u.stC.value.set(ST.c[0],ST.c[1],1/ST.S,1/ST.W);stDraw(ST.N,ST.c[0],ST.c[1],1/ST.S,1)}
   const L=ST.last;if((x-L[0])**2+(c.y-L[1])**2+(z-L[2])**2<400&&F===L[3])return;ST.last=[x,c.y,z,F];const R1=ST.R1*F,RS=ST.RS*F;ST.sm.uniforms.uR.value=RS-20;let ns=0;for(const l of ST.l)l.n=0;const sa=ST.sa.array,sb=ST.sb.array,sd=ST.sd.array;

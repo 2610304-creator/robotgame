@@ -15,7 +15,7 @@ function ow2Hash(i,j){let h=(i*374761393+j*668265263)^0x5bd1e995;h=Math.imul(h^(
 function ow2Noise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
   return lerp(lerp(ow2Hash(i,j),ow2Hash(i+1,j),u),lerp(ow2Hash(i,j+1),ow2Hash(i+1,j+1),u),v)}
 // roads: the surface (09d6h) is worked out from the piece's own size (box geometry scaled per instance: x across, z along); the instance
-// colour carries the tone (red) and the kind (green x 4): 0 two-way, 1 plain, 2 one-way, 3 street (clear at the crossings), 5 a kerb or median
+// colour carries the tone (red), the kind (green x 4): 0 two-way, 1 plain, 3 street, 4 avenue, 5 a kerb or median, 6 its nose; and what 09d2a found out (blue)
 // Precision: the city lies 100 km out, where a 32-bit number on the graphics card only holds steps of 8 mm. An instance matrix with
 // such a position makes every corner jump by that much as the camera moves, and thin plates flicker through each other. So each
 // instanced mesh gets a position near its pieces (worked out in 64 bit on the CPU) and its instance matrices are relative to it; the
@@ -26,15 +26,21 @@ function insAt(I,x,z){if(I.position.x===x&&I.position.z===z)return;I.position.se
 // interpolates over such a triangle is off by centimetres. So the depth of a level top is worked out per pixel from its height and
 // the view ray. The last centimetres of the side walls are lit like the top, so the step between two decks shows no dark line.
 const _rdV=new THREE.Vector4();
-function ow2RoadMat(){const m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:0,roughness:.85,envMapIntensity:.4});m.customProgramCacheKey=()=>'ow2road2';
-  const V='varying vec3 vWP;varying vec2 vRL;varying vec2 vRS;varying float vUp;varying float vRH;\n#if __VERSION__>=300\nflat varying float vTop;flat varying vec4 vPJ;flat varying float vSd;\n#else\nvarying float vTop;varying vec4 vPJ;varying float vSd;\n#endif\n';
-  m.onBeforeCompile=s=>{s.uniforms.flT={value:flTex()};s.uniforms.rdVP={get value(){return renderer.getCurrentViewport(_rdV)}};s.vertexShader=V+s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+function ow2RoadMat(){const m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:0,roughness:.85,envMapIntensity:.4});m.customProgramCacheKey=()=>'ow2road3';
+  const V='varying vec3 vWP;varying vec2 vRL;varying vec2 vRS;varying float vUp;varying float vRH;\n#if __VERSION__>=300\nflat varying float vTop;flat varying vec4 vPJ;flat varying float vSd;flat varying vec4 vRX;flat varying vec2 vRV;\n#else\nvarying float vTop;varying vec4 vPJ;varying float vSd;varying vec4 vRX;varying vec2 vRV;\n#endif\n';
+  m.onBeforeCompile=s=>{flUse(s);s.uniforms.rdVP={get value(){return renderer.getCurrentViewport(_rdV)}};s.vertexShader=V+s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
     {mat4 im=mat4(1.);vec3 rs=vec3(1.);
     #ifdef USE_INSTANCING
     im=instanceMatrix;rs=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
     #endif
     vWP=${OW_WP};vRL=vec2(position.x*rs.x,position.z*rs.z);vRS=rs.xz;vUp=normal.y;vRH=(.5-position.y)*rs.y;
-    vTop=abs(im[0].y)+abs(im[2].y)<1e-4?(modelMatrix*(im*vec4(transformed,1.))).y:-1e6;vSd=floor(fract(sin(dot(im[3].xz,vec2(12.9898,78.233)))*43758.5453)*997.)+.5;vPJ=vec4(1./projectionMatrix[0][0],1./projectionMatrix[1][1],projectionMatrix[2][0],projectionMatrix[2][1]);}`);
+    vTop=abs(im[0].y)+abs(im[2].y)<1e-4?(modelMatrix*(im*vec4(transformed,1.))).y:-1e6;vSd=floor(fract(sin(dot(im[3].xz,vec2(12.9898,78.233)))*43758.5453)*997.)+.5;vPJ=vec4(1./projectionMatrix[0][0],1./projectionMatrix[1][1],projectionMatrix[2][0],projectionMatrix[2][1]);
+    // blue of the instance colour (09d2a): channel in the road net, which ends bend, the two turning zones (metres along the piece)
+    vRX=vec4(0.,0.,-1e4,-1e4);vRV=vec2(0.,1.);
+    #ifdef USE_INSTANCING_COLOR
+    float xb=floor(instanceColor.b+.5),za=mod(floor(xb/16.),128.),zb=floor(xb/2048.);vRX=vec4(mod(xb,4.),mod(floor(xb/4.),4.),za<.5?-1e4:za*4.-rs.z*.5,zb<.5?-1e4:zb*4.-rs.z*.5);vRV=normalize(im[2].xz);
+    #endif
+    }`);
     s.fragmentShader=V+'uniform vec4 rdVP;\n'+FL_FN+FL_ROAD+s.fragmentShader
       .replace('#include <logdepthbuf_fragment>',`float rdD=0.;
       #if defined(USE_LOGDEPTHBUF)&&defined(USE_LOGDEPTHBUF_EXT)
@@ -43,13 +49,13 @@ function ow2RoadMat(){const m=new THREE.MeshStandardMaterial({color:0xffffff,met
       #define vFragDepth rdD
       #include <logdepthbuf_fragment>
       #undef vFragDepth`)
-      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(abs(vUp)<.5&&vRH<.03)normal=normalize(viewMatrix[1].xyz);')
+      .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(abs(vUp)<.5&&vRH<.1)normal=normalize(viewMatrix[1].xyz);')
       .replace('#include <map_fragment>','')
       .replace('#include <color_fragment>',`float rdK=0.,rdT=1.;
       #ifdef USE_COLOR
       rdT=vColor.r;rdK=floor(vColor.g*4.+.5);
       #endif
-      if(vUp>.5){flRoad(vRL,vRS,rdK,floor(vSd),vWG);flA*=rdT/.9;}else flA=vUp<-.5?vec3(.05,.065,.095):rdK>4.?vec3(.07):vec3(.02);diffuseColor.rgb=flA;`)};return m}
+      if(vUp>.5){flRoad(vRL,vRS,rdK,floor(vSd),vWG,vRX,vRV);flA*=rdT/.9;}else flA=vUp<-.5?vec3(.05,.065,.095):rdK>4.?vec3(.085):vRH<.1?vec3(.05):vec3(.02);diffuseColor.rgb=flA;`)};return m}
 // shared kit for the map and the building assets: unit pieces scaled per instance, collected per chunk, shape and material and drawn
 // as one instanced mesh each; pieces put while K.lod is 1 go to small chunks that are shown only near the camera
 function ow2Kit(G,seed,flat){
@@ -71,7 +77,7 @@ function ow2Kit(G,seed,flat){
   const K={lod:0,rnd,rr:(a,b)=>a+rnd()*(b-a),pick:a=>a[Math.floor(rnd()*a.length)]};
   // flat: one piece set at local coordinates (a single exhibit), no chunks and no distance switch; K.bb keeps its bounds
   K.bb=[1e9,-1e9,1e9,-1e9,0];
-  K.put=(g,m,x,y0,y1,z,sx,sz,tone=1,yaw=0,tilt=0)=>{const l=flat?0:K.lod,n=NK[l],key=flat?g*NM+m:((clamp(Math.floor((x-x0)/CS[l]),0,n-1)*n+clamp(Math.floor((z-z0)/CS[l]),0,n-1))*3+g)*NM+m;
+  K.put=(g,m,x,y0,y1,z,sx,sz,tone=1,yaw=0,tilt=0)=>{if(K.note)K.note(g,m,x,y0,y1,z,sx,sz,yaw,tilt);const l=flat?0:K.lod,n=NK[l],key=flat?g*NM+m:((clamp(Math.floor((x-x0)/CS[l]),0,n-1)*n+clamp(Math.floor((z-z0)/CS[l]),0,n-1))*3+g)*NM+m;
     if(flat){const c=Math.abs(Math.cos(yaw)),s=Math.abs(Math.sin(yaw)),ex=sx/2*c+sz/2*s,ez=sx/2*s+sz/2*c,b=K.bb;b[0]=Math.min(b[0],x-ex);b[1]=Math.max(b[1],x+ex);b[2]=Math.min(b[2],z-ez);b[3]=Math.max(b[3],z+ez);b[4]=Math.max(b[4],y1)}let A=B[l].get(key);if(!A)B[l].set(key,A=[]);A.push(x,(y0+y1)/2,z,sx,y1-y0,sz,tone,yaw,tilt)};
   K.box=(m,x,y0,y1,z,sx,sz,t,yaw,tilt)=>K.put(0,m,x,y0,y1,z,sx,sz,t,yaw,tilt);
   K.prism=(m,x,y0,y1,z,sx,sz,t,yaw)=>K.put(1,m,x,y0,y1,z,sx,sz,t,yaw);
@@ -88,12 +94,12 @@ function ow2Kit(G,seed,flat){
       for(const L of M.values()){const n=L.reduce((a,e)=>a+e.A.length/9,0);if(L.length<2||n*(L[0].g?28:12)>5000){Q[0].push(...L);continue}const e=L[0],A=[];for(const f of L)for(const v of f.A)A.push(v);Q[0].push({m:e.m,g:e.g,A,mx:x0+((e.k>>1)+.5)*CS[0]*2,mz:z0+((e.q>>1)+.5)*CS[0]*2})}}
     for(let l=0;l<2;l++){for(const {m,g,A,mx,mz} of Q[l]){const cnt=A.length/9,geo=GEO[g].clone(),ox=flat?0:insO(mx),oz=flat?0:insO(mz);ni+=cnt;
       const bb=new THREE.Box3(),hv=new V3();
-      const I=new THREE.InstancedMesh(geo,MAT[m],cnt);for(let a=0;a<cnt;a++){const o=a*9;_p.set(A[o]-ox,A[o+1],A[o+2]-oz);_s.set(A[o+3],A[o+4],A[o+5]);_e.set(A[o+8],A[o+7],0,'YXZ');_q.setFromEuler(_e);_m.compose(_p,_q,_s);I.setMatrixAt(a,_m);hv.setScalar(_s.length()*.55);bb.expandByPoint(_s.copy(_p).add(hv));bb.expandByPoint(_s.copy(_p).sub(hv));if(m===14){const md=Math.floor(A[o+6]);col.setRGB(A[o+6]-md,md/4,0)}else col.setScalar(GL(m)?1:A[o+6]);I.setColorAt(a,col)}
+      const I=new THREE.InstancedMesh(geo,MAT[m],cnt);for(let a=0;a<cnt;a++){const o=a*9;_p.set(A[o]-ox,A[o+1],A[o+2]-oz);_s.set(A[o+3],A[o+4],A[o+5]);_e.set(A[o+8],A[o+7],0,'YXZ');_q.setFromEuler(_e);_m.compose(_p,_q,_s);I.setMatrixAt(a,_m);hv.setScalar(_s.length()*.55);bb.expandByPoint(_s.copy(_p).add(hv));bb.expandByPoint(_s.copy(_p).sub(hv));if(m===14){const md=Math.floor(A[o+6]);col.setRGB(A[o+6]-md,(md%8)/4,Math.floor(md/8))}else col.setScalar(GL(m)?1:A[o+6]);I.setColorAt(a,col)}
       I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);/* three never culls instanced meshes by itself */geo.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());I.frustumCulled=true;if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}I.position.set(ox,0,oz);G.add(I)}if(!flat)B[l].clear()}return ni};
   K.GL=GL;K.B=B;return K}
 function ow2Build(){if(!OW2.built)genEnd(OW2)}
 OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.grp=G;
-  const K=ow2Kit(G,0x9e3779b9),{box,prism,ogon,strip,ramp,rnd,rr,pick}=K,fine=f=>{K.lod=1;f();K.lod=0},x0=OW2X-OW2H,z0=OW2Z-OW2H,cx=OW2X,cz=OW2Z;OW2.sl=[];OW2.oct={cx,cz,AP:[1780,1720,1660],TOP:360};
+  const K=Object.assign(ow2Kit(G,0x9e3779b9),{note:ow2Note}),{box,prism,ogon,strip,ramp,rnd,rr,pick}=K,fine=f=>{K.lod=1;f();K.lod=0},x0=OW2X-OW2H,z0=OW2Z-OW2H,cx=OW2X,cz=OW2Z;OW2.sl=[];OW2.oct={cx,cz,AP:[1780,1720,1660],TOP:360};
   const lot=o=>{o.id=OW2.lots.length;o.used=false;OW2.lots.push(o);return o};
   const segD=(px,pz,ax,az,bx,bz)=>{const dx=bx-ax,dz=bz-az,L2=dx*dx+dz*dz||1,t=clamp(((px-ax)*dx+(pz-az)*dz)/L2,0,1);return Math.hypot(ax+dx*t-px,az+dz*t-pz)};
   yield;// ---- sky: dark teal overhead, a warm dusty haze at the horizon that matches the fog ----
@@ -213,14 +219,16 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
             const [ax,,az]=W(a+e0,u,0),[bx,,bz]=W(a+e1,u,0);ramp(0,ax,az,hN(e0)+3.6,bx,bz,hN(e1)+3.6,.25,.25,.7);
             const E=[];for(let e=e0;e<e1-.01;e+=3)E.push(e);E.push(e1);for(const e of E){const [px,,pz]=W(a+e,u,0);box(0,px,hT(e)-.3,hN(e)+3.6,pz,.25,.25,.7,fa)}e0=d1+1.2+.5;if(d1>=D)break}}})}}
   yield;// ---- grand avenues: a plateau section on all eight; the even ones ramp down to the ground, the odd ones carry the skyways ----
-  const MD=[];// medians and kerbs of the wide roads, laid once the streets that cross them are known
+  const MD=[],RP=[];// medians and kerbs of the wide roads and the ground roads themselves: laid by 09d2a once all of them are known
   for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=3300,P=r=>[cx+ux*r,cz+uz*r];
-    const lane=(ra,rb,y)=>{const kb=(x0,z0,x1,z1,h,w,t)=>y>1?strip(14,x0,z0,x1,z1,y+.3,y+h,w,t):MD.push([x0,z0,x1,z1,.3,h,w,t]);const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.35,90]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);kb(ax,az,bx,bz,.62,3,5.9);for(const e of[-1,1])kb(ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,.6,1,5.8)};
+    const lane=(ra,rb,y)=>{const kb=(x0,z0,x1,z1,h,w,t)=>y>1?strip(14,x0,z0,x1,z1,y+.3,y+h,w,t):MD.push([x0,z0,x1,z1,.3,h,w,w>2,'g'+k]);const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.35,90]);if(y>1)strip(14,ax,az,bx,bz,y,y+.35,90,.9);else RP.push([ax,az,bx,bz,90,'g'+k,4,.35,0]);kb(ax,az,bx,bz,.62,3,5.9);for(const e of[-1,1]){if(y>1)kb(ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,.6,1,5.8);else MD.push([ax+uz*e*45.5,az-ux*e*45.5,bx+uz*e*45.5,bz-ux*e*45.5,0,.56,1.06,false,'g'+k])}};
     lane(700,R0,TOP);if(k%2){lane(OW2.stair[2]-2,r1,0);continue}lane(R1,r1,0);OW2.sl.push([...P(R0),TOP+.35,...P(R1),.35,45]);
     const RT=TOP,HM=(TOP+.7)/2-2.07,L=Math.hypot(R1-R0,RT),tl=Math.atan2(RT,R1-R0),[mx,mz]=P((R0+R1)/2);/* its surface runs from the plateau's avenue to the one below, no lip at either end */box(14,mx,HM-2,HM+2.05,mz,90,L,.9,a+PI,-tl);
     for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,HM+2,HM+5.6,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,HM,HM+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
     for(let r=R0+150;r<R1;r+=160){const [px,pz]=P(r),h=TOP*(R1-r)/(R1-R0)-3;prism(0,px,0,h,pz,50,12,.55,a);prism(4,px,h-1.5,h+.08,pz,54,14,1,a)}}
-  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.32:.3,70]);strip(14,ax,az,bx,bz,0,i%2?.32:.3,70,.9);MD.push([ax,az,bx,bz,.28,.62,2,5.9])}
+  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.32:.3,70]);// drawn over the streets (its shader knows what crosses it) and 14.5 m past the bend, where 09d6h turns the pattern
+    {const L=Math.hypot(bx-ax,bz-az),e=35*RN_T8,ux=(bx-ax)/L,uz=(bz-az)/L;RP.push([ax-ux*e,az-uz*e,bx+ux*e,bz+uz*e,70,'r'+R,4,i%2?.36:.355,e,true]);MD.push([ax,az,bx,bz,.28,i%2?.62:.66,2,true,'r'+R]);
+      for(const s of[-1,1]){const o=35.5*s,t=o*RN_T8*(uz*((ax+bx)/2-cx)-ux*((az+bz)/2-cz)>0?1:-1);MD.push([ax+uz*o-ux*t,az-ux*o-uz*t,bx+uz*o+ux*t,bz-ux*o+uz*t,0,i%2?.56:.6,1.06,false,'r'+R])}}}
   yield;// ---- skyways: from the plateau edge down to 64 m, level across the city, down to the ground past it; piers clear of the expressways
   // (over the stands they rise through the rows, as the avenue ramps' do) ----
   for(let k=1;k<AV;k+=2){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),P=r=>[cx+ux*r,cz+uz*r],W=34;
@@ -251,10 +259,10 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)for(const o of SG.get((i+a)*1e5+j+b)||[]){const m=(w+o[4])/2+.5;
       if(segD(S[0],S[1],o[0],o[1],o[2],o[3])<m||segD(S[2],S[3],o[0],o[1],o[2],o[3])<m||segD(o[0],o[1],S[0],S[1],S[2],S[3])<m||segD(o[2],o[3],S[0],S[1],S[2],S[3])<m||(sg(S[0],S[1],o)*sg(S[2],S[3],o)<0&&sg(o[0],o[1],S)*sg(o[2],o[3],S)<0))u.add(o[5])}
     while(u.has(S[5])&&S[5]<4)S[5]++;const k=i*1e5+j;if(!SG.has(k))SG.set(k,[]);SG.get(k).push(S);return .326+S[5]*.005};
-  const street=(a,b,sw,tr,zn)=>{const [ax,az]=a,[bx,bz]=b,mx=(ax+bx)/2,mz=(az+bz)/2;if(cliff(ax,az)||cliff(bx,bz)||inShaft(mx,mz,0)||nearEX(mx,mz,0))return;const y=gy(mx,mz),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
+  const street=(a,b,sw,tr,zn,key)=>{const [ax,az]=a,[bx,bz]=b,mx=(ax+bx)/2,mz=(az+bz)/2;if(cliff(ax,az)||cliff(bx,bz)||inShaft(mx,mz,0)||nearEX(mx,mz,0))return;const y=gy(mx,mz),L=Math.hypot(bx-ax,bz-az),yaw=Math.atan2(bx-ax,bz-az);
     let h=0;if(y<1){h=lvl(ax,az,bx,bz,sw);const e=tr*sw/2/L;OW2.rd.push([ax-(bx-ax)*e,az-(bz-az)*e,bx+(bx-ax)*e,bz+(bz-az)*e,sw,y,h,undefined,zn])}
     if(y>1){if(rnd()<.4)rnd();return}  // nothing on the plaza (the draws are kept, so the rest of the map stays as it was)
-    box(14,mx,y,y+h,mz,sw,L+sw,3.9,yaw);
+    {const e=sw/2/L,ex=(bx-ax)*e,ez=(bz-az)*e;RP.push([ax-ex,az-ez,bx+ex,bz+ez,sw,key,3,h,sw/2])}
     if(rnd()<.4)rnd()};// the lamps stand in 09d6g (the draws are kept)
   const deckCell=(D,C)=>{const E=D.E,{i,j}=C,U=D.U,V=D.V,a0=U[i],a1=U[i+1],b0=V[j],b1=V[j+1],W=D.W,yaw=D.a,sw=D.T.sw,[x,z]=W((a0+a1)/2,(b0+b1)/2);
     box(13,x,E-6,E,z,a1-a0,b1-b0,.45,yaw);
@@ -269,8 +277,8 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
       fine(()=>{for(const e of[-1,1]){const [px,pz]=W((C.u0+C.u1)/2+e*12.3,(C.v0+C.v1)/2),[qx,qz]=W((C.u0+C.u1)/2,(C.v0+C.v1)/2+e*12.3);box(1,px,4,E+26,pz,.6,4,1,yaw);box(1,qx,4,E+26,qz,4,.6,1,yaw)}})}};
   const kindOf=(t,w,d)=>t==='core'&&w>45&&d>45?'tower':t==='slab'?'slab':'bld';let nb=0;
   for(const D of DIS){yield;const T=D.T,sw=T.sw,U=D.U,V=D.V,W=D.W,E=D.E;
-    for(let i=0;i<U.length;i++)for(let j=0;j<V.length-1;j++)if(D.mine(U[i],(V[j]+V[j+1])/2))street(W(U[i],V[j]),W(U[i],V[j+1]),sw,1,D.t);
-    for(let j=0;j<V.length;j++)for(let i=0;i<U.length-1;i++)if(D.mine((U[i]+U[i+1])/2,V[j]))street(W(U[i],V[j]),W(U[i+1],V[j]),sw,-1,D.t);
+    for(let i=0;i<U.length;i++)for(let j=0;j<V.length-1;j++)if(D.mine(U[i],(V[j]+V[j+1])/2))street(W(U[i],V[j]),W(U[i],V[j+1]),sw,1,D.t,DIS.indexOf(D)+'u'+i);
+    for(let j=0;j<V.length;j++)for(let i=0;i<U.length-1;i++)if(D.mine((U[i]+U[i+1])/2,V[j]))street(W(U[i],V[j]),W(U[i+1],V[j]),sw,-1,D.t,DIS.indexOf(D)+'v'+j);
     for(const C of D.C.values()){nb++;const {u0,u1,v0,v1,x,z}=C,bw=u1-u0,bd=v1-v0,r=Math.hypot(x-cx,z-cz),dens=clamp(1-r/CITY,0,1),hf=(.55+ow2Noise(x/900,z/900)*.9)*(.6+dens*.7),y0=gy(x,z);
       const hMin=Math.max(12,T.h[0]*hf),hMax=Math.max(hMin+12,T.h[1]*hf),zb={zone:D.t,yaw:D.a};
       // a deck that would cut into the stands round the plaza is left out (its cell is planned all the same)
@@ -290,12 +298,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
           if(ub-ua>=10&&vb-va>=10){const [qx,qz]=W((ua+ub)/2,(va+vb)/2);lot({...zb,kind:'under',x:qx,z:qz,w:ub-ua,d:vb-va,base:0,hMin:12,hMax:E-6,cap:true}).used=cut}
           if(!C.hub&&!C.open)lot({...zb,kind:kindOf(D.t,w,d),x:lx,z:lz,w,d,base:E,hMin,hMax}).used=cut}
         else lot({...zb,kind:kindOf(D.t,w,d),x:lx,z:lz,w,d,base:y0,hMin:C.well?E+30:hMin,hMax:C.well?Math.max(hMax,E+60):hMax})}}}
-  yield;// ---- medians and kerbs of the wide roads: open wherever another road crosses ----
-  for(const [ax,az,bx,bz,y0,y1,w,t] of MD){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,C=[];
-    for(const r of OW2.rd){if(r[5]>1)continue;const l=Math.hypot(r[2]-r[0],r[3]-r[1])||1,dx=(r[2]-r[0])/l,dz=(r[3]-r[1])/l;if(Math.abs(ux*dz-uz*dx)<.2)continue;const hl=l/2,hw=(r[7]||r[4])/2+1.5,mx=(r[0]+r[2])/2-ax,mz=(r[1]+r[3])/2-az;
-      if(Math.abs(mx*uz-mz*ux)>hl+hw)continue;// the stretch of the median inside the other road's rectangle
-      let a=0,b=L;for(const [p,q,h] of[[ux*dx+uz*dz,mx*dx+mz*dz,hl],[ux*dz-uz*dx,mx*dz-mz*dx,hw]]){if(Math.abs(p)<1e-6){if(Math.abs(q)>h)b=-1;continue}const u=(q-h)/p,v=(q+h)/p;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v))}if(b>a)C.push([a,b])}
-    C.sort((p,q)=>p[0]-q[0]);let s=0;const lay=(p,q)=>{if(q-p>4)strip(14,ax+ux*p,az+uz*p,ax+ux*q,az+uz*q,y0,y1,w,t)};for(const [a,b] of C){lay(s,a);s=Math.max(s,b)}lay(s,L)}
+  yield;yield*rnPlan(RP,MD,K);
   yield;// ---- bridges: parcels under them are capped below the deck; piers stand on parcels the bridge crosses, about every 110 m ----
   // a bridge meets the skyway where it is: level at 64 m, or on its descent from the plaza (yc, the level height, still caps what stands beneath)
   for(const B of BR){B.by=skY(B.t);const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz;
@@ -355,7 +358,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
   scene.traverse(o=>{if(o.isInstancedMesh&&!o.instanceColor)o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3).fill(1),3)});
-  yield;ow2GroundInit(G);insOwn(G);yield;stillGroup(G,[OW2.sky]);OW2.built=true};
+  yield;rnInit();ow2GroundInit(G);insOwn(G);yield;stillGroup(G,[OW2.sky]);OW2.built=true};
 function ow2Set(on){if(OW2.on===on)return;OW2.on=on;if(on)ow2Build();OW2.grp.visible=on;document.body.classList.toggle('ow2',on);cyEnv('ow2',on);skyDome.visible=!on;if(on){scene.fog.color.setHex(BCN.FOG);scene.background.copy(scene.fog.color);sun.color.set(0xffc58a);sun.intensity=1.7;if(HEMI){OW2.hc=[HEMI.color.getHex(),HEMI.groundColor.getHex()];HEMI.intensity=.6;HEMI.color.set(0x7391a6);HEMI.groundColor.set(0x3b3026)}}
   else if(HEMI&&OW2.hc){HEMI.color.set(OW2.hc[0]);HEMI.groundColor.set(OW2.hc[1])}applyGfx();if(!on&&OW2W.on){OW2W.on=false;document.body.classList.remove('ow2w');$('ow2m').textContent='캐릭터'}const F=FIGHTERS[0];if(F)F.H.root.visible=!on||CB.on;if(on)shWarm()}
 function ow2Tick(){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&(G.free||CB.on)&&P&&P.pos.x>OW2X-OW2H-500&&P.pos.x<OW2X+OW2H+500);ow2Set(on);if(!on)return;
