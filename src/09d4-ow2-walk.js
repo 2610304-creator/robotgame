@@ -21,7 +21,7 @@ function ow2WalkInit(){if(OW2W.grid)return;const g=OW2W.grid=new Map(),CS=OW2W.C
   for(const [ax,az,bx,bz,w,y,h,pw] of OW2.rd)dkAdd(ax,az,y+h,bx,bz,y+h,(pw||w)/2);// pw: the paved width where the plan keeps more room
   for(const [ax,az,ya,bx,bz,yb,hw] of OW2.sl)dkAdd(ax,az,ya,bx,bz,yb,hw)}
 // a building's showroom colliders in its own frame, in 8 m cells (made once per model)
-const OW2LC=new Map();function ow2Local(bl){let L=OW2LC.get(bl);if(L!==undefined)return L;const m=(bcData()[bl]||{}).meta,B=m&&m.box?m.box.map(([x,z,p,q,y0,h])=>({x0:x-p,x1:x+p,z0:z-q,z1:z+q,y0,h})):shPre(bl,0,0);L=null;
+const OW2LC=new Map();function ow2Local(bl){let L=OW2LC.get(bl);if(L!==undefined)return L;const m=(bcData()[OW2ALT[bl]||bl]||{}).meta,B=m&&(m.col||m.box)?(m.col||m.box).map(([x,z,p,q,y0,h])=>({x0:x-p,x1:x+p,z0:z-q,z1:z+q,y0,h})):shPre(bl,0,0);L=null;
   if(B){const C=new Map();B.forEach((b,k)=>{for(let i=Math.floor(b.x0/8);i<=Math.floor(b.x1/8);i++)for(let j=Math.floor(b.z0/8);j<=Math.floor(b.z1/8);j++){const q=i*4096+j;let A=C.get(q);if(!A)C.set(q,A=[]);A.push(k)}});L={B,C}}
   OW2LC.set(bl,L);return L}
 // placed copies: rotated boxes made when the robot first comes near, kept per placement

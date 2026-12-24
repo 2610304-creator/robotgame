@@ -10,7 +10,7 @@ const TW_OB=(x,z,a,w,d)=>[x,z,Math.cos(a),Math.sin(a),w/2,d/2],TW_PR=(O,ux,uz)=>
   TW_LAP=(A,B)=>{for(const [ux,uz] of[[A[2],-A[3]],[A[3],A[2]],[B[2],-B[3]],[B[3],B[2]]])if(Math.abs((A[0]-B[0])*ux+(A[1]-B[1])*uz)>TW_PR(A,ux,uz)+TW_PR(B,ux,uz))return false;return true};
 // where they stand (called by 09d3, before the streets get their fronts). q: tests of the map's plan (octR, avLat, inShaft, nearEX)
 function*twPlan(D,q){const tt=performance.now();let sd=90210;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646},T=TW.T,P=TW.P,HS=300,QH=new Map(),DH=new Map(),key=(x,z)=>Math.floor(x/HS)*100000+Math.floor(z/HS);
-  for(const n in D){const m=D[n].meta;if(!m||m.cls===undefined)continue;const b=m.box[0];T.push({bl:n,cls:m.cls,box:m.box,w:2*b[2],d:2*b[3],h:Math.max(...m.box.map(o=>o[5])),n:0})}
+  for(const n in D){const m=D[n].meta;if(!m||m.cls===undefined)continue;const b=m.box[0];T.push({bl:n,cls:m.cls,box:m.box,col:m.col||m.box,w:2*b[2],d:2*b[3],h:Math.max(...m.box.map(o=>o[5])),n:0})}
   for(const C of OW2.cells)if(C.E>0&&!C.cut){const k=key(C.x,C.z);if(!DH.has(k))DH.set(k,[]);DH.get(k).push(TW_OB(C.x,C.z,C.a,C.w+22,C.d+22))}
   const seg=(ax,az,bx,bz,w,e=0)=>TW_OB((ax+bx)/2,(az+bz)/2,Math.atan2(bx-ax,bz-az),w,Math.hypot(bx-ax,bz-az)+e),
     line=[...OW2.sl.map(s=>seg(s[0],s[1],s[3],s[4],2*s[6]+26,10)),...OW2.ob.map(s=>seg(s[0],s[1],s[2],s[3],s[4]+10,10)),...OW2.CAN.map(s=>seg(s[0],s[1],s[2],s[3],84,20))],rdB=[];
@@ -68,7 +68,7 @@ function twGlow(col){const m=new THREE.MeshBasicMaterial({color:col,toneMapped:f
   m.onBeforeCompile=s=>{s.vertexShader='varying float vTY;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvTY=position.y;');
     s.fragmentShader='varying float vTY;\n'+s.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\nif(vTY<26.)diffuseColor.rgb*=mix(1.,.3,clamp((vTY-3.)/18.,0.,1.))*mix(.2,1.,smoothstep(.06,.1,fract(vTY/3.1)));')};
   m.customProgramCacheKey=()=>'twg';return m}
-function*twBuild(G){const D=bcData(),MP=shMatsP();yield;const t0=performance.now();
+function*twBuild(G){const D=bcData(),MP=shMatsP();yield;const t0=performance.now();inMats(MP);
   const C={gun:0x20262b,dark:0x101418,steel:0x3a4046,brass:0x8a6028,conc:0x212529},GC={glowA:0xd98a3a,glowC:0x2f7f88,glowR:0xc03a30},near={room:twRoom()};for(const k in GC)near[k]=twGlow(GC[k]);const fg=twGlow(0xffffff);for(const k in C)near[k]=stMat(twMetal(MP[k==='conc'?'gun':k],C[k]),{sign:1});
   const win=twWin(),fa=stMat(twMetal(new THREE.MeshStandardMaterial({color:0x626262,vertexColors:true,metalness:.4,roughness:.78})),{sign:1,top:.4});TW.G=new THREE.Group();G.add(TW.G);
   const mk=(g,m,A,B,cap,sh)=>{const I=new THREE.InstancedMesh(g,m,cap);I.instanceMatrix=A;I.instanceColor=B;I.count=0;I.visible=false;I.frustumCulled=false;I.receiveShadow=sh;I.position.set(OW2X,0,OW2Z);TW.G.add(I);return I},
@@ -89,4 +89,4 @@ function twTick(){if(!TW.G)return;const c=camera.position,L=TW.last,now=performa
     b[o*3]=p.tone*(1+.1*p.warm);b[o*3+1]=p.tone;b[o*3+2]=p.tone*(1.12-.2*p.warm);l[5].array[o*3]=n;l[5].array[o*3+1]=t.q[0];l[5].array[o*3+2]=t.q[1]}
   for(const t of TW.T)if(t.L)for(const l of t.L){if(l[4]){for(const [A,s] of[[l[0],16],[l[1],3],[l[5],3]]){A.updateRange.offset=0;A.updateRange.count=l[4]*s;A.needsUpdate=true}}for(const I of l[3]){I.count=l[4];I.visible=l[4]>0}}}
 // colliders: the blocks of each tower as turned boxes
-function twCols(rb){for(const p of TW.P)for(const [x,z,hx,hz,y0,y1] of TW.T[p.k].box)rb(p.x+(x*p.c+z*p.s)*p.sx,p.z+(-x*p.s+z*p.c)*p.sx,2*hx*p.sx,2*hz*p.sx,p.ya,y0*p.sy,y1*p.sy)}
+function twCols(rb){for(const p of TW.P)for(const [x,z,hx,hz,y0,y1] of TW.T[p.k].col)rb(p.x+(x*p.c+z*p.s)*p.sx,p.z+(-x*p.s+z*p.c)*p.sx,2*hx*p.sx,2*hz*p.sx,p.ya,y0*p.sy,y1*p.sy)}

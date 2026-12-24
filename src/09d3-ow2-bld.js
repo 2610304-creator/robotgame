@@ -24,7 +24,8 @@ function ow2BFar(L){const MP=shMatsP(),G={};if(!OW2BL.FM)OW2BL.FM={a:new THREE.M
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));
     g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(new THREE.BufferAttribute(nv<65536?Uint16Array.from(I):I,1));g.computeBoundingSphere();out.push([g,OW2BL.FM[k]])}
   return out}
-function*ow2BldPlan(q){const t0=performance.now(),D={...shData().B,...bcData()},TI={},T=OW2BL.T,P=OW2BL.P;let sd=4242;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
+function*ow2BldPlan(q){const t0=performance.now(),BC=bcData(),D={...shData().B,...BC},TI={},T=OW2BL.T,P=OW2BL.P;let sd=4242;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
+  for(const k in OW2ALT)if(BC[OW2ALT[k]])for(const e of['','_l'])D[k+e]=BC[OW2ALT[k]+e];inMats(shMatsP());// newer models and their halls (09d6i)
   const SB=shData().B;// types made later (the gates, 09d3b) are looked up there
   // type info from the far version: footprint, height, centre of the footprint in model space
   const ti=bl=>{if(bl in TI)return TI[bl];for(const q of[bl,bl+'_l'])if(!D[q]&&SB[q])D[q]=SB[q];const L=D[bl+'_l'];if(!L||!D[bl])return TI[bl]=-1;const far=ow2BFar(L),bb=new THREE.Box3();for(const [g] of far){g.computeBoundingBox();bb.union(g.boundingBox)}
