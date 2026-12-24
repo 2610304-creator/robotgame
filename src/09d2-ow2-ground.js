@@ -29,8 +29,14 @@ function*ow2GroundFill(cx,cy,cz){const ox=insO(cx),oz=insO(cz);const g=GOV.far()
     e[o]=c*sx;e[o+1]=0;e[o+2]=-s*sx;e[o+3]=0;e[o+4]=0;e[o+5]=sy;e[o+6]=0;e[o+7]=0;e[o+8]=s*sz;e[o+9]=0;e[o+10]=c*sz;e[o+11]=0;e[o+12]=x-ox;e[o+13]=y;e[o+14]=z-oz;e[o+15]=1};
   if(!OW2G.seen||OW2G.seen.length<B.length)OW2G.seen=new Uint32Array(B.length);if(!OW2G.rseen)OW2G.rseen=new Uint32Array(OW2.rd.length);const seen=OW2G.seen,st=++OW2G.st;
   for(let i=Math.floor((cx-R1)/HS);i<=Math.floor((cx+R1)/HS);i++)for(let j=Math.floor((cz-R1)/HS);j<=Math.floor((cz+R1)/HS);j++){const A=OW2.bh.get(i*100000+j);if(!A)continue;
-    for(const k of A){if(seen[k]===st)continue;yield;seen[k]=st;const [x,z,a,w,d,y]=B[k];if(w<12||d<12||Math.hypot(x-cx,z-cz)-Math.hypot(w,d)/2>R1)continue;
+    for(const k of A){if(seen[k]===st)continue;yield;seen[k]=st;const [x,z,a,w,d,y,sm]=B[k];if(w<12||d<12||Math.hypot(x-cx,z-cz)-Math.hypot(w,d)/2>R1)continue;
       const c=Math.cos(a),s=Math.sin(a),W=(u,v)=>[x+u*c+v*s,z-u*s+v*c],top=y>300,iw=w-6,id=d-(top?6:12),nu=Math.max(1,Math.round(iw/24)),nv=Math.max(1,Math.round(id/24)),su=iw/nu,sv=id/nv;
+      // half of a block that bends at the border of two wedges (side sm): rows of plain slabs, each as long as its outer edge needs, so the two halves
+      // lap a little there; the shader draws both alike
+      if(sm){const E=v=>w/2-RN_T8*(d/2-v),row=(v0,v1,m,yw,e0)=>{const u1=E(v1),u0=-w/2+e0,n=Math.max(1,Math.round((u1-u0)/24)),su=(u1-u0)/n;for(let p=0;p<n;p++){const [px,pz]=W(sm*(u0+(p+.5)*su),(v0+v1)/2);put(m,px,y,pz,a+yw,su/24,m===OWP.kerb?1:(v1-v0)/24)}};
+        row(-d/2,-d/2+3,OWP.kerb,0,6);row(d/2-3,d/2,OWP.kerb,PI,6);row(-d/2+3,-d/2+6,OWP.plain,0,6);row(d/2-6,d/2-3,OWP.plain,0,6);for(let q=0;q<nv;q++)row(-id/2+q*sv,-id/2+(q+1)*sv,OWP.plain,0,3);
+        const n=Math.max(1,Math.round((d-12)/24)),l=(d-12)/n;for(let q=0;q<n;q++){const [px,pz]=W(sm*(-w/2+1.5),-(d-12)/2+(q+.5)*l);put(OWP.kerb,px,y,pz,a+sm*PI/2,l/24,1)}
+        for(const [ev,ya] of sm>0?[[-1,0],[1,PI/2]]:[[-1,-PI/2],[1,PI]]){const [px,pz]=W(sm*(-w/2+3),ev*(d/2-3));put(OWP.corner,px,y,pz,a+ya,1,1)}continue}
       for(let p=0;p<nu;p++)for(let q=0;q<nv;q++){const h=ow2Hash(k*131+p,q*977+7),v=top?Math.floor(h*6):h<.16?OWP.cov:OWP.plain,r=top?Math.floor(h*24)%4:0,[px,pz]=W(-iw/2+(p+.5)*su,-id/2+(q+.5)*sv);put(v,px,y,pz,a+r*PI/2,(r%2?sv:su)/24,(r%2?su:sv)/24)}
       // the city's corners are 6 m deep: the row behind the kerb is 3 m and leaves them out, and so do the kerbs
       const cr=top?1.5:3,kw=top?iw:w-12,kd=top?id:d-12,ku=top?nu:Math.max(1,Math.round(kw/24)),kv=top?nv:Math.max(1,Math.round(kd/24)),su2=kw/ku,sv2=kd/kv,K6=top?6:OWP.kerb;

@@ -10,7 +10,7 @@
 const RN={R:[],solid:[],T:null,u:{rmT:{value:null},rmC:{value:new THREE.Vector4(1e9,0,1/2048,0)}},c:[1e9,0],S:2048,stat:null};
 const RN_T8=Math.SQRT2-1;// tan 22.5: the ring roads' bends
 // RP: ground road pieces [ax,az,bx,bz (ends as drawn), width, key of its line, kind 3 street / 4 avenue, top, ext (how far each end lies past its node), bend]
-function*rnPlan(RP,MD,K){const t0=performance.now(),R=RN.R=RP.map(([ax,az,bx,bz,W,key,kind,top,ext,bend])=>{const L=Math.hypot(bx-ax,bz-az);return{x:(ax+bx)/2,z:(az+bz)/2,ux:(bx-ax)/L,uz:(bz-az)/L,hl:L/2,hw:W/2,W,key,kind,top,ext,bend:bend||0,c:0}}),CS=160,G=new Map();
+function*rnPlan(RP,MD,K){const t0=performance.now(),R=RN.R=RP.map(([ax,az,bx,bz,W,key,kind,top,ext,bend])=>{const L=Math.hypot(bx-ax,bz-az);return{x:(ax+bx)/2,z:(az+bz)/2,ux:(bx-ax)/L,uz:(bz-az)/L,hl:L/2,hw:W/2,W,key,kind,top,xt:Array.isArray(ext)?ext:[ext,ext],bend:bend===true?3:bend||0,c:0}}),CS=160,G=new Map();
   const cells=(p,m,f)=>{const ex=Math.abs(p.ux)*p.hl+Math.abs(p.uz)*p.hw+m,ez=Math.abs(p.uz)*p.hl+Math.abs(p.ux)*p.hw+m;for(let a=Math.floor((p.x-ex)/CS);a<=Math.floor((p.x+ex)/CS);a++)for(let b=Math.floor((p.z-ez)/CS);b<=Math.floor((p.z+ez)/CS);b++)f(a*100000+b+50000)};
   // long roads are listed only where they run
   const near=(p,m,q)=>{const a=(Math.floor(q/100000)+.5)*CS,b=(q-Math.floor(q/100000)*100000-49999.5)*CS,dx=a-p.x,dz=b-p.z,h=CS*.71+m;return Math.abs(dx*p.ux+dz*p.uz)<p.hl+h&&Math.abs(dx*p.uz-dz*p.ux)<p.hw+h};
@@ -26,10 +26,10 @@ function*rnPlan(RP,MD,K){const t0=performance.now(),R=RN.R=RP.map(([ax,az,bx,bz,
     let b0=0,b1=-1,s0=-1;for(let i=0;i<=n+1;i++){if(i<=n&&!U[i]){if(s0<0)s0=i}else if(s0>=0){if(i-1-s0>b1-b0)b0=s0,b1=i-1;s0=-1}}
     if(b1-b0<4){p.off=true;gone++;continue}const a=-p.hl+2*p.hl*b0/n,b=-p.hl+2*p.hl*b1/n;cutB++;p.cut=[b0>0,b1<n];p.x+=p.ux*(a+b)/2;p.z+=p.uz*(a+b)/2;p.hl=(b-a)/2}yield;
   // ---- loose ends ----
-  const NC=new Map(),ends=p=>[-1,1].filter(s=>!(p.cut&&p.cut[s<0?0:1])).map(s=>[p.x+s*p.ux*(p.hl-p.ext),p.z+s*p.uz*(p.hl-p.ext),s]);
+  const NC=new Map(),ends=p=>[-1,1].filter(s=>!(p.cut&&p.cut[s<0?0:1])).map(s=>[p.x+s*p.ux*(p.hl-p.xt[s<0?0:1]),p.z+s*p.uz*(p.hl-p.xt[s<0?0:1]),s]);
   for(const p of R)if(p.kind===3)for(const [x,z] of ends(p)){const k=nk(p,x,z);NC.set(k,(NC.get(k)||0)+1)}
   let n=0;const TR=[];for(const p of R){if(p.kind!==3)continue;if(++n%2000===0)yield;for(const [x,z,s] of ends(p)){if(NC.get(nk(p,x,z))>1)continue;let B=null;for(const q of at(x,z)){if(q.key===p.key||cross(p,q)<.25)continue;const dx=x-q.x,dz=z-q.z;if(Math.abs(dx*q.ux+dz*q.uz)>q.hl||Math.abs(dx*q.uz-dz*q.ux)>q.hw)continue;if(!B||q.hw>B.hw)B=q}
-      if(!B)continue;const c=clip(x,z,p.ux*s,p.uz*s,B,0);if(!c)continue;const mid=(c[0]+c[1])/2,sn=cross(p,B),e=B.kind===4?mid:Math.max(mid,c[1]-p.hw*Math.sqrt(1-sn*sn)/sn);if(Math.abs(e)<90)TR.push([p,s,e-p.ext])}}
+      if(!B)continue;const c=clip(x,z,p.ux*s,p.uz*s,B,0);if(!c)continue;const mid=(c[0]+c[1])/2,sn=cross(p,B),e=B.kind===4?mid:Math.max(mid,c[1]-p.hw*Math.sqrt(1-sn*sn)/sn);if(Math.abs(e)<90)TR.push([p,s,e-p.xt[s<0?0:1]])}}
   for(const [p,s,e] of TR){if(p.hl*2+e<30)continue;p.hl+=e/2;p.x+=s*p.ux*e/2;p.z+=s*p.uz*e/2}yield;
   // what sticks out less than 34 m behind the last road it crosses goes back to that road
   let stub=0;for(const p of R)if(p.cut&&!p.off)for(const s of[-1,1]){if(!p.cut[s<0?0:1])continue;const ex=p.x+s*p.ux*p.hl,ez=p.z+s*p.uz*p.hl;let best=1e9,S=new Set();for(let t=0;t<50;t+=10)for(const q of at(ex-s*p.ux*t,ez-s*p.uz*t)){if(S.has(q)||q.off||q.key===p.key||cross(p,q)<.4)continue;S.add(q);const c=clip(ex,ez,-p.ux*s,-p.uz*s,q,0);if(!c||c[1]<0)continue;const sn=cross(p,q);best=Math.min(best,Math.max(0,c[0]+p.hw*Math.sqrt(1-sn*sn)/sn))}
@@ -50,11 +50,11 @@ function*rnPlan(RP,MD,K){const t0=performance.now(),R=RN.R=RP.map(([ax,az,bx,bz,
   let bad=0,all=0;for(const p of R)for(const [q,w] of p.N)if(w===10&&q.i>p.i){all++;if(q.c===p.c)bad++}yield;
   // ---- lay the roads ----
   const hash=(x,z,k)=>ow2Hash(Math.round((x-OW2X)/3)+k*977,Math.round((z-OW2Z)/3)),cut=(p,mg)=>{const C=[],S=new Set();cells(p,0,q=>{if(p.hl>300&&!near(p,0,q))return;for(const o of G.get(q)||[]){if(o===p||S.has(o)||o.key===p.key)continue;S.add(o);const s=cross(p,o),c=clip(p.x,p.z,p.ux,p.uz,o,mg);if(!c)continue;const e=s>.05?p.hw*Math.sqrt(1-s*s)/s:200;if(c[1]+e<-p.hl||c[0]-e>p.hl)continue;C.push([c[0]-e,c[1]+e,s,o])}});return C.sort((a,b)=>a[0]-b[0])};
-  let nz=0;n=0;for(const p of R){if(++n%1200===0)yield;if(p.off)continue;const L2=p.hl*2,av=p.kind===4,np=av?Math.ceil(L2/240):1,l=L2/np,Z=[[],[]],zh=av?8:6;
+  let nz=0;n=0;for(const p of R){if(++n%1200===0)yield;if(p.off)continue;const L2=p.hl*2,av=p.kind===4,np=Math.ceil(L2/240),l=L2/np,Z=[[],[]],zh=av?8:6;
     // u < 0 drives towards +v, u > 0 towards -v; a field lies 12 m before the edge of the road it leads to
     if(av||p.W===24){const C=cut(p,0);for(const [a,b,s,o] of C){if(s<.4||!av&&o.kind!==4)continue;for(const e of[0,1]){if(hash(o.x+a,o.z,e+3)>(av?.34:.7))continue;const v=e?b+12+zh:a-12-zh;if(v-zh<-p.hl+20||v+zh>p.hl-20||C.some(c=>c[0]<v+zh+6&&c[1]>v-zh-6))continue;Z[e].push(v)}}}
     for(let k=0;k<np;k++){const c=-p.hl+(k+.5)*l,z=[0,0];Z.forEach((A,e)=>{for(const v of A)if(!z[e]&&Math.abs(v-c)<l/2-zh-2){z[e]=Math.max(1,Math.min(127,Math.round((v-c+l/2)/4)));nz++;break}});
-      const bend=(p.bend&&k===np-1?1:0)+(p.bend&&k===0?2:0),X=p.c+4*bend+16*z[1]+2048*z[0];
+      const bend=(p.bend&1&&k===np-1?1:0)+(p.bend&2&&k===0?2:0),X=p.c+4*bend+16*z[1]+2048*z[0];
       K.box(14,p.x+p.ux*c,0,p.top,p.z+p.uz*c,p.W,l,p.kind+.9+8*X,Math.atan2(p.ux,p.uz))}}yield;
   // ---- medians with round noses, kerbs along the avenues ----
   n=0;for(const [ax,az,bx,bz,y0,y1,w,med,key] of MD){if(++n%8===0)yield;const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,yaw=Math.atan2(ux,uz),me={x:(ax+bx)/2,z:(az+bz)/2,ux,uz,hl:L/2,hw:w/2},C=[],S=new Set();
