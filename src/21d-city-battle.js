@@ -25,8 +25,8 @@ function cbBuild(){if(CBK.G)return;const g=CBK.G=new THREE.Group(),n=CBK.n,C=CBK
   const rk=new THREE.IcosahedronGeometry(1,0),p=rk.attributes.position;for(let i=0;i<p.count;i++){const k=.75+.4*Math.abs(Math.sin(p.getX(i)*91+p.getY(i)*47+p.getZ(i)*13));p.setXYZ(i,p.getX(i)*k,p.getY(i)*k*.7,p.getZ(i)*k)}rk.computeVertexNormals();
   CBK.rub=inst(rk,new THREE.MeshStandardMaterial({color:0x181716,roughness:1,metalness:0,flatShading:true}),260,true);for(let i=0;i<260;i++)CBK.R.push({s:0});
   if(PV&&PV.NEAR){CBK.cars=PV.NEAR.map(I=>inst(I.geometry,I.material,4,false));CBK.far=inst(PV.far,PV.mFar,16,false);/* the real model close by, the light one further off; one plain shape throws all the shadows */CBK.shd=inst(PV.far,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),16,true)}
-  g.position.set(OW2X,0,OW2Z);g.visible=false;scene.add(g);g.updateMatrixWorld(true)}
-const _cbM=new THREE.Matrix4(),_cbN=new THREE.Matrix4(),_cbQ=new Q4(),_cbV=new V3(),_cbW=new V3(),_cbZ=new THREE.Matrix4().makeScale(0,0,0),CBPV=[-6.7,9,0];
+  g.position.set(OW2X,0,OW2Z);g.visible=false;scene.add(g);g.updateMatrixWorld(true);insOwn(g)}
+const _cbM=new THREE.Matrix4(),_cbN=new THREE.Matrix4(),_cbQ=new Q4(),_cbV=new V3(),_cbW=new V3(),_cbZ=new THREE.Matrix4().makeScale(0,0,0),_cbF=new V3(),CBPV=[-6.7,9,0];
 function cbSet(k,s,M){for(const I of CBK.I[k]){I.setMatrixAt(s,M);I.instanceMatrix.needsUpdate=true}}
 function cbRub(x,y,z,vx,vy,vz,s){const q=CBK.R[CBK.ri];CBK.ri=(CBK.ri+1)%260;Object.assign(q,{s,x,y,z,vx,vy,vz,a:Math.random()*6,w:(Math.random()-.5)*9,ax:new V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),on:true,k:.6+Math.random()*.7})}
 function cbFloor(x,z){const a=x-OW2X,b=z-OW2Z,u=Math.abs(a-b)*CBS,r=(a+b)*CBS;if(r<GAV.R0||r>GAV.R1)return -900;return GAV.Y0+(u<33?0:u<50.5?.7:-900)}
@@ -66,13 +66,17 @@ function cbLand(q){for(const [j,cy,x,yaw] of CBREST){const p=cbP(cbBay(q),q.e*(G
 function cbMend(){for(const q of CBK.used){for(let j=0;j<5;j++)if(j!==3)cbSet(j,q.s,_cbZ);for(const I of GAV.pm){I.setMatrixAt(q.k,q.M);I.instanceMatrix.needsUpdate=true}GAV.pc[q.k].forEach((c,j)=>{physDropCol(c);[c.y0,c.h]=q.c0[j]});for(const c of q.fc||[]){physDropCol(c);for(const L of OW2W.grid.values()){const i=L.indexOf(c);if(i>=0)L.splice(i,1)}}}
   CBK.used.length=0;CBK.py.clear();for(let i=0;i<260;i++){CBK.R[i]={s:0};CBK.rub&&CBK.rub.setMatrixAt(i,_cbZ)}if(CBK.rub)CBK.rub.instanceMatrix.needsUpdate=true}
 // ---- abandoned cars: ordinary movable props, so blows, blasts and robots shove them about ----
-function cbCars(on){for(const p of CBK.CL){if(p.rb)physDel(p.rb);const i=props.indexOf(p);if(i>=0)props.splice(i,1)}CBK.CL.length=0;if(!on||!CBK.cars)return;const n=[0,0,0,0,0],K=MSCALE,ex=[1.05*K,.78*K,2.45*K];
+function cbCars(on){for(const p of CBK.CL){if(p.rb)physDel(p.rb);const i=props.indexOf(p);if(i>=0)props.splice(i,1)}CBK.CL.length=0;if(!on||!CBK.cars)return;for(const I of[...CBK.cars,CBK.far])I.userData.of=[];const n=[0,0,0,0,0],K=MSCALE,ex=[1.05*K,.78*K,2.45*K];
   const L=[[1290,-14,.1],[1262,24,3.3],[1240,-27,.5],[1212,15,2.9],[1186,-23,-.4],[1160,27,.2],[1142,-12,1.9],[1118,20,3.5],[1090,-26,.3],[1066,9,-.8],[1040,-17,3],[1016,25,.1],[1310,12,3.2],[1335,-22,.05]];
-  L.forEach(([r,u,a],i)=>{const v=i%5;if(n[v]>=4)return;const [x,z]=cbP(r,u),q=new Q4().setFromAxisAngle(new V3(0,1,0),GAV.a+a),m=new THREE.Object3D(),burn=i%5===1,I=CBK.cars[v],id=n[v]++;const c=new THREE.Color(PV.paint[v]);if(burn)c.multiplyScalar(.12);I.setColorAt(id,c);I.instanceColor.needsUpdate=true;CBK.far.setColorAt(i,c);CBK.far.instanceColor.needsUpdate=true;
-    const p={m,pos:new V3(x,GAV.Y0+ex[1]+.02,z),vel:new V3(),q,w:new V3(),ex,r:2.6,mass:2.6,ccd:false,I,id,i,burn};m.position.copy(p.pos);m.quaternion.copy(q);props.push(p);CBK.CL.push(p)})}
-function cbCarDraw(){if(!CBK.CL.length)return;for(const I of CBK.cars)I.visible=false;for(const p of CBK.CL){_cbM.compose(_cbV.copy(p.m.position),p.m.quaternion,_cbW.set(MSCALE,MSCALE,MSCALE)).multiply(_cbN.makeTranslation(0,-.78,0));_cbM.elements[12]-=OW2X;_cbM.elements[14]-=OW2Z;const nr=camera.position.distanceToSquared(p.m.position)<55*55;p.I.setMatrixAt(p.id,nr?_cbM:_cbZ);CBK.far.setMatrixAt(p.i,nr?_cbZ:_cbM);CBK.shd.setMatrixAt(p.i,_cbM);p.nr=nr;
-    if(p.burn&&G.state!=='end'&&Math.random()<.12){fireFx(p.pos.x+(Math.random()-.5)*2,p.pos.y+1,p.pos.z+(Math.random()-.5)*2,1.6+Math.random(),2.5);if(Math.random()<.4)cbSmoke(p.pos.x,p.pos.y+2.5,p.pos.z,3.5+Math.random()*2.5,2.8,.8)}if(p.nr)p.I.visible=true}
-  for(const I of[...CBK.cars,CBK.far,CBK.shd])I.instanceMatrix.needsUpdate=true}
+  L.forEach(([r,u,a],i)=>{const v=i%5;if(n[v]>=4)return;const [x,z]=cbP(r,u),q=new Q4().setFromAxisAngle(new V3(0,1,0),GAV.a+a),m=new THREE.Object3D(),burn=i%5===1,I=CBK.cars[v],id=n[v]++;const c=new THREE.Color(PV.paint[v]);if(burn)c.multiplyScalar(.12);
+    const p={m,col:c,pos:new V3(x,GAV.Y0+ex[1]+.02,z),vel:new V3(),q,w:new V3(),ex,r:2.6,mass:2.6,ccd:false,I,id,i,burn};m.position.copy(p.pos);m.quaternion.copy(q);props.push(p);CBK.CL.push(p)})}
+// The full model has 24,000 triangles: only the cars close by and not behind the camera are handed over, packed to the front of the list (an unused
+// place scaled to nothing would still cost its whole model)
+function cbCarDraw(){if(!CBK.CL.length)return;for(const I of CBK.cars)I.count=0;camera.getWorldDirection(_cbF);let far=0;for(const p of CBK.CL){_cbM.compose(_cbV.copy(p.m.position),p.m.quaternion,_cbW.set(MSCALE,MSCALE,MSCALE)).multiply(_cbN.makeTranslation(0,-.78,0));_cbM.elements[12]-=OW2X;_cbM.elements[14]-=OW2Z;CBK.shd.setMatrixAt(p.i,_cbM);
+    const nr=camera.position.distanceToSquared(p.m.position)<55*55,I=nr?p.I:CBK.far;p.nr=nr;
+    if(!nr||_cbV.sub(camera.position).dot(_cbF)>-9){const k=nr?I.count++:far++;I.setMatrixAt(k,_cbM);if(I.userData.of[k]!==p.i){I.userData.of[k]=p.i;I.setColorAt(k,p.col);I.instanceColor.needsUpdate=true}}
+    if(p.burn&&G.state!=='end'&&Math.random()<.12){fireFx(p.pos.x+(Math.random()-.5)*2,p.pos.y+1,p.pos.z+(Math.random()-.5)*2,1.6+Math.random(),2.5);if(Math.random()<.4)cbSmoke(p.pos.x,p.pos.y+2.5,p.pos.z,3.5+Math.random()*2.5,2.8,.8)}}
+  CBK.far.count=far;for(const I of[...CBK.cars,CBK.far]){I.visible=I.count>0;if(I.visible)I.instanceMatrix.needsUpdate=true}CBK.shd.instanceMatrix.needsUpdate=true}
 // ---- the round ----
 function cbPut(F,r,u,face,car){const [x,z]=cbP(r,u);resetFighter(F,x,z,face);const P=F.P;P.pos.set(x,GAV.Y0,z);P.gy=GAV.Y0;if(car){P.mode='car';P.K=0;F.prevK=0}}
 function cbMove(F,r,u){const [x,z]=cbP(r,u);F.P.pos.set(x,GAV.Y0,z);F.P.gy=GAV.Y0}

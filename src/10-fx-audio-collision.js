@@ -7,7 +7,7 @@ function burst(x,y,z,n,sp,size=1){for(let i=0;i<n;i++){const a=Math.random()*2*P
 function puff(x,y,z,n,sp,size=1){if(CB.on){for(let i=0;i<Math.min(3,n*.4);i++)if(n>1||Math.random()<.35)cbSmoke(x+(Math.random()-.5)*1.5,y+.4,z+(Math.random()-.5)*1.5,(1.3+Math.random())*Math.min(2.4,size*1.6),.7+Math.random()*.7,sp*.5);return}/* the city fight: soft smoke */for(let i=0;i<n;i++){const a=Math.random()*2*PI;emit(dust,x+Math.cos(a)*.5,y,z+Math.sin(a)*.5,Math.cos(a)*sp*(.4+Math.random()),Math.random()*sp*.5,Math.sin(a)*sp*(.4+Math.random()),.5+Math.random()*.5,size*(.5+Math.random()*.7),-2)}}
 const _s=new V3(),_one=new Q4();
 function updPool(P_,dt){let i=0;P_.ps=P_.ps.filter(p=>(p.l-=dt)>0);for(const p of P_.ps){p.v.y-=p.g*dt;p.v.multiplyScalar(p.g<0?.96:1);p.p.addScaledVector(p.v,dt);if(p.p.y<.05&&p.g>0){p.p.y=.05;p.v.y*=-.3;p.v.x*=.6;p.v.z*=.6}
-  const k=p.l/p.L,s=p.s*(p.g<0?(1.3-k*.6):k);_s.set(s,s,s);_m.compose(p.p,_one,_s);P_.im.setMatrixAt(i++,_m)}P_.im.count=i;P_.im.instanceMatrix.needsUpdate=true}
+  const k=p.l/p.L,s=p.s*(p.g<0?(1.3-k*.6):k);_s.set(s,s,s);_m.compose(p.p,_one,_s);P_.im.setMatrixAt(i++,_m)}P_.im.count=i;P_.im.visible=i>0;if(i)P_.im.instanceMatrix.needsUpdate=true}
 const ring=new THREE.Mesh(new THREE.RingGeometry(.85,1,48),new THREE.MeshBasicMaterial({color:0xffd08a,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending}));
 ring.rotation.x=-PI/2;scene.add(ring);let ringT=0;
 

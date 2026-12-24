@@ -136,7 +136,7 @@ function* buildChunk(C,full){const S=C.sink;
     cx/=n;cy/=n;cz/=n;let r=0;for(let i=0;i<n;i++){const e=i*16,sc=Math.max(Math.hypot(M[e],M[e+1],M[e+2]),Math.hypot(M[e+4],M[e+5],M[e+6]),Math.hypot(M[e+8],M[e+9],M[e+10]));r=Math.max(r,Math.hypot(M[e+12]-cx,M[e+13]-cy,M[e+14]-cz)+sc)}
     const geo=WG[gk].clone?WG[gk].clone():WG[gk];if(THREE.Sphere)geo.boundingSphere=new THREE.Sphere(new V3(cx,cy,cz),r);
     const im=new THREE.InstancedMesh(geo,WM[mk2],n);if(im.instanceMatrix&&im.instanceMatrix.array){im.instanceMatrix.array.set(M);im.instanceMatrix.needsUpdate=true}
-    if(THREE.InstancedBufferAttribute)im.instanceColor=new THREE.InstancedBufferAttribute(CO,3);im.castShadow=!!sh;im.receiveShadow=true;(nr?near:grp).add(im);IMK[kk]=im;yield}
+    if(THREE.InstancedBufferAttribute)im.instanceColor=new THREE.InstancedBufferAttribute(CO,3);im.frustumCulled=true;/* three.js never culls instanced meshes by itself: this city was drawn whole on every map */im.castShadow=!!sh;im.receiveShadow=true;(nr?near:grp).add(im);IMK[kk]=im;yield}
   // merged geometry per material
   const kg=new Set();for(const s of srcs)for(const k in s.GBS)kg.add(k);
   {let n=0;for(const s of srcs)for(const k in MARKC)if(s.GBS[k])n+=s.GBS[k].p.length;

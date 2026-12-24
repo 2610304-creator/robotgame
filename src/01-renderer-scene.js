@@ -19,7 +19,51 @@ const FROT={on:false};
 {const S=THREE.ShaderChunk,c='log2( vFragDepth ) * logDepthBufFC';if(S.logdepthbuf_fragment.includes(c)){S.logdepthbuf_fragment=S.logdepthbuf_fragment.replace(c,'( log2( vFragDepth ) + zOff ) * logDepthBufFC');
   S.logdepthbuf_pars_fragment=S.logdepthbuf_pars_fragment.replace('uniform float logDepthBufFC;','uniform float logDepthBufFC;\n\tuniform float zOff;');
   THREE.Material.prototype.onBuild=function(sh){const m=this;if(!m.isShaderMaterial&&sh.uniforms)sh.uniforms.zOff={get value(){return m.polygonOffset?m.polygonOffsetFactor*1e-5+m.polygonOffsetUnits*6e-6:0}}}}}
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:true});
+// Depth: the map is 14 km deep with plates millimetres apart. A logarithmic depth buffer is exact enough, but it has to write the depth in the
+// fragment shader, and then the GPU can no longer throw hidden pixels away before shading them: in a city fight every pixel was shaded 6 times over.
+// So where the browser has clip control the depth is stored as near/distance in 32 bit floats (reversed: 1 near, 0 far), which is finer still
+// than the logarithm and needs nothing in the fragment shader. The canvas has no float depth, so the frame is drawn into a buffer of its own (4 samples)
+// and copied over at the end (RZ.show). Everything else stays as three.js knows it: the calls below turn its depth values round, and every vertex
+// shader gets a last line that does the same. Without clip control (RZ.on false) the logarithmic buffer stays.
+const RZ={on:false,fb:null,w:0,h:0,show(){}};
+const RZ_GL=(()=>{const A={alpha:false,depth:false,stencil:false,antialias:false,powerPreference:'high-performance'};
+  try{// try it on a canvas of its own first: the copy from the multisampled buffer needs the same colour format as the canvas, and a driver may only claim to have clip control
+    const p=document.createElement('canvas');p.width=p.height=4;const g=p.getContext('webgl2',A);if(!g)return null;let fm=0;
+    if(g.getExtension('EXT_clip_control')&&g.getParameter(g.MAX_SAMPLES)>=4)for(const f of[g.RGBA8,g.RGB8]){while(g.getError());const b=g.createFramebuffer();g.bindFramebuffer(g.FRAMEBUFFER,b);
+      for(const [a,k] of[[g.COLOR_ATTACHMENT0,f],[g.DEPTH_ATTACHMENT,g.DEPTH_COMPONENT32F]]){const r=g.createRenderbuffer();g.bindRenderbuffer(g.RENDERBUFFER,r);g.renderbufferStorageMultisample(g.RENDERBUFFER,4,k,4,4);g.framebufferRenderbuffer(g.FRAMEBUFFER,a,g.RENDERBUFFER,r)}
+      if(g.checkFramebufferStatus(g.FRAMEBUFFER)!==g.FRAMEBUFFER_COMPLETE)continue;g.clearColor(1,0,0,1);g.clear(g.COLOR_BUFFER_BIT);
+      g.bindFramebuffer(g.DRAW_FRAMEBUFFER,null);g.blitFramebuffer(0,0,4,4,0,0,4,4,g.COLOR_BUFFER_BIT,g.NEAREST);g.bindFramebuffer(g.FRAMEBUFFER,null);const px=new Uint8Array(4);g.readPixels(1,1,1,1,g.RGBA,g.UNSIGNED_BYTE,px);
+      if(g.getError()||px[0]!==255||px[1]!==0)continue;
+      const e=g.getExtension('EXT_clip_control'),P=g.createProgram();for(const [k,x] of[[g.VERTEX_SHADER,'#version 300 es\nuniform float z;void main(){gl_Position=vec4(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.,z,1.);}'],[g.FRAGMENT_SHADER,'#version 300 es\nprecision mediump float;uniform vec4 k;out vec4 c;void main(){c=k;}']]){const s=g.createShader(k);g.shaderSource(s,x);g.compileShader(s);g.attachShader(P,s)}
+      g.linkProgram(P);g.useProgram(P);const uz=g.getUniformLocation(P,'z'),uk=g.getUniformLocation(P,'k');e.clipControlEXT(e.LOWER_LEFT_EXT,e.ZERO_TO_ONE_EXT);g.enable(g.DEPTH_TEST);g.depthFunc(g.GREATER);g.clearDepth(0);g.viewport(0,0,4,4);
+      // each [depth, green, blue]; a depth below 0 is cut off, the larger of two tiny depths wins
+      const go=L=>{g.bindFramebuffer(g.FRAMEBUFFER,b);g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT);for(const [z,q,u] of L){g.uniform1f(uz,z);g.uniform4f(uk,0,q,u,1);g.drawArrays(g.TRIANGLES,0,3)}g.bindFramebuffer(g.DRAW_FRAMEBUFFER,null);g.blitFramebuffer(0,0,4,4,0,0,4,4,g.COLOR_BUFFER_BIT,g.NEAREST);g.bindFramebuffer(g.FRAMEBUFFER,null);g.readPixels(1,1,1,1,g.RGBA,g.UNSIGNED_BYTE,px);return px.slice(0,3).map(v=>v>127?1:0).join('')};
+      if(go([[-.1,0,1]])==='100'&&go([[2e-7,1,0],[1e-7,0,1]])==='010'&&!g.getError()){fm=f;break}}
+    const lc=g.getExtension('WEBGL_lose_context');lc&&lc.loseContext();if(!fm)return null;
+    const c=document.createElementNS('http://www.w3.org/1999/xhtml','canvas');c.style.display='block';const gl=c.getContext('webgl2',A);if(!gl)return null;
+    const O={};for(const k of['depthFunc','clearDepth','renderbufferStorage','framebufferRenderbuffer','shaderSource'])O[k]=gl[k].bind(gl);
+    const clip=()=>{const e=gl.getExtension('EXT_clip_control');e.clipControlEXT(e.LOWER_LEFT_EXT,e.ZERO_TO_ONE_EXT)};clip();
+    const FN={[gl.LESS]:gl.GREATER,[gl.LEQUAL]:gl.GEQUAL,[gl.GREATER]:gl.LESS,[gl.GEQUAL]:gl.LEQUAL};
+    gl.depthFunc=f=>O.depthFunc(FN[f]||f);gl.clearDepth=d=>O.clearDepth(1-d);gl.polygonOffset=()=>{};/* zOff below does it, a share of the distance as before */
+    gl.renderbufferStorage=(t,f,w,h)=>O.renderbufferStorage(t,f===gl.DEPTH_STENCIL?gl.DEPTH32F_STENCIL8:f,w,h);
+    // a new depth buffer starts at 1, "far" for everyone else; here far is 0, and three.js draws its environment maps without clearing first
+    gl.framebufferRenderbuffer=(t,a,k,r)=>{O.framebufferRenderbuffer(t,a,k,r);if(a===gl.DEPTH_ATTACHMENT||a===gl.DEPTH_STENCIL_ATTACHMENT){const m=gl.getParameter(gl.DEPTH_WRITEMASK),s=gl.isEnabled(gl.SCISSOR_TEST);
+      gl.depthMask(true);if(s)gl.disable(gl.SCISSOR_TEST);O.clearDepth(0);gl.clear(gl.DEPTH_BUFFER_BIT);gl.depthMask(m);if(s)gl.enable(gl.SCISSOR_TEST)}};
+    // perspective: clip z = near*(far-w)/(far-near), worked out from w alone, so nothing cancels out in the distance; flat views: (w-z)/2
+    gl.shaderSource=(s,x)=>{if(/gl_Position/.test(x)){const m=x.replace(/void\s+main\s*\(\s*(void)?\s*\)/,'void rzMain()');
+      x=(/uniform\s+(highp\s+)?mat4\s+projectionMatrix/.test(x)?m.replace('void rzMain()','uniform float zOff;\nvoid rzMain()')+`\nvoid main(){rzMain();if(projectionMatrix[2][3]!=0.)gl_Position.z=.5*((1.+projectionMatrix[2][2])*gl_Position.w-projectionMatrix[3][2])*exp2(-zOff);else gl_Position.z=.5*(gl_Position.w-gl_Position.z);}`
+        :m+'\nvoid main(){rzMain();gl_Position.z=.5*(gl_Position.w-gl_Position.z);}')}O.shaderSource(s,x)};
+    let rc,rd;const make=()=>{RZ.fb=gl.createFramebuffer();rc=gl.createRenderbuffer();rd=gl.createRenderbuffer();RZ.w=RZ.h=0};make();
+    // called before each frame: the buffer has the size of the canvas and stands in for it (three.js: "the screen" is this buffer)
+    RZ.fit=()=>{const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight,st=renderer.state;if(w===RZ.w&&h===RZ.h)return;RZ.w=w;RZ.h=h;st.bindXRFramebuffer(null);st.bindXRFramebuffer(RZ.fb);gl.bindFramebuffer(gl.FRAMEBUFFER,RZ.fb);
+      for(const [a,k,r] of[[gl.COLOR_ATTACHMENT0,fm,rc],[gl.DEPTH_ATTACHMENT,gl.DEPTH_COMPONENT32F,rd]]){gl.bindRenderbuffer(gl.RENDERBUFFER,r);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,4,k,w,h);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,a,gl.RENDERBUFFER,r)}
+      gl.bindRenderbuffer(gl.RENDERBUFFER,null);renderer.setRenderTarget(null)};
+    // the depth is dropped before the copy and the samples after it: a phone's tile memory then never has to write them out
+    RZ.show=()=>{const w=RZ.w,h=RZ.h;gl.bindFramebuffer(gl.FRAMEBUFFER,RZ.fb);gl.invalidateFramebuffer(gl.FRAMEBUFFER,[gl.DEPTH_ATTACHMENT]);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,null);
+      gl.blitFramebuffer(0,0,w,h,0,0,w,h,gl.COLOR_BUFFER_BIT,gl.NEAREST);gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER,[gl.COLOR_ATTACHMENT0]);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,RZ.fb);gl.bindFramebuffer(gl.READ_FRAMEBUFFER,null)};
+    c.addEventListener('webglcontextrestored',()=>{clip();make()});
+    RZ.on=true;return{canvas:c,context:gl}}catch(_){RZ.on=false;return null}})();
+const renderer=new THREE.WebGLRenderer(RZ.on?{...RZ_GL,antialias:false,logarithmicDepthBuffer:false}:{antialias:true,powerPreference:'high-performance',logarithmicDepthBuffer:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,1.75));
 renderer.outputEncoding=THREE.sRGBEncoding;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.86;
 renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;

@@ -125,12 +125,13 @@ function dentMesh(T,m,hit,dir,depth,seed){const P=m.geometry.attributes&&m.geome
 function* dentJob(J){const{m,isc,seed,dep}=J,hl=J.h,dl=J.d,g=m.geometry,fresh=!m.userData.orig;let G=g;if(fresh){G=tessellate(g,.32*isc,1600);yield 1}
   yield* vertGroups(G);const A=G.attributes.position.array,Cc=G.attributes.color?G.attributes.color.array:null,gi=G.userData.grp,D=fresh?null:new Uint8Array(G.userData.ng);
   let nx=0,ny=0,nz=0,bd=1e9;for(let q=0;q<A.length;q+=3){const d=(A[q]-hl.x)**2+(A[q+1]-hl.y)**2+(A[q+2]-hl.z)**2;if(d<bd){bd=d;nx=A[q];ny=A[q+1];nz=A[q+2]}}
-  yield 1;const R=.7*isc*(.8+seed*.4),R2=R*R;let lo=1e9,hi=-1,mv=0;
+  yield 1;const R=.7*isc*(.8+seed*.4),R2=R*R;let lo=1e9,hi=-1,mv=0,nd=0;
   for(let q=0,v=0;q<A.length;q+=3,v++){const x=A[q],y=A[q+1],z=A[q+2],d2=(x-nx)**2+(y-ny)**2+(z-nz)**2;if(d2>=R2)continue;
     const bowl=(Math.cos(Math.sqrt(d2)/R*PI)+1)/2,cr=_dh(x*6,y*6,z*6,seed),cr2=_dh(x*17,y*17,z*17,seed+3),disp=dep*bowl*(1+.4*cr+.18*cr2),
       ex=dl.x*disp+cr2*.06*bowl*isc,ey=dl.y*disp+cr*.04*bowl*isc,ez=dl.z*disp-cr2*.06*bowl*isc;
     A[q]+=ex;A[q+1]+=ey;A[q+2]+=ez;mv=Math.max(mv,ex*ex+ey*ey+ez*ez);if(v<lo)lo=v;hi=v;if(D){const t=v-v%3;D[gi[t]]=D[gi[t+1]]=D[gi[t+2]]=1}
-    if(Cc){const k=1-.4*bowl-(cr<-.3?.15*bowl:0);for(let j=0;j<3;j++)Cc[q+j]=Math.max(.28,Cc[q+j]*k)}}
+    if(Cc){const k=1-.4*bowl-(cr<-.3?.15*bowl:0);for(let j=0;j<3;j++)Cc[q+j]=Math.max(.28,Cc[q+j]*k)}
+    if((++nd&1023)===0)yield 1}
   yield 1;const nb=yield* smoothJob(G,D);if(hi>=0){upRange(G.attributes.position,lo,hi);if(Cc)upRange(G.attributes.color,lo,hi)}
   G.boundingSphere.radius+=Math.sqrt(mv);J.up=fresh?A.length*12:nb+(hi>=0?(hi-lo+1)*24:0);
   if(fresh){m.userData.orig=g;m.geometry=G;const mat=m.material;if(mat&&!Array.isArray(mat)&&mat.clone){m.userData.origMat=mat;m.material=dentMat(mat)}

@@ -82,7 +82,11 @@ function ow2Kit(G,seed,flat){
   K.ramp=(m,ax,az,ay,bx,bz,by,w,th,t=1)=>{const L=Math.hypot(bx-ax,bz-az),n=Math.max(1,Math.ceil(L/400)),yaw=Math.atan2(bx-ax,bz-az),l=L/n,dy=(by-ay)/n,L3=Math.hypot(l,dy);
     for(let k=0;k<n;k++){const f=(k+.5)/n,my=lerp(ay,by,f);K.box(m,lerp(ax,bx,f),my-th,my,lerp(az,bz,f),w,L3,t,yaw,-Math.asin(dy/L3))}};
   K.flush=()=>{const _m=new THREE.Matrix4(),_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_e=new THREE.Euler(),_s=new THREE.Vector3(),col=new THREE.Color();let ni=0;
-    for(let l=0;l<2;l++){for(const [key,A] of B[l]){const m=key%NM,g=((key-m)/NM)%3,ch=Math.floor(key/(NM*3)),n=NK[l],k=Math.floor(ch/n),q=ch%n,cnt=A.length/9,geo=GEO[g].clone(),mx=x0+(k+.5)*CS[l],mz=z0+(q+.5)*CS[l],ox=flat?0:insO(mx),oz=flat?0:insO(mz);ni+=cnt;
+    // thinly filled chunks go together two by two (5 km), up to 5000 triangles: hundreds of draw calls less for a few boxes more out of view
+    const Q=[[],[]];for(let l=0;l<2;l++)for(const [key,A] of B[l]){const m=key%NM,g=((key-m)/NM)%3,ch=Math.floor(key/(NM*3)),n=NK[l],k=Math.floor(ch/n),q=ch%n;Q[l].push({m,g,k,q,A,mx:x0+(k+.5)*CS[l],mz:z0+(q+.5)*CS[l]})}
+    if(!flat){const M=new Map();for(const e of Q[0]){const s=((e.k>>1)*64+(e.q>>1))*NM*3+e.m*3+e.g;let L=M.get(s);if(!L)M.set(s,L=[]);L.push(e)}Q[0]=[];
+      for(const L of M.values()){const n=L.reduce((a,e)=>a+e.A.length/9,0);if(L.length<2||n*(L[0].g?28:12)>5000){Q[0].push(...L);continue}const e=L[0],A=[];for(const f of L)for(const v of f.A)A.push(v);Q[0].push({m:e.m,g:e.g,A,mx:x0+((e.k>>1)+.5)*CS[0]*2,mz:z0+((e.q>>1)+.5)*CS[0]*2})}}
+    for(let l=0;l<2;l++){for(const {m,g,A,mx,mz} of Q[l]){const cnt=A.length/9,geo=GEO[g].clone(),ox=flat?0:insO(mx),oz=flat?0:insO(mz);ni+=cnt;
       const bb=new THREE.Box3(),hv=new V3();
       const I=new THREE.InstancedMesh(geo,MAT[m],cnt);for(let a=0;a<cnt;a++){const o=a*9;_p.set(A[o]-ox,A[o+1],A[o+2]-oz);_s.set(A[o+3],A[o+4],A[o+5]);_e.set(A[o+8],A[o+7],0,'YXZ');_q.setFromEuler(_e);_m.compose(_p,_q,_s);I.setMatrixAt(a,_m);hv.setScalar(_s.length()*.55);bb.expandByPoint(_s.copy(_p).add(hv));bb.expandByPoint(_s.copy(_p).sub(hv));if(m===14){const md=Math.floor(A[o+6]);col.setRGB(A[o+6]-md,md/4,0)}else col.setScalar(GL(m)?1:A[o+6]);I.setColorAt(a,col)}
       I.instanceMatrix.needsUpdate=true;I.instanceColor.needsUpdate=true;I.receiveShadow=!GL(m);/* three never culls instanced meshes by itself */geo.boundingSphere=bb.getBoundingSphere(new THREE.Sphere());I.frustumCulled=true;if(l){I.visible=false;OW2.lod.push({m:I,x:mx,z:mz})}I.position.set(ox,0,oz);G.add(I)}if(!flat)B[l].clear()}return ni};
@@ -351,7 +355,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
   scene.traverse(o=>{if(o.isInstancedMesh&&!o.instanceColor)o.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count*3).fill(1),3)});
-  yield;ow2GroundInit(G);yield;stillGroup(G,[OW2.sky]);OW2.built=true};
+  yield;ow2GroundInit(G);insOwn(G);yield;stillGroup(G,[OW2.sky]);OW2.built=true};
 function ow2Set(on){if(OW2.on===on)return;OW2.on=on;if(on)ow2Build();OW2.grp.visible=on;document.body.classList.toggle('ow2',on);cyEnv('ow2',on);skyDome.visible=!on;if(on){scene.fog.color.setHex(BCN.FOG);scene.background.copy(scene.fog.color);sun.color.set(0xffc58a);sun.intensity=1.7;if(HEMI){OW2.hc=[HEMI.color.getHex(),HEMI.groundColor.getHex()];HEMI.intensity=.6;HEMI.color.set(0x7391a6);HEMI.groundColor.set(0x3b3026)}}
   else if(HEMI&&OW2.hc){HEMI.color.set(OW2.hc[0]);HEMI.groundColor.set(OW2.hc[1])}applyGfx();if(!on&&OW2W.on){OW2W.on=false;document.body.classList.remove('ow2w');$('ow2m').textContent='캐릭터'}const F=FIGHTERS[0];if(F)F.H.root.visible=!on||CB.on;if(on)shWarm()}
 function ow2Tick(){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&(G.free||CB.on)&&P&&P.pos.x>OW2X-OW2H-500&&P.pos.x<OW2X+OW2H+500);ow2Set(on);if(!on)return;

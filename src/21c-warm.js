@@ -21,7 +21,8 @@ async function shReady({N,M,Q},onp){const sent=new Set(),done=p=>sent.has(p.prog
   for(const m of M)m.dispose()}
 // the first draw of a mesh uploads its buffers and textures and builds the driver's pipeline: done here a few meshes at a time behind the
 // loading bar (in every direction, not only in view), so neither the first frame nor the first look round stalls
-async function drawWarm(onp,L,n=40){const R=o=>o.isMesh||o.isLine||o.isPoints||o.isSprite,vis=()=>{const V=[];scene.traverseVisible(o=>{if(R(o))V.push(o)});return V};
+async function drawWarm(onp,L,n=40){RB.hold++;try{await drawWarm0(onp,L,n)}finally{RB.hold--}}
+async function drawWarm0(onp,L,n){const R=o=>o.isMesh||o.isLine||o.isPoints||o.isSprite,vis=()=>{const V=[];scene.traverseVisible(o=>{if(R(o))V.push(o)});return V};
   // all of what is on show, also what is hidden in it just now: buildings further down the road, swords still sheathed, idle effects, empty instance lists
   if(!L){L=[];for(const c of scene.children)if(c.visible||R(c))c.traverse(o=>{if(R(o))L.push(o)})}else L=[...L];
   for(let i=0;i<L.length;){const t=performance.now(),V=vis(),A=L.slice(i,i+n),U=[];i+=n;for(const o of V)o.visible=false;
@@ -49,5 +50,5 @@ async function bootNeed(k){if(BOOT.want)return false;BOOT.want=k;const show=p=>{
 // the start screen hides the 3D view completely (except beside the robot list), so nothing is drawn behind it and the shaders can wait
 function bootView(){return started||BOOT.done.fight&&$('start').classList.contains('prev')}
 // end of the load: the start screen comes up at once and the rest is got ready in the background
-async function bootWarm(){fxWarmup();for(const k in ALL)scorchPrep(ALL[k].H);/* the wear shaders are part of the robots' materials from the first frame */loop();BOOT.up=true;await nextFrame();await nextFrame();ldSet(1);$('ld').classList.add('hide');dispatchEvent(new Event('resize'));
+async function bootWarm(){fxWarmup();for(const k in ALL)scorchPrep(ALL[k].H);/* the wear shaders are part of the robots' materials from the first frame */rbInit();loop();BOOT.up=true;await nextFrame();await nextFrame();ldSet(1);$('ld').classList.add('hide');dispatchEvent(new Event('resize'));
   const low=navigator.deviceMemory&&navigator.deviceMemory<4;for(const k of low?['fight']:['fight','free','free2']){for(let i=0;i<20;i++)await nextFrame();while(started||BOOT.want||BOOT.busy)await new Promise(r=>setTimeout(r,1500));await bootRun(k)}}

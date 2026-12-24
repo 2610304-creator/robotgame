@@ -33,7 +33,7 @@ function buildParked(V,paint){const far=(()=>{if(!THREE.Matrix3)return null;cons
   PV={far,mFar,NEAR,paint,ZERO:new THREE.Matrix4().compose(new V3(),new Q4(),new V3(0,0,0))};worldBoot()}
 function flushCars(C,list){C.cars=list;if(!PV||!PV.far||!list.length)return;const im=new THREE.InstancedMesh(PV.far.clone(),PV.mFar,list.length);let cx=0,cz=0;
   list.forEach((c,i)=>{c.m=new THREE.Matrix4().compose(new V3(c.x,c.y,c.z),new Q4().setFromEuler(new THREE.Euler(0,c.ry,0)),new V3(1,1,1));im.setMatrixAt(i,c.m);im.setColorAt(i,new THREE.Color(PV.paint[c.v]));c.im=im;c.ci=i;cx+=c.x;cz+=c.z});
-  cx/=list.length;cz/=list.length;let r=0;for(const c of list)r=Math.max(r,Math.hypot(c.x-cx,c.z-cz)+3);if(THREE.Sphere)im.geometry.boundingSphere=new THREE.Sphere(new V3(cx,1,cz),r);
+  cx/=list.length;cz/=list.length;let r=0;for(const c of list)r=Math.max(r,Math.hypot(c.x-cx,c.z-cz)+3);if(THREE.Sphere){im.geometry.boundingSphere=new THREE.Sphere(new V3(cx,1,cz),r+Math.max(...list.map(c=>Math.abs(c.y-1))));im.frustumCulled=true}
   im.instanceMatrix.needsUpdate=true;if(im.instanceColor)im.instanceColor.needsUpdate=true;im.castShadow=true;im.receiveShadow=true;C.near.add(im)}
 function updParked(cam,dt){if(!PV||!PV.NEAR)return;plt+=dt;if(!parkDirty&&Math.hypot(cam.x-plx,cam.z-plz)<6&&plt<.6)return;plt=0;plx=cam.x;plz=cam.z;parkDirty=false;
   const now=new Set(),R=65,ci=Math.floor((cam.x+HALF)/CS),cj=Math.floor((cam.z+HALF)/CS);
@@ -42,7 +42,7 @@ function updParked(cam,dt){if(!PV||!PV.NEAR)return;plt+=dt;if(!parkDirty&&Math.h
   for(const c of now)if(!parkNear.has(c)){c.im.setMatrixAt(c.ci,PV.ZERO);dirty.add(c.im)}
   for(const im of dirty)im.instanceMatrix.needsUpdate=true;parkNear=now;const n=[0,0,0,0,0];
   for(const c of now){const k=c.v;if(n[k]>=40){c.im.setMatrixAt(c.ci,c.m);c.im.instanceMatrix.needsUpdate=true;continue}PV.NEAR[k].setMatrixAt(n[k]++,c.m)}
-  PV.NEAR.forEach((im,k)=>{im.count=n[k];im.instanceMatrix.needsUpdate=true})}
+  PV.NEAR.forEach((im,k)=>{im.count=n[k];im.visible=n[k]>0;im.instanceMatrix.needsUpdate=true})}
 
 function lamp(x,z,nx,nz,y=PAD,h=9){brkBegin('pole',x,z,y,h);lamp0(x,z,nx,nz,y,h);brkEnd()}
 function lamp0(x,z,nx,nz,y=PAD,h=9){wI('cylM',x,y+h/2,z,.22,h,.22,0x5d6268);const ax=Math.abs(nx)>.5;

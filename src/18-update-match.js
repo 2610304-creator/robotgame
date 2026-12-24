@@ -112,8 +112,9 @@ function footprint(F){const P=F.P,H=F.H,md=P.mode==='car'?(P.K<.02?'car':null):(
   if(md&&!H._fp[k]){const R=H.root,rs=R.rotation.clone(),rp=R.position.clone();R.rotation.set(0,0,0);R.position.copy(P.pos);R.updateMatrixWorld(true);const B=new THREE.Box3().setFromObject(R);R.rotation.copy(rs);R.position.copy(rp);R.updateMatrixWorld(true);
     const hx=(B.max.x-B.min.x)/2,hz=(B.max.z-B.min.z)/2,cx=(B.max.x+B.min.x)/2-P.pos.x,cz=(B.max.z+B.min.z)/2-P.pos.z,L=hz>hx*1.3?hz-hx:0;
     // radius: the farthest vertex from the centre line (plus 5% for limbs swinging out while moving), so corners (shoulder wheels, bumpers) are inside too
-    let r=0;const v=new V3();R.rotation.set(0,0,0);R.position.copy(P.pos);R.updateMatrixWorld(true);
-    R.traverse(m=>{if(!m.isMesh||!m.visible)return;const pa=m.geometry.attributes.position;for(let i=0;i<pa.count;i++){v.fromBufferAttribute(pa,i).applyMatrix4(m.matrixWorld);const dx=v.x-P.pos.x-cx,dz=v.z-P.pos.z-cz-clamp(v.z-P.pos.z-cz,-L,L);r=Math.max(r,Math.hypot(dx,dz))}});
+    let r=0;R.rotation.set(0,0,0);R.position.copy(P.pos);R.updateMatrixWorld(true);
+    R.traverse(m=>{if(!m.isMesh||!m.visible)return;const pa=m.geometry.attributes.position,A=pa.array,e=m.matrixWorld.elements,a0=e[0],a4=e[4],a8=e[8],ox=e[12]-P.pos.x-cx,b2=e[2],b6=e[6],b10=e[10],oz=e[14]-P.pos.z-cz,n=pa.count*3;
+      for(let i=0;i<n;i+=3){const x=A[i],y=A[i+1],z=A[i+2],dx=a0*x+a4*y+a8*z+ox;let dz=b2*x+b6*y+b10*z+oz;dz=dz>L?dz-L:dz<-L?dz+L:0;const q=dx*dx+dz*dz;if(q>r)r=q}});r=Math.sqrt(r);
     R.rotation.copy(rs);R.position.copy(rp);R.updateMatrixWorld(true);
     r=r*1.05+.05;H._fp[k]=L?{c:[-1,-.5,0,.5,1].map(f=>[cx,cz+f*L]),r}:{c:[[cx,cz]],r}}
   return H._fp[k]||H._fp[(P.mode==='car'?'car':'robot')+H.HSC]||null}
