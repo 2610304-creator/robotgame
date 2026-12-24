@@ -24,3 +24,13 @@ The joint covers (`chest|waist`) are measured against the standing pose; after a
 - `src/19-pose-transform.js` tips the whole body about its feet towards the push it gets (`bodyLean`, `LEAN`): starts, stops, bends. Everything above the ankles moves as one, so it cannot make parts meet.
 - `view/plot.py walk,run 0 out.png` stick figures and joint curves; `view/loco.js`, `view/act.js` filmstrips in the game.
 - Slabshot's shoulder caps meet the chest beyond .4 of arm spread: keep `ab` low in `HEAVY`.
+
+## Attacks (V339): the blow starts at the ground
+
+- `clips.py` holds trunk, arms, pelvis and the kicking leg of every attack (side R strikes; mirrored for the other side): hips coil, fire first, trunk and
+  fist follow, the body settles over the braced front leg.
+- `src/19d-attack-feet.js` does the standing legs in the game. Table `AFP`: footwork of each move (step, push, pass, cut, kick, fly, leap, brace).
+  `atkSide()` picks the striking hand or leg from the foot that is in front (called where an attack starts), `aftPlan()` lists the steps, `aftFoot()` moves
+  a foot (planted = fixed to the ground), `aftCatch()` brings the rear foot through while the body still slides, `aftLegs()` solves the legs onto the feet.
+- Walking under an ultimate uses the legs of the locomotion clips (`locoLegs` in `src/19-pose-transform.js`); standing uses the `brace` footwork.
+- `view/atk.js page out.jpg type "jab+cross/dist/run/yaw/t0/t1,..." N`: film strips of chains through the game's own `stepFighter`; prints slip of planted feet.

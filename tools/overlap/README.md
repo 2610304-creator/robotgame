@@ -19,3 +19,8 @@ After any change to a panel, armour piece or joint body: repeat from 1. Allowed 
 (wheel arm on the back plate, joint balls in their sockets).
 
 Moving: `fd.js page out.json type loco 0_.9_-.9` and `... type rstr 1_.5_-1` (also in `fdw.js` with the weapon out). `evalall.py group i/n [clips]` tests every solved frame again after a change of `yield.json`; `room.py body i/n clip,clip` measures only these clips.
+
+## Attack chains (V339)
+
+`fd.js` / `fdw.js` mode `atkf`, argument `distance_run[_part/parts]` (e.g. `3_0_0/4` near and standing, `9_1_0/4` far and out of a run): plays every chain through
+the game's own `stepFighter`. `gl.py` lists each touching frame, `ang.py` the joint angles in those frames, `grid.py` a pair over a grid of one joint's angles.

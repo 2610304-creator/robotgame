@@ -8291,7 +8291,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   // no legs: whatever it is doing (attacking, knocked down, getting up, stunned), the hips stay on the ground
   if(P.legLost>1&&P.mode==='robot'&&P.state!=='move'&&P.state!=='hurt'){for(const q of[1,-1]){setT('th'+q,-.15,0,q*.1);setT('kn'+q,0)}hy=Math.max(HIP*.4,Math.min(hy,(P.state==="down"||P.state==="getup")?HIP*.43:HIP*.52))}
   if(P.swT>0&&P.state==='move'){setT('sh-1',-.95,0,-.18);setT('el-1',-.45);if(Math.hypot(P.vel.x,P.vel.z)<.6){setT('sh1',-.25,0,.35);setT('el1',-.6)}}// sword held ready
-  if(P.state==='ultAtk'){rate=ultAtkPose(F,setT);const u=P.st;if(u<UA_T.wind){hy=HIP-.26;hz=-.08}else if(u<UA_T.hit+.18){hy=HIP-(P.uv==='side'?.4:.52);hz=.3}else{hy=HIP-.26;hz=.1}}// the weight goes back, then down onto the front leg
+  if(P.state==='ultAtk'){rate=ultAtkPose(F,setT);clipOn=false;const u=P.st;if(u<UA_T.wind){hy=HIP-.26;hz=-.08}else if(u<UA_T.hit+.18){hy=HIP-(P.uv==='side'?.4:.52);hz=.3}else{hy=HIP-.26;hz=.1}}// the weight goes back, then down onto the front leg
   if(P.state==='ult'&&F.kit==='speed'&&!F.S.noUlt&&P.mode==='robot'){if(spd>.6)locoLegs();rate=ultPose(F,setT,dt);if(spd<=.6)hy=HIP-.14}
   if(F.H.BLD&&F.H.BLD.c>.02&&P.state==='move'&&!(P.climbW>0)&&!(P.landT>0)){rate=Math.max(rate,12);// blades out: standing keeps the plain straight stance, the arms open just enough for the blades to hang clear of the legs; on the move the elbows bend and the blades point down and out past the knees
     const br=Math.sin(time*1.8)*.03,mv2=Math.hypot(P.vel.x,P.vel.z),sw2=clipOn==='loco'?Math.cos(P.ph+1.05)*.35*Math.min(1,mv2/F.S.run):0;/* the arm goes back with the leg of its side in front */for(const q of[1,-1]){if(mv2>.6){setT('sh'+q,-.22+br+q*sw2,0,q*.3);setT('el'+q,-.67)}else setT('sh'+q,0,0,q*(BLADE_ARM+br*.2))}}
@@ -8799,7 +8799,7 @@ function aftLegs(F,dt){const P=F.P,H=F.H,bn=H.bn,A=F.aft,w0=ss(0,1,A.w),k=A.k,FT
     for(let n=0;n<9;n++){const d=_afV.copy(ank(s,p)).applyMatrix4(_afI).sub(th.position);let D=d.length();
       if(D>rmax){if(p<PM&&p>=0&&n<8){p=Math.min(PM,p+.13);continue}d.multiplyScalar(rmax/D);D=rmax}
       kk=clamp(Math.acos(clamp((D*D-la-lb)/2/R,-1,1))+Math.atan2(B,AA),.05,kM);const ck=Math.cos(kk),sk=Math.sin(kk),ey=a.y+b.y*ck-b.z*sk,ez=a.z+b.y*sk+b.z*ck;
-      g=Math.asin(clamp(-d.x/ey,-.55,.55));al=Math.atan2(d.z,d.y)-Math.atan2(ez,ey*Math.cos(g));if(al>PI)al-=2*PI;else if(al<-PI)al+=2*PI;al=clamp(al,-tM,hv?.14:2);if(hv)kk=clamp(kk,.42*ss(.45,.66,-al),.96+.27*ss(.36,.6,-al));
+      g=Math.asin(clamp(-d.x/ey,-.55,.55));al=Math.atan2(d.z,d.y)-Math.atan2(ez,ey*Math.cos(g));if(al>PI)al-=2*PI;else if(al<-PI)al+=2*PI;al=clamp(al,-tM,hv?.14:2);if(hv)kk=clamp(kk,.44*ss(.36,.57,-al),.96+.27*ss(.36,.6,-al));
       const sh=hp+al+kk,q=clamp(p,sh+LM.x[0]+.02,sh+LM.x[1]-.02);if(Math.abs(q-p)<.012)break;p=p+(q-p)*.8}
     f.pr=p;_afQ.setFromEuler(_afE.set(al,0,g));th.quaternion.slerp(_afQ,w);_afQ.setFromEuler(_afE.set(kk,0,0));kn.quaternion.slerp(_afQ,w);th.updateMatrixWorld(true);
     kn.getWorldQuaternion(_afQ2).invert();_afQ.setFromEuler(_afE.set(0,f.yw,0));_afQ2.multiply(_afQ).multiply(_afQ.setFromEuler(_afE.set(p,0,0)));ft.quaternion.slerp(_afQ2,w);ft.updateMatrixWorld(true)}

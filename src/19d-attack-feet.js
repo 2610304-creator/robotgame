@@ -108,7 +108,7 @@ function aftLegs(F,dt){const P=F.P,H=F.H,bn=H.bn,A=F.aft,w0=ss(0,1,A.w),k=A.k,FT
     for(let n=0;n<9;n++){const d=_afV.copy(ank(s,p)).applyMatrix4(_afI).sub(th.position);let D=d.length();
       if(D>rmax){if(p<PM&&p>=0&&n<8){p=Math.min(PM,p+.13);continue}d.multiplyScalar(rmax/D);D=rmax}
       kk=clamp(Math.acos(clamp((D*D-la-lb)/2/R,-1,1))+Math.atan2(B,AA),.05,kM);const ck=Math.cos(kk),sk=Math.sin(kk),ey=a.y+b.y*ck-b.z*sk,ez=a.z+b.y*sk+b.z*ck;
-      g=Math.asin(clamp(-d.x/ey,-.55,.55));al=Math.atan2(d.z,d.y)-Math.atan2(ez,ey*Math.cos(g));if(al>PI)al-=2*PI;else if(al<-PI)al+=2*PI;al=clamp(al,-tM,hv?.14:2);if(hv)kk=clamp(kk,.42*ss(.45,.66,-al),.96+.27*ss(.36,.6,-al));
+      g=Math.asin(clamp(-d.x/ey,-.55,.55));al=Math.atan2(d.z,d.y)-Math.atan2(ez,ey*Math.cos(g));if(al>PI)al-=2*PI;else if(al<-PI)al+=2*PI;al=clamp(al,-tM,hv?.14:2);if(hv)kk=clamp(kk,.44*ss(.36,.57,-al),.96+.27*ss(.36,.6,-al));
       const sh=hp+al+kk,q=clamp(p,sh+LM.x[0]+.02,sh+LM.x[1]-.02);if(Math.abs(q-p)<.012)break;p=p+(q-p)*.8}
     f.pr=p;_afQ.setFromEuler(_afE.set(al,0,g));th.quaternion.slerp(_afQ,w);_afQ.setFromEuler(_afE.set(kk,0,0));kn.quaternion.slerp(_afQ,w);th.updateMatrixWorld(true);
     kn.getWorldQuaternion(_afQ2).invert();_afQ.setFromEuler(_afE.set(0,f.yw,0));_afQ2.multiply(_afQ).multiply(_afQ.setFromEuler(_afE.set(p,0,0)));ft.quaternion.slerp(_afQ2,w);ft.updateMatrixWorld(true)}
