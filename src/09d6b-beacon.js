@@ -3,9 +3,9 @@
 // times as an instanced mesh; three modules one above the other, the full one near the camera, the light one further out.
 // Floodlights: no real lights; every step of the tower lights the metal above it (a term by height in the material).
 // Air: a dusk haze (sky, fog), a painted skyline far behind the real city, a glow round the tower and shafts of light from above.
-const BCN={H:[7,58,128,214,312,420,730,1040,1350,1412,1484,1510,1554],mods:[],shafts:null,line:null,R0:1500,FOG:0x1e272c};
-function bcData(){const t=atob(CT_DATA.d),z=new Uint8Array(t.length);for(let i=0;i<t.length;i++)z[i]=t.charCodeAt(i);const u=SH_INFL(z,new Uint8Array(CT_DATA.n)),hl=u[0]|u[1]<<8|u[2]<<16|u[3]<<24,H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),B={};
-  for(const b of H.b){b.u=u;b.o=4+hl;B[b.name]=b}return B}
+const BCN={H:[7,58,128,214,312,512,715,757,806,824,854],mods:[],shafts:null,line:null,R0:1500,FOG:0x1e272c};
+let BCD=null;function bcData(){if(BCD)return BCD;const t=atob(CT_DATA.d),z=new Uint8Array(t.length);for(let i=0;i<t.length;i++)z[i]=t.charCodeAt(i);const u=SH_INFL(z,new Uint8Array(CT_DATA.n)),hl=u[0]|u[1]<<8|u[2]<<16|u[3]<<24,H=JSON.parse(new TextDecoder().decode(u.subarray(4,4+hl))),B={};
+  for(const b of H.b){b.u=u;b.o=4+hl;B[b.name]=b}return BCD=B}
 // a metal of the tower: its colour and the floodlight; y0 = height of the tower's foot
 function bcMetal(src,col,k,y0){const m=src.clone(),f=src.onBeforeCompile;if(src.defines)m.defines=src.defines;m.extensions=src.extensions;if(col){m.color.set(col);m.roughness=.62;m.metalness=.75;m.envMapIntensity=.7}
   const n=BCN.H.length,L=BCN.H.map(v=>v.toFixed(1)).join(',');
@@ -16,7 +16,7 @@ function bcMetal(src,col,k,y0){const m=src.clone(),f=src.onBeforeCompile;if(src.
     #endif
     vBY=(modelMatrix*q).y-${y0.toFixed(1)};vBN=bn;}`);
     s.fragmentShader=`varying float vBY;varying vec3 vBN;
-    float bcFlood(float y){float h[${n}];${BCN.H.map((v,i)=>`h[${i}]=${v.toFixed(1)};`).join('')}float a=0.;for(int i=0;i<${n};i++){float d=y-h[i];if(d>-.5)a=exp(-max(d,0.)/(i>4&&i<8?95.:32.));}return a;}\n`+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    float bcFlood(float y){float h[${n}];${BCN.H.map((v,i)=>`h[${i}]=${v.toFixed(1)};`).join('')}float a=0.;for(int i=0;i<${n};i++){float d=y-h[i];if(d>-.5)a=exp(-max(d,0.)/(i>3&&i<6?90.:32.));}return a;}\n`+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     {float f=bcFlood(vBY);totalEmissiveRadiance+=diffuseColor.rgb*mix(vec3(.95,.42,.12),vec3(1.5,1.02,.55),f*f)*(${k.toFixed(2)}*(f*(1.-.45*normalize(vBN).y)+.035));}`)
     // the sun's glint stays below the floodlight
     .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular=min(reflectedLight.directSpecular,diffuseColor.rgb*.8);')
@@ -33,14 +33,14 @@ function bcBuild(G){const D=bcData(),MP=shMatsP(),x=OW2X,z=OW2Z,Y=OW2.oct.TOP+1.
   const inst=(g,m,y)=>{const I=new THREE.InstancedMesh(g,m,4),M=new THREE.Matrix4();for(let k=0;k<4;k++)I.setMatrixAt(k,M.makeRotationY(k*PI/2));I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(12).fill(1),3);
     I.position.set(x,y,z);I.frustumCulled=false;I.receiveShadow=true;I.updateMatrixWorld(true);G.add(I);return I};
   const TC={brass:0xb87a2a,steel:0x7d6544,gun:0x43372b,dark:0x1d1916};
-  for(const n of['b200','b201','b202']){const b=D[n],l=D[n+'_l'],y=Y+b.meta.y,q={y,h:n==='b202'?420:n==='b201'?930:420,meta:b.meta};
+  for(const n of['b200','b201','b202']){const b=D[n],l=D[n+'_l'],y=Y+b.meta.y,q={y,h:n==='b202'?285:n==='b201'?403:312,meta:b.meta};
     q.n=b.parts[0].mats.map(m=>inst(bcUV(shGeo(b,m),m.m),near[m.m]||MP[m.m]||MP.gun,y));
     // the light model: its metals keep the tower's colours
     const sv={};for(const k in TC){sv[k]=MP[k];MP[k]=near[k]}const f=ow2BFar(l);for(const k in TC)MP[k]=sv[k];
     q.f=f.map(([g,m])=>inst(g,m===OW2BL.FM.a||m===OW2BL.FM.b?far:m===MP.room?near.room:m,y));BCN.mods.push(q)}
   // ---- glow round the tower ----
   {const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d'),r=g.createRadialGradient(64,64,0,64,64,64);r.addColorStop(0,'rgba(255,190,110,.55)');r.addColorStop(.35,'rgba(235,150,80,.22)');r.addColorStop(1,'rgba(200,120,60,0)');g.fillStyle=r;g.fillRect(0,0,128,128);
-    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true,toneMapped:false,opacity:.62}));s.position.set(x,Y+760,z);s.scale.set(2500,3100,1);G.add(s);const w=new THREE.Sprite(s.material.clone());w.material.color.set(0xc98f5c);w.material.opacity=.3;w.position.set(x,Y+150,z);w.scale.set(8200,3600,1);G.add(w)}/* the tower's own glow, and the wide warm haze low round it */
+    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),blending:THREE.AdditiveBlending,depthWrite:false,fog:false,transparent:true,toneMapped:false,opacity:.62}));s.position.set(x,Y+480,z);s.scale.set(2000,2000,1);G.add(s);const w=new THREE.Sprite(s.material.clone());w.material.color.set(0xc98f5c);w.material.opacity=.3;w.position.set(x,Y+150,z);w.scale.set(8200,3600,1);G.add(w)}/* the tower's own glow, and the wide warm haze low round it */
   // ---- shafts of light: slanted cones, brightest where they are seen flat on, fading out downwards ----
   {const m=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{},
       vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute float k;varying float vK,vU;varying float vT;varying vec3 vN,vV;void main(){vT=uv.y;vU=uv.x;vK=k;vec4 q=viewMatrix*modelMatrix*vec4(position,1.);vN=normalMatrix*normal;vV=-q.xyz;gl_Position=projectionMatrix*q;\n#include <logdepthbuf_vertex>\n}',
@@ -63,11 +63,11 @@ function bcBuild(G){const D=bcData(),MP=shMatsP(),x=OW2X,z=OW2Z,Y=OW2.oct.TOP+1.
         g.fillStyle=col;if(tall)g.fillRect(X-1.5,Hh-y-h*.12,3,h*.12);for(const [a,b,e,l,o] of L){g.fillStyle=`rgba(${l},${o.toFixed(2)})`;g.fillRect(X+a,Hh-b-3,2.4,e+.6)}
         if(sg){g.fillStyle=`rgba(${sg[4]},${(la*.75).toFixed(2)})`;g.fillRect(X+sg[0],Hh-sg[1]-sg[3],sg[2],sg[3])}}}
     const f=g.createLinearGradient(0,0,0,Hh);f.addColorStop(0,'rgba(30,39,44,0)');f.addColorStop(.6,'rgba(30,39,44,.08)');f.addColorStop(.9,'rgba(30,39,44,.6)');f.addColorStop(1,'rgba(30,39,44,1)');g.globalCompositeOperation='source-atop';g.fillStyle=f;g.fillRect(0,0,W,Hh);
-    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.repeat.set(3,1);t.anisotropy=4;
-    const o=BCN.line=new THREE.Mesh(new THREE.CylinderGeometry(3900,3900,2050,72,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));o.position.y=1025-60;o.renderOrder=-.5;o.frustumCulled=false;OW2.sky.add(o)}
+    const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;t.wrapS=THREE.RepeatWrapping;t.repeat.set(7,1);t.anisotropy=4;
+    const o=BCN.line=new THREE.Mesh(new THREE.CylinderGeometry(3900,3900,860,72,1,true),new THREE.MeshBasicMaterial({map:t,transparent:true,side:THREE.BackSide,fog:false,depthWrite:false,toneMapped:false}));o.position.y=430-60;o.renderOrder=-.5;o.frustumCulled=false;OW2.sky.add(o)}
 }
 // the full model of a module near the camera, the light one further out
-function bcTick(){const c=camera.position,d=Math.hypot(c.x-OW2X,c.z-OW2Z);for(const q of BCN.mods){const v=Math.max(0,q.y-c.y,c.y-q.y-q.h),n=Math.hypot(Math.max(0,d-150),v)<BCN.R0;if(q.on!==n){q.on=n;for(const m of q.n)m.visible=n;for(const m of q.f)m.visible=!n}}}
+function bcTick(){const c=camera.position,k=OW2.sky.scale.y;BCN.line.position.y=430-(60+Math.min(1500,Math.max(0,c.y)))/k;const d=Math.hypot(c.x-OW2X,c.z-OW2Z);for(const q of BCN.mods){const v=Math.max(0,q.y-c.y,c.y-q.y-q.h),n=Math.hypot(Math.max(0,d-150),v)<BCN.R0;if(q.on!==n){q.on=n;for(const m of q.n)m.visible=n;for(const m of q.f)m.visible=!n}}}
 // colliders: every octagon as four turned boxes, the buttresses as turned boxes
 function bcCols(rb){const Y=OW2.oct.TOP+1.1;for(const q of BCN.mods){const y=Y+q.meta.y;for(const [A,y0,y1] of q.meta.oct)for(let k=0;k<4;k++)rb(OW2X,OW2Z,2*A,2*A*Math.tan(PI/8),k*PI/4,y+y0,y+y1);
   for(const [a,x,hw,r0,r1,h] of q.meta.fin)for(let k=0;k<4;k++){const t=a+k*PI/2,c=Math.cos(t),s=Math.sin(t),z=-(r0+r1)/2;rb(OW2X+x*c+z*s,OW2Z-x*s+z*c,2*hw,r1-r0,t,y,y+h)}}}

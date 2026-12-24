@@ -1,7 +1,7 @@
-# The golden beacon in the middle of map 2 (V343): a 1770 m art deco tower on the central plaza. The model is one quarter turn (the
+# The golden beacon in the middle of map 2 (V343; V351: 1000 m instead of 1770): an art deco tower on the central plaza. The model is one quarter turn (the
 # avenue face and the corner next to it), drawn four times; three modules one above the other keep the vertices precise.
 #   python3 b200_beacon.py [b200 b201 b202]  -> out/   then: PAT='^b20' DEST=09d6a-city-data.js NAME=CT_DATA node pack.mjs
-# b200 foot and stepped tiers 0-420 m, b201 shaft 420-1350 m with four corner towers, b202 angular crown 1350-1770 m. meta.y is the module's height,
+# b200 foot and stepped tiers 0-312 m, b201 shaft 312-715 m with four corner towers, b202 angular crown 715-1000 m (drawn at CK of its size). meta.y is the module's height,
 # meta.oct lists the solid octagons [apothem, y0, y1] and meta.fin the buttresses [angle, x, half width, r0, r1, height] for the colliders.
 import sys
 from kit import *
@@ -64,13 +64,12 @@ def b200(b):
     tier(b,140,7,58,7,rd=7,rw=5,tip=16,band=26,seed=1)
     tier(b,124,58,128,7,rd=6,rw=4.4,tip=22,band=36,seed=2)
     tier(b,108,128,214,7,rd=6,rw=4,tip=26,band=30,seed=3)
-    tier(b,94,214,312,5,rd=5,rw=3.6,tip=30,band=33,seed=4)
-    tier(b,82,312,420,5,rd=4.5,rw=3,tip=0,band=36,seed=5)
+    tier(b,92,214,312,5,rd=5,rw=3.6,tip=0,band=33,seed=4)
     # corbels that carry the corner towers of the next module
     with b.at((0,0,0),-PI/4):
-        b.hull('gun',[(x*k,y,-r) for x in(-1,1) for (k,y,r) in((8,318,80),(18,404,107),(18,421,107),(18,421,70),(8,318,60))])
-        for x in(-12,0,12):b.beam('brass',(x*.5,322,-81),(x,402,-107.6),4,3)
-        b.box('brass',38,5,9,0,417.4,-104.4,bev=.9,G=GX)
+        b.hull('gun',[(x*k,y,-r) for x in(-1,1) for (k,y,r) in((8,222,88),(18,296,107),(18,313,107),(18,313,70),(8,222,70))])
+        for x in(-12,0,12):b.beam('brass',(x*.5,226,-89),(x,294,-107.6),4,3)
+        b.box('brass',38,5,9,0,309.4,-104.4,bev=.9,G=GX)
     # the avenue face: a tall gate with stacked chevrons
     z=-147
     b.box('dark',40,60,14,0,37,z,bev=0);b.box('glowA',22,40,.4,0,27,z-7.2,bev=0,G=GX)
@@ -108,19 +107,23 @@ def turret(b,y0,y1,r,w,seed):
         b.hull('brass',[(sx*w*.46,y1-1,-r+w*.2+sz*w*.64) for sx in(-1,1) for sz in(-1,1)]+[(sx*w*.2,y1+30,-r+w*.3+sz*w*.2) for sx in(-1,1) for sz in(-1,1)])
         b.cyl('steel',.7,2,60,0,y1+58,-r+w*.3,seg=8,G=GX);b.cyl('glowR',1.4,1.4,3,0,y1+89,-r+w*.3,seg=8)
 def b201(b):
-    H=930
-    tier(b,72,0,310,5,rd=5,rw=4,tip=40,band=46,seed=11);tier(b,64,310,620,5,rd=4.5,rw=3.6,tip=40,band=44,seed=12);tier(b,57,620,H,3,rd=4.5,rw=4,tip=0,band=44,seed=13)
-    turret(b,0,430,88,36,31);turret(b,0,640,72,26,32)
-    # collars with fins at the setbacks
-    for y,A in((292,80),(602,71)):
+    H=403
+    tier(b,72,0,200,5,rd=5,rw=4,tip=34,band=46,seed=11);tier(b,60,200,H,5,rd=4.5,rw=3.4,tip=0,band=44,seed=12)
+    turret(b,0,150,88,36,31);turret(b,0,270,72,26,32)
+    # collar with fins at the setback
+    for y,A in((186,79),):
         for q in(0,1):
             with b.at((0,0,0),-q*PI/4):
                 b.box('brass',2*A*T8,5,12,0,y,-A+6,bev=1.2,G=GX);b.box('dark',2*A*T8-1,3,11,0,y+4,-A+6.4,bev=0,G=GX);b.box('glowA',2*A*T8-3,.7,.5,0,y-3.2,-A+1,bev=0,G=GX)
                 b.hull('brass',[(-4,y-46,-A+6),(4,y-46,-A+6),(-5,y+3,-A-2),(5,y+3,-A-2),(0,y+30,-A+1),(-4,y,-A+9),(4,y,-A+9)])
+CK=.68
 def b202(b):
+    with b.at(sc=(CK,CK,CK)):crown(b)
+    for o in OCT:o[:]=[v*CK for v in o]
+def crown(b):
     # an angular head: two layers of slab plates open outwards from the shaft under a broad flat gallery block, a stepped cap and the masts
-    tier(b,55,0,60,3,rd=3,rw=3,tip=0,band=20,seed=21)
-    for A0,y0,A1,y1,f in((57,-70,96,14,.9),(56,-14,142,62,.93)):
+    tier(b,86,0,60,3,rd=3,rw=3,tip=0,band=20,seed=21)
+    for A0,y0,A1,y1,f in((92,-70,112,14,.9),(88,-14,142,62,.93)):
         OCT.append([A0+(A1-A0)*.5,(y0+y1)/2,y1])
         for q in(0,1):
             with b.at((0,0,0),-q*PI/4):
@@ -153,6 +156,6 @@ def b202(b):
         OCT.append([r0,y0,y1])
     b.cyl('glowR',2,2,4,0,421,0,seg=8)
 if __name__=='__main__':
-    for nm,f,y in(('b200',b200,0),('b201',b201,420),('b202',b202,1350)):
+    for nm,f,y in(('b200',b200,0),('b201',b201,312),('b202',b202,715)):
         if sys.argv[1:] and nm not in sys.argv[1:]:continue
         OCT.clear();FIN.clear();reset();b=Bld(nm);f(b);b.meta=dict(y=y,oct=[[round(v,2) for v in o] for o in OCT],fin=[[round(v,4) for v in o] for o in FIN]);export(b)
