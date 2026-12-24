@@ -1,6 +1,11 @@
-import json,os,math
+import json,os,math,re
 D=os.path.dirname(os.path.abspath(__file__))
 d=json.load(open(os.path.join(D,'mixer.json')))
+import sys
+if sys.argv[1:]:   # python3 mkjs_m.py r_chest r_neck  -> only these groups are taken from the new export, the others stay as they are in the game file
+    J=os.path.join(D,'../../src/08b9-mixer-mesh.js');k=lambda n:n.startswith(tuple(q+'_' for q in sys.argv[1:]))
+    d={**{n:json.loads('{'+re.sub(r'([{,])([a-z]):',r'\1"\2":',v)[1:]) for n,v in re.findall(r'^ (\w+):(\{.*\}),$',open(J).read(),re.M) if not k(n)},**{n:v for n,v in d.items() if k(n)}}
+    d={n:d[n] for n in sorted(d)}
 L=["// ---------- Slabshot (concrete mixer) modelled in Blender (tools/mixer-blender, build_mixer.py) ----------",
    "// t_<part>_<material>: truck pieces in each transforming part's car-mode frame; r_<bone>_<material>: robot body per bone",
    "// (limbs are the right side, mirrored at load).",

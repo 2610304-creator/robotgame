@@ -386,10 +386,14 @@ if want('robot'):
     g='r_waist'
     # ---------------- chest: built around the chassis front section (rails, crossmembers, guards, air tanks) ----------------
     g='r_chest'
-    done(g,'frame',cbox(-.72,.72,-.12,1.0,-.48,-.28,.03))          # back wall behind the rails (inside the way of the shoulder housings)
+    done(g,'frame',cbox(-.72,.72,-.12,.925,-.48,-.28,.03))         # back wall behind the rails (inside the way of the shoulder housings)
     done(g,'gun',cbox(-.46,.46,.02,.83,-.28,.28,.02))              # centre between rails and crossmembers
     done(g,'gun',cbox(-.46,.46,-.12,.02,-.02,.28,.02))
-    done(g,'frame',cbox(-.88,.88,.97,1.0,-.48,.28,.02))             # top deck over the frame
+    # top deck over the frame with an opening round the neck, wide enough for the lowered head to nod and turn; the well in it is lined in tools/mech-blender (m_chest)
+    done(g,'frame',cbox(-.32,.32,.905,1.0,-.48,-.37,.02))
+    for s in (1,-1):
+        done(g,'frame',cbox(min(s*.31,s*.88),max(s*.31,s*.88),.97,1.0,-.48,-.02,.02)); done(g,'frame',cbox(min(s*.31,s*.72),max(s*.31,s*.72),.905,.985,-.48,-.29,.02))
+        done(g,'frame',cbox(min(s*.40,s*.88),max(s*.40,s*.88),.97,1.0,-.03,.28,.02))
     for s in (1,-1):
         X=lambda a,b_:(min(s*a,s*b_),max(s*a,s*b_))
         done(g,'gun',cbox(*X(.72,.88),.62,.95,-.28,.2995,.02))
@@ -406,8 +410,7 @@ if want('robot'):
     # chute turret on the right shoulder blade: post inside the way of the shoulder housing, turntable plate and ring on top
     done(g,'gun',cbox(.46,.775,.98,1.4,-.71,-.45,.02)); done(g,'gun',cbox(.5,.95,1.385,1.47,-.74,-.47,.02)); put(g,'frame',hl(octy(.15,1.45,CH,.82,-.6)))
     # ---------------- neck ----------------
-    g='r_neck'
-    put(g,'gun',hl(octy(.13,0,.05,0,0))); put(g,'dark',hl(octy(.1,.05,.07,0,0))); put(g,'frame',hl(octy(.17,NB,0,0,0)))
+    # m_neck (tools/mech-blender/build_mech.py)
     # ---------------- head: am_head / m_head (tools/mech-blender/build_heads.py)
     # ---------------- shoulder (sh): ball, pauldron top, long upper arm, elbow clevis, wheel axle ----------------
     g='r_sh'
