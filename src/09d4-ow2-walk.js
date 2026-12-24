@@ -14,7 +14,7 @@ function ow2WalkInit(){if(OW2W.grid)return;const g=OW2W.grid=new Map(),CS=OW2W.C
   const T=OW2BL.T;OW2BL.P.forEach((p,i)=>{const t=T[p[0]];add({pl:i,cx:p[5],cz:p[6],hx:t.w/2,hz:t.d/2,c:Math.cos(p[4]),s:Math.sin(p[4])})})
   // raised decks (with their edge streets) and lift towers
   for(const C of OW2.cells){if(C.E>0&&!C.cut)rb(C.x,C.z,C.w+16,C.d+16,C.a,C.E-6,C.E+.25);if(C.lift&&C.E>0)rb(C.x,C.z,24,24,C.a,0,C.E+30)}
-  bcCols(rb);twCols(rb);gavCols(rb);prCols(rb);ow2SolidInit();// (09d4a) every solid piece of the map
+  bcCols(rb);twCols(rb);gavCols(rb);prCols(rb);tnCols(rb);ow2SolidInit();// (09d4a) every solid piece of the map
   // city blocks: the pavement at 0.72 m, the plaza's deck modules (about 0.95 m high as drawn)
   for(const [x,z,a,w,d,y,sm] of OW2.blk)if(!sm)rb(x,z,w,d,a,y,y+(y>300?.95:.73));
   else{const n=Math.ceil(d/24);for(let q=0;q<n;q++){const v0=-d/2+q*d/n,v1=v0+d/n,u1=w/2-RN_T8*(d/2-v1),u=sm*(u1-w/2)/2,v=(v0+v1)/2;rb(x+u*Math.cos(a)+v*Math.sin(a),z-u*Math.sin(a)+v*Math.cos(a),u1+w/2,d/n,a,y,y+.73)}}
