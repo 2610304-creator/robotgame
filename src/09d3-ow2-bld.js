@@ -24,14 +24,15 @@ function ow2BFar(L){const MP=shMatsP(),G={};if(!OW2BL.FM)OW2BL.FM={a:new THREE.M
     const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));
     g.setAttribute('uv',new THREE.BufferAttribute(U,2));g.setIndex(new THREE.BufferAttribute(nv<65536?Uint16Array.from(I):I,1));g.computeBoundingSphere();out.push([g,OW2BL.FM[k]])}
   return out}
-function*ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=OW2BL.P;let sd=4242;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
+function*ow2BldPlan(q){const t0=performance.now(),D={...shData().B,...bcData()},TI={},T=OW2BL.T,P=OW2BL.P;let sd=4242;const rnd=()=>{sd=(sd*16807)%2147483647;return(sd-1)/2147483646};
+  const SB=shData().B;// types made later (the gates, 09d3b) are looked up there
   // type info from the far version: footprint, height, centre of the footprint in model space
-  const ti=bl=>{if(bl in TI)return TI[bl];const L=D[bl+'_l'];if(!L||!D[bl])return TI[bl]=-1;const far=ow2BFar(L),bb=new THREE.Box3();for(const [g] of far){g.computeBoundingBox();bb.union(g.boundingBox)}
+  const ti=bl=>{if(bl in TI)return TI[bl];for(const q of[bl,bl+'_l'])if(!D[q]&&SB[q])D[q]=SB[q];const L=D[bl+'_l'];if(!L||!D[bl])return TI[bl]=-1;const far=ow2BFar(L),bb=new THREE.Box3();for(const [g] of far){g.computeBoundingBox();bb.union(g.boundingBox)}
     T.push({bl,far,w:bb.max.x-bb.min.x,d:bb.max.z-bb.min.z,h:bb.max.y,ox:(bb.min.x+bb.max.x)/2,oz:(bb.min.z+bb.max.z)/2,r:Math.hypot(bb.max.x-bb.min.x,bb.max.z-bb.min.z)/2,n:0});return TI[bl]=T.length-1};
   // footprints as oriented boxes: no building may stand on a road at its level or on another building
   const ob=(x,z,a,w,d)=>[x,z,Math.cos(a),Math.sin(a),w/2,d/2],pr=(O,ux,uz)=>Math.abs(O[2]*ux-O[3]*uz)*O[4]+Math.abs(O[3]*ux+O[2]*uz)*O[5],
     lap=(A,B)=>{for(const [ux,uz] of[[A[2],-A[3]],[A[3],A[2]],[B[2],-B[3]],[B[3],B[2]]])if(Math.abs((A[0]-B[0])*ux+(A[1]-B[1])*uz)>pr(A,ux,uz)+pr(B,ux,uz)-.5)return false;return true},QH=new Map();
-  const hit=(k,x,y,z,yaw)=>{const t=T[k],A=ob(x,z,yaw,t.w,t.d),y1=y+t.h,m=t.r+30;
+  const hit=(k,x,y,z,yaw,pad=0)=>{const t=T[k],A=ob(x,z,yaw,t.w+pad,t.d+pad),y1=y+t.h,m=t.r+30;
     for(let i=Math.floor((x-m)/300);i<=Math.floor((x+m)/300);i++)for(let j=Math.floor((z-m)/300);j<=Math.floor((z+m)/300);j++)for(const n of OW2.rh.get(i*100000+j)||[]){const r=OW2.rd[n];
       if(r[5]<y-3||r[5]>y1+1)continue;const L=Math.hypot(r[2]-r[0],r[3]-r[1]);if(L>1&&lap(A,ob((r[0]+r[2])/2,(r[1]+r[3])/2,Math.atan2(r[2]-r[0],r[3]-r[1]),r[4],L)))return true}
     for(const o of OW2.ob)if(o[5]<y1&&y<o[6]&&segD(x,z,o[0],o[1],o[2],o[3])<t.r+o[4]/2){const L=Math.hypot(o[2]-o[0],o[3]-o[1]);if(lap(A,ob((o[0]+o[2])/2,(o[1]+o[3])/2,Math.atan2(o[2]-o[0],o[3]-o[1]),o[4],L)))return true}
@@ -47,6 +48,7 @@ function*ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
   const nearXB=(x,z,r)=>XB.some(([qx,qz])=>Math.hypot(qx-x,qz-z)<r+110);
   // height under a bridge from a platform to a skyway
   const capBR=(x,z,r,h,y)=>{for(const B of OW2.BR||[]){const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz,t=clamp(((x-B.ax)*dx+(z-B.az)*dz)/L2,0,1);if(Math.hypot(B.ax+dx*t-x,B.az+dz*t-z)<r+20)h=Math.min(h,lerp(B.ay,B.yc??B.by,t)-16-y)}return h};
+  const X={};// what the second plan (09d3a) adds: its tests
   // fill part of a block: (u,v) its centre and (w,d) its size in the block's frame, (BW,BD) the block's size
   const fill=(C,u,v,w,d,y,hMax,list,dep)=>{const c=Math.cos(C.a),s=Math.sin(C.a),x=C.x+u*c+v*s,z=C.z-u*s+v*c;if(nearXB(x,z,Math.hypot(w,d)/2))return;
     const e=[[C.d/2+v,0],[C.d/2-v,PI],[C.w/2+u,PI/2],[C.w/2-u,-PI/2]].sort((p,q)=>p[0]-q[0]),cand=[];
@@ -58,7 +60,7 @@ function*ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
     // weighted draw (fewer of a kind already in the city weigh more); one that would stand on a road gives way to the next, and if none fits the part is cut again
     const pool=good.length?good:cand.sort((p,q)=>q[2]-p[2]).slice(0,2),wt=q=>q[2]/(1+T[q[0]].n/30);
     while(pool.length){let tot=0;for(const q of pool)tot+=wt(q);let r=rnd()*tot,pi=0;for(;pi<pool.length-1;pi++){r-=wt(pool[pi]);if(r<=0)break}const pk=pool.splice(pi,1)[0];
-      if(!hit(pk[0],x,y,z,C.a+pk[1])){put(pk[0],x,y,z,C.a+pk[1]);return}}
+      if(!hit(pk[0],x,y,z,C.a+pk[1],X.open?1:0)&&(!X.open||X.open(pk[0],x,z,C.a+pk[1]))){put(pk[0],x,y,z,C.a+pk[1]);if(OW2R.OUT.has(T[pk[0]].bl))P[P.length-1][7]=[C,u,v,w,d,y,hMax,list];return}}
     if(dep<4&&Math.max(w,d)>=60){if(w>=d){fill(C,u-w/4,v,w/2,d,y,hMax,list,dep+1);fill(C,u+w/4,v,w/2,d,y,hMax,list,dep+1)}else{fill(C,u,v-d/4,w,d/2,y,hMax,list,dep+1);fill(C,u,v+d/4,w,d/2,y,hMax,list,dep+1)}}};
   const drop=new Set();
   let nc=0;for(const C of OW2.cells){if(++nc%12===0)yield;const n0=P.length,list=OW2B_Z[C.t]||OW2B_Z.mid,hz=(OW2B_H[C.t]||170)*(C.r<3200?1:C.r<6000?.85:.65);
@@ -73,8 +75,15 @@ function*ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
     const list=L.zone==='fr'&&OW2B_Z[L.kind];if(!list)continue;const R=Math.hypot(L.w,L.d)/2+30,ok=list.map(ti).filter(k=>k>=0&&T[k].r<=R);
     while(ok.length){const k=ok.splice(Math.floor(rnd()*ok.length),1)[0],yaw=(L.yaw||0)+Math.floor(rnd()*4)*PI/2;if(!hit(k,L.x,L.base,L.z,yaw)){put(k,L.x,L.base,L.z,yaw);break}}}
   if(drop.size){const Q=P.filter((_,i)=>!drop.has(i));OW2BL.plaza=[...drop].map(i=>T[P[i][0]].bl).join(' ');P.length=0;for(const p of Q)P.push(p);for(const t of T)t.n=0;for(const p of P)T[p[0]].n++}
-  // spatial hash (400 m) and the instanced meshes: per building a near set (full model, per material) and a far set
-  for(let i=0;i<P.length;i++){const q=Math.floor(P[i][5]/400)*100000+Math.floor(P[i][6]/400);if(!OW2BL.H.has(q))OW2BL.H.set(q,[]);OW2BL.H.get(q).push(i)}
+  // spatial hash (400 m)
+  const hash=()=>{OW2BL.H.clear();for(const t of T)t.n=0;for(let i=0;i<P.length;i++){const q=Math.floor(P[i][5]/400)*100000+Math.floor(P[i][6]/400);if(!OW2BL.H.has(q))OW2BL.H.set(q,[]);OW2BL.H.get(q).push(i);T[P[i][0]].n++}};hash();
+  // the towers are planned round this first plan, then single places change: no more loose road pieces, and streets with fronts (09d3a)
+  yield*twPlan(bcData(),q);
+  Object.assign(X,{P,T,ti,hit,put,fill,q,capBR,seg:(ax,az,bx,bz,w,e=0)=>TW_OB((ax+bx)/2,(az+bz)/2,Math.atan2(bx-ax,bz-az),w,Math.hypot(bx-ax,bz-az)+e),
+    reset:()=>{QH.clear();for(const p of P){const t=T[p[0]],k=Math.floor(p[5]/200)*100000+Math.floor(p[6]/200);if(!QH.has(k))QH.set(k,[]);QH.get(k).push([ob(p[5],p[6],p[4],t.w,t.d),p[2],p[2]+t.h])}},
+    lapRoad:(x,z,a,w,d)=>{const A=ob(x,z,a,w,d);for(const n of OW2.rh.get(Math.floor(x/300)*100000+Math.floor(z/300))||[]){const r=OW2.rd[n];if(r[5]>1)continue;const L=Math.hypot(r[2]-r[0],r[3]-r[1]);if(L>1&&lap(A,ob((r[0]+r[2])/2,(r[1]+r[3])/2,Math.atan2(r[2]-r[0],r[3]-r[1]),r[4],L)))return true}return false}});
+  yield*ow2RowPlan(X);hash();
+  // the instanced meshes: per building a near set (full model, per material) and a far set
   // the old buildings are held darker than in the showroom, their roofs most, and take the street's light
   const WM={},OM=new Map(),old=m=>{if(m.type!=='MeshStandardMaterial'||m===MP.room||m===MP.win||m===MP.sign||m===MP.glass)return m;if(!OM.has(m))OM.set(m,stMat(m,{dark:.05,top:.5}));return OM.get(m)},G=OW2BL.G=new THREE.Group();OW2.grp.add(G);const MP=shMatsP(),mk=(geo,mat,A,cap)=>{const I=new THREE.InstancedMesh(geo,mat,cap);I.instanceMatrix=A;I.count=0;I.visible=false;I.frustumCulled=false;
     I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);G.add(I);return I};

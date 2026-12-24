@@ -347,10 +347,10 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   for(const [x,z,a] of GATES)lot({kind:'gate',zone:'core',x,z,w:190,d:26,yaw:a,base:0,hMin:188,hMax:190});
   lot({kind:'tether',zone:'core',x:TX,z:TZ,w:300,d:300,yaw:0,base:0,hMin:1500,hMax:1510});
   for(const sx of[-1,1])for(const sz of[-1,1]){const e=sx>0&&sz>0?84:0;/* beside the grand avenue, not in it */lot({kind:'obelisk',zone:'core',x:cx+sx*470+e,z:cz+sz*470-e,w:30,d:30,yaw:0,base:TOP,hMin:150,hMax:150})}
-  OW2.BR=BR;yield*ow2BldPlan();yield;
+  OW2.BR=BR;yield*ow2BldPlan({octR,avLat,inShaft,nearEX,DIS});yield;
   // the plaza wall: four petals over the four ramp avenues, which pass through their gates
   OW2.pw=pwAdd(G,[0,1,2,3].map(k=>({x:cx,y:TOP+1.1,z:cz,a:k*PI/2})));
-  yield;bcBuild(G);gavBuild(G);yield*twBuild(G,{octR,avLat,inShaft,nearEX});yield;yield*sgBuild(G);yield;yield*stBuild(G,{octR,inShaft,nearEX});yield;airBuild(G);
+  yield;bcBuild(G);gavBuild(G);yield*twBuild(G);yield;yield*sgBuild(G);yield;yield*stBuild(G,{octR,inShaft,nearEX});yield;airBuild(G);
   OW2.stat={map:K.flush(),lots:OW2.lots.length,blocks:nb,bridges:BR.length,decks:DIS.filter(D=>D.E).length};G.visible=false;
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program

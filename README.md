@@ -109,3 +109,12 @@ Speed (V358). Measure first (calls, triangles, time without drawing, uploads per
 - Robots (`RB`, `20d-robot-batch.js`): parts with one material are one draw call, the shadow a few more. The meshes stay the truth: change them as ever, only their layer
   mask is taken away. A part that no longer looks as copied falls out of its group; dented panels are copied into a second store; panels that bend (08l) bend in the
   vertex shader. `RB.hold=1` draws everything one by one, which is the way to compare pictures. Never dispose a geometry whose attributes others use.
+
+
+Streets with fronts (V359, `src/09d3a-ow2-rows.js`, gates `09d3b-ow2-gates.js`, models `tools/showroom-blender/b260_row.py`: `PAT='^b2[0-6]' DEST=09d6a-city-data.js
+NAME=CT_DATA node pack.mjs`): `ow2BldPlan` still sets one exhibit into the middle of a block and the towers are planned round that, so nothing outside the changed places
+moves; then `ow2RowPlan` changes single places. (1) Road and track pieces that joined no street (`OW2R.OUT`: b06, b12, b08) give way to buildings; six round gates stand
+across real streets instead (`OW2_GATES`, the model without its own road, checked again at load, result in `OW2BL.gates`). (2) Trial district, the industrial one at the grand
+avenue: corner buildings first (b260, its cut corner to the crossing), then rows 7 m behind the kerb with 1.6-3 m between buildings, gateways into the yard, one block in seven
+open on one side; loose towers move up to the building line. Kerb with a front within 20 m there: 6 -> 73 %. All of it is tested against roads, buildings, towers,
+skyways, bridges, canals and shafts. (3) Buildings stand on the pavement again (0.7 m; they hovered 0.4 m since V357).
