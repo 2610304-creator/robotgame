@@ -137,7 +137,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   const DT={core:{lot:[50,100],h:[90,420],gap:10},mid:{lot:[32,82],h:[24,144],gap:4},old:{lot:[20,40],h:[12,48],gap:0},slab:{lot:[24,60],h:[48,216],gap:6},
     ind:{big:1,h:[12,110]},hab:{big:1,h:[60,220]},park:{big:1,h:[0,40]}};
   OW2.cells=[];OW2.ob=[];OW2.svc=[];OW2.CAN=CAN;const T8=Math.SQRT2-1,seam=v=>v*T8,SF=AP[2]+SB[SB.length-1][1];
-  const VL=[],SV=[],VR=[],addV=(v,w,r)=>{VL.push(v);SV.push(w);VR.push(r)},rows=(a,b,n,can)=>{let w=0;for(let q=1;q<n;q++)w+=q%2?20:q===can?76:30;const d=(b-a-w)/n;let v=a;for(let q=1;q<n;q++){const e=q%2?20:q===can?76:30;v+=d;addV(v+e/2+(q%2?rr(-9,9):0),e,q===can?2:0);v+=e}};
+  const VL=[],SV=[],VR=[],addV=(v,w,r)=>{VL.push(v);SV.push(w);VR.push(r)},rows=(a,b,n,can)=>{let w=0;for(let q=1;q<n;q++)w+=q%2?20:q===can?76:30;const d=(b-a-w)/n;let v=a;for(let q=1;q<n;q++){const e=q%2?20:q===can?76:30;v+=d;addV(v+e/2+(q%2?rr(-9,9):VL.length===10?32:0),e,q===can?2:0);/* line 10 clears the foot of the grand avenues' ramps */v+=e}};
   addV(SF+40,30,0);rows(SF+55,2165,4);addV(2200,70,1);rows(2235,4765,14,8);addV(4800,70,1);rows(4835,7765,16);addV(7800,70,1);rows(7835,8545,4);addV(8560,30,0);
   {const v=VL[VR.indexOf(2)];for(let i=0;i<8;i++)CAN.push([...octP(v,i),...octP(v,i+1)])}
   const WG=[];for(let k=0;k<AV;k++){const a=k*PI/4,c=Math.cos(a),s=Math.sin(a),side=()=>{const L=[];let p=45;for(let q=1;p<3700;q++){const w=q%2?20:30;p+=rr(205,262);L.push([p+w/2,w]);p+=w}return L},N=side(),P=side();
