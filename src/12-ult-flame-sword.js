@@ -168,7 +168,7 @@ function ultSword(F,dt){const P=F.P,t=P.st,i=F.inp,S=F.S;
   const onG=P.pos.y<=(P.gy||0)+.05,mag=(G.state==='fight'||G.free)?i.mag:0,ts=mag>.1?(mag>.82?S.run*.75:S.walk*.8*(mag/.82)):0,k=1-Math.exp(-(onG?10:3)*dt);
   const dx=mag>.1?i.x/mag:0,dz=mag>.1?i.z/mag:0;P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k)
   if(t>SW_T.grip+.25){P.state='move';P.swT=SWORD_TIME;P.uvN=0}}
-function startUltAtk(F){F.tgtForce=true;const P=F.P;if(!enUse(F,2))return;P.uv=(P.uvN=(P.uvN|0)+1)%2?'side':'down';P.state='ultAtk';P.st=0;P.hitDone=false;steerFace(F);try{sfx.swing()}catch(e){}}
+function startUltAtk(F){F.tgtForce=true;const P=F.P;if(!enUse(F,2))return;P.uv=(P.uvN=(P.uvN|0)+1)%2?'side':'down';P.state='ultAtk';P.st=0;P.hitDone=false;steerFace(F);atkSide(F);try{sfx.swing()}catch(e){}}
 function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
   if(t<UA_T.wind)faceOpp(F,.35);
   if(t<UA_T.hit){P.vel.x=f.x*7*s;P.vel.z=f.z*7*s}else{P.vel.x*=Math.pow(.01,dt);P.vel.z*=Math.pow(.01,dt)}
@@ -183,11 +183,11 @@ function ultAtk(F,dt){const P=F.P,s=F.H.HSC,f=fwd(F);P.st+=dt;const t=P.st;
 // pose overrides for the ultimate (right hand = -1 holds the sword)
 function ultAtkPose(F,setT){const P=F.P,t=P.st,R=-1,Lh=1,w=t<UA_T.wind,k=!w&&t<UA_T.hit+.18;
   if(P.uv==='side'){const TW=1.57;/* upper arm twisted 90° left: the bent forearm and blade lie flat across the body, then the elbow and torso unwind left -> right */
-    if(w){setT('chest',.1,.48);setT('waist',.05,.37);setT('hips',0,.15);setT('sh'+R,-1.45,TW-.37,0);setT('el'+R,-1.55);setT('sh'+Lh,-.7,0,Lh*.35);setT('el'+Lh,-1.5);setT('th'+Lh,-.3);setT('kn'+Lh,.5);setT('th'+R,.25)}
+    if(w){setT('chest',.1,.48);setT('waist',.05,.37);setT('hips',0,.15);setT('sh'+R,-1.6,TW-.87,R*-.03);setT('el'+R,-1.55);setT('sh'+Lh,-.6,-.1,Lh*.6);setT('el'+Lh,-1.4);setT('th'+Lh,-.3);setT('kn'+Lh,.5);setT('th'+R,.25)}
       else if(k){setT('chest',.15,-.4);setT('waist',.05,-.4);setT('hips',0,-.12);setT('sh'+R,-1.5,TW,0);setT('el'+R,-.1);setT('sh'+Lh,-.2,0,Lh*.75);setT('el'+Lh,-.7);setT('th'+R,-.55);setT('kn'+R,.55);setT('th'+Lh,.35)}
-      else{setT('chest',.1,-.4);setT('waist',0,-.15);setT('sh'+R,-1.35,TW,0);setT('el'+R,-.05)}}
+      else{setT('chest',.1,-.4);setT('waist',0,-.15);setT('sh'+R,-1.3,TW-.3,R*.14);setT('el'+R,-.05);setT('sh'+Lh,-.2,0,Lh*.5);setT('el'+Lh,-.6)}}
   else{if(w){for(const q of[1,-1]){setT('sh'+q,-3.1,0,q*.08);setT('el'+q,-.6)}setT('chest',-.4);setT('waist',-.15);setT('th'+R,.3);setT('th'+Lh,-.5);setT('kn'+Lh,.5)}
-      else if(k){for(const q of[1,-1]){setT('sh'+q,-1,0,q*.08);setT('el'+q,-.1)}setT('chest',.75);setT('waist',.3);setT('neck',-.35);setT('th'+R,-.9);setT('kn'+R,1.0);setT('th'+Lh,.4);setT('kn'+Lh,.45)}
+      else if(k){for(const q of[1,-1]){setT('sh'+q,-1.18,0,q*.1);setT('el'+q,-.1)}setT('chest',.72);setT('waist',.3);setT('neck',-.35);setT('th'+R,-.9);setT('kn'+R,1.0);setT('th'+Lh,.4);setT('kn'+Lh,.45)}
       else{setT('sh'+R,-1.1,0,R*.15);setT('el'+R,-.3);setT('chest',.25)}}
   return k?34:22}
 function ultPose(F,setT,dt=1/60){const P=F.P,t=P.st,R=-1,Lh=1,g=SW_T.grip,sp=Math.hypot(P.vel.x,P.vel.z);let rate;
@@ -198,8 +198,6 @@ function ultPose(F,setT,dt=1/60){const P=F.P,t=P.st,R=-1,Lh=1,g=SW_T.grip,sp=Mat
   else if(t<g+.12){setT('sh'+R,-2.4,0,R*.18);setT('el'+R,-.75);setT('sh'+Lh,-.45,0,Lh*.5);setT('el'+Lh,-1.2);setT('chest',.06,R*.1);setT('neck',.15);
     if(sp<.6)for(const q of[1,-1]){setT('th'+q,-.38,0,q*.2);setT('kn'+q,.75);setT('ft'+q,-.3)}rate=30}
   else{const u=ss(g+.12,g+.25,t);setT('sh'+R,lerp(-2.0,-.95,u),0,R*lerp(.5,.18,u));setT('el'+R,lerp(-1.1,-.45,u));setT('sh'+Lh,-.3,0,Lh*.4);setT('el'+Lh,-.9);setT('chest',.05,R*.2*(1-u));setT('neck',0);rate=18}
-  // legs: walk/run cycle if moving, otherwise a firm stance
-  if(sp>.6){P.ph+=dt*(4.2+sp*.5);const s1=Math.sin(P.ph),c1=Math.cos(P.ph);{const st=Math.sign(s1);if(st!==F.lastStep){F.lastStep=st;try{sfx.step(false)}catch(e){}}}
-    for(const q of[1,-1]){setT('th'+q,-q*s1*.6-.15,0,q*.08);setT('kn'+q,.3+.9*Math.max(0,q*c1));setT('ft'+q,-.12)}}
-  else if(!(t>=g-.12&&t<g+.12))for(const q of[1,-1]){setT('th'+q,-.18,0,q*.2);setT('kn'+q,.3);setT('ft'+q,-.1)}
+  // legs: the run of the clips if moving (pose()), otherwise a firm stance with the feet set apart (19d)
+  if(sp<=.6&&!(t>=g-.12&&t<g+.12))for(const q of[1,-1]){setT('th'+q,-.18,0,q*.2);setT('kn'+q,.3);setT('ft'+q,-.1)}
   return rate}

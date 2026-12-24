@@ -248,10 +248,11 @@ def stairs(kind, heavy, k, legL=2.79):
 
 # ---------------------------------------------------------------- stances
 STAND = dict(hp=(0, -.03, 0), fR=foot(.02, .1, yaw=.12), fL=foot(.02, -.08, yaw=.12), shR=(-.03, 0, .13), shL=(-.03, 0, .13), elR=-.12, elL=-.12)
-# fist stance: side R is the rear side (power hand); hips turned so R sits back, fists up by the chin
-HS = dict(hp=(0, -.26, 0), hips=(0, .18, 0), waist=(.04, .04, 0), chest=(.18, .1, 0),
+# fist stances: HS side R (the striking one) is the rear side, HL side R is in front; fists up by the chin
+HS = dict(hp=(0, -.2, 0), hips=(0, .2, 0), waist=(.04, .04, 0), chest=(.18, .08, 0),
           shR=(-1.15, 0, .12), elR=-2.0, shL=(-1.22, 0, .1), elL=-2.0,
-          fR=foot(.3, -.78, yaw=.45), fL=foot(.2, .58, yaw=.12))
+          fR=foot(.26, -.62, yaw=.45), fL=foot(.18, .5, yaw=.12))
+HL = P(HS, hips=(0, -.2, 0), waist=(.04, -.04, 0), chest=(.18, .1, 0), fR=foot(.18, .5, yaw=.12), fL=foot(.26, -.62, yaw=.45))
 def _n(a):
     l = math.sqrt(sum(x * x for x in a)); return [x / l for x in a]
 
@@ -273,10 +274,10 @@ HERO = P(_ST, hp=(0, 0, 0), shR=(0, 0, .06), elR=-.04, shL=(0, 0, .06), elL=-.04
 THUG = P(_ST, hp=(0, 0, 0), shR=(0, 0, .09), elR=-.04, shL=(0, 0, .09), elL=-.04,
          fR=foot(.12, 0, yaw=.18), fL=foot(.12, 0, yaw=.18))
 VILLAIN = P(_ST, hp=(0, 0, 0), shR=(0, 0, .09), elR=-.04, shL=(0, 0, .09), elL=-.04, fR=foot(.16, 0, yaw=.18), fL=foot(.16, 0, yaw=.18))
-# blade stance: lead side R forward, low and wide, blades crossed in an X in front of the chest
-SB = dict(hp=(0, -.3, 0), hips=(0, -.15, 0), waist=(.06, .05, 0), chest=(.18, .25, 0),
+# blade stance: square to the enemy (either foot may be in front), low, blades crossed in an X in front of the chest
+SB = dict(hp=(0, -.26, 0), hips=(0, 0, 0), waist=(.06, 0, 0), chest=(.18, 0, 0),
           shR=(-1.15, 0, -.5), elR=-1.0, shL=(-1.15, 0, -.5), elL=-1.0,
-          fR=foot(.14, .55, yaw=.05), fL=foot(.14, -.5, yaw=.4))
+          fR=foot(.2, -.55, yaw=.4), fL=foot(.2, .55, yaw=.1))
 
 
 def heel(f, p):
@@ -285,47 +286,52 @@ def heel(f, p):
 
 
 def hero_moves(hv):
+    """The blow starts at the ground: weight onto the driving leg and the hips coiled, the hips fire first, trunk and fist follow, the
+    body comes to rest over the braced front leg and settles once before it goes on. Side R strikes. The feet keyed here are the ones
+    of an attack on the spot; in the game src/19d-attack-feet.js steps them as far as the body really travels."""
     C = {}
-    hs = HS
-    fRr = hs['fR']
+    hs, hl = HS, HL
+    fRr, fRl = hs['fR'], hl['fR']
+    pv = lambda f, p, yaw: foot(f[0], f[2], p, yaw)
     C['jab'] = clip(.3, [
-        (0, P(hs), 'O'),
-        (.05, dict(hips=(0, .3, 0), chest=(.2, .36, 0), shR=(-.98, 0, .18), elR=-2.2, hp=(0, -.14, -.05)), 'I'),
-        (.09, dict(hips=(0, -.14, 0), waist=(.1, -.22, 0), chest=(.35, -.55, 0), shR=(-1.62, 0, .02), elR=-.04, shL=(-1.28, 0, .06), elL=-2.2,
-                   hp=(0, -.17, .13), fR=heel(fRr, .35)), 'L'),
-        (.15, dict(chest=(.33, -.62, 0), shR=(-1.57, 0, .0), elR=-.1), 'IO'),
-        (.3, P(hs), 'B')], lag={'el': .012, 'chest': -.01, 'hips': -.02})
+        (0, P(hl), 'O'),
+        (.045, dict(hips=(0, -.06, 0), chest=(.2, .24, 0), shR=(-1.0, 0, .18), elR=-2.2, hp=(-.04, -.25, -.08), fR=foot(.18, .55, -.1, .1, .05)), 'I'),
+        (.09, dict(hips=(0, -.4, 0), waist=(.1, -.2, 0), chest=(.32, -.42, 0), shR=(-1.62, 0, .02), elR=-.04, shL=(-1.28, 0, .06), elL=-2.2,
+                   hp=(.05, -.28, .2), fR=foot(.18, .62, yaw=.08), fL=heel(hl['fL'], .4)), 'L'),
+        (.15, dict(chest=(.31, -.5, 0), hp=(.05, -.31, .22), shR=(-1.57, 0, .0), elR=-.1), 'IO'),
+        (.3, P(hl), 'B')], lag={'el': .012, 'chest': -.006, 'hips': -.02})
     C['cross'] = clip(.36, [
         (0, P(hs), 'O'),
-        (.08, dict(hips=(0, .34, 0), chest=(.18, .45, 0), shR=(-1.0, 0, .2), elR=-2.2, hp=(-.03, -.15, -.06)), 'I'),
-        (.12, dict(hips=(0, -.3, 0), waist=(.12, -.3, 0), chest=(.38, -.72, 0), shR=(-1.62, 0, -.02), elR=-.03, shL=(-1.3, 0, .08), elL=-2.2,
-                   hp=(.05, -.2, .2), fR=heel(fRr, .55)), 'L'),
-        (.2, dict(chest=(.36, -.78, 0), shR=(-1.56, 0, -.04), elR=-.12), 'IO'),
-        (.36, P(hs), 'B')], lag={'el': .015, 'chest': -.012, 'hips': -.025})
+        (.07, dict(hips=(0, .42, 0), chest=(.18, .4, 0), shR=(-1.0, 0, .2), elR=-2.2, hp=(.08, -.3, -.14)), 'I'),
+        (.12, dict(hips=(0, -.36, 0), waist=(.12, -.3, 0), chest=(.38, -.66, 0), shR=(-1.62, 0, -.02), elR=-.03, shL=(-1.3, 0, .08), elL=-2.2,
+                   hp=(-.08, -.26, .26), fR=pv(fRr, .6, -.02), fL=foot(.18, .62, yaw=.1)), 'L'),
+        (.2, dict(chest=(.38, -.74, 0), hp=(-.09, -.31, .29), shR=(-1.56, 0, -.04), elR=-.12), 'IO'),
+        (.36, P(hs), 'B')], lag={'el': .015, 'chest': -.008, 'hips': -.028})
     C['hook'] = clip(.42, [
-        (0, P(hs), 'O'),
-        (.1, dict(hips=(0, .32, 0), chest=(.15, .65, 0), shR=(-1.25, 0, 1.05), elR=-1.4, hp=(.06, -.16, 0)), 'I'),
-        (.13, dict(hips=(0, .05, 0), chest=(.25, .05, 0), shR=(-1.5, 0, .6), elR=-1.32), 'L'),
-        (.15, dict(hips=(0, -.3, 0), waist=(.1, -.35, 0), chest=(.3, -.85, 0), shR=(-1.55, 0, -.3), elR=-1.25, hp=(-.06, -.19, .08), fR=heel(fRr, .5),
-                   fL=foot(-.02, .42, yaw=.35)), 'O'),
-        (.24, dict(chest=(.3, -.98, 0), shR=(-1.5, 0, -.45), elR=-1.3), 'IO'),
-        (.42, P(hs), 'B')], lag={'el': .015, 'chest': -.01})
+        (0, P(hl), 'O'),
+        (.09, dict(hips=(0, .1, 0), chest=(.18, .6, 0), shR=(-1.25, 0, 1.05), elR=-1.4, hp=(.12, -.36, .06)), 'I'),
+        (.13, dict(hips=(0, -.3, 0), chest=(.25, .1, 0), shR=(-1.5, 0, .6), elR=-1.32, fR=pv(fRl, .25, -.15)), 'L'),
+        (.15, dict(hips=(0, -.52, 0), waist=(.1, -.3, 0), chest=(.3, -.68, 0), shR=(-1.55, 0, -.3), elR=-1.25, hp=(-.08, -.24, -.04),
+                   fR=pv(fRl, .4, -.4)), 'O'),
+        (.24, dict(chest=(.3, -.82, 0), hp=(-.1, -.28, -.05), shR=(-1.5, 0, -.45), elR=-1.3), 'IO'),
+        (.42, P(hl), 'B')], lag={'el': .015, 'chest': -.006, 'hips': -.015})
     C['knee'] = clip(.44, [
         (0, P(hs), 'O'),
-        (.1, P(both(-1.55, .05, -.5), chest=(.25, 0, 0), hp=(0, -.12, .05), thR=.35, knR=.6, ftR=.2), 'I'),
-        (.16, P(both(-1.25, .3, -1.35), ikR=0, thR=(-1.5, 0, .08), knR=1.75, ftR=.35, chest=(.4, 0, 0), hips=(.05, 0, 0), hp=(0, -.02, .16)), 'L'),
-        (.25, dict(thR=(-1.45, 0, .08), knR=1.72), 'IO'),
-        (.33, P(ikR=1, fR=foot(.06, -.15), thR=-.4, knR=.6, hips=(0, .1, 0), chest=(.3, 0, 0), hp=(0, -.12, .05)), 'B'),
+        (.08, P(both(-1.55, .05, -.5), chest=(.25, 0, 0), hp=(-.05, -.28, .04), ikR=0, thR=.45, knR=.9, ftR=.2, fL=foot(.1, .35, yaw=.3)), 'I'),
+        (.16, P(both(-1.25, .3, -1.35), thR=(-1.5, 0, .08), knR=1.75, ftR=.35, chest=(.36, 0, 0), waist=(.04, 0, 0), hips=(-.2, -.16, 0),
+                hp=(-.08, .03, .34), fL=foot(.1, .35, .4, .4)), 'L'),
+        (.24, dict(thR=(-1.52, 0, .08), knR=1.7, hp=(-.08, .0, .36)), 'IO'),
+        (.33, P(ikR=1, fR=foot(.2, -.4, .2), thR=-.2, knR=.6, hips=(0, .1, 0), chest=(.3, 0, 0), hp=(0, -.3, .1), fL=foot(.14, .45, yaw=.2)), 'B'),
         (.44, P(hs), 'B')], lag={'el': .02})
     C['upper'] = clip(.62, [
         (0, P(hs), 'O'),
-        (.14, dict(hp=(0, -.4, -.06), hips=(0, .28, 0), chest=(.42, .36, 0), shR=(.22, 0, .22), elR=-1.9), 'I'),
-        (.175, dict(hp=(0, -.2, .06), hips=(0, .0, 0), chest=(.1, 0, 0), shR=(-1.2, 0, .12), elR=-1.65), 'L'),
-        (.2, dict(hp=(0, .05, .13), hips=(0, -.16, 0), waist=(-.05, -.15, 0), chest=(-.3, -.4, 0), shR=(-2.8, 0, .05), elR=-1.25,
-                  shL=(-1.05, 0, .34), fR=heel(fRr, .5)), 'O'),
-        (.32, dict(chest=(-.36, -.46, 0), shR=(-2.92, 0, .08), elR=-1.2), 'IO'),
-        (.42, dict(chest=(-.2, -.3, 0), shR=(-2.5, 0, .1), elR=-1.5, shL=(-1.1, 0, .28)), 'B'),
-        (.62, P(hs), 'B')], lag={'el': .015, 'chest': -.01, 'hp': -.015})
+        (.13, dict(hp=(.1, -.52, -.08), hips=(.05, .36, 0), chest=(.42, .34, 0), shR=(.22, 0, .22), elR=-1.9), 'I'),
+        (.175, dict(hp=(.02, -.24, .06), hips=(0, -.1, 0), chest=(.1, 0, 0), shR=(-1.2, 0, .12), elR=-1.65, fR=pv(fRr, .35, .2)), 'L'),
+        (.2, dict(hp=(-.06, .02, .2), hips=(-.08, -.34, 0), waist=(-.05, -.15, 0), chest=(-.28, -.32, 0), shR=(-2.8, 0, .05), elR=-1.25,
+                  shL=(-1.05, 0, .34), fR=pv(fRr, .75, 0), fL=pv(hs['fL'], .25, .12)), 'O'),
+        (.31, dict(chest=(-.34, -.4, 0), hp=(-.06, .05, .22), shR=(-2.92, 0, .08), elR=-1.2), 'IO'),
+        (.43, dict(chest=(-.1, -.2, 0), hips=(0, -.05, 0), hp=(0, -.3, .1), shR=(-2.3, 0, .1), elR=-1.5, shL=(-1.1, 0, .28), fR=pv(fRr, .3, .3), fL=hs['fL']), 'B'),
+        (.62, P(hs), 'B')], lag={'el': .015, 'chest': -.008, 'hp': -.018, 'hips': -.012})
     C['round'] = clip(.64, [
         (0, P(hs), 'O'),
         (.15, dict(ikR=0, thR=(-.9, 0, .6), knR=1.9, ftR=.3, hips=(0, .5, 0), chest=(.05, .45, 0), hp=(-.08, -.08, 0),
@@ -337,50 +343,64 @@ def hero_moves(hv):
         (.64, P(hs), 'B')], lag={'el': .02, 'chest': .01})
     C['lowkick'] = clip(.46, [
         (0, P(hs), 'O'),
-        (.1, dict(ikR=0, thR=(.4, 0, .25), knR=.9, ftR=.2, hips=(0, .35, 0), hp=(0, -.15, -.04)), 'I'),
-        (.17, dict(thR=(-.85, 0, .45), knR=.15, ftR=.2, hips=(0, -.55, 0), chest=(.1, -.35, 0), fL=foot(-.02, .42, yaw=.5), hp=(-.05, -.14, .05)), 'O'),
-        (.26, dict(thR=(-.95, 0, .5), knR=.25), 'B'),
-        (.36, P(ikR=1, fR=foot(.08, -.38, yaw=.3), thR=0, knR=.3, ftR=0, hips=(0, .1, 0), chest=(.15, 0, 0)), 'B'),
-        (.46, P(hs), 'B')], lag={'el': .02})
+        (.09, dict(ikR=0, thR=(.4, 0, .25), knR=1.1, ftR=.2, hips=(0, .3, 0), chest=(.16, .1, 0), hp=(-.06, -.3, -.02), fL=foot(.2, .45, yaw=.4)), 'I'),
+        (.17, dict(thR=(-.8, 0, .42), knR=.12, ftR=.2, hips=(0, -.66, .06), waist=(.04, .1, 0), chest=(.14, .0, .05), shR=(-.75, 0, .4), elR=-1.2,
+                   shL=(-1.25, 0, .14), fL=foot(.2, .45, .2, .8), hp=(-.16, -.27, .1)), 'O'),
+        (.24, dict(thR=(-.86, 0, .24), knR=.2, hips=(0, -.76, .06)), 'B'),
+        (.31, dict(thR=(-.7, 0, .2), knR=1.1, hips=(0, -.4, .03), shR=(-1.0, 0, .2), elR=-1.8), 'B'),
+        (.38, P(ikR=1, fR=foot(.22, -.45, .15, .3), thR=0, knR=.3, ftR=0, hips=(0, .1, 0), chest=(.18, 0, 0), hp=(0, -.26, .04), fL=foot(.18, .5, yaw=.2)), 'B'),
+        (.46, P(hs), 'B')], lag={'el': .02, 'hips': -.012})
+    up = .5 if hv else .8
     C['smash'] = clip(.7, [
         (0, P(hs), 'O'),
-        (.16, P(both(-2.6, .14, -1.0), chest=(-.25, 0, 0), waist=(-.1, 0, 0), hp=(0, -.06, -.06)), 'B'),
-        (.24, P(both(-3.05, .12, -.75), chest=(-.38, 0, 0), waist=(-.15, 0, 0), hips=(0, .05, 0), hp=(0, .0, .05), fR=foot(.08, .05, y=.3)), 'I'),
-        (.32, P(both(-.95, .06, -.2), chest=(.75, 0, 0), waist=(.3, 0, 0), neck=(-.35, 0, 0), hips=(0, -.05, 0), hp=(0, -.36, .2),
-                fR=foot(.08, .62, yaw=.05)), 'O'),
-        (.42, P(both(-.82, .08, -.25), chest=(.82, 0, 0)), 'B'),
-        (.52, P(both(-.95, .1, -.5), chest=(.6, 0, 0), hp=(0, -.36, .15)), 'B'),
-        (.62, dict(fR=foot(.08, -.2, y=.2), hp=(0, -.2, .05)), 'B'),
-        (.7, P(hs), 'B')], lag={'el': .02, 'chest': -.01})
+        (.14, P(both(-2.6, .14, -1.0), chest=(-.2, 0, 0), waist=(-.08, 0, 0), hips=(0, .1, 0), hp=(-.05, -.2, -.1), fR=foot(.2, -.3, .5, .2, .2)), 'B'),
+        (.24, P(both(-3.05, .12, -.75), chest=(-.38, 0, 0), waist=(-.15, 0, 0), hips=(-.05, .0, 0), hp=(-.08, .02, .1), fR=foot(.16, .3, .1, .1, up),
+                fL=foot(.18, .5, .15, .2)), 'I'),
+        (.32, P(both(-.95, .06, -.2), chest=(.75, 0, 0), waist=(.3, 0, 0), neck=(-.35, 0, 0), hips=(.05, -.1, 0), hp=(.02, -.46, .4),
+                fR=foot(.18, .75, yaw=.08), fL=foot(.2, .3, .35, .3)), 'O'),
+        (.41, P(both(-1.12, .1, -.2), chest=(.8, 0, 0), hp=(.02, -.52, .4)), 'B'),
+        (.52, P(both(-1.32, .16, -.5), chest=(.58, 0, 0), hp=(0, -.4, .25), fR=foot(.18, .65, yaw=.1), fL=foot(.24, -.1, .1, .4, .14)), 'B'),
+        (.62, dict(hp=(0, -.27, .08), fR=foot(.18, .55, yaw=.12), fL=foot(.26, -.55, yaw=.45)), 'B'),
+        (.7, P(hl), 'B')], lag={'el': .02, 'chest': -.01, 'hp': -.015})
     C['stomp'] = clip(.56, [
         (0, P(hs), 'O'),
-        (.17, P(ikR=0, thR=(-1.5, 0, .05), knR=2.0, ftR=.3, chest=(.35, 0, 0), hips=(0, 0, 0), hp=(0, .0, 0), **both(-.5, .45, -1.0)), 'I'),
-        (.25, P(ikR=1, fR=foot(.06, .48), chest=(.6, 0, 0), hp=(0, -.3, .12), **both(-.3, .5, -.8)), 'O'),
-        (.38, dict(chest=(.55, 0, 0), hp=(0, -.27, .1)), 'B'),
-        (.47, dict(fR=foot(.08, -.1, y=.22), hp=(0, -.18, 0)), 'B'),
-        (.56, P(hs), 'B')], lag={'el': .02})
+        (.16, P(fR=foot(.14, .25, -.1, .1, .6 if hv else 1.0), chest=(.12, 0, 0), waist=(0, 0, 0), hips=(-.1, 0, 0), hp=(-.1, .04, .06),
+                fL=foot(.18, .5, .25, .2), **both(-.75, .5, -1.0)), 'I'),
+        (.25, P(fR=foot(.16, .58), chest=(.6, 0, 0), waist=(.12, 0, 0), hips=(0, -.08, 0), hp=(.06, -.44, .34), fL=foot(.2, .3, .35, .3), **both(-.3, .5, -.8)), 'O'),
+        (.34, dict(chest=(.62, 0, 0), hp=(.06, -.5, .35)), 'B'),
+        (.45, dict(chest=(.35, 0, 0), hp=(.02, -.32, .18), fL=foot(.24, -.2, .1, .4, .12)), 'B'),
+        (.56, P(hl), 'B')], lag={'el': .02, 'hp': -.012})
     C['drive'] = clip(.62, [
         (0, P(hs), 'O'),
-        (.15, dict(hp=(0, -.34, -.06), chest=(.3, .55, 0), waist=(.1, .2, 0), shR=(.45, 0, .25), elR=-1.75, shL=(-1.35, 0, .2), elL=-1.5), 'I'),
-        (.22, dict(hp=(0, .08, .26), hips=(0, -.2, 0), waist=(.05, -.3, 0), chest=(.2, -.75, 0), shR=(-1.62, 0, .06), elR=-.04,
-                   shL=(-.7, 0, .5), elL=-1.5, fR=heel(fRr, .6)), 'O'),
-        (.32, dict(chest=(.22, -.82, 0), hp=(0, .02, .22)), 'IO'),
-        (.44, dict(chest=(.15, -.35, 0), shR=(-1.2, 0, .1), elR=-.6, hp=(0, -.14, .08), fR=fRr), 'B'),
-        (.62, P(hs), 'B')], lag={'el': .015, 'chest': -.012, 'hp': -.02})
+        (.07, dict(hp=(0, -.42, -.02), hips=(0, .3, 0), chest=(.34, .3, 0), waist=(.1, .1, 0), shR=(-.4, 0, .22), elR=-1.95, shL=(-1.3, 0, .2), elL=-1.6), 'I'),
+        (.14, dict(hp=(0, .24, .16), hips=(-.05, .22, 0), chest=(.16, .5, 0), waist=(.1, .2, 0), shR=(.45, 0, .25), elR=-1.75, shL=(-1.35, 0, .2), elL=-1.5,
+                   ikR=0, thR=(-1.15, 0, .08), knR=1.6, ftR=.2, fL=foot(.16, .2, .5, .1, .5)), 'I'),
+        (.22, dict(hp=(0, .06, .32), hips=(.08, -.3, 0), waist=(.05, -.3, 0), chest=(.22, -.66, 0), shR=(-1.62, 0, .06), elR=-.04,
+                   shL=(-.7, 0, .5), elL=-1.5, thR=(.5, 0, .1), knR=1.0, ftR=.35, fL=foot(.18, .62, yaw=.1)), 'O'),
+        (.3, dict(chest=(.26, -.74, 0), hp=(-.03, -.36, .34), thR=(.35, 0, .1), knR=.9), 'IO'),
+        (.42, dict(chest=(.18, -.35, 0), hips=(0, -.05, 0), shR=(-1.2, 0, .1), elR=-.6, hp=(0, -.34, .14), ikR=1, thR=0, knR=.3, ftR=0, fR=foot(.26, -.5, .2, .4)), 'B'),
+        (.62, P(hs), 'B')], lag={'el': .015, 'chest': -.008, 'hp': -.015, 'hips': -.015})
     C['front'] = clip(.52, [
         (0, P(hs), 'O'),
-        (.11, dict(ikR=0, thR=(-1.4, 0, 0), knR=2.0, ftR=0, chest=(-.05, 0, 0), hp=(0, -.06, -.04)), 'I'),
-        (.17, dict(thR=(-1.6, 0, 0), knR=.05, ftR=-.5, chest=(-.35, 0, 0), hp=(0, -.04, -.1), **both(.3, .4, -.9)), 'O'),
-        (.28, dict(thR=(-1.55, 0, 0), knR=.15), 'B'),
-        (.38, P(ikR=1, fR=foot(.08, -.3), thR=0, knR=.3, ftR=0, chest=(.1, 0, 0), hp=(0, -.12, 0)), 'B'),
-        (.52, P(hs), 'B')], lag={'el': .02})
+        (.1, dict(ikR=0, thR=(-1.4, 0, 0), knR=2.0, ftR=0, chest=(.14, 0, 0), hips=(.02, .05, 0), hp=(-.08, -.2, -.02), fL=foot(.08, .25, yaw=.3)), 'I'),
+        (.17, dict(thR=(-1.42, 0, 0), knR=.05, ftR=-.3 if hv else -.5, chest=(-.2, 0, 0), waist=(-.06, 0, 0), hips=(-.06 if hv else -.22, -.24, 0), hp=(-.1, -.06, .24),
+                   fL=foot(.08, .15, .3, .5), **both(.2, .4, -1.1)), 'O'),
+        (.25, dict(thR=(-1.4, 0, 0), knR=.12, hp=(-.1, -.09, .28)), 'B'),
+        (.33, dict(thR=(-1.1, 0, .05), knR=1.3, chest=(.12, 0, 0), waist=(.04, 0, 0), hips=(0, -.1, 0), hp=(-.04, -.22, .24), fL=foot(.12, .0, yaw=.4)), 'B'),
+        (.42, P(ikR=1, fR=foot(.18, .5, yaw=.1), thR=-.4, knR=.4, ftR=0, chest=(.24, 0, 0), hips=(0, -.15, 0), hp=(.02, -.34, .16), fL=foot(.2, -.3, .25, .45)), 'B'),
+        (.52, P(hl), 'B')], lag={'el': .02, 'hips': -.01})
     C['air'] = clip(.6, [
-        (0, P(both(-.5, .4, -1.2), ikR=0, ikL=0, thR=-1.2, knR=1.8, ftR=0, thL=-1.0, knL=1.6, ftL=0, chest=(.1, 0, 0), hp=(0, 0, 0)), 'I'),
-        (.1, P(both(.55, .6, -.5), thR=-1.45, knR=.05, ftR=-.4, thL=-1.3, knL=2.1, chest=(-.2, 0, 0)), 'B'),
-        (.45, dict(thR=-1.4, knR=.12), 'B'),
-        (.6, dict(thR=-1.2, knR=.5, chest=(-.1, 0, 0)), 'B')], lag={'el': .02})
+        (0, P(both(-.5, .4, -1.2), ikR=0, ikL=0, thR=-1.3, knR=1.8, ftR=0, thL=-.5, knL=1.5, ftL=.2, chest=(.3, 0, 0), hp=(0, 0, 0)), 'I'),
+        (.1, P(arm('R', .55, .6, -.6), arm('L', -.6, .7, -1.1), thR=-1.45, knR=.05, ftR=-.3 if hv else -.4, thL=(-.95, 0, .12), knL=1.75, chest=(-.12, .1, 0),
+               waist=(-.05, 0, 0), hips=(-.12, -.3, 0)), 'O'),
+        (.4, dict(thR=-1.42, knR=.1, chest=(-.16, .1, 0)), 'B'),
+        (.6, dict(thR=-1.0, knR=.6, thL=(-.6, 0, .12), knL=1.2, chest=(.05, 0, 0), waist=(0, 0, 0), hips=(0, -.1, 0)), 'B')], lag={'el': .02})
+    if hv:
+        for t, ov, e in C['smash']['keys']:
+            for S in ('shR', 'shL'):
+                if S in ov and ov[S][0] < -1.6: ov[S] = (ov[S][0], ov[S][1], .26)
     if hv:  # slabshot keeps its arms wider (drums), its feet wider apart and its knees less folded (knee frames)
-        for n in ('jab', 'cross', 'hook', 'drive', 'upper'):
+        for n in ('jab', 'cross', 'hook', 'drive', 'upper', 'lowkick'):
             for t, ov, e in C[n]['keys']:
                 if 'shL' in ov and ov['shL'][0] < -.9: ov['shL'] = (ov['shL'][0], ov['shL'][1], max(ov['shL'][2], .2))
         for n, c in C.items():
@@ -398,69 +418,75 @@ def hero_moves(hv):
 def sword_moves():
     C = {}
     sb = SB; fRf, fLr = sb['fR'], sb['fL']
+    pv = lambda f, p, yaw: foot(f[0], f[2], p, yaw)
     FLAT = -1.45   # forearm twist that lays the blade flat when the arm is out to the side or forward
     C['slashL'] = clip(.56, [
         (0, P(sb), 'O'),
-        (.14, P(arm('R', -1.25, 1.2, -.12, tw=FLAT), arm('L', -1.3, -.75, -.4, tw=-FLAT * .6), hp=(.06, -.38, -.05), hips=(0, .25, 0), waist=(.05, .4, 0),
-                chest=(.12, .95, 0)), 'I'),
-        (.2, P(arm('R', -1.45, .35, -.08, tw=FLAT), arm('L', -1.35, .2, -.25, tw=-FLAT), hips=(0, -.05, 0), waist=(.08, 0, 0), chest=(.2, .05, 0),
-               hp=(0, -.42, .06)), 'L'),
-        (.28, P(arm('R', -1.4, -.6, -.06, tw=FLAT), arm('L', -1.25, 1.15, -.1, tw=-FLAT), hips=(0, -.35, 0), waist=(.1, -.45, 0), chest=(.25, -1.05, 0),
-                hp=(-.06, -.44, .12), fL=heel(fLr, .4)), 'O'),
-        (.38, P(arm('R', -1.3, -.75, -.15, tw=FLAT), arm('L', -1.15, 1.3, -.15, tw=-FLAT), chest=(.25, -1.15, 0)), 'IO'),
-        (.56, P(sb), 'B')], lag={'el': .015, 'chest': -.01, 'hips': -.02})
+        (.13, P(arm('R', -1.25, 1.2, -.12, tw=FLAT), arm('L', -1.3, -.75, -.4, tw=-FLAT * .6), hp=(.12, -.36, -.12), hips=(0, .34, 0), waist=(.05, .34, 0),
+                chest=(.12, .9, 0)), 'I'),
+        (.2, P(arm('R', -1.45, .35, -.08, tw=FLAT), arm('L', -1.35, .2, -.25, tw=-FLAT), hips=(0, -.18, 0), waist=(.08, 0, 0), chest=(.2, .12, 0),
+               hp=(0, -.44, .12), fR=heel(fRf, .3)), 'L'),
+        (.28, P(arm('R', -1.4, -.6, -.06, tw=FLAT), arm('L', -1.25, 1.15, -.1, tw=-FLAT), hips=(0, -.45, 0), waist=(.1, -.42, 0), chest=(.25, -.98, 0),
+                hp=(-.1, -.46, .26), fR=pv(fRf, .5, .1)), 'O'),
+        (.38, P(arm('R', -1.3, -.75, -.15, tw=FLAT), arm('L', -1.15, 1.3, -.15, tw=-FLAT), chest=(.25, -1.08, 0), hp=(-.1, -.42, .24)), 'IO'),
+        (.56, P(sb), 'B')], lag={'el': .015, 'chest': -.004, 'hips': -.022})
     C['slashDown'] = clip(.8, [
         (0, P(sb), 'O'),
-        (.14, P(both(.35, .25, -.35), hp=(0, -.55, 0), chest=(.45, 0, 0), fL=heel(fLr, .3)), 'B'),
-        (.24, P(both(-1.8, .2, -.3), ikR=0, ikL=0, thR=(-.6, 0, .12), knR=1.1, ftR=.2, thL=(-.4, 0, .12), knL=1.0, ftL=.3, hp=(0, -.1, 0),
-                chest=(-.1, 0, 0), hips=(0, 0, 0)), 'B'),
-        (.4, P(both(-2.85, .15, -.25), chest=(-.35, 0, 0), waist=(-.12, 0, 0), thR=(-.7, 0, .12), knR=1.25, thL=(-.75, 0, .12), knL=1.3), 'I'),
-        (.46, P(both(-.7, .14, -.05), ikR=1, ikL=1, fR=foot(.14, .65), fL=heel(foot(.14, -.6, yaw=.4), .35), chest=(.85, 0, 0), waist=(.35, 0, 0),
-                neck=(-.35, 0, 0), hp=(0, -.58, .12), hips=(0, -.1, 0)), 'O'),
-        (.6, P(both(-.8, .2, -.15), chest=(.65, 0, 0)), 'B'),
-        (.8, P(sb), 'B')], lag={'el': .02, 'chest': -.01})
+        (.12, P(both(.55, .46, -.3), hp=(0, -.5, 0), chest=(.45, 0, 0), fL=heel(fLr, .2), fR=heel(fRf, .4)), 'B'),
+        (.24, P(both(-1.8, .2, -.3), ikR=0, ikL=0, thR=(-.75, 0, .12), knR=1.2, ftR=.2, thL=(.25, 0, .12), knL=.7, ftL=.4, hp=(0, -.05, 0),
+                chest=(-.1, 0, 0), hips=(-.05, 0, 0)), 'B'),
+        (.38, P(both(-2.85, .15, -.25), chest=(-.35, 0, 0), waist=(-.12, 0, 0), thR=(-1.2, 0, .12), knR=1.5, thL=(.2, 0, .12), knL=1.3, ftL=.4), 'I'),
+        (.46, P(both(-.7, .14, -.05), ikR=1, ikL=1, fR=foot(.2, .7), fL=heel(foot(.24, -.6, yaw=.4), .4), chest=(.85, 0, 0), waist=(.35, 0, 0),
+                neck=(-.35, 0, 0), hp=(0, -.55, .14), hips=(.04, -.08, 0)), 'O'),
+        (.58, P(both(-.8, .2, -.15), chest=(.65, 0, 0), hp=(0, -.62, .16)), 'B'),
+        (.8, P(sb, fR=foot(.2, .55, yaw=.1), fL=foot(.2, -.55, yaw=.4)), 'B')], lag={'el': .02, 'chest': -.01})
     # spinning wheel: coil against the turn, then both arms snap out level with the blades lying flat (edges leading) and stay
     # level for the whole turn; the body turns with the facing (the game spins it)
     # both arms the same, mirrored about the line of sight: neither forearm is turned over, the trunk faces straight ahead
     out = dict(shR=(-.12, 0, 1.52), shL=(-.12, 0, 1.52), elR=(0, 0, 0), elL=(0, 0, 0))
+    # the standing foot turns on its ball under him, the other leg is held out and skims round like a compass
+    piv, out_ = foot(-.12, .02, .22, .1), foot(1.4, -.1, .12, .35, .05)
     C['sweep'] = clip(.95, [
         (0, P(sb), 'O'),
-        (.12, P(arm('R', -1.3, -.42, -.42), arm('L', .35, .5, -1.25), hp=(0, -.46, 0), hips=(0, -.3, 0), waist=(.06, -.15, 0), chest=(.38, -.35, 0),
-                fR=foot(.3, .3, yaw=.1), fL=foot(.3, -.3, yaw=.2)), 'I'),
-        (.24, P(out, hp=(0, -.42, 0), hips=(0, 0, 0), waist=(.04, 0, 0), chest=(.12, 0, 0), fR=heel(foot(.3, .3, yaw=.1), .2),
-                fL=heel(foot(.3, -.3, yaw=.2), .2)), 'L'),
-        (.66, P(out, chest=(.12, 0, 0)), 'O'),
-        (.78, P(arm('R', -.3, 1.0, -.25), arm('L', -.3, 1.0, -.25), hp=(0, -.36, 0), chest=(.15, 0, 0), fR=foot(.3, .3, yaw=.1),
-                fL=foot(.3, -.3, yaw=.2)), 'B'),
+        (.12, P(arm('R', -1.3, -.42, -.42), arm('L', .35, .5, -1.25), hp=(.02, -.46, 0), hips=(0, -.24, 0), waist=(.06, -.15, 0), chest=(.38, -.35, 0),
+                fR=foot(.3, -.35, .2, .2), fL=foot(.2, .35, yaw=.1)), 'I'),
+        (.24, P(out, hp=(-.34, -.56, 0), hips=(0, 0, 0), waist=(.04, 0, 0), chest=(.12, 0, 0), fR=out_, fL=piv), 'L'),
+        (.6, P(out, chest=(.12, 0, 0), hp=(-.34, -.52, 0)), 'O'),
+        (.72, P(arm('R', -.3, 1.0, -.25), arm('L', -.3, 1.0, -.25), hp=(-.05, -.42, 0), chest=(.15, 0, 0), fR=foot(.4, -.3, yaw=.3),
+                fL=foot(.1, .3, yaw=.1)), 'B'),
         (.95, P(sb), 'B')], lag={'el': .02}, gaze=True)
     C['heart'] = clip(1.0, [
         (0, P(sb), 'O'),
-        (.22, P(both(.35, .22, -1.9), hp=(0, -.4, -.12), chest=(.12, .15, 0), hips=(0, .0, 0)), 'I'),
-        (.3, P(both(-1.5, -.06, -.02), chest=(.4, 0, 0), waist=(.12, 0, 0), hp=(0, -.5, .26), hips=(0, -.15, 0), fL=heel(fLr, .45)), 'O'),
-        (.42, P(both(-2.1, .05, -.1), chest=(-.22, 0, 0), waist=(0, 0, 0), neck=(.15, 0, 0), hp=(0, -.26, .12)), 'B'),
-        (.6, P(both(-2.15, .06, -.12), chest=(-.25, 0, 0), hp=(0, -.3, .1)), 'B'),
-        (.74, P(both(-2.05, .05, -.1), chest=(-.18, 0, 0), hp=(0, -.27, .1)), 'I'),
-        (.86, P(both(-.6, .65, -.95), chest=(.15, 0, 0), neck=(0, 0, 0), hp=(0, -.32, -.12), fL=fLr), 'O'),
-        (1.0, P(sb), 'B')], lag={'el': .02, 'chest': -.01})
+        (.2, P(both(.35, .22, -1.9), hp=(0, -.42, -.1), chest=(.16, .12, 0), hips=(0, .12, 0), fR=foot(.2, .1, .1, .2, .14), fL=foot(.2, .5, yaw=.1)), 'I'),
+        (.3, P(both(-1.5, -.06, -.02), chest=(.44, 0, 0), waist=(.14, 0, 0), hp=(0, -.6, .42), hips=(.04, -.12, 0), fR=foot(.2, .9, yaw=.05),
+               fL=foot(.22, -.45, .75, .25)), 'O'),
+        (.42, P(both(-2.1, .05, -.1), chest=(-.22, 0, 0), waist=(0, 0, 0), neck=(.15, 0, 0), hips=(0, -.05, 0), hp=(0, -.24, .3), fL=foot(.22, -.4, .4, .3)), 'B'),
+        (.6, P(both(-2.15, .06, -.12), chest=(-.25, 0, 0), hp=(0, -.3, .28)), 'B'),
+        (.74, P(both(-2.05, .05, -.1), chest=(-.18, 0, 0), hp=(0, -.36, .3)), 'I'),
+        (.86, P(both(-.6, .65, -.95), chest=(.15, 0, 0), neck=(0, 0, 0), hp=(0, -.36, -.08), fL=foot(.22, -.6, yaw=.4)), 'O'),
+        (1.0, P(sb, fR=foot(.2, .55, yaw=.1), fL=foot(.2, -.55, yaw=.4)), 'B')], lag={'el': .02, 'chest': -.01})
     C['limb'] = clip(.6, [
         (0, P(sb), 'O'),
-        (.18, P(arm('R', .3, .6, -.4), arm('L', -.6, -.5, -.6), hp=(0, -.58, 0), chest=(.45, .6, 0), waist=(.15, .2, 0)), 'I'),
-        (.24, P(arm('R', -.7, -.55, -.05, tw=FLAT * .8), arm('L', -.4, .9, -.1, tw=-FLAT * .8), hp=(0, -.86, .08), chest=(.8, -.6, 0), waist=(.3, -.2, 0),
-                fL=heel(foot(.14, -1.45, yaw=.3), .7), fR=foot(.16, .62)), 'O'),
-        (.34, P(arm('R', -.75, -.7, -.1, tw=FLAT * .8), arm('L', -.45, 1.05, -.12, tw=-FLAT * .8), chest=(.82, -.7, 0)), 'B'),
-        (.42, P(arm('R', -.8, -.3, -.3), arm('L', -.6, .6, -.3), hp=(0, -.7, .04), chest=(.55, -.2, 0), fL=heel(foot(.14, -1.2, yaw=.35), .55)), 'B'),
-        (.6, P(sb), 'B')], lag={'el': .02, 'chest': -.01})
+        (.17, P(arm('R', -.35, .95, -.4), arm('L', -.9, -.3, -.7), hp=(.1, -.56, -.08), hips=(0, .26, 0), chest=(.45, .5, 0), waist=(.15, .16, 0)), 'I'),
+        (.24, P(arm('R', -1.85, -.3, -.05, tw=FLAT * .8), arm('L', -.4, .9, -.1, tw=-FLAT * .8), hp=(-.06, -.84, .24), hips=(.05, -.2, 0), chest=(.76, -.52, 0),
+                waist=(.28, -.16, 0), fR=foot(.24, -.75, .8, .25), fL=foot(.22, .62, yaw=.1)), 'O'),
+        (.34, P(arm('R', -1.8, -.5, -.1, tw=FLAT * .8), arm('L', -.45, 1.05, -.12, tw=-FLAT * .8), chest=(.78, -.62, 0), hp=(-.06, -.86, .26)), 'B'),
+        (.43, P(arm('R', -1.5, -.2, -.4), arm('L', -.8, .6, -.3), hp=(0, -.62, .12), chest=(.55, -.2, 0), waist=(.2, -.1, 0), hips=(0, -.1, 0),
+                fR=foot(.24, -.75, .5, .3)), 'B'),
+        (.6, P(sb), 'B')], lag={'el': .02, 'chest': -.004, 'hips': -.015})
     C['cleave'] = clip(1.1, [
         (0, P(sb), 'O'),
-        (.14, P(both(.2, .2, -.5), hp=(0, -.55, 0), chest=(.45, 0, 0)), 'B'),
-        (.3, P(both(-2.3, -.05, -.4), ikR=0, ikL=0, thR=(-.5, 0, .12), knR=1.0, ftR=.2, thL=(-.5, 0, .12), knL=1.0, ftL=.3, hp=(0, .05, 0),
+        (.14, P(both(.5, .46, -.3), hp=(0, -.5, 0), chest=(.45, 0, 0), fR=heel(fRf, .4), fL=heel(fLr, .2)), 'B'),
+        (.28, P(both(-2.3, -.05, -.4), ikR=0, ikL=0, thR=(-1.0, 0, .12), knR=1.4, ftR=.2, thL=(.1, 0, .12), knL=.8, ftL=.3, hp=(0, .05, 0),
                chest=(-.4, 0, 0), waist=(-.15, 0, 0)), 'B'),
-        (.5, P(both(-2.85, -.12, -.3), chest=(-.58, 0, 0), waist=(-.2, 0, 0), neck=(.2, 0, 0), thR=(-.6, 0, .12), knR=1.1, thL=(-.55, 0, .12), knL=1.0), 'I'),
-        (.57, P(both(-.55, .35, -.05), ikR=1, ikL=1, fR=foot(.14, .68), fL=heel(foot(.14, -.62, yaw=.4), .4), chest=(1.0, 0, 0), waist=(.45, 0, 0),
-                neck=(-.45, 0, 0), hp=(0, -.62, .14)), 'O'),
-        (.72, P(both(-.6, .4, -.1), chest=(.95, 0, 0)), 'B'),
-        (.86, P(both(-.75, .45, -.25), chest=(.55, 0, 0), waist=(.2, 0, 0), neck=(0, 0, 0), hp=(0, -.45, .08)), 'B'),
-        (1.1, P(sb), 'B')], lag={'el': .02, 'chest': -.01})
+        (.42, P(both(-2.85, -.12, -.3), chest=(-.5, 0, 0), waist=(-.18, 0, 0), neck=(.2, 0, 0), ikR=1, ikL=1, fR=foot(.2, .68), fL=heel(foot(.24, -.62, yaw=.4), .2),
+                hp=(0, -.3, .04), thR=0, knR=.3, ftR=0, thL=0, knL=.3, ftL=0), 'B'),
+        (.5, P(both(-2.85, -.12, -.3), chest=(-.58, 0, 0), waist=(-.2, 0, 0), hp=(0, -.18, .1)), 'I'),
+        (.57, P(both(-.55, .35, -.05), fL=heel(foot(.24, -.62, yaw=.4), .5), chest=(1.0, 0, 0), waist=(.45, 0, 0),
+                neck=(-.45, 0, 0), hp=(0, -.64, .2)), 'O'),
+        (.72, P(both(-.6, .4, -.1), chest=(.95, 0, 0), hp=(0, -.68, .2)), 'B'),
+        (.86, P(both(-.75, .45, -.25), chest=(.55, 0, 0), waist=(.2, 0, 0), neck=(0, 0, 0), hp=(0, -.45, .1)), 'B'),
+        (1.1, P(sb, fR=foot(.2, .55, yaw=.1), fL=foot(.2, -.55, yaw=.4)), 'B')], lag={'el': .02, 'chest': -.01})
     # air slam: blades cocked high behind the head on the way up (A), then the landing hit, one knee down (B, time since the hit)
     C['airSlamA'] = clip(.4, [
         (0, P(both(-2.6, .18, -.5), ikR=0, ikL=0, thR=(-.9, 0, .18), knR=1.5, ftR=-.2, thL=(-1.0, 0, .18), knL=1.6, ftL=-.3, chest=(-.3, 0, 0),
