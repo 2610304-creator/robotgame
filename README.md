@@ -84,4 +84,8 @@ bars from its shader, no letters. 2,180 cars fly in 38 rows (`AIR`): four pairs 
 tower just above the avenue's pylons, fourteen straight pairs. A row is a table of points, a car a place on it that moves with the clock; no
 colliders. Rows keep clear of everything built (at least 22 m) and at least 15 m of height where two cross; check again after moving either.
 
-Next steps: wet ground and street light.
+Wet ground (V355, `src/09d6f-wet-ground.js`): `wetMat(material,{k,low,av})` wraps the materials of everything that looks up on map 2 (map pieces,
+roads, deck modules, yards at a building's foot, the grand avenue). Dry colour darker, the low sun's grey sheen off, and a mirror image worked out
+in the shader, with nothing drawn twice: the golden tower through the gaps of the plaza wall, the avenue's pylon lamps, the fighters as dark shapes
+(`wetTick`). If the tower, the petals or the pylons change, change `wetW`/`wetE` and the numbers in `wetMirror` too. Broken pylons keep their
+mirror image. The stands' stairs are dark stone now.

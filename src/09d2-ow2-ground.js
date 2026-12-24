@@ -7,10 +7,10 @@
 // 0.3 m, so crossings never share a surface) is paved the same way with asphalt road tiles (b70-b75 / b60-b65): kerb tiles on
 // the two sides, a double yellow line on the centre, lane tiles between, now and then one with a manhole.
 const OW2G={ox:0,oz:0,I:null,gen:null,px:1e9,py:1e9,pz:1e9,st:0,seen:null,v:[1e9,0,0,0,0,0]};
-function ow2GroundInit(G){if(OW2G.I)return;const D=shData().B,MB=shMatsB(),CAP=[[1500,1500,1500,1500,1500,1500,3500,1400,1400,600,300,200,700,300],[7000,7000,7000,7000,7000,7000,14000,5000,7000,3000,1500,800,3500,1500]],NV=14;OW2G.I=[];
+function ow2GroundInit(G){if(OW2G.I)return;const D=shData().B,MB=shMatsB(),CAP=[[1500,1500,1500,1500,1500,1500,3500,1400,1400,600,300,200,700,300],[7000,7000,7000,7000,7000,7000,14000,5000,7000,3000,1500,800,3500,1500]],NV=14;OW2G.I=[];const WM={};
   for(let lo=0;lo<2;lo++)for(let v=0;v<NV;v++){const b=D['b'+(v<8?(lo?80:90)+v:(lo?60:70)+v-8)],cap=CAP[lo][v],A=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16),C=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3),ms=[];
     A.setUsage(THREE.DynamicDrawUsage);
-    for(const part of b.parts)for(const m of part.mats){const mat=MB[m.m]||MB.gun,I=new THREE.InstancedMesh(shGeo(b,m),mat,cap);I.instanceMatrix=A;I.instanceColor=C;I.count=0;I.frustumCulled=false;I.receiveShadow=mat.type!=='MeshBasicMaterial';G.add(I);ms.push(I)}
+    for(const part of b.parts)for(const m of part.mats){const m0=MB[m.m]||MB.gun,mat=m0.type==='MeshStandardMaterial'?WM[m.m]||(WM[m.m]=wetMat(m0,{k:.4})):m0,I=new THREE.InstancedMesh(shGeo(b,m),mat,cap);I.instanceMatrix=A;I.instanceColor=C;I.count=0;I.frustumCulled=false;I.receiveShadow=mat.type!=='MeshBasicMaterial';G.add(I);ms.push(I)}
     OW2G.I.push({A,ms,cap,n:0,S:new Float32Array(cap*16),T:new Float32Array(cap*16)})}}
 // a generator: the lists are worked out a little per frame into spare arrays, then swapped in
 function*ow2GroundFill(cx,cy,cz){const ox=insO(cx),oz=insO(cz);const g=GOV.far(),R1=1100*g,R0=320*g,R1q=R1*R1,R0q=R0*R0,L=OW2G.I,B=OW2.blk,HS=300;for(const q of L)q.m=0;

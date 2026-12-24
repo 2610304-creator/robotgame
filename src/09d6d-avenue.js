@@ -30,6 +30,7 @@ function gavBuild(G){const D=bcData(),MP=shMatsP(),g=GAV,c=Math.cos(g.a),s=Math.
   const plain=(col,me,ro)=>new THREE.MeshStandardMaterial({color:col,metalness:me,roughness:ro,vertexColors:true,envMapIntensity:.4}),slab=gavMat(plain(0x050608,.2,.62),null,{},GAV_PY,'p'),
     sl={dark:slab,gun:gavMat(plain(0x0b0d10,.25,.6),null,{},GAV_PY,'p'),glowA:gavSlot()},
     rd={asph:gavMat(MP.asph,0x0a0c0f,{envMapIntensity:.8},GAV_RD,'r'),gun:gavMat(MP.dark,0x171b20,{envMapIntensity:.6},GAV_RD,'g'),dark:gavMat(MP.dark,0x14181d,{envMapIntensity:.6},GAV_RD,'g'),steel:gavMat(MP.gun,0x15181c,{envMapIntensity:.6},GAV_RD,'g'),paintW:gavMat(MP.paintW,0x202327,{},GAV_RD,'w'),paintY:gavMat(MP.paintY,0x46300d,{},GAV_RD,'w'),glowA:new THREE.MeshBasicMaterial({color:0xd98a3a,toneMapped:false})},
+    wet=(()=>{for(const k in rd)if(rd[k].type==='MeshStandardMaterial')rd[k]=wetMat(rd[k],{k:/^paint/.test(k)?.8:.6,av:1})})(),
     st={gun:twMetal(MP.dark,0x22272d,.6),dark:twMetal(MP.dark,0x101418,.6),steel:twMetal(MP.gun,0x343a41,.6),glowA:rd.glowA};
   for(const [n,L,M] of[['b220',py,sl],['b221',bay,rd],['b222',pier,st],['b223',head,st],['b224',end,st],['b225',[mat(g.R0,0,g.Y0)],st]])for(const m of D[n].parts[0].mats){const I=new THREE.InstancedMesh(shGeo(D[n],m),M[m.m]||MP[m.m],L.length);L.forEach((q,i)=>I.setMatrixAt(i,q));
     I.frustumCulled=false;I.receiveShadow=true;I.position.set(OW2X,0,OW2Z);g.G.add(I);g.q.push(I);if(n==='b220')(g.pm=g.pm||[]).push(I)}}
