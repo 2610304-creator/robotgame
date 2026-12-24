@@ -11,9 +11,9 @@ function limbHit(A,T,hit,dir,amt,o){if(!canSever(T))return;const lm=nearestLimb(
   /* legs are tough: they take far more blade damage to cut and a cleave only sometimes takes one */
   if(k==='leg'){if((o.force&&Math.random()<.3)||(o.blade&&L.d>300))sever(T,k,s,dir,o.blade);return}
   if(o.force||(o.blade&&L.d>120))sever(T,k,s,dir,o.blade)}
-function sever(T,k,s,dir,clean){const L=limbState(T)[k+s];if(L.cut)return;L.cut=1;const B=limbBone(T,k,s),H=T.H;H.root.updateMatrixWorld(true);
+function sever(T,k,s,dir,clean,dead){const L=limbState(T)[k+s];if(L.cut)return;L.cut=1;const B=limbBone(T,k,s),H=T.H;H.root.updateMatrixWorld(true);
   const G0=new THREE.Group();B.matrixWorld.decompose(G0.position,G0.quaternion,G0.scale);_lI.copy(B.matrixWorld).invert();
-  const add=o=>o.traverse(m=>{if(!m.isMesh||!m.visible)return;let v=m;while(v&&v!==o){if(!v.visible)return;v=v.parent}const c=new THREE.Mesh(m.geometry,m.material);c.castShadow=true;_lMx.copy(_lI).multiply(m.matrixWorld);_lMx.decompose(c.position,c.quaternion,c.scale);G0.add(c)});
+  const add=o=>o.traverse(m=>{if(!m.isMesh||!m.visible)return;let v=m;while(v&&v!==o){if(!v.visible)return;v=v.parent}const c=meshCopy(m);_lMx.copy(_lI).multiply(m.matrixWorld);_lMx.decompose(c.position,c.quaternion,c.scale);G0.add(c)});
   add(B);const bones=new Set();B.traverse(o=>bones.add(o));H.SEV=H.SEV||[];
   let hidden=H.parts.filter(p=>!p.lost&&p.g.visible&&((p.rig&&p.rig.bone&&bones.has(p.rig.bone))||(!p.rig&&p.bone&&bones.has(p.bone)))),more=true;
   while(more){more=false;for(const p of H.parts)if(p.rig&&p.rig.part&&hidden.includes(p.rig.part)&&!hidden.includes(p)&&!p.lost&&p.g.visible){hidden.push(p);more=true}}
@@ -23,21 +23,27 @@ function sever(T,k,s,dir,clean){const L=limbState(T)[k+s];if(L.cut)return;L.cut=
   dropPart(G0,v,new V3((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14));
   if(k==='leg'){T.P.legLost=(T.P.legLost||0)+1;T.P.legSide=T.P.legSide||s}else T.P.armLost=(T.P.armLost||0)+1;
   _lv.copy(G0.position);burst(_lv.x,_lv.y,_lv.z,40,16,1.6);puff(_lv.x,_lv.y,_lv.z,14,6,1.4);for(let i=0;i<6;i++)fireFx(_lv.x,_lv.y,_lv.z,1.2+Math.random(),2);
-  hitstop=Math.max(hitstop,.1);shake=Math.max(shake,.55);try{clank(clean?900:140,0,.22);clank(clean?1400:90,.05,.2);sfx.crash()}catch(e){}}
+  if(!dead)hitstop=Math.max(hitstop,.1);/* the blast of a dead robot does not stop the clock */shake=Math.max(shake,.55);try{clank(clean?900:140,0,.22);clank(clean?1400:90,.05,.2);sfx.crash()}catch(e){}}
 // torn stump: ragged collar, sheared piston, bundle of hanging wires; keeps spitting sparks
 const WIRE_COL=[0xd92b2b,0xf2c230,0x1d1d20,0x2d6fd6,0x3cae4a],_stV=new V3();let _wireMats=null;
-function stumpDecor(par,pos,big){if(!_wireMats)_wireMats=WIRE_COL.map(c=>std(c,.2,.6));const g=new THREE.Group();g.position.copy(pos);par.add(g);
+// the torn metal and the wires come from a stock of shapes made and sent to the graphics card at load
+const STKIT=[];
+function stumpKit(big){const b=big?1:0;if(STKIT[b])return STKIT[b];const sc=big?1.25:1,K=STKIT[b]={sh:[],w:[],cap:cylG(.17*sc,.05,10),rod:cylG(.05*sc,.32*sc,8),slv:cylG(.08*sc,.14*sc,8)};
+  for(let i=0;i<12;i++)K.sh.push(new THREE.BoxGeometry(.09*sc,(.12+(i+.5)/12*.22)*sc,.05*sc));
+  for(let i=0;i<20;i++){const L=(.15+Math.pow((i+.5)/20,1.5)*.65)*sc,ox=(Math.random()-.5)*.22*sc,oz=(Math.random()-.5)*.22*sc,bend=(Math.random()-.5)*.5,
+      pts=[new V3(ox,0,oz),new V3(ox+bend*.3,L*.35,oz+.08),new V3(ox+bend*.7,L*.7,oz-.05),new V3(ox+bend,L,oz+(Math.random()-.5)*.2)];
+    K.w.push({g:new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.028*sc,5,false),tip:pts[3]})}
+  return K}
+function stumpDecor(par,pos,big){const K=stumpKit(big);if(!_wireMats)_wireMats=WIRE_COL.map(c=>std(c,.2,.6));const g=new THREE.Group();g.position.copy(pos);par.add(g);
   const d=pos.clone().normalize(),q=new Q4().setFromUnitVectors(new V3(0,1,0),d);g.quaternion.copy(q);const sc=big?1.25:1;
   // ragged torn collar: jagged shards around the cut
-  for(let i=0;i<9;i++){const a=i/9*6.283,m=mk(new THREE.BoxGeometry(.09*sc,(.12+Math.random()*.22)*sc,.05*sc),mGun,g,Math.cos(a)*.2*sc,-.02,Math.sin(a)*.2*sc,(Math.random()-.5)*.6,-a,(Math.random()-.5)*.8)}
-  mk(cylG(.17*sc,.05,10),mDark,g,0,-.04,0);
+  for(let i=0;i<9;i++){const a=i/9*6.283,m=mk(K.sh[Math.random()*K.sh.length|0],mGun,g,Math.cos(a)*.2*sc,-.02,Math.sin(a)*.2*sc,(Math.random()-.5)*.6,-a,(Math.random()-.5)*.8)}
+  mk(K.cap,mDark,g,0,-.04,0);
   // sheared piston rod and its sleeve
-  mk(cylG(.05*sc,.32*sc,8),mChrome,g,.06*sc,.12*sc,-.04*sc,.3,0,.2);mk(cylG(.08*sc,.14*sc,8),mGun,g,.06*sc,0,-.04*sc,.3,0,.2);
+  mk(K.rod,mChrome,g,.06*sc,.12*sc,-.04*sc,.3,0,.2);mk(K.slv,mGun,g,.06*sc,0,-.04*sc,.3,0,.2);
   // hanging wires: soft curves out of the stump that droop
-  g.userData.wires=[];const nW=Math.random()<.3?0:1+(Math.random()*8|0);for(let i=0;i<nW;i++){const L=(.15+Math.pow(Math.random(),1.5)*.65)*sc,ox=(Math.random()-.5)*.22*sc,oz=(Math.random()-.5)*.22*sc,bend=(Math.random()-.5)*.5;
-    const pts=[new V3(ox,0,oz),new V3(ox+bend*.3,L*.35,oz+.08),new V3(ox+bend*.7,L*.7,oz-.05),new V3(ox+bend,L,oz+(Math.random()-.5)*.2)];
-    const w=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.028*sc,5,false),_wireMats[i%_wireMats.length]);w.castShadow=true;g.add(w);
-    const tip=pts[3].clone();g.userData.wires.push({w,ph:Math.random()*6,tip})}
+  g.userData.wires=[];const nW=Math.random()<.3?0:1+(Math.random()*8|0);let o=Math.random()*K.w.length|0;for(let i=0;i<nW;i++){o=(o+1+(Math.random()*4|0))%K.w.length;const q=K.w[o],w=new THREE.Mesh(q.g,_wireMats[i%_wireMats.length]);w.castShadow=true;g.add(w);
+    g.userData.wires.push({w,ph:Math.random()*6,tip:q.tip.clone()})}
   return g}
 function stumpAdd(T,B,k){const H=T.H,par=B.parent;if(!par)return;const g=stumpDecor(par,B.position,k==='leg');(H.STUMPS=H.STUMPS||[]).push({g,t:0,next:.1})}
 function stumpTick(F,dt){const H=F.H;if(!H.STUMPS||!H.STUMPS.length||!H.root.visible)return;

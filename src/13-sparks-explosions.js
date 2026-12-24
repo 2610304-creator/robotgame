@@ -9,11 +9,11 @@ function sparks2(x,y,z,dx,dy,dz,n,sp,spread){sparkInit();const gy=groundAt(x,z,y
   it.t=it.L=.25+Math.random()*.55;it.gy=gy;it.p.set(x,y,z);const s2=sp*(.35+Math.random()*.9);
   it.v.set(dx*s2+(Math.random()-.5)*spread*sp,dy*s2+(Math.random()-.2)*spread*sp,dz*s2+(Math.random()-.5)*spread*sp)}}
 function updSparks(dt){if(!SPK.geo)return;const P=SPK.geo.attributes.position.array,C=SPK.geo.attributes.color.array;
-  for(let k=0;k<SPK.n;k++){const it=SPK.items[k],o=k*6;if(it.t<=0){if(P[o]!==0||P[o+3]!==0){for(let j=0;j<6;j++)P[o+j]=0}continue}
-    it.t-=dt;it.v.y-=32*dt;it.p.addScaledVector(it.v,dt);if(it.p.y<it.gy+.05){it.p.y=it.gy+.05;it.v.y*=-.35;it.v.x*=.6;it.v.z*=.6}
+  let any=false;for(let k=0;k<SPK.n;k++){const it=SPK.items[k],o=k*6;if(it.t<=0){if(P[o]!==0||P[o+3]!==0){any=true;for(let j=0;j<6;j++)P[o+j]=0}continue}
+    any=true;    it.t-=dt;it.v.y-=32*dt;it.p.addScaledVector(it.v,dt);if(it.p.y<it.gy+.05){it.p.y=it.gy+.05;it.v.y*=-.35;it.v.x*=.6;it.v.z*=.6}
     const h=Math.max(0,it.t/it.L),tl=.035+.02*h;P[o]=it.p.x;P[o+1]=it.p.y;P[o+2]=it.p.z;P[o+3]=it.p.x-it.v.x*tl;P[o+4]=it.p.y-it.v.y*tl;P[o+5]=it.p.z-it.v.z*tl;
     const r=1,g=.35+.6*h,b=.05+.55*h*h;C[o]=r;C[o+1]=g;C[o+2]=b;C[o+3]=r*.9;C[o+4]=g*.55;C[o+5]=b*.3}
-  SPK.geo.attributes.position.needsUpdate=true;SPK.geo.attributes.color.needsUpdate=true}
+  if(any){SPK.geo.attributes.position.needsUpdate=true;SPK.geo.attributes.color.needsUpdate=true}}
 // a hit: hot flash + a spray of sparks thrown back off the struck surface
 function sparkHit(x,y,z,dir,amt){const n=Math.min(70,8+amt*.45|0);sparks2(x,y,z,-dir.x*.7,.35,-dir.z*.7,n,7+amt*.06,.9);if(glowTex){fireFx(x,y,z,1+Math.min(2,amt*.02),0)}}
 // explosions: fireball sprites that swell and cool into rising dark smoke
@@ -31,8 +31,8 @@ function exTex(){if(EXT||!HAS_DOM)return EXT;const N=128,mk=(seed,kind)=>{const 
     x.putImageData(im,0,0);const T=new THREE.CanvasTexture(c);return T};
   EXT={fire:[0,1,2,3].map(i=>mk(i*1.7+.3,0)),smoke:[0,1,2,3].map(i=>mk(i*2.3+5,1))};return EXT}
 function exSprite(x,y,z,vx,vy,vz,sz,life,smoke){const T=exTex();if(!T)return;let f=EXF.find(o=>o.t<=0&&o.smoke===smoke);
-  if(!f){if(EXF.length>320)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:null,transparent:true,depthWrite:false,blending:THREE.NormalBlending}));s.renderOrder=smoke?2:4;scene.add(s);f={s,t:0,v:new V3(),smoke};EXF.push(f)}
-  const arr=smoke?T.smoke:T.fire;f.s.material.map=arr[Math.random()*arr.length|0];f.s.material.needsUpdate=true;
+  if(!f){if(EXF.length>320)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:T.fire[0],transparent:true,depthWrite:false,blending:THREE.NormalBlending}));s.renderOrder=smoke?2:4;scene.add(s);f={s,t:0,v:new V3(),smoke};EXF.push(f)}
+  const arr=smoke?T.smoke:T.fire;f.s.material.map=arr[Math.random()*arr.length|0];
   f.t=f.L=life;f.sz=sz;f.rot=(Math.random()-.5)*1.2;f.s.visible=true;f.s.position.set(x,y,z);f.v.set(vx,vy,vz);f.s.material.rotation=Math.random()*6.3}
 function updExplo(dt){for(const f of EXF){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){f.s.visible=false;continue}const u=1-f.t/f.L,m=f.s.material;
     f.s.position.addScaledVector(f.v,dt);f.v.multiplyScalar(Math.pow(f.smoke?.45:.04,dt));m.rotation+=f.rot*dt;
@@ -42,7 +42,7 @@ function updExplo(dt){for(const f of EXF){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){
 // warm-up (runs once at load): adding a light or first using an effect material later would compile shaders mid-fight and freeze a frame
 function fxWarmup(){try{if(!exLight){exLight=new THREE.PointLight(0xffa040,0,60,2);exLight.position.set(0,-500,0);scene.add(exLight)}sparkInit();
   const c=camera.position,f=new V3();camera.getWorldDirection(f);const x=c.x+f.x*6,y=c.y+f.y*6,z=c.z+f.z*6;
-  exSprite(x,y,z,0,0,0,.01,.2,false);exSprite(x,y,z,0,0,0,.01,.2,true);fireFx(x,y,z,.01,0);sparks2(x,y,z,0,1,0,2,1,.1);chipInit()}catch(e){}}
+  for(let k=0;k<30;k++){if(k<14)exSprite(x,y,z,0,0,0,.01,.2,false);if(k<10)exSprite(x,y,z,0,0,0,.01,.2,true);fireFx(x,y,z,.01,0)}sparks2(x,y,z,0,1,0,2,1,.1);chipInit()}catch(e){}}
 // every shader variant the fight can need (dented = vertex colours, cut in half = clipping plane, both) on tiny hidden boxes: compiled in the
 // background and drawn once (bootWarm), so no frame ever waits for a shader compile during play
 function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE.Group(),geo=new THREE.BoxGeometry(.01,.01,.01),pl=new THREE.Plane(new V3(0,1,0),0),seen=new Set();
@@ -52,6 +52,7 @@ function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE
     for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);
       const vc=dentMat(m);add(vc);
       for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;add(redetail(c))}}});
+    for(const b of[0,1]){const K=stumpKit(b);for(const g of[...K.sh,K.cap,K.rod,K.slv,...K.w.map(w=>w.g)]){const o=new THREE.Mesh(g,mGun);o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}}
     return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
   // small blast from the chest: a few flame licks, a little see-through smoke, sparks
@@ -69,7 +70,7 @@ function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.explod
     steps.push(()=>{strike(c.x,c.y,c.z,5*s,0,0,26,14);chips(T,c.x,c.y,c.z,rnd(),14)});
     steps.push(()=>{const DM=dmgInit(T);let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=3)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}});
     steps.push(()=>{const DM=dmgInit(T);let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=3)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}});
-    if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<.6)steps.push(()=>sever(T,kk,ss,rnd(),false));
+    if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<.6)steps.push(()=>sever(T,kk,ss,rnd(),false,true));
     steps.push(()=>{try{pushCarsNear(c.x,c.y,c.z,5*s,0,0,34);breakNear(c.x,c.y,c.z,3.5*s,0,0,34)}catch(e){}});
     steps.push(()=>scorchRobot(T));steps.push(()=>wreck(T));
     const run=()=>{const f=steps.shift();if(!f||!P.exploded)return;try{f()}catch(e){}if(steps.length)requestAnimationFrame(run)};requestAnimationFrame(run)}}
@@ -79,7 +80,7 @@ function scorchMat(m){const d=m.clone();const k=.07+Math.random()*.1;if(d.color)
 // made once per robot at load (its materials and their dented copies) and drawn in the warm-up, so a death builds no material
 function scorchPrep(H){if(H.SCM)return;H.SCM=new Map();if(H.type==='speed'||H.parts&&H.parts.length>=25)scrapRobot(H);/* its wear shader settings first, as the copies made in a fight always had them */H.root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material))return;const m=o.material;if(H.SCM.has(m)||!m.clone)return;
   H.SCM.set(m,scorchMat(m));const v=dentMat(m);if(!H.SCM.has(v))H.SCM.set(v,scorchMat(v))})}
-function scorchRobot(T){const H=T.H;{
+function scorchRobot(T){const H=T.H;dentFlush(J=>J.T===T);{
     // scorch: swap every material for a darkened copy (restored on reset)
     const cache=new Map();H.CHAR=H.CHAR||[];H.root.traverse(o=>{if(!o.isMesh||!o.material||Array.isArray(o.material)||o.userData.charOrig)return;let d=cache.get(o.material);
       if(!d){d=H.SCM&&H.SCM.get(o.material);if(d){if(d.userData.ember!==undefined)d.emissiveIntensity=d.userData.ember}else d=scorchMat(o.material);cache.set(o.material,d);(H.CHARM=H.CHARM||[]).push(d)}

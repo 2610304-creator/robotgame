@@ -42,3 +42,11 @@
 - 자유(오픈맵) 모드는 기존 도시 대신 x=30000의 투명 유리 바닥 쇼룸에서 시작(그 영역은 지면 0·벽 제한 없음)
 - `SHP` 목록의 건물 13종이 x축으로 일렬 배치, 각 앞에 이름표 / 움직이는 부품은 `K.mov`
 - 쇼룸에 있는 동안 밤하늘·조명으로 전환, 나가면 복구(`shTick`)
+
+## Death and hits without a stall (V341)
+
+- A hit only notes its dents (`dentMesh` in `src/11-fighters-damage.js`); `dentStep` presses them in slices of about 2 ms per frame, nearest panel
+  first. The result is bit for bit what doing it at once gives. Only the touched stretch of each vertex buffer is uploaded (`upRange`).
+- `meshCopy` makes the flying copies of torn-off parts, so a dent still on its way reaches the copy too. `dentFlush` finishes waiting dents
+  before the scorch swap and before a panel is bent.
+- Torn stumps take their shards and wires from `stumpKit` (made and drawn once in the warm-up). The blast of a dead robot no longer sets `hitstop`.
