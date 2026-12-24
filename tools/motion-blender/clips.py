@@ -623,6 +623,25 @@ def misc(hv, ty, k=1.0):
         (.8, dict(hp=(0, -.2, .04), chest=(.17, 0, 0), neck=(-.03, 0, 0), head=(.04, 0, 0), shR=(-.95, 0, .3), shL=(-.85, 0, .32), _nog=1), 'B'),
         (1.2, dict(hp=(-.05, -.18, .02), chest=(.16, -.08, -.05), neck=(-.04, -.04, -.02), head=(0, -.06, -.04), shL=(-1.0, 0, .3), _nog=1), 'B'),
         (1.6, dict(hp=(0, -.15, 0), chest=(.15, 0, 0), neck=(-.04, 0, 0), head=(0, 0, 0), shR=(-1.0, 0, .3), _nog=1), 'B')], loop=True, mirror=False, gaze=False)
+    # cast in concrete (V350): concA thrown back by the hit and held fast; concB he gathers his strength, three heaves, each harder than the last, the head down
+    # between the shoulders; concC he bursts out of it: trunk up, arms thrown wide, legs apart, then back to the stance. In concA and concB trunk and limbs
+    # hardly move against each other, for the set concrete sits on all of them.
+    ao = .3 if hv else .42
+    ca = P(DEF, st, hp=(0, -.34, -.04), hips=(0, 0, 0), waist=(0, 0, 0), chest=(.06, 0, 0), neck=(0, 0, 0), head=(.05, 0, 0), fR=foot(.34, -.22, yaw=.3), fL=foot(.34, .26, yaw=.2),
+           shR=(-.22, 0, ao), shL=(-.22, 0, ao), elR=-.62, elL=-.62, _nog=1)
+    C['concA'] = clip(.4, [(0, P(ca), 'B'), (.4, P(ca), 'B')], hold=True, mirror=False, gaze=False, head=False)
+    hq = .8 if hv else .36; hd_ = lambda x, y=0, z=0: dict(neck=(x * hq * .15, 0, 0), head=(x * hq * .85, y, z), _nog=1)   # further down the chin meets the bonnet
+    C['concB'] = clip(1.2, [
+        (0, P(ca), 'B'), (.22, dict(hp=(0, -.40, -.02), **hd_(.42)), 'B'), (.36, dict(hp=(0, -.36, 0), **hd_(.3, .05, .05)), 'B'),
+        (.52, dict(hp=(0, -.42, -.02), **hd_(.48, .02, .02)), 'B'), (.66, dict(hp=(0, -.36, 0), **hd_(.24, -.07, -.06)), 'B'),
+        (.86, dict(hp=(0, -.46, -.02), **hd_(.55)), 'B'), (1.2, dict(hp=(0, -.44, 0), **hd_(.5)), 'B')], hold=True, mirror=False, gaze=False, head=False)
+    ow = .21 if hv else .72 if ty == 'speed' else .92
+    wide = dict(shR=(.12, 0, ow), shL=(.12, 0, ow), elR=-.5, elL=-.5)
+    C['concC'] = clip(.75, [
+        (0, P(ca, hp=(0, -.44, 0), **hd_(.5)), 'O'),
+        (.09, P(ca, wide, hp=(0, -.16, .05), waist=(-.05, 0, 0), chest=(-.1 if hv else -.13, 0, 0), neck=(-.12, 0, 0), head=(-.16, 0, 0)), 'O'),
+        (.34, P(ca, wide, hp=(0, -.2, .04), waist=(-.04, 0, 0), chest=(-.08 if hv else -.11, 0, 0), neck=(-.1, 0, 0), head=(-.12, 0, 0)), 'B'),
+        (.75, P(ca, hp=(0, -.12, 0), chest=(.04, 0, 0), fR=foot(.2, -.1, yaw=.2), fL=foot(.2, .1, yaw=.2), shR=(-.05, 0, .16), shL=(-.05, 0, .16), elR=-.15, elL=-.15), 'B')], hold=True, mirror=False, gaze=False, head=False)
     # dash: lunge forward behind the lead shoulder
     C['dash'] = clip(.45, [
         (0, P(HS), 'I'),

@@ -65,14 +65,15 @@ function updBlobs(dt){for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],q=b.m.
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt;const k=r.t/.45;r.m.scale.setScalar(1+k*6);r.m.material.opacity=.7*(1-k);if(k>=1){scene.remove(r.m);r.m.material.dispose&&r.m.material.dispose();rings.splice(i,1)}}
   for(let i=puddles.length-1;i>=0;i--){const p=puddles[i];p.t-=dt;if(p.t<1)p.m.scale.set(p.r*Math.max(.01,p.t),1,p.r*Math.max(.01,p.t));if(p.t<=0){scene.remove(p.m);puddles.splice(i,1)}}}
 const shards=[];
-function breakCrust(F){const P=F.P,s=F.H.HSC;P.conc=0;shatterCrust(F);burst(P.pos.x,1.5*s,P.pos.z,14,9,1.2);puff(P.pos.x,1,P.pos.z,8,5);sfx.crack()}
+function breakCrust(F){F.P.conc=0;crustBurst(F)}
 const _shP=new V3(),_shN=new V3();
-// the splash breaks: its pieces fall off the side it sat on
-function shatterCrust(F){const h=F.H.HSC,C=F.crust;for(const L of C.L){if(!L.on||!L.m.parent)continue;L.m.updateWorldMatrix(true,false);const M=L.m.matrixWorld;for(let k=0;k<9;k++){const a=k*2.4,d=.12+.6*Math.sqrt(k/9);crustAt(L,Math.cos(a)*d,Math.sin(a)*d-.15,.12,_ckP);const w=_shP.fromArray(_ckP).applyMatrix4(M);crustAt(L,Math.cos(a)*d,Math.sin(a)*d-.15,1.1,_ckP);const n=_shN.fromArray(_ckP).applyMatrix4(M).sub(w).normalize();
-    const p=slabMesh(k);p.position.copy(w);p.scale.setScalar(h*(.34+Math.random()*.3));p.rotation.set(Math.random()*6,a,Math.random()*6);p.castShadow=true;scene.add(p);shards.push({m:p,v:new V3(n.x*(3+Math.random()*4)+Math.random()-.5,1.5+Math.random()*3,n.z*(3+Math.random()*4)+Math.random()-.5),w:new V3(Math.random()*8,Math.random()*8,0),t:.6+Math.random()*.35})}}}
+function shatterCrust(F){const h=F.H.HSC,C=F.crust;let first=true;CRT_M||(CRT_M=crustMat());for(let q=C.L.length-1;q>=0;q--){const L=C.L[q];if(!L.on||!L.m.parent)continue;L.m.updateWorldMatrix(true,false);const M=L.m.matrixWorld,rot=new Q4(),sc=new V3();M.decompose(_shP,rot,sc);
+    for(const p of crustPieces(L,first?15:6)){const m=new THREE.Mesh(p.g,CRT_M),w=_shP.fromArray(p.c).applyMatrix4(M),n=_shN.fromArray(p.n).transformDirection(M).clone();m.position.copy(w);m.quaternion.copy(rot);m.scale.copy(sc);m.castShadow=m.receiveShadow=true;scene.add(m);
+      n.x+=(w.x-F.P.pos.x)/h*.35;n.z+=(w.z-F.P.pos.z)/h*.35;n.normalize();const v=(8+Math.random()*7)*Math.sqrt(h);shards.push({m,own:1,r:p.R*sc.x*.3,v:new V3(n.x*v+(Math.random()-.5)*3,3+Math.random()*6+n.y*3,n.z*v+(Math.random()-.5)*3),w:new V3((Math.random()-.5)*9,(Math.random()-.5)*9,0),t:1.5+Math.random()*.7})}
+    if(first)for(let k=0;k<9;k++){const a=Math.random()*6.28,d=.75*Math.sqrt(Math.random());crustAt(L,Math.cos(a)*d,Math.sin(a)*d-.15,.2,_ckP);const w=_shP.fromArray(_ckP).applyMatrix4(M),x=w.x-F.P.pos.x,z=w.z-F.P.pos.z,l=Math.hypot(x,z)||1,v=7+Math.random()*9;throwSlab(w.x,w.y,w.z,h*(.3+Math.random()*.55),new V3(x/l*v+(Math.random()-.5)*6,3+Math.random()*8,z/l*v+(Math.random()-.5)*6),1.1+Math.random()*.7)}first=false}}
 function updShards(dt){for(let i=shards.length-1;i>=0;i--){const s=shards[i],m=s.m;s.t-=dt;s.v.y-=25*dt;m.position.addScaledVector(s.v,dt);m.rotation.x+=s.w.x*dt;m.rotation.y+=s.w.y*dt;
-    const r=.35*m.scale.x;if(m.position.y<r){m.position.y=r;s.v.y*=-.25;s.v.x*=.6;s.v.z*=.6;s.w.multiplyScalar(.6)}
-    if(s.t<.35)m.scale.multiplyScalar(Math.pow(.0005,dt));if(s.t<=0){scene.remove(m);shards.splice(i,1)}}}
+    const r=s.r||.35*m.scale.x;if(m.position.y<r){m.position.y=r;s.v.y*=-.25;s.v.x*=.6;s.v.z*=.6;s.w.multiplyScalar(.6)}
+    if(s.t<.35)m.scale.multiplyScalar(Math.pow(.0005,dt));if(s.t<=0){scene.remove(m);if(s.own)m.geometry.dispose();shards.splice(i,1)}}}
 function inPuddle(F){for(const p of puddles)if(p.F!==F&&Math.hypot(F.P.pos.x-p.x,F.P.pos.z-p.z)<p.r)return true;return false}
 
 const fires=[];function updFires(){}

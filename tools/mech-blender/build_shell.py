@@ -59,22 +59,27 @@ def flow(M,B,cut=(),res=.075,tris=5200,seed=0,grain=.012,pal=CON):
 def drip(x,y,z,l,r,sx=0,sz=0):   # a run that thins and ends in a drop
     n=max(3,int(l/(r*.75)));return [(x+sx*k/n,y-l*k/n,z+sz*k/n,r*(1-.5*k/n)) for k in range(n)]+[(x+sx,y-l,z+sz,r*.72)]
 # a splash on a wall: x, y the wall (y up), z how far it stands off; open at the back. The game lays it over the skin of whatever was hit (crustLay in 16a)
+# (V350: a wide one; one unit here is 1.75 on a robot, so the closed part covers chest and upper arms, tongues and runs go on to forearms and shins)
 def splash(M,seed,arms,tris):
-    import random;R=random.Random(seed);B=[(0,0,-.02,.30),(.16,.12,-.04,.24),(-.18,.06,-.04,.25),(.05,-.19,-.03,.25),(-.10,-.15,-.03,.20)]
-    for k in range(11):a=k*2.39996;d=.20+.22*R.random();B.append((math.cos(a)*d,math.sin(a)*d*.95,-.05,.15+.07*R.random()))
+    import random;R=random.Random(seed);B=[(0,0,-.03,.24),(.2,.16,-.04,.2),(-.22,.1,-.04,.2),(.08,-.24,-.03,.2),(-.16,-.22,-.03,.18)]
+    for k in range(38):  # the closed part: wide, flat below (no lumps on the thighs), uneven
+        a=k*2.39996+.3*R.random();d=.10+.52*math.sqrt((k+.5)/38);s=math.sin(a);r=.085+.125*R.random()**1.6;B.append((math.cos(a)*d*1.06,s*d*(.95 if s>0 else .44),-.05+.03*R.random(),r))
+    for k in range(9):  # thick folds and lobes that slid down over it and stopped, the longest hang over the lower edge
+        x0=-.52+.13*k+.05*R.random();y0=.34-.5*x0*x0-.2*R.random();l=.30+.34*R.random();n=9;b=R.uniform(-.12,.12);w=.060+.030*R.random()
+        for q in range(n):f=q/(n-1);B.append((x0+b*f,y0-l*f,.035-.015*f,w*(.75+.5*f)))
     for k in range(arms):  # tongues thrown out from the middle, thinner outwards, a thick drop at the end of each
-        a=(k+.5*R.random())*TAU/arms;l=.52+.42*R.random()**1.3;n=9;w=.075+.045*R.random();b=R.uniform(-.25,.25)
+        a=(k+.6*R.random())*TAU/arms;l=.70+.34*R.random()**1.2;n=12;w=.05+.035*R.random();b=R.uniform(-.2,.2)
         for q in range(n):
-            f=q/(n-1);c=a+b*f*f;d=.30+(l-.30)*f;B.append((math.cos(c)*d,math.sin(c)*d-.10*f*f,-.035-.01*f,w*(1.25-.75*f)))
-        B.append((math.cos(a+b)*(l+.02),math.sin(a+b)*(l+.02)-.10,-.03,w*(.85+.3*R.random())))
-        if R.random()<.7:d=l+.10+.13*R.random();s=.035+.03*R.random();B.append((math.cos(a+b)*d,math.sin(a+b)*d-.12,-.015,s))   # a drop that flew on
-    for x,l,w in ((-.33,.62,.085),(-.12,.95,.10),(.10,.70,.08),(.27,1.02,.095),(.45,.48,.07)):  # runs
-        x+=R.uniform(-.05,.05);l*=R.uniform(.8,1.12);n=int(l/.05);y0=-.22-.1*R.random()
-        for q in range(n):f=q/(n-1);B.append((x+.03*math.sin(f*5+x*9),y0-l*f,-.03-.015*f,w*(1.1-.55*f)))
-        B.append((x+.03*math.sin(5+x*9),y0-l-.02,-.02,w*.95))
-    flow(M,B,[((0,0,0),(0,0,-1))],res=.034,tris=tris,seed=seed,grain=.006)
-def m_sp0(M):splash(M,4,11,4200)
-def m_sp1(M):splash(M,11,9,4200)
+            f=q/(n-1);c=a+b*f*f;d=.46+(l-.46)*f;B.append((math.cos(c)*d,math.sin(c)*d-.07*f*f,-.03-.01*f,w*(1.5-.95*f)))
+        B.append((math.cos(a+b)*(l+.01),math.sin(a+b)*(l+.01)-.07,-.022,w*(.75+.35*R.random())))
+        if R.random()<.7:d=l+.05+.09*R.random();s=.022+.022*R.random();B.append((math.cos(a+b)*d,math.sin(a+b)*d-.08,-.008,s))   # a drop that flew on
+    for x,l,w in ((-.56,.42,.045),(-.42,.62,.05),(-.33,1.0,.058),(-.21,.45,.042),(-.08,.12,.05),(.07,.2,.045),(.24,.5,.04),(.33,.95,.055),(.43,.55,.045),(.54,.7,.05)):  # runs
+        x+=R.uniform(-.04,.04);l*=R.uniform(.85,1.1);y0=-.20-.08*R.random()+.25*x*x;l=min(l,1.5+y0);n=int(l/.035)
+        for q in range(n):f=q/(n-1);B.append((x+.025*math.sin(f*5+x*9),y0-l*f,-.025-.012*f,w*(1.15-.55*f)))
+        B.append((x+.025*math.sin(5+x*9),y0-l-.015,-.014,w*.9))
+    flow(M,B,[((0,0,0),(0,0,-1))],res=.026,tris=tris,seed=seed,grain=.004)
+def m_sp0(M):splash(M,4,17,6800)
+def m_sp1(M):splash(M,11,15,6800)
 # what flies off: set splashes, smooth outside, broken where they tore off
 def m_r0(M):flow(M,[(0,0,0,.40),(.34,.10,.04,.28),(-.34,.06,-.05,.27),(.06,.02,.33,.22),(-.1,.12,-.30,.23),(.56,.04,.1,.15),(-.55,.0,.02,.13)],[((0,-.12,0),(.12,-1,.05))],res=.055,tris=420,seed=1,grain=.010)
 def m_r1(M):flow(M,[(0,0,0,.36),(.18,.24,.06,.25),(-.22,.16,-.08,.24),(.02,.30,-.16,.2)]+drip(.05,-.2,.05,.42,.17),[((-.02,0,-.12),(-.2,.1,-1))],res=.05,tris=360,seed=2,grain=.010)
