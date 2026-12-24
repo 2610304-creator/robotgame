@@ -305,7 +305,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   for(const D of DIS){yield;const E=D.E;for(const C of D.C.values()){nb++;const {u0,u1,v0,v1,x,z,P}=C,bw=u1-u0,bd=v1-v0,r=Math.hypot(x-cx,z-cz),g=WG[C.k];if(bw<8||bd<8)continue;
       if(C.deck)deckCell(D,C);
       // a service station keeps a corner of some blocks at main streets free: 60 m along the street, 44 m deep (09d6j builds it)
-      let sv=null;if(!C.deck&&!C.seam&&!C.well&&C.full&&C.t!=='core'&&C.t!=='park'&&!(C.j%2)&&bw>120&&bd>95){const m0=C.sd[0]!==20,q=ow2Hash(C.i*7+C.k*131,C.j*13+5);if(q<.13){const a=m0?u0:u1-60;sv=[a,a+60,v0,v0+44];const [sx,sz]=D.W(a+30,v0+22);OW2.svc.push({x:sx,z:sz,yaw:D.a,w:60,d:44})}}
+      let sv=null;if(!C.deck&&!C.seam&&!C.well&&C.full&&C.t!=='core'&&C.t!=='park'&&!(C.j%2)&&C.sd[2]!==76&&bw>120&&bd>95){const m0=C.sd[0]!==20,q=ow2Hash(C.i*7+C.k*131,C.j*13+5);if(q<.13){const a=m0?u0:u1-60;sv=[a,a+60,v0,v0+44];const [sx,sz]=D.W(a+30,v0+22);OW2.svc.push({x:sx,z:sz,yaw:D.a,w:60,d:44})}}
       // P the block between its kerbs, u0..v1 the ground to build on (its edges are building lines), sd the width of the road on each side
       // (u0,u1,v0,v1; 90 avenue, 70 ring, 0 no road, -1 the other half of a bent block), all in the wedge's frame W
       OW2.cells.push({x,z,a:D.a,w:bw,d:bd,y:0,t:C.t,E:C.deck?E:0,top:!(C.hub||C.open||C.lift||C.well),lift:!!C.lift,r,cut:false,k:C.k,i:C.i,j:C.j,P,sd:C.sd,seam:C.seam,u0,u1,v0,v1,big:!!C.big,svc:sv,W:g.W,I:g.I});

@@ -11,16 +11,13 @@ let FLT=null;function flTex(){if(FLT)return FLT;const N=512,H=new Float32Array(N
     for(let j=-R;j<=R;j++)for(let i=-R;i<=R;i++){const u=(i*c+j*s)/a,v=(j*c-i*s)/b,d=u*u+v*v;if(d>=1)continue;const q=((y+j+N)%N|0)*N+((x+i+N)%N|0),z=h*(1-d*d);if(z>H[q]){H[q]=z;G[q]=g}}}
   const A=new Uint8Array(N*N*4);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const q=y*N+x,o=q*4,dx=H[y*N+(x+1)%N]-H[y*N+(x+N-1)%N],dy=H[((y+1)%N)*N+x]-H[((y+N-1)%N)*N+x];A[o]=H[q]*255;A[o+1]=(H[q]>.02?G[q]:.08)*255;A[o+2]=clamp(127.5-dx*90,0,255);A[o+3]=clamp(127.5-dy*90,0,255)}
   const T=new THREE.DataTexture(A,N,N,THREE.RGBAFormat);T.wrapS=T.wrapT=THREE.RepeatWrapping;T.magFilter=THREE.LinearFilter;T.minFilter=THREE.LinearMipmapLinearFilter;T.generateMipmaps=true;T.anisotropy=8;T.needsUpdate=true;return FLT=T}
-// signs painted on the ground, drawn once into the channels of one small picture: red car and robot with the arrows between them (turning zone),
-// green a robot (walking lane), blue its two footprints
+// signs painted on the ground, drawn once into the channels of one small picture: green a robot
+// (walking lane), blue its two footprints; red stays empty
 let FLI=null;function flIco(){if(FLI)return FLI;const N=256,A=new Uint8Array(N*N*4),cv=document.createElement('canvas');cv.width=cv.height=N;const g=cv.getContext('2d',{willReadFrequently:true}),
     P=a=>{g.beginPath();a.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();g.fill()},M=a=>{P(a);P(a.map(([x,y])=>[-x,y]))},O=(x,y,r)=>{g.beginPath();g.arc(x,y,r,0,7);g.fill()},
     // a robot from the front, 100 high, feet at 0: square shoulders with wheels, waist, flared shins
-    bot=()=>{P([[-6,-84],[6,-84],[8,-92],[5,-100],[-5,-100],[-8,-92]]);P([[-17,-80],[17,-80],[12,-54],[-12,-54]]);P([[-9,-51],[9,-51],[11,-43],[-11,-43]]);M([[20,-82],[34,-82],[36,-66],[21,-64]]);M([[24,-61],[34,-62],[37,-38],[27,-36]]);M([[2,-41],[12,-41],[14,-23],[4,-23]]);M([[4,-20],[15,-20],[20,0],[2,0]])},
-    // a low car from the side
-    car=()=>{P([[-48,-10],[-49,-20],[-30,-24],[-16,-36],[14,-36],[28,-24],[48,-19],[49,-10],[40,-10],[33,-18],[23,-18],[16,-10],[-16,-10],[-23,-18],[-33,-18],[-40,-10]]);O(-28,-8,8);O(28,-8,8)},
-    arc=(s)=>{g.lineWidth=9;g.beginPath();g.arc(0,0,104,s>0?-.62:PI-.62,s>0?.5:PI+.5);g.stroke();const a=s>0?.5:PI+.5,x=Math.cos(a)*104,y=Math.sin(a)*104,t=a+PI/2,q=(l,w)=>[x+Math.cos(t)*l+Math.cos(a)*w,y+Math.sin(t)*l+Math.sin(a)*w];P([q(24,0),q(-2,17),q(-2,-17)])};
-  [()=>{g.save();g.translate(128,132);g.scale(1.12,1.12);bot();g.restore();g.save();g.translate(128,212);g.scale(1.25,1.25);car();g.restore();g.save();g.translate(128,128);arc(1);arc(-1);g.restore()},
+    bot=()=>{P([[-6,-84],[6,-84],[8,-92],[5,-100],[-5,-100],[-8,-92]]);P([[-17,-80],[17,-80],[12,-54],[-12,-54]]);P([[-9,-51],[9,-51],[11,-43],[-11,-43]]);M([[20,-82],[34,-82],[36,-66],[21,-64]]);M([[24,-61],[34,-62],[37,-38],[27,-36]]);M([[2,-41],[12,-41],[14,-23],[4,-23]]);M([[4,-20],[15,-20],[20,0],[2,0]])};
+  [()=>{},
    ()=>{g.translate(128,248);g.scale(2.4,2.4);bot()},
    ()=>{for(const [x,y] of[[76,232],[180,132]]){g.save();g.translate(x,y);P([[-26,0],[26,0],[28,-26],[-28,-26]]);P([[-29,-33],[29,-33],[34,-62],[-34,-62]]);M([[3,-69],[33,-69],[27,-98],[4,-104]]);g.restore()}}].forEach((d,k)=>{g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,N,N);g.fillStyle=g.strokeStyle='#fff';d();const I=g.getImageData(0,0,N,N).data;for(let y=0;y<N;y++)for(let x=0;x<N;x++)A[((N-1-y)*N+x)*4+k]=I[(y*N+x)*4+3]});
   const T=new THREE.DataTexture(A,N,N,THREE.RGBAFormat);T.magFilter=THREE.LinearFilter;T.minFilter=THREE.LinearMipmapLinearFilter;T.generateMipmaps=true;T.needsUpdate=true;return FLI=T}
@@ -103,12 +100,8 @@ void flRoad(vec2 q,vec2 S,float K,float sd,vec3 P,vec4 X,vec2 vd){vec2 p=P.xz,fq
     if(cr>0.&&dB<16.){float xs=smoothstep(.74,.8,sl);w=max(w,xs*wb*dp*flS(abs(eu-2.)-1.6,fu)*flS(abs(fract(dB/2.2)-.5)*2.2-.55,fp));w=max(w,xs*ins*(1.-dp)*(1.-wb)*flS(abs(dB+2.)-1.6,fp)*flS(abs(fract(au/2.2)-.5)*2.2-.55,fu));
       float ap=step(0.,ah*up)*cr*flS(4.45-eu,fu);w+=ap*flS(abs(dB-1.05)-.35,fp)*step(m0+(one?-1.:.42),au);
       float ay=dB-5.5;if(ay>-.5&&ay<8.)w+=ap*ld*max(flS(max(abs(lu)-.12-ay*.34,max(-ay,ay-2.6)),fp),flS(max(abs(lu)-.17,max(2.5-ay,ay-7.)),fp))*step(m0,au);}
-    // turning zone: hatched ends, a hexagon, car and robot in it, to be read by who drives up
-    float zc=u>0.?X.z:X.w,zh=W>60.?8.:6.,zv=(v-zc)*up,zw=3.6+sp,zu=eu-.25-zw*.5,zd=flR(vec2(abs(zv)-zh,abs(zu)-zw*.5));
-    if(zd<fp){float zi=flS(zd,fp),rh=zw*.5-.45,hx=max(abs(zu),abs(zu)*.5+abs(zv)*.86603)-rh,en=flS(zh-2.-abs(zv),fv)*flS(zd+.42,fp);c=mix(c,vec3(.040,.038,.036)*mix(.6,1.3,n2)*mix(.8,1.2,n3)*mix(.92,.6+.8*st,nr),zi);slN*=1.-zi;flK=mix(flK,1.,zi);
-      w=mix(w,max(flL(zd,-.2,.16,fp),flSign(vec2(-zu,zv),vec2(1.62,1.62)*rh,fp).r),zi);y=mix(y,max(en*flS(abs(fract((abs(zv)+zu)/1.7)-.5)*1.7-.42,fp),flL(hx,0.,.2,fp)),zi);}
     // now and then a sign in the robots' lane: a robot, or its footprints
-    else if(pl>0.&&dB>14.&&zd>7.){float cv=floor(v/46.);vec3 s=flSign(vec2(1.95-eu,(v-(cv+.5)*46.)*up),vec2(2.7,3.9),fp);w=max(w,mod(cv,2.)<.5?s.g:s.b);}
+    if(pl>0.&&dB>14.){float cv=floor(v/140.);vec3 s=flSign(vec2(1.95-eu,(v-(cv+.5)*140.)*up),vec2(2.7,3.9),fp);w=max(w,mod(cv,2.)<.5?s.g:s.b);}
     // kerb line and the shade at its foot
     c*=mix(.5,1.,smoothstep(0.,.8,-edge));c=mix(c,vec3(.13,.128,.122)*mix(.6,1.2,n3),flL(edge,-.28,.3,fp)*.8);c*=1.-.75*flL(edge,-.48,.07,fp);w*=smoothstep(.3,.6,-edge);y*=smoothstep(.3,.6,-edge);low+=.03*smoothstep(1.6,.6,-edge);}
   // paint flakes off with the stones and faster in the wheel tracks; what is gone leaves a pale ghost
