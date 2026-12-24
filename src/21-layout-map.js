@@ -75,7 +75,7 @@ function restoreMenuRoster(){clearFx();G.squadBattle=false;G.free=false;setArena
   ALL.speed.H.root.visible=true;ALL.mixer.H.root.visible=true;resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('squadBattle','free','car');}
 let gmode='fight';
 function startFree(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,SHX+12,SHWZ,PI/2);/* open world = cyber city showroom for now */resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
-  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=-PI/2;camPitch=.28}
+  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;camYaw=-PI/2;camPitch=.28}
 const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:100,dist:100,shake:true,shadow:true,q:3,v:4};
 const _saved=(()=>{try{return JSON.parse(localStorage.getItem('ruinSet')||'{}')}catch(e){return{}}})();
 const SET=Object.assign({},SET_DEF,_saved);
@@ -99,8 +99,8 @@ document.querySelectorAll('#mSet [data-q]').forEach(b=>b.addEventListener('click
 $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet();applyVol();applyGfx();saveSet()});
 syncSet();applyGfx();
 
-const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽·훅·니킥·어퍼컷·돌려차기·다리걸기·날아차기) · 블레이드일 때는 베기 (양산기는 캐논 사격)',a2:'누를 때마다 맨손 → 검 → 총 → 맨손 · 검: 공격1 = 검술 (베기·회전 베기·심장 찌르기·팔다리 찌르기·반으로 가르기) · 총: 공격1을 누르고 있으면 양팔 캐논 연사, 8발마다 폭발탄 · 달리면서도 발사',ult:'불꽃검 10초 소환 · 공격1로 가로베기(날아가는 불꽃 초승달)와 내려찍기(땅을 타는 불꽃 파도)를 번갈아'},
-  mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ult:'등 캐논 콘크리트 발사 (맞으면 3초 굳음)'}};
+const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽·훅·니킥·어퍼컷·돌려차기·다리걸기·날아차기) · 블레이드일 때는 베기 (양산기는 캐논 사격)',a2:'검 꺼내기 / 넣기 · 꺼낸 상태에서 공격1 = 검술 (베기·회전 베기·심장 찌르기·팔다리 찌르기·반으로 가르기)',ultN:'총',ult:'총 꺼내기 / 넣기 · 꺼낸 상태에서 공격1을 누르고 있으면 양팔 캐논 연사, 8발마다 폭발탄 · 달리면서도 발사'},
+  mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ultN:'대포',ult:'등 캐논 콘크리트 발사 · 게이지 없이 언제든, 버튼을 다시 누르면 이어서 발사 (맞으면 3초 굳음, 풀린 뒤 4초 동안은 다시 굳지 않음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
 function renderStats(){const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.round(v*4.2)+' km/h',jm=S.jump*S.jump/(-2*GRAV);
@@ -108,7 +108,7 @@ function renderStats(){const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.ro
   $('rStats').innerHTML='<div class="st">기체 역할</div><div class="sk">'+S.role+'</div>'
    +'<div class="st">로봇 모드</div>'+bar('체력',S.hp,1300,S.hp)+bar('받는 피해',S.def,1.2,Math.round(S.def*100)+'%')+bar('걷기',S.walk,14.5,kmh(S.walk))+bar('달리기',S.run,29,kmh(S.run))+bar('점프 높이',jm,11,jm.toFixed(1)+' m')+bar('펀치 공격력',punchTotal,220,punchTotal+' (3연타)')
    +'<div class="st">변신 · 차량 모드 ('+(GRUNT[pick]?GRUNT[pick].car:R.car)+')</div>'+bar('변신 속도',1/S.tf,1,S.tf.toFixed(2)+'초')+bar('최고 속도',S.carMax,95,kmh(S.carMax))+bar('부스트',S.boost,95,kmh(S.boost))
-   +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (양산기)</div>':'<div class="sk"><b>필살기</b>'+R.ult+' · 쿨타임 '+S.ucd+'초</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
+   +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (양산기)</div>':'<div class="sk"><b>'+R.ultN+'</b>'+R.ult+'</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
   $('curBot').textContent=S.name;if(typeof oppSync==='function')oppSync();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
 // robot preview: a plain studio (grey floor disc, flat backdrop) far from the city, instead of the old city plaza
 const STU={x:45000,z:0,g:null,on:false,old:null};

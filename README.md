@@ -17,8 +17,8 @@
 | 08-robot-model | 로봇 모델(뼈대, 외장, 자동차 모드) |
 | 09-arena-props | 소품, 1대1 경기장 |
 | 10-fx-audio-collision | 입자, 소리, 충돌 |
-| 11-fighters-damage | 로봇 능력치, 피해, 찌그러짐, 필살기 게이지 |
-| 12-ult-flame-sword | 추고 필살기(불꽃검) |
+| 11-fighters-damage | 로봇 능력치, 피해, 찌그러짐 |
+| 12-ult-flame-sword | 불꽃 효과, 예전 불꽃검(지금은 쓰지 않음) |
 | 13-sparks-explosions | 스파크, 폭발, 그을림 |
 | 14-dismemberment | 팔다리 절단, 잘린 단면 |
 | 15-hero-moves-blades | 추고 격투 기술, 검술, 점프 내려찍기, 반 가르기 |
@@ -60,8 +60,11 @@
 - Standing and firing uses the footwork `gun` of `src/19d-attack-feet.js`: one foot steps ahead, afterwards both walk back under him.
 - Overlap check: `tools/overlap/fdw.js page out.json g3 gun "90_1_1,0_0_2"` (angle_stick_fire). Film strips: `tools/motion-blender/view/gun.js`.
 
-### Chugo's gun mode (V344)
-`src/19g-chugo-gun-mode.js` (`CGUN`): the guns are a weapon like the blades, out until he puts them away, no timer. Attack 2 goes round fists -> blades -> guns -> fists (`nextWeapon`, `P.blade` / `P.gun`); blades are stowed first, the cannons follow, never both. Holding attack 1 fires, every eighth round bursts; running speed stays full. The car, concrete, the ultimate and the loss of both arms put them away. The CPU takes the guns from afar (> 15) and the blades close by (< 9). Poses and aiming are those of `19e-gun-pose.js`. The ultimate is the flame sword again (`12-ult-flame-sword.js`).
+### Chugo's weapons and Slabshot's cannon (V345)
+No ultimates and no gauge any more. Chugo has two buttons: attack 2 (K) takes the blades out or puts them away, the button on the left (L, `bS`) the guns; also straight from one to the other (`setWeapon`, `P.blade` / `P.gun`). The old weapon is stowed first, never both out.
+`src/19g-chugo-gun-mode.js` (`CGUN`): holding attack 1 fires, every eighth round bursts; running speed stays full. The car, concrete and the loss of both arms put the guns away. The CPU takes the guns from afar (> 15) and the blades close by (< 9). Poses and aiming are those of `19e-gun-pose.js`.
+Slabshot's `bS` fires the concrete cannon whenever he likes (state `ult`); pressed again while it is up he keeps it on the shoulder and fires about one round a second. Whoever has just been encased cannot be encased again for 4 s after breaking free (`P.concT`), the rounds only stagger him. The CPU waits `ucd` seconds between two shots.
+The flame sword (`12-ult-flame-sword.js`) is still in the source (its fire effects are used elsewhere) but nothing starts it.
 
 ## Map 2: the golden beacon and the air (V343, src/09d6a data, src/09d6b code)
 First step towards the reference pictures (a golden tower in a dense hazy machine city; no buildings hanging from a ceiling). `tools/showroom-blender/b200_beacon.py` models a quarter turn of the tower in three modules; `PAT='^b20' DEST=09d6a-city-data.js NAME=CT_DATA node pack.mjs` packs it into a file of its own. `bcMetal` adds the floodlight by height (`BCN.H`: the steps), `bcBuild` the tower, its glow, the shafts of light and the painted far skyline; `bcCols` the colliders. Sky, fog (`BCN.FOG`, shown as it is) and sun are set in `ow2Set`. Next steps: dense real towers between plaza and horizon, dark avenue with pylons, coloured signs and air traffic, wet ground and street light.

@@ -45,8 +45,9 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     else P.vel.multiplyScalar(Math.pow(.002,dt));
     if(P.st>.62)P.state='move'}
   else if(P.state==='ult'){P.st+=dt;P.vel.multiplyScalar(Math.pow(.002,dt));faceOpp(F,.2);
-    if(F.kit==='speed'){P.vel.multiplyScalar(1/Math.pow(.002,dt));ultSword(F,dt)}
-    else{if(P.ca>.95&&P.shots<1&&P.st>.7){P.shots++;fireConcrete(F)}if(P.st>1.9)P.state='move'}}
+    // the cannon stays on the shoulder as long as the button is pressed again: one round about every second
+    if(P.shots&&inp.s)P.more=true;if(P.ca>.95&&P.shots<1&&P.st>.7){P.shots++;P.more=false;fireConcrete(F)}
+    if(P.shots&&P.more&&P.st>1.65){P.shots=0;P.more=false;P.st=.6}else if(P.st>1.9)P.state='move'}
   else if(P.state==='guard'){const O2=opp(F),mag=inp.mag,k=1-Math.exp(-10*dt);
     F.back=false;if(F.isPlayer){if(mag>.1){const f=fwd(F);if((inp.x*f.x+inp.z*f.z)/mag<-.35)F.back=true;else P.face=lerpAng(P.face,Math.atan2(inp.x,inp.z),5*dt)}}else P.face=lerpAng(P.face,Math.atan2(O2.P.pos.x-P.pos.x,O2.P.pos.z-P.pos.z),6*dt);
     P.vel.x=lerp(P.vel.x,mag>.1?inp.x/mag*3.9:0,k);P.vel.z=lerp(P.vel.z,mag>.1?inp.z/mag*3.9:0,k);
@@ -67,19 +68,16 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
         if(F.type!=='speed'){// mass-production units keep the arm cannons
           if(P.can&&P.armLost>1){P.can=false;if(F.isPlayer)$('bB').classList.remove('on2')}
           if(inp.b&&P.K>.9&&!(P.armLost>1)){P.can=!P.can;if(F.isPlayer)$('bB').classList.toggle('on2',P.can);sfx.cannon()}
-          if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
-          else if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
+          if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
           else if(P.can){if(P.trig>0&&P.fcd<=0&&gunReady(F)){P.trig=0;if(!gunFoe(F))faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
           else if(inp.a&&!(P.armLost>1))startA(F)}
         else{
-        if((P.swT||0)>0){if(inp.a&&!(P.armLost>1))startUltAtk(F)}
-        else{if(inp.b&&P.K>.9)nextWeapon(F);
-        if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
-        else if(P.gun)cgunFire(F);
-        else if(inp.a&&!(P.armLost>1))startA(F)}}}
+        if(inp.b&&P.K>.9)setWeapon(F,'blade');else if(inp.s&&P.K>.9)setWeapon(F,'gun');
+        if(P.gun)cgunFire(F);
+        else if(inp.a&&!(P.armLost>1))startA(F)}}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
-        else if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
+        else if(inp.s&&P.K>.9)startUlt(F);
         else if(inp.a&&!(P.armLost>1))startA(F)}}}
   P.fcd-=dt;P.fireT-=dt;P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt);for(const q of[1,-1])P.rec[q]=Math.max(0,P.rec[q]-dt*7)}
 function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;
@@ -177,8 +175,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
       const tx=-hit.z,tz=hit.x,sg=tx*f.x+tz*f.z>=0?1:-1;P.face=lerpAng(P.face,Math.atan2(tx*sg,tz*sg),1-Math.exp(-17*dt));P.carSpd*=Math.pow(1-.08*Math.max(0,imp)-.003,dt*60);
       if(Math.random()<.5)burst(P.pos.x-hit.x*1.5,P.pos.y+.6,P.pos.z-hit.z*1.5,2,5,.6)}}
   if(!isFinite(P.pos.x)||!isFinite(P.pos.y)||!isFinite(P.pos.z)){P.pos.set(isFinite(ox)?ox:0,isFinite(oy)?oy:1,isFinite(oz)?oz:0);P.vel.set(0,0,0);P.vy=0;if(!isFinite(P.carSpd))P.carSpd=0}
-  if(F.isPlayer&&F.type==='speed'){const h=P.blade?1:P.gun?2:0,c=$('bB').classList;if(c.contains('on2')!==h>0)c.toggle('on2',h>0);if(c.contains('gun')!==(h===2))c.toggle('gun',h===2)}
-  else if(F.isPlayer){const c=$('bB').classList;if(c.contains('gun'))c.remove('gun')}
+  if(F.isPlayer&&F.type==='speed'){const c=$('bB').classList;if(c.contains('on2')!==!!P.blade)c.toggle('on2',!!P.blade)}
   if(F.isPlayer&&F.type!=='speed'&&F.bh!==!!P.blade){F.bh=!!P.blade;$('bB').classList.toggle('on2',F.bh)}
   F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&!(F.type==='speed'&&F.H.CAN.c>0)&&P.mode==='robot'&&P.K>.97&&!['ult','down','getup','stun'].includes(P.state)&&!(P.climbW>0))?1:0,dt*4.5);
   F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97&&!(F.H.BLD.c>0))?1:0,dt*(F.type==='speed'?P.gun?CGUN.open:4:P.state==='ult'?5:3.2));
@@ -225,7 +222,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){wreckEnd(F);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0,gunT:0,gunN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1;
+  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
 function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
@@ -253,12 +250,9 @@ function hud(dt=.016){const PL=FIGHTERS[0];
     $('cur1').style.width=T&&T.P.hp>0?(T.P.hp/T.S.hp*100)+'%':'0%';$('lag1').style.width=T&&T.P.hp>0?(T.P.lag/T.S.hp*100)+'%':'0%';$('nm1').textContent=`적 부대 ${alive.length}/${G.squadCount}`;$('timer').textContent=alive.length+'대';
   }else{for(let i=0;i<2;i++){const P=FIGHTERS[i].P;const mh=FIGHTERS[i].S.hp;$('cur'+i).style.width=(P.hp/mh*100)+'%';$('lag'+i).style.width=(P.lag/mh*100)+'%'}$('timer').textContent=Math.ceil(G.timer)}
   const c=PL.P.comboT>0&&PL.P.combo>1?PL.P.combo+' HIT':'';if($('combo').textContent!==c)$('combo').textContent=c;
-  PL.P.ucShow=(PL.P.ucShow??0)+((PL.P.uc||0)-(PL.P.ucShow??0))*Math.min(1,dt*6);if((PL.P.uc||0)<(PL.P.ucShow||0)-.2)PL.P.ucShow=PL.P.uc||0;
-  const pc=(PL.P.uc||0)>=1?100:Math.min(99,Math.floor((PL.P.ucShow||0)*100)),bS=$('bS');bS.style.display=PL.S.noUlt?'none':'';
-  {const gl=PL.P.swT||0,sw=gl>0,t=sw?Math.ceil(gl):0;if(sw!==bS.classList.contains('sw'))bS.classList.toggle('sw',sw);
-    if(sw){const q=Math.min(100,Math.round(gl/SWORD_TIME*100));if(bS.dataset.t!=t)bS.dataset.t=t;bS.classList.toggle('low',t<=3);if(bS.dataset.q!=q){bS.dataset.q=q;bS.style.setProperty('--uc',q+'%')}return}
-    else if(bS.dataset.q){delete bS.dataset.q;delete bS.dataset.u}}
-  if(bS.dataset.u!=pc){bS.dataset.u=pc;const full=pc>=100;bS.textContent='필살기';bS.classList.toggle('cd',!full);bS.classList.toggle('ready',full);bS.style.setProperty('--uc',pc+'%')}}
+  // the button on the left: Chugo's guns (lit while they are out), Slabshot's concrete cannon; the mass-production units have neither
+  const bS=$('bS'),cg=PL.type==='speed',L=cg?'총':'대포';bS.style.display=PL.S.noUlt?'none':'';if(bS.textContent!==L||bS.classList.contains('gun')!==cg){bS.textContent=L;bS.setAttribute('aria-label',L);bS.classList.toggle('gun',cg)}
+  if(bS.classList.contains('on2')!==(cg&&!!PL.P.gun))bS.classList.toggle('on2',cg&&!!PL.P.gun)}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.88,d3:1,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
 
 // ---------- energy (open world): transforming, attacking and driving use it; slowly recovers on foot, a charging station fills it ----------

@@ -95,13 +95,7 @@ body.joying #joyHint{opacity:0}
 #bB{width:64px;height:64px;right:32px;bottom:128px;background:#7a1020cc!important}
 #bB.on2{box-shadow:0 0 0 3px #7fe0ff,0 0 16px #7fe0ff}
 #bS{width:62px;height:62px;right:198px;bottom:66px;background:linear-gradient(160deg,#ffbf3a,#e2431a)!important;font-size:13px!important}
-#bS.cd{background:conic-gradient(#ffb020 var(--uc,0%),#2b2624 0)!important}
-/* flame-sword timer: the ring drains and the remaining seconds are printed on the button */
-#bS.sw{background:conic-gradient(#ff7a1a var(--uc,0%),#2b2624 0)!important;box-shadow:0 0 14px 3px #ff7a1a99}
-#bS.sw::before{opacity:.18}
-#bS.sw::after{content:attr(data-t);position:absolute;inset:0;display:grid;place-items:center;font:900 26px 'Noto Sans KR',sans-serif;color:#fff;text-shadow:0 2px 4px #000,0 0 8px #ff7a1a;pointer-events:none}
-#bS.sw.low::after{color:#ffd9a0;animation:swLow .5s steps(2) infinite}@keyframes swLow{50%{opacity:.35}}
-#bS.ready{animation:ultReady 1s ease-in-out infinite}@keyframes ultReady{50%{box-shadow:0 0 18px 6px #ffb020;transform:scale(1.07)}}@media (prefers-reduced-motion:reduce){#bS.ready{animation:none;box-shadow:0 0 14px 4px #ffb020}}
+#bS.gun{background:#1d4a7acc!important}#bS.on2{box-shadow:0 0 0 3px #7fe0ff,0 0 16px #7fe0ff}
 #bJ{width:64px;height:64px;right:122px;bottom:20px}
 #bT{width:64px;height:64px;right:118px;bottom:110px;background:#1c62c4d9!important}
 body.car #bB,body.car #bJ,body.car #bS{display:none}
@@ -140,7 +134,7 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
 #pad .b::before{content:"";position:absolute;inset:22%;background:center/contain no-repeat;filter:drop-shadow(0 1px 2px #000a);pointer-events:none}
 #bA::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2011V7.5a1.5%201.5%200%200%201%203%200V10m0-2.5a1.5%201.5%200%200%201%203%200V10m0-1.5a1.5%201.5%200%200%201%203%200V11m0-.5a1.5%201.5%200%200%201%203%200V14a6%206%200%200%201-6%206h-1.5A5.5%205.5%200%200%201%206%2014.5V13a2%202%200%200%201%202-2h2.5a1.5%201.5%200%200%201%200%203H9%22/%3E%3C/svg%3E")!important}body.car #bA::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M13%202%204%2014h7l-1%208%209-12h-7z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.25%22/%3E%3C/svg%3E")!important}
 #bB::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14.5%2017.5%203%206V3h3l11.5%2011.5%22/%3E%3Cpath%20d%3D%22m13%2019%206-6%22/%3E%3Cpath%20d%3D%22m16%2016%204%204%22/%3E%3Cpath%20d%3D%22m19%2021%202-2%22/%3E%3C/svg%3E")!important}#bS::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202.5l2.6%206.2%206.7.5-5.1%204.4%201.6%206.5L12%2016.6%206.2%2020.1l1.6-6.5L2.7%209.2l6.7-.5z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.25%22/%3E%3C/svg%3E")!important}
-#bB.gun::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207h18v5h-8l-1%203H9l-1.5%205H3.5L5%2012H3z%22/%3E%3C/svg%3E")!important}
+#bS.gun::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207h18v5h-8l-1%203H9l-1.5%205H3.5L5%2012H3z%22/%3E%3C/svg%3E")!important}
 #bJ::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2019V5%22/%3E%3Cpath%20d%3D%22m5%2012%207-7%207%207%22/%3E%3Cpath%20d%3D%22M5%2021h14%22/%3E%3C/svg%3E")!important}#bT::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209a8%208%200%200%201%2014.3-3.5L20%208%22/%3E%3Cpath%20d%3D%22M20%203v5h-5%22/%3E%3Cpath%20d%3D%22M20%2015a8%208%200%200%201-14.3%203.5L4%2016%22/%3E%3Cpath%20d%3D%22M4%2021v-5h5%22/%3E%3C/svg%3E")!important}
 #ld{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#120f0c;color:#fff}
 #ld.hide{display:none}#ld b{font:400 34px 'Black Han Sans',sans-serif;color:#ffcf6b}
@@ -161,7 +155,7 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
   <div class="b" id="bT" data-k="t" role="button" aria-label="변신">변신</div>
   <div class="b" id="bJ" data-k="j" role="button" aria-label="점프">점프</div>
   <div class="b" id="bB" data-k="b" role="button" aria-label="공격2">공격2</div>
-  <div class="b" id="bS" data-k="s" role="button" aria-label="필살기">필살기</div>
+  <div class="b" id="bS" data-k="s" role="button" aria-label="총">총</div>
   <div class="b" id="bA" data-k="a" role="button" aria-label="공격1">공격1</div>
 </div>
 <div id="ld"><b>폐허 도시 파이트</b><i><u id="ldb"></u></i><span id="ldt">불러오는 중</span></div>
@@ -172,7 +166,7 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
   <div class="curb">내 로봇 <b id="curBot">추고</b><span class="vs">상대 CPU</span><button id="oppBtn" class="oppb">랜덤</button></div>
   <div class="playrow"><button class="go" data-play="fight">격투</button><button class="go alt" data-play="free">오픈월드</button><button class="go alt" data-play="free2">오픈월드2</button></div>
   <div class="mrow"><button class="mb" id="toRobot"><b>로봇</b><small>선택 · 스탯</small></button><button class="mb" id="toSet"><b>설정</b><small>소리 · 카메라 · 화면</small></button></div>
-  <div class="keys">WASD 이동 · J 공격1 · K 공격2 · L 필살기 · Space 점프 · E 변신 · 마우스 드래그 카메라</div>
+  <div class="keys">WASD 이동 · J 공격1 · K 공격2 · L 총 / 대포 · Space 점프 · E 변신 · 마우스 드래그 카메라</div>
 </div>
 <div class="mm hide" id="mBattle">
   <div class="mhead"><button class="back">‹ 뒤로</button><h2>전투 설정</h2></div>
@@ -6051,7 +6045,7 @@ function shKiosk(dt){const F=FIGHTERS[0],P=F.P;
   if(shBuy&&can){shNear.ch=1.8;try{sfx.ult()}catch(e){}}shBuy=false;
   let act=null;for(const k of SHOW.kiosks)if(k.ch>0){act=k;k.ch-=dt;
     // energy flows in while the beam is on: health and the super gauge fill up
-    if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<6.5*(k.sc||1)){P.hp=Math.min(F.S.hp,P.hp+F.S.hp*dt/1.6);P.lag=Math.max(P.lag,P.hp);P.uc=Math.min(1,(P.uc||0)+dt/1.6);P.en=Math.min(100,(P.en??100)+100*dt/1.6);
+    if(Math.hypot(P.pos.x-k.x,P.pos.z-k.z)<6.5*(k.sc||1)){P.hp=Math.min(F.S.hp,P.hp+F.S.hp*dt/1.6);P.lag=Math.max(P.lag,P.hp);P.en=Math.min(100,(P.en??100)+100*dt/1.6);
       if(Math.random()<dt*25)sparks2(P.pos.x+(Math.random()-.5)*2,P.pos.y+2+Math.random()*3,P.pos.z+(Math.random()-.5)*2,0,1,0,4,4,.6)}
     if(k.ch<=0){k.ch=0;k.cd=6;try{tone(880,.12,'sine',.08,1320);tone(1320,.18,'sine',.06,1760,.1)}catch(e){}}}
   shBeam.visible=!!act;if(act){const top=act.ly||8.5,bot=Math.max(.3,P.pos.y+.2),h=top-bot;{const w=(1+.15*Math.sin(time*30))*(act.sc||1);shBeam.scale.set(w,h,w)}shBeam.position.set(act.x,bot+h/2,act.z);shBeam.material.opacity=.35+.25*Math.sin(time*20)}}
@@ -6523,7 +6517,7 @@ addEventListener('keydown',e=>{if(e.code==='Space')OW2.upK=1});addEventListener(
   d.querySelectorAll('b').forEach(b=>{const k=b.dataset.k;b.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();OW2[k]=1;b.classList.add('on');try{b.setPointerCapture(e.pointerId)}catch(_){}});
     const off=()=>{OW2[k]=0;b.classList.remove('on')};b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('lostpointercapture',off)})}
 function startFree2(){if(OW2W.on)ow2Walk(false);G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,OW2X,OW2Z+40,0);resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
-  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=camYawV=PI/4;camPitch=camPitchV=-.2;OW2.sp={x:OW2X+960,y:405,z:OW2Z+960}/* between two petals, looking at the beacon */}
+  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;camYaw=camYawV=PI/4;camPitch=camPitchV=-.2;OW2.sp={x:OW2X+960,y:405,z:OW2Z+960}/* between two petals, looking at the beacon */}
 await ldStep(0.39);
 // ---------- open world 2 ground: raised city blocks clad in 3D machine-deck modules (Blender, tools/showroom-blender/g01_ground.py) ----------
 // Every block the map plans (OW2.blk: centre, yaw, size, base height) is a low platform reaching to the street edge (the modules
@@ -7051,7 +7045,7 @@ function massOf(F){const s=F.H.HSC0??F.H.HSC;return(MASS[F.type]??1)*s*s*(F.P.mo
 // def = damage received multiplier (larger means the enemy takes more damage).
 const STATS={
   speed:{name:'추고',role:'주인공 · 균형형',run:25.5,walk:12.75,jump:34,tf:1.25,carMax:54,boost:84,def:1,ucd:9,hp:950,atk:1},
-  mixer:{name:'슬래브샷',role:'강화 적 · 중량 제압형',run:19.5,walk:9.75,jump:27,tf:1.65,carMax:35,boost:54,def:1.18,ucd:16,hp:700,atk:.52},
+  mixer:{name:'슬래브샷',role:'강화 적 · 중량 제압형',run:19.5,walk:9.75,jump:27,tf:1.65,carMax:35,boost:54,def:1.18,ucd:6,hp:700,atk:.52},
   g1:{noUlt:true,fight:'melee',name:'양산기 리무진',role:'근접 특화 · 방어형',run:21,walk:10.5,jump:28.5,tf:1.45,carMax:46,boost:65,def:1.22,ucd:10,hp:520,atk:.52},
   g2:{noUlt:true,fight:'melee',name:'양산기 미니',role:'근접 특화 · 돌격형',run:27,walk:13.5,jump:36,tf:1.05,carMax:43,boost:63,def:1.35,ucd:10,hp:400,atk:.43},
   g3:{noUlt:true,fight:'ranged',name:'양산기 미드',role:'원거리 특화 · 사격형',run:22.5,walk:11.25,jump:30.5,tf:1.3,carMax:46,boost:68,def:1.28,ucd:10,hp:470,atk:.48},
@@ -7209,10 +7203,11 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.08?"down":"heavy"}
   dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
   // super charges from damage dealt (not from the super itself)
-  if(A.P&&A!==T&&A.S&&!A.S.noUlt&&A.P.state!=='ult'&&!(A.P.swT>0)&&kind!=='chip')A.P.uc=Math.min(1,(A.P.uc||0)+dmg/(A.isPlayer?430:150));if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
+  if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
   try{const amt=kind==='chip'?14:dmg;sparkHit(hx??P.pos.x,hy??P.pos.y+2*T.H.HSC,hz??P.pos.z,dir,amt)}catch(e){}
   if(P.hp<=0&&!P.exploded&&!(P.deathT>0))P.deathT=.5;
   if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);return true}
+  if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good
   const armor=(P.state==='ult'||P.state==='ultAtk'||(toPl&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
   if(P.conc>0&&P.mode==='robot'&&kind!=='conc'&&kind!=='chip')breakCrust(T);
   if(P.mode==='car'&&kind==='conc'){P.conc=toPl?.45:3;P.carSpd=0;P.vel.set(0,0,0);T.crust.visible=true}
@@ -7852,8 +7847,7 @@ function startDash(F){const P=F.P;P.state='dash';P.st=0;P.hitDone=false;P.bCd=1.
   if(P.pos.y<(P.gy||0)+.01)P.vy=3;sfx.dash();puff(P.pos.x,P.pos.y+.2,P.pos.z,8,6)}
 // enemy inside fist range (cannon mode drops back to fists for close hits)
 function nearPunch(F){const O=opp(F);if(!O||O.P.hp<=0||G.state!=='fight')return false;return Math.hypot(O.P.pos.x-F.P.pos.x,O.P.pos.z-F.P.pos.z)<3.9*F.H.HSC+1}
-function startUlt(F){const P=F.P;P.state='ult';P.st=0;P.ucd=F.S.ucd;P.uc=0;P.fcd=0;P.shots=0;P.vel.set(0,0,0);sfx.ult();shake=Math.max(shake,.25);
-  if(F.kit==='speed'){P.can=false;P.blade=false;P.gun=false;P.hitDone=false;if(F.isPlayer)$('bB').classList.remove('on2')}}
+function startUlt(F){const P=F.P;P.state='ult';P.st=0;P.ucd=F.S.ucd;P.fcd=0;P.shots=0;P.more=false;P.vel.set(0,0,0);sfx.ult();shake=Math.max(shake,.25);}
 function toggleTf(F){const P=F.P;if(CHUGO_CAR_ONLY&&F.type==='speed'&&P.mode==='car')return;/* Chugo stays a car for now */if(P.mode==='robot'&&(P.legLost||P.armLost))return;
   if(P.mode==='robot'){P.mode='car';P.can=false;P.blade=false;P.gun=false;P.carSpd=Math.max(Math.hypot(P.vel.x,P.vel.z),0);P.state='move'}
   else{P.mode='robot';const f=fwd(F),v=Math.max(0,P.carSpd)*.85;P.vel.set(f.x*v,0,f.z*v);P.tfMo=v>4?1.4:0;P.state='move'}/* keep the car's momentum: the robot skids out of the transformation instead of stopping dead */
@@ -7997,9 +7991,9 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   a.think-=dt;
   if(a.think<=0){a.think=.435+Math.random()*.52;if(Math.random()<.18)a.strafe=-a.strafe;
     a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(F.type==='speed'||F.S.fight==='melee'?'approach':(d>9&&Math.random()<.55?'kite':'approach')):'approach';
-    if(!a.wait&&(P.uc||0)>=1&&P.state==='move'&&d<(F.kit==='speed'?16:30)&&d>(F.kit==='mixer'?6:3)&&Math.random()<.12){i.s=1;return}
+    if(!a.wait&&F.kit==='mixer'&&P.ucd<=0&&P.state==='move'&&d<30&&d>6&&Math.random()<.12){i.s=1;return}
     if(F.type==='speed'){// guns from afar, blades close by
-      const w=d<9?'blade':d>15?'gun':'';if(w&&!P[w]&&!(P.swT>0)&&P.state==='move'&&Math.random()<.5)i.b=1}
+      const w=d<9?'blade':d>15?'gun':'';if(w&&!P[w]&&P.state==='move'&&Math.random()<.5)i[w==='gun'?'s':'b']=1}
     else if(F.kit==='speed'&&F.S.fight==='melee'){if(P.can&&P.state==='move')i.b=1}
     else if(F.kit==='speed'){if((a.ranged||a.mode==='kite')&&!P.can&&d>8&&P.state==='move')i.b=1;else if(P.can&&d<6&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
@@ -8059,8 +8053,9 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     else P.vel.multiplyScalar(Math.pow(.002,dt));
     if(P.st>.62)P.state='move'}
   else if(P.state==='ult'){P.st+=dt;P.vel.multiplyScalar(Math.pow(.002,dt));faceOpp(F,.2);
-    if(F.kit==='speed'){P.vel.multiplyScalar(1/Math.pow(.002,dt));ultSword(F,dt)}
-    else{if(P.ca>.95&&P.shots<1&&P.st>.7){P.shots++;fireConcrete(F)}if(P.st>1.9)P.state='move'}}
+    // the cannon stays on the shoulder as long as the button is pressed again: one round about every second
+    if(P.shots&&inp.s)P.more=true;if(P.ca>.95&&P.shots<1&&P.st>.7){P.shots++;P.more=false;fireConcrete(F)}
+    if(P.shots&&P.more&&P.st>1.65){P.shots=0;P.more=false;P.st=.6}else if(P.st>1.9)P.state='move'}
   else if(P.state==='guard'){const O2=opp(F),mag=inp.mag,k=1-Math.exp(-10*dt);
     F.back=false;if(F.isPlayer){if(mag>.1){const f=fwd(F);if((inp.x*f.x+inp.z*f.z)/mag<-.35)F.back=true;else P.face=lerpAng(P.face,Math.atan2(inp.x,inp.z),5*dt)}}else P.face=lerpAng(P.face,Math.atan2(O2.P.pos.x-P.pos.x,O2.P.pos.z-P.pos.z),6*dt);
     P.vel.x=lerp(P.vel.x,mag>.1?inp.x/mag*3.9:0,k);P.vel.z=lerp(P.vel.z,mag>.1?inp.z/mag*3.9:0,k);
@@ -8081,19 +8076,16 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
         if(F.type!=='speed'){// mass-production units keep the arm cannons
           if(P.can&&P.armLost>1){P.can=false;if(F.isPlayer)$('bB').classList.remove('on2')}
           if(inp.b&&P.K>.9&&!(P.armLost>1)){P.can=!P.can;if(F.isPlayer)$('bB').classList.toggle('on2',P.can);sfx.cannon()}
-          if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
-          else if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
+          if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
           else if(P.can){if(P.trig>0&&P.fcd<=0&&gunReady(F)){P.trig=0;if(!gunFoe(F))faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
           else if(inp.a&&!(P.armLost>1))startA(F)}
         else{
-        if((P.swT||0)>0){if(inp.a&&!(P.armLost>1))startUltAtk(F)}
-        else{if(inp.b&&P.K>.9)nextWeapon(F);
-        if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
-        else if(P.gun)cgunFire(F);
-        else if(inp.a&&!(P.armLost>1))startA(F)}}}
+        if(inp.b&&P.K>.9)setWeapon(F,'blade');else if(inp.s&&P.K>.9)setWeapon(F,'gun');
+        if(P.gun)cgunFire(F);
+        else if(inp.a&&!(P.armLost>1))startA(F)}}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
-        else if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
+        else if(inp.s&&P.K>.9)startUlt(F);
         else if(inp.a&&!(P.armLost>1))startA(F)}}}
   P.fcd-=dt;P.fireT-=dt;P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt);for(const q of[1,-1])P.rec[q]=Math.max(0,P.rec[q]-dt*7)}
 function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;
@@ -8191,8 +8183,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
       const tx=-hit.z,tz=hit.x,sg=tx*f.x+tz*f.z>=0?1:-1;P.face=lerpAng(P.face,Math.atan2(tx*sg,tz*sg),1-Math.exp(-17*dt));P.carSpd*=Math.pow(1-.08*Math.max(0,imp)-.003,dt*60);
       if(Math.random()<.5)burst(P.pos.x-hit.x*1.5,P.pos.y+.6,P.pos.z-hit.z*1.5,2,5,.6)}}
   if(!isFinite(P.pos.x)||!isFinite(P.pos.y)||!isFinite(P.pos.z)){P.pos.set(isFinite(ox)?ox:0,isFinite(oy)?oy:1,isFinite(oz)?oz:0);P.vel.set(0,0,0);P.vy=0;if(!isFinite(P.carSpd))P.carSpd=0}
-  if(F.isPlayer&&F.type==='speed'){const h=P.blade?1:P.gun?2:0,c=$('bB').classList;if(c.contains('on2')!==h>0)c.toggle('on2',h>0);if(c.contains('gun')!==(h===2))c.toggle('gun',h===2)}
-  else if(F.isPlayer){const c=$('bB').classList;if(c.contains('gun'))c.remove('gun')}
+  if(F.isPlayer&&F.type==='speed'){const c=$('bB').classList;if(c.contains('on2')!==!!P.blade)c.toggle('on2',!!P.blade)}
   if(F.isPlayer&&F.type!=='speed'&&F.bh!==!!P.blade){F.bh=!!P.blade;$('bB').classList.toggle('on2',F.bh)}
   F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&!(F.type==='speed'&&F.H.CAN.c>0)&&P.mode==='robot'&&P.K>.97&&!['ult','down','getup','stun'].includes(P.state)&&!(P.climbW>0))?1:0,dt*4.5);
   F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97&&!(F.H.BLD.c>0))?1:0,dt*(F.type==='speed'?P.gun?CGUN.open:4:P.state==='ult'?5:3.2));
@@ -8239,7 +8230,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){wreckEnd(F);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0,gunT:0,gunN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1;
+  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
 function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
@@ -8267,12 +8258,9 @@ function hud(dt=.016){const PL=FIGHTERS[0];
     $('cur1').style.width=T&&T.P.hp>0?(T.P.hp/T.S.hp*100)+'%':'0%';$('lag1').style.width=T&&T.P.hp>0?(T.P.lag/T.S.hp*100)+'%':'0%';$('nm1').textContent=`적 부대 ${alive.length}/${G.squadCount}`;$('timer').textContent=alive.length+'대';
   }else{for(let i=0;i<2;i++){const P=FIGHTERS[i].P;const mh=FIGHTERS[i].S.hp;$('cur'+i).style.width=(P.hp/mh*100)+'%';$('lag'+i).style.width=(P.lag/mh*100)+'%'}$('timer').textContent=Math.ceil(G.timer)}
   const c=PL.P.comboT>0&&PL.P.combo>1?PL.P.combo+' HIT':'';if($('combo').textContent!==c)$('combo').textContent=c;
-  PL.P.ucShow=(PL.P.ucShow??0)+((PL.P.uc||0)-(PL.P.ucShow??0))*Math.min(1,dt*6);if((PL.P.uc||0)<(PL.P.ucShow||0)-.2)PL.P.ucShow=PL.P.uc||0;
-  const pc=(PL.P.uc||0)>=1?100:Math.min(99,Math.floor((PL.P.ucShow||0)*100)),bS=$('bS');bS.style.display=PL.S.noUlt?'none':'';
-  {const gl=PL.P.swT||0,sw=gl>0,t=sw?Math.ceil(gl):0;if(sw!==bS.classList.contains('sw'))bS.classList.toggle('sw',sw);
-    if(sw){const q=Math.min(100,Math.round(gl/SWORD_TIME*100));if(bS.dataset.t!=t)bS.dataset.t=t;bS.classList.toggle('low',t<=3);if(bS.dataset.q!=q){bS.dataset.q=q;bS.style.setProperty('--uc',q+'%')}return}
-    else if(bS.dataset.q){delete bS.dataset.q;delete bS.dataset.u}}
-  if(bS.dataset.u!=pc){bS.dataset.u=pc;const full=pc>=100;bS.textContent='필살기';bS.classList.toggle('cd',!full);bS.classList.toggle('ready',full);bS.style.setProperty('--uc',pc+'%')}}
+  // the button on the left: Chugo's guns (lit while they are out), Slabshot's concrete cannon; the mass-production units have neither
+  const bS=$('bS'),cg=PL.type==='speed',L=cg?'총':'대포';bS.style.display=PL.S.noUlt?'none':'';if(bS.textContent!==L||bS.classList.contains('gun')!==cg){bS.textContent=L;bS.setAttribute('aria-label',L);bS.classList.toggle('gun',cg)}
+  if(bS.classList.contains('on2')!==(cg&&!!PL.P.gun))bS.classList.toggle('on2',cg&&!!PL.P.gun)}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.88,d3:1,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};
 
 // ---------- energy (open world): transforming, attacking and driving use it; slowly recovers on foot, a charging station fills it ----------
@@ -9000,13 +8988,13 @@ function chugoCannonPose(g,q,h,c){if(c<=0){if(g.visible||q.f){g.visible=false;h.
   q.B.scale.set(x,a,1);q.R.scale.set(x,b,1);q.R.position.y=CGN.wrist+(CGN.ring-CGN.wrist)*a;for(const f of q.fin){f.rotation.x=CGN.open*o;f.scale.setScalar(.68+.32*o)}}
 await ldStep(0.62);
 // ---------- Chugo's gun mode: a weapon like the blades, out until he puts it away ----------
-// Attack 2 goes round fists -> blades -> guns -> fists. Both arm cannons (19f) unfold; attack 1 held down fires them in turn, every eighth round bursts. He keeps
+// Two buttons: one takes the blades out or puts them away, one the guns (also straight from one to the other). Both arm cannons (19f) unfold; attack 1 held down fires them in turn, every eighth round bursts. He keeps
 // his full running speed; poses, aiming and recoil are the gun mode of 19e. Blades go away first, the cannons come out once they are stowed (and the reverse).
 const CGUN={cd:.17,dmg:14,big:36,nth:8,open:1.7};
-function nextWeapon(F){const P=F.P,arms=!(P.armLost>1);if(P.blade){P.blade=false;P.gun=arms;P.gunN=0;P.side=-1;P.fcd=0;bladeSfx(0);if(P.gun)sfx.cannon()}
-  else if(P.gun){P.gun=false;sfx.cannon()}else{P.blade=true;bladeSfx(1)}}
-// every physics step: the guns are in use only as a whole robot on his feet; turning into the car, being encased in concrete or the ultimate puts them away
-function cgunTick(F){const P=F.P;if(P.gun&&(P.armLost>1||P.hp<=0||P.mode!=='robot'||P.conc>0||P.swT>0||P.state==='ult'))P.gun=false;P.can=!!P.gun&&P.K>.97&&!(P.climbW>0)}
+function setWeapon(F,w){const P=F.P,on=!P[w];if(w==='gun'&&on&&P.armLost>1)return;if(P.blade)bladeSfx(0);if(P.gun||(w==='gun'&&on))sfx.cannon();P.blade=P.gun=false;P[w]=on;
+  if(w==='blade'&&on)bladeSfx(1);if(P.gun){P.gunN=0;P.side=-1;P.fcd=0}}
+// every physics step: the guns are in use only as a whole robot on his feet; turning into the car, or being encased in concrete puts them away
+function cgunTick(F){const P=F.P;if(P.gun&&(P.armLost>1||P.hp<=0||P.mode!=='robot'||P.conc>0))P.gun=false;P.can=!!P.gun&&P.K>.97&&!(P.climbW>0)}
 function cgunFire(F){const P=F.P;if(!(P.trig>0&&P.fcd<=0&&gunReady(F))||!enUse(F,.3))return;P.trig=0;if(!gunFoe(F))faceOpp(F,.6);P.side=-P.side;P.gunN=(P.gunN|0)+1;const big=P.gunN%CGUN.nth===0;
   fire(F,P.side,big,big?CGUN.big:CGUN.dmg);P.fcd=CGUN.cd;P.fireT=.45}
 await ldStep(0.63);
@@ -9318,7 +9306,7 @@ function restoreMenuRoster(){clearFx();G.squadBattle=false;G.free=false;setArena
   ALL.speed.H.root.visible=true;ALL.mixer.H.root.visible=true;resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('squadBattle','free','car');}
 let gmode='fight';
 function startFree(){G.free=true;setArena(false);$('result').classList.add('hide');const [A,B]=FIGHTERS;resetFighter(A,SHX+12,SHWZ,PI/2);/* open world = cyber city showroom for now */resetFighter(B,90000,90000,0);B.H.root.visible=false;clearFx();
-  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;A.P.uc=1;camYaw=-PI/2;camPitch=.28}
+  document.body.classList.add('free');document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');G.state='fight';G.timer=99;banner('');A.P.ucd=0;camYaw=-PI/2;camPitch=.28}
 const SET_DEF={vol:100,sfx:100,eng:100,auto:true,sens:100,dist:100,shake:true,shadow:true,q:3,v:4};
 const _saved=(()=>{try{return JSON.parse(localStorage.getItem('ruinSet')||'{}')}catch(e){return{}}})();
 const SET=Object.assign({},SET_DEF,_saved);
@@ -9342,8 +9330,8 @@ document.querySelectorAll('#mSet [data-q]').forEach(b=>b.addEventListener('click
 $('resetSet').addEventListener('click',()=>{Object.assign(SET,SET_DEF);syncSet();applyVol();applyGfx();saveSet()});
 syncSet();applyGfx();
 
-const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽·훅·니킥·어퍼컷·돌려차기·다리걸기·날아차기) · 블레이드일 때는 베기 (양산기는 캐논 사격)',a2:'누를 때마다 맨손 → 검 → 총 → 맨손 · 검: 공격1 = 검술 (베기·회전 베기·심장 찌르기·팔다리 찌르기·반으로 가르기) · 총: 공격1을 누르고 있으면 양팔 캐논 연사, 8발마다 폭발탄 · 달리면서도 발사',ult:'불꽃검 10초 소환 · 공격1로 가로베기(날아가는 불꽃 초승달)와 내려찍기(땅을 타는 불꽃 파도)를 번갈아'},
-  mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ult:'등 캐논 콘크리트 발사 (맞으면 3초 굳음)'}};
+const RINFO={speed:{car:'스포츠카',a1:'거리·상황에 맞는 콤보 (잽·훅·니킥·어퍼컷·돌려차기·다리걸기·날아차기) · 블레이드일 때는 베기 (양산기는 캐논 사격)',a2:'검 꺼내기 / 넣기 · 꺼낸 상태에서 공격1 = 검술 (베기·회전 베기·심장 찌르기·팔다리 찌르기·반으로 가르기)',ultN:'총',ult:'총 꺼내기 / 넣기 · 꺼낸 상태에서 공격1을 누르고 있으면 양팔 캐논 연사, 8발마다 폭발탄 · 달리면서도 발사'},
+  mixer:{car:'레미콘 트럭',a1:'주먹 연타',a2:'방어 모드 (드럼 방패, 한 번 더 누르면 해제)',ultN:'대포',ult:'등 캐논 콘크리트 발사 · 게이지 없이 언제든, 버튼을 다시 누르면 이어서 발사 (맞으면 3초 굳음, 풀린 뒤 4초 동안은 다시 굳지 않음)'}};
 let PREV=null;
 function bar(lbl,v,max,txt){return `<div class="sr"><span>${lbl}</span><i><b style="width:${Math.max(4,Math.min(100,v/max*100))}%"></b></i><em>${txt}</em></div>`}
 function renderStats(){const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.round(v*4.2)+' km/h',jm=S.jump*S.jump/(-2*GRAV);
@@ -9351,7 +9339,7 @@ function renderStats(){const S=ALL[pick].S,R=RINFO[ALL[pick].kit],kmh=v=>Math.ro
   $('rStats').innerHTML='<div class="st">기체 역할</div><div class="sk">'+S.role+'</div>'
    +'<div class="st">로봇 모드</div>'+bar('체력',S.hp,1300,S.hp)+bar('받는 피해',S.def,1.2,Math.round(S.def*100)+'%')+bar('걷기',S.walk,14.5,kmh(S.walk))+bar('달리기',S.run,29,kmh(S.run))+bar('점프 높이',jm,11,jm.toFixed(1)+' m')+bar('펀치 공격력',punchTotal,220,punchTotal+' (3연타)')
    +'<div class="st">변신 · 차량 모드 ('+(GRUNT[pick]?GRUNT[pick].car:R.car)+')</div>'+bar('변신 속도',1/S.tf,1,S.tf.toFixed(2)+'초')+bar('최고 속도',S.carMax,95,kmh(S.carMax))+bar('부스트',S.boost,95,kmh(S.boost))
-   +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (양산기)</div>':'<div class="sk"><b>필살기</b>'+R.ult+' · 쿨타임 '+S.ucd+'초</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
+   +'<div class="st">기술</div><div class="sk"><b>공격1</b>'+R.a1+'</div><div class="sk"><b>공격2</b>'+R.a2+'</div>'+(S.noUlt?'<div class="sk"><b>필살기</b>없음 (양산기)</div>':'<div class="sk"><b>'+R.ultN+'</b>'+R.ult+'</div>')+'<div class="sk"><b>차량</b>공격1 = 부스트, 들이받기 공격</div>';
   $('curBot').textContent=S.name;if(typeof oppSync==='function')oppSync();document.querySelectorAll('#mRobot .pick button').forEach(c=>c.classList.toggle('sel',c.dataset.h===pick))}
 // robot preview: a plain studio (grey floor disc, flat backdrop) far from the city, instead of the old city plaza
 const STU={x:45000,z:0,g:null,on:false,old:null};

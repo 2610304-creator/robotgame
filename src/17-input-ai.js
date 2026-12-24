@@ -51,9 +51,9 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   a.think-=dt;
   if(a.think<=0){a.think=.435+Math.random()*.52;if(Math.random()<.18)a.strafe=-a.strafe;
     a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(F.type==='speed'||F.S.fight==='melee'?'approach':(d>9&&Math.random()<.55?'kite':'approach')):'approach';
-    if(!a.wait&&(P.uc||0)>=1&&P.state==='move'&&d<(F.kit==='speed'?16:30)&&d>(F.kit==='mixer'?6:3)&&Math.random()<.12){i.s=1;return}
+    if(!a.wait&&F.kit==='mixer'&&P.ucd<=0&&P.state==='move'&&d<30&&d>6&&Math.random()<.12){i.s=1;return}
     if(F.type==='speed'){// guns from afar, blades close by
-      const w=d<9?'blade':d>15?'gun':'';if(w&&!P[w]&&!(P.swT>0)&&P.state==='move'&&Math.random()<.5)i.b=1}
+      const w=d<9?'blade':d>15?'gun':'';if(w&&!P[w]&&P.state==='move'&&Math.random()<.5)i[w==='gun'?'s':'b']=1}
     else if(F.kit==='speed'&&F.S.fight==='melee'){if(P.can&&P.state==='move')i.b=1}
     else if(F.kit==='speed'){if((a.ranged||a.mode==='kite')&&!P.can&&d>8&&P.state==='move')i.b=1;else if(P.can&&d<6&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}

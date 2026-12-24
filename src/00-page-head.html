@@ -95,13 +95,7 @@ body.joying #joyHint{opacity:0}
 #bB{width:64px;height:64px;right:32px;bottom:128px;background:#7a1020cc!important}
 #bB.on2{box-shadow:0 0 0 3px #7fe0ff,0 0 16px #7fe0ff}
 #bS{width:62px;height:62px;right:198px;bottom:66px;background:linear-gradient(160deg,#ffbf3a,#e2431a)!important;font-size:13px!important}
-#bS.cd{background:conic-gradient(#ffb020 var(--uc,0%),#2b2624 0)!important}
-/* flame-sword timer: the ring drains and the remaining seconds are printed on the button */
-#bS.sw{background:conic-gradient(#ff7a1a var(--uc,0%),#2b2624 0)!important;box-shadow:0 0 14px 3px #ff7a1a99}
-#bS.sw::before{opacity:.18}
-#bS.sw::after{content:attr(data-t);position:absolute;inset:0;display:grid;place-items:center;font:900 26px 'Noto Sans KR',sans-serif;color:#fff;text-shadow:0 2px 4px #000,0 0 8px #ff7a1a;pointer-events:none}
-#bS.sw.low::after{color:#ffd9a0;animation:swLow .5s steps(2) infinite}@keyframes swLow{50%{opacity:.35}}
-#bS.ready{animation:ultReady 1s ease-in-out infinite}@keyframes ultReady{50%{box-shadow:0 0 18px 6px #ffb020;transform:scale(1.07)}}@media (prefers-reduced-motion:reduce){#bS.ready{animation:none;box-shadow:0 0 14px 4px #ffb020}}
+#bS.gun{background:#1d4a7acc!important}#bS.on2{box-shadow:0 0 0 3px #7fe0ff,0 0 16px #7fe0ff}
 #bJ{width:64px;height:64px;right:122px;bottom:20px}
 #bT{width:64px;height:64px;right:118px;bottom:110px;background:#1c62c4d9!important}
 body.car #bB,body.car #bJ,body.car #bS{display:none}
@@ -140,7 +134,7 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
 #pad .b::before{content:"";position:absolute;inset:22%;background:center/contain no-repeat;filter:drop-shadow(0 1px 2px #000a);pointer-events:none}
 #bA::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M7%2011V7.5a1.5%201.5%200%200%201%203%200V10m0-2.5a1.5%201.5%200%200%201%203%200V10m0-1.5a1.5%201.5%200%200%201%203%200V11m0-.5a1.5%201.5%200%200%201%203%200V14a6%206%200%200%201-6%206h-1.5A5.5%205.5%200%200%201%206%2014.5V13a2%202%200%200%201%202-2h2.5a1.5%201.5%200%200%201%200%203H9%22/%3E%3C/svg%3E")!important}body.car #bA::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M13%202%204%2014h7l-1%208%209-12h-7z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.25%22/%3E%3C/svg%3E")!important}
 #bB::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M14.5%2017.5%203%206V3h3l11.5%2011.5%22/%3E%3Cpath%20d%3D%22m13%2019%206-6%22/%3E%3Cpath%20d%3D%22m16%2016%204%204%22/%3E%3Cpath%20d%3D%22m19%2021%202-2%22/%3E%3C/svg%3E")!important}#bS::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%202.5l2.6%206.2%206.7.5-5.1%204.4%201.6%206.5L12%2016.6%206.2%2020.1l1.6-6.5L2.7%209.2l6.7-.5z%22%20fill%3D%22%23fff%22%20fill-opacity%3D%22.25%22/%3E%3C/svg%3E")!important}
-#bB.gun::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207h18v5h-8l-1%203H9l-1.5%205H3.5L5%2012H3z%22/%3E%3C/svg%3E")!important}
+#bS.gun::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M3%207h18v5h-8l-1%203H9l-1.5%205H3.5L5%2012H3z%22/%3E%3C/svg%3E")!important}
 #bJ::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2019V5%22/%3E%3Cpath%20d%3D%22m5%2012%207-7%207%207%22/%3E%3Cpath%20d%3D%22M5%2021h14%22/%3E%3C/svg%3E")!important}#bT::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%23fff%22%20stroke-width%3D%222%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M4%209a8%208%200%200%201%2014.3-3.5L20%208%22/%3E%3Cpath%20d%3D%22M20%203v5h-5%22/%3E%3Cpath%20d%3D%22M20%2015a8%208%200%200%201-14.3%203.5L4%2016%22/%3E%3Cpath%20d%3D%22M4%2021v-5h5%22/%3E%3C/svg%3E")!important}
 #ld{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#120f0c;color:#fff}
 #ld.hide{display:none}#ld b{font:400 34px 'Black Han Sans',sans-serif;color:#ffcf6b}
@@ -161,7 +155,7 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
   <div class="b" id="bT" data-k="t" role="button" aria-label="변신">변신</div>
   <div class="b" id="bJ" data-k="j" role="button" aria-label="점프">점프</div>
   <div class="b" id="bB" data-k="b" role="button" aria-label="공격2">공격2</div>
-  <div class="b" id="bS" data-k="s" role="button" aria-label="필살기">필살기</div>
+  <div class="b" id="bS" data-k="s" role="button" aria-label="총">총</div>
   <div class="b" id="bA" data-k="a" role="button" aria-label="공격1">공격1</div>
 </div>
 <div id="ld"><b>폐허 도시 파이트</b><i><u id="ldb"></u></i><span id="ldt">불러오는 중</span></div>
@@ -172,7 +166,7 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
   <div class="curb">내 로봇 <b id="curBot">추고</b><span class="vs">상대 CPU</span><button id="oppBtn" class="oppb">랜덤</button></div>
   <div class="playrow"><button class="go" data-play="fight">격투</button><button class="go alt" data-play="free">오픈월드</button><button class="go alt" data-play="free2">오픈월드2</button></div>
   <div class="mrow"><button class="mb" id="toRobot"><b>로봇</b><small>선택 · 스탯</small></button><button class="mb" id="toSet"><b>설정</b><small>소리 · 카메라 · 화면</small></button></div>
-  <div class="keys">WASD 이동 · J 공격1 · K 공격2 · L 필살기 · Space 점프 · E 변신 · 마우스 드래그 카메라</div>
+  <div class="keys">WASD 이동 · J 공격1 · K 공격2 · L 총 / 대포 · Space 점프 · E 변신 · 마우스 드래그 카메라</div>
 </div>
 <div class="mm hide" id="mBattle">
   <div class="mhead"><button class="back">‹ 뒤로</button><h2>전투 설정</h2></div>
