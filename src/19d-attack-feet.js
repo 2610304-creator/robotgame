@@ -12,11 +12,11 @@ const AFP={jab:{r:'L',k:'step',f:.62},cross:{r:'R',k:'push',f:.62,pv:[-.05,.6]},
   knee:{r:'R',k:'kick',f:.3,sy:.35,sp:.3,fk:[.03,.25,.37]},lowkick:{r:'R',k:'kick',f:.45,sy:.75,sp:.2,fk:[.02,.27,.38]},front:{r:'R',k:'kick',fw:1,f:.12,sy:.45,sp:.25,fk:[.02,.3,.41]},round:{r:'R',k:'kick',f:.35,sy:1,sp:.3,fk:[.04,.36,.5]},
   smash:{r:'R',k:'pass',f:.72,x:.3,h:1.15,t0:.28,st:1},stomp:{r:'R',k:'pass',f:.55,h:1.45,t0:.06,st:1},rip:{r:'R',k:'push',f:.5},drive:{r:'R',k:'fly',f:.62,fk:[.05,.25,.4],fo:[.08,.15]},
   slashL:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashR:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashDown:{r:'R',k:'leap',f:.7,b:.62},cleave:{r:'R',k:'leap',f:.68,b:.62},heart:{r:'R',k:'pass',f:.85,b:.95,t0:.2},limb:{r:'A',k:'cut',f:.75,b:1.05,pv:[.1,.7]},
-  ultS:{r:-1,k:'pass',f:.8,b:.75,t0:.2},ultD:{r:-1,k:'pass',f:.8,x:.3,b:.75,h:.9,t0:.1,st:1},brace:{r:1,k:'brace',f:1.22,b:.75},gun:{r:1,k:'brace',f:.36,b:.46}};
+  ultS:{r:-1,k:'pass',f:.8,b:.75,t0:.2},ultD:{r:-1,k:'pass',f:.8,x:.3,b:.75,h:.9,t0:.1,st:1},brace:{r:1,k:'brace',f:1.4,b:1.74},gun:{r:1,k:'brace',f:.36,b:.46}};
 const AFM={ultS:{a:.3,d:.6,s:-1,lunge:7,reach:0},ultD:{a:.3,d:.6,s:-1,lunge:7,reach:0},brace:{a:.3,d:9,s:1,lunge:0,reach:0},gun:{a:.3,d:9,s:1,lunge:0,reach:0}};
 // name of the footwork this robot is in (null: none), and the numbers of the move behind it
-const aftN=F=>{const P=F.P;return P.state==='atkH'||P.state==='atkS'?AFP[P.mv]?P.mv:null:P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];
-const _afV=new V3(),_afW=new V3(),_afT={1:new V3(),'-1':new V3()},_afI=new THREE.Matrix4(),_afQ=new Q4(),_afQ2=new Q4(),_afE=new THREE.Euler(),_afO={x:0,z:0};
+const aftN=F=>{const P=F.P;return P.state==='atkH'||P.state==='atkS'?AFP[P.mv]?P.mv:null:P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&(F.H.MIX?Math.hypot(P.vel.x,P.vel.z)<3:F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6)?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];
+const _afV=new V3(),_afW=new V3(),_afT={1:new V3(),'-1':new V3()},_afI=new THREE.Matrix4(),_afQ=new Q4(),_afQ2=new Q4(),_afE=new THREE.Euler(),_afO={x:0,z:0},_afY=new V3(0,1,0);
 function aftOf(F){return F.aft||(F.aft={w:0,on:0,e:0,mv:null,n:0,f:{1:{ev:[]},'-1':{ev:[]}}})}
 // size of one unit in the world, for this robot
 function aftU(F){const H=F.H,A=aftOf(F);if(A.k!==H.root.scale.y){A.k=H.root.scale.y;A.L=(Math.abs(H.bn.kn[1].position.y)+Math.abs(H.bn.ft[1].position.y))*A.k;A.U=A.L/2.79;A.lat=(Math.abs(H.bn.th[1].position.x)+(H.MIX?.12:0))*A.k}return A.U}
@@ -45,7 +45,7 @@ function aftPlan(F){const P=F.P,A=aftOf(F),U=aftU(F),nm=aftN(F),D=AFP[nm],sw=P.s
   else if(k==='pass'){const two=E>2.3;if(two)eO.push({t0:0,t1:a*.44,z:f*.7,x:fx,yw:.25,h:.12});eS.push({t0:two?a*.42:a*(D.t0||.1),t1:a-.005,z:f,x:fx,yw:.08,h:(D.h||.16)*(hv?.6:1),st:D.st});eO.push(late(a+.1,b,bx,.45))}
   else if(k==='kick'){eO.push({t0:0,t1:a*.72,z:f,x:.02,yw:D.sy*.5,h:.14});eS.push({fk:1,t0:D.fk[0],t1:D.fk[1]},{t0:D.fk[1],t1:D.fk[2],z:b,x:bx,yw:.4,h:.06,alt:[f+.25,fx,.1]});eO.push({t0:D.fk[2]-.01,t1:D.fk[2]+.13,z:f+.15,x:fx,yw:.1,h:.12,c:.4,alt:[b,bx,.42]})}
   else if(k==='fly'){eO.push({fk:1,t0:D.fo[0],t1:D.fo[1]},{t0:D.fo[1],t1:a-.005,z:f,x:fx,yw:.1,h:.05,st:.5});eS.push({fk:1,t0:D.fk[0],t1:D.fk[1]},{t0:D.fk[1],t1:D.fk[2],z:b,x:bx,yw:.4,h:.1,alt:[f,fx,.1]});eO.push({t0:D.fk[2],t1:D.fk[2]+.15,z:f,x:fx,yw:.1,h:.12,c:.4,alt:[b,bx,.42]})}
-  else if(k==='brace'){const wx=nm==='brace'?.2:0;eS.push({t0:.02,t1:.2,z:f,x:.16+wx,yw:.12,h:.14});eO.push({t0:.18,t1:.36,z:b,x:.22+wx,yw:.4,h:.14})}
+  else if(k==='brace'){const B=nm==='brace',p=BRF[1],q=BRF[-1];eS.push({t0:.02,t1:.2,z:f,x:B?p.x:.16,yw:B?p.yw:.12,h:.14});eO.push({t0:.18,t1:B?.38:.36,z:b,x:B?q.x:.22,yw:B?q.yw:.4,h:.14})}
   else if(k==='leap'){eS.push({fk:1,t0:M.a*.35,t1:9,land:[f,fx,.08]});eO.push({fk:1,t0:M.a*.35,t1:9,land:[b,bx,.42]})}
   A.S=S;A.alt=false;A.D=D;A.a=a;A.pv=(k==='step'&&nm!=='hook')||k==='pass'?null:D.pv;A.f[S].ev=eS;A.f[O].ev=eO;for(const q of[1,-1]){A.f[q].pv0=null;A.f[q].wasSw=!!A.f[q].sw;A.f[q].sw=null}
   // a foot still in the air comes down first
@@ -68,12 +68,12 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
   f.fk=Math.max(0,f.fk-dt/.05);
   if(e){const t=clamp((u-f.t0)/Math.max(.02,e.t1-f.t0),0,1),q=t-.75*Math.sin(2*PI*t)/(2*PI),left=Math.max(0,e.t1-u);at(e.x,e.z);const tx=_afO.x+P.vel.x*left,tz=_afO.z+P.vel.z*left,D=Math.hypot(tx-f.x0,tz-f.z0)/U;
     f.x=f.x0+(tx-f.x0)*q;f.z=f.z0+(tz-f.z0)*q;f.y=f.y0*(1-ss(0,1,t))+(e.h+Math.min(.16,D*.05))*U*Math.sin(PI*Math.pow(t,e.h>.5?hv?1.9:1.25:.9));
-    {const o=aftRel(F,s,_afO),z=Math.max(o.z,hv?-1:-1.45);if(z!==o.z){at(o.x,z);f.x=_afO.x;f.z=_afO.z}}// never further behind than the leg is long
+    {const o=aftRel(F,s,_afO),z=Math.max(o.z,hv?e.z<-1?e.z:-1:-1.45);if(z!==o.z){at(o.x,z);f.x=_afO.x;f.z=_afO.z}}// never further behind than the leg is long
     let d=yaw+s*e.yw-f.yw0;d=Math.atan2(Math.sin(d),Math.cos(d));f.yw=f.yw0+d*ss(.1,.9,t);
     const push=Math.min(.55,.2+D*.2);f.p=f.p0*(1-ss(0,.3,t))+push*ss(0,.25,t)*(1-ss(.25,.7,t))-(e.h>.5?0:.16)*ss(.5,.85,t)*(1-ss(.92,1,t));
     if(t>=1){f.sw=null;f.ev.shift();f.y=0;f.p=0;f.hit=e.st||.01}}
   else{f.y=Math.max(0,f.y-dt*8*U);// planted: fixed to the ground; past what the leg can reach it is dragged along
-    const o=aftRel(F,s,_afO),wd=A.on&&A.mv&&A.mv.startsWith('brace'),zl=hv?wd?-1.05:-.8:-1.35,zh=hv?wd?1.05:.9:1.15,z=clamp(o.z,zl,zh),x=clamp(o.x,-.06,.75);if(z!==o.z||x!==o.x){const sl=Math.abs(z-o.z);at(x,z);f.x=_afO.x;f.z=_afO.z;if(sl*U>dt*2.5&&Math.random()<.35)puff(f.x,r.position.y+.1,f.z,1,2.5,.45)}
+    const o=aftRel(F,s,_afO),wd=A.on&&A.mv&&A.mv.startsWith('brace'),zl=hv?wd?-1.7:-.8:-1.35,zh=hv?wd?1.35:.9:1.15,z=clamp(o.z,zl,zh),x=clamp(o.x,-.06,wd?.95:.75);if(z!==o.z||x!==o.x){const sl=Math.abs(z-o.z);at(x,z);f.x=_afO.x;f.z=_afO.z;if(sl*U>dt*2.5&&Math.random()<.35)puff(f.x,r.position.y+.1,f.z,1,2.5,.45)}
     // turning on the ball of the foot, heel off the ground
     let tp=0,ty=null;if(A.on&&A.D){if(s===A.S&&A.pv){const w=ss(A.a*.45,A.a,u)*(1-ss(A.a+.12,A.a+.26,u));tp=A.pv[1]*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.pv[0])*w}}
       else if(s===-A.S&&A.D.sy!==undefined){const w=ss(A.a*.5,A.a,u)*(1-ss(A.D.fk[1],A.D.fk[2],u));tp=A.D.sp*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.D.sy)*w}}}
@@ -82,10 +82,14 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
 function aftCatch(F,u){const A=F.aft,P=F.P;for(const s of[1,-1]){const f=A.f[s],n=f.ev[0];if(f.sw||f.fk>.5||n&&!n.c&&n.t0-u<.07)return}
   const v=(P.vel.x*Math.sin(P.face)+P.vel.z*Math.cos(P.face))/A.U,a=aftRel(F,1,_afO).z,b=aftRel(F,-1,_afO).z;if(Math.max(a,b)-v*.04>-.12)return;const s=a<b?1:-1;
   A.f[s].ev.unshift({t0:u,t1:u+(F.H.MIX?.17:.14),z:clamp(.3+v*.04,.3,.62),x:.1,yw:.1,h:.14})}
+// the lunge under the shoulder cannon: front foot (1) and rear foot (-1). While he turns with the stick the foot furthest off its place steps back onto it, one after the other
+const BRF={1:{z:1.4,x:.58,yw:.2},'-1':{z:-1.74,x:.78,yw:.8}};
+function braceFeet(F,u){const A=F.aft,yaw=F.H.root.rotation.y;let b=0,m=.35;for(const s of[1,-1]){const f=A.f[s];if(f.sw||f.ev.length)return;const q=BRF[s*A.S],o=aftRel(F,s,_afO),e=Math.hypot(Math.max(0,Math.abs(o.z-q.z)-.15),o.x-q.x)+.6*Math.abs(angD(yaw+s*q.yw,f.yw));if(e>m){m=e;b=s}}
+  if(b)A.f[b].ev=[{t0:u,t1:u+.16,...BRF[b*A.S],h:.1}]}
 // per frame, after the pose: feet, then the legs onto them. returns how much of the legs is solved here
 function aftStep(F,dt){const P=F.P,H=F.H,A=F.aft,nm=P.mode==='robot'&&P.K>.95&&!P.legLost&&!F.wreck&&P.hp>0&&H.bn.ft[1]?aftN(F):null,atk=nm&&(P.ms||nm==='brace'||nm==='gun');
   if(!atk&&!(A&&A.w>0))return 0;const st=aftOf(F);aftU(F);const air=P.pos.y>(P.gy||0)+.05;
-  if(atk){const key=nm+P.step+P.state,br=nm==='brace'||nm==='gun';if(!st.on||st.mv!==key||!br&&P.st<st.u){if(br)P.ms=nm==='gun'?aftLead(F)||1:-1;/* the leg under the cannon is the rear one */st.bt=0;if(!(st.w>.5))aftGrab(F);st.mv=key;st.on=1;st.w=1;st.gt=0;aftPlan(F)}st.u=P.st;st.w=1;st.bt+=dt;const u=br?st.bt:P.st;if(!air)aftCatch(F,u);if(nm==='gun'&&u>.4)gunFeet(F,u);for(const s of[1,-1])aftFoot(F,s,u,dt)}
+  if(atk){const key=nm+P.step+P.state,br=nm==='brace'||nm==='gun';if(!st.on||st.mv!==key||!br&&P.st<st.u){if(br)P.ms=nm==='gun'?aftLead(F)||1:-1;/* the leg under the cannon is the rear one */st.bt=0;if(!(st.w>.5))aftGrab(F);st.mv=key;st.on=1;st.w=1;st.gt=0;aftPlan(F)}st.u=P.st;st.w=1;st.bt+=dt;const u=br?st.bt:P.st;if(!air)aftCatch(F,u);if(nm==='gun'&&u>.4)gunFeet(F,u);else if(nm==='brace'&&H.MIX&&u>.4)braceFeet(F,u);for(const s of[1,-1])aftFoot(F,s,u,dt)}
   else{// over: standing still, the feet walk back under him one after the other; anything else takes the legs over quickly
     if(st.on){st.on=0;st.gt=0;st.mv=null;for(const s of[1,-1]){const f=st.f[s];f.ev=[];if(f.sw&&f.sw.fk)f.sw=null}if(P.state==='move'&&F.inp.mag>.1)P.cyc=aftRel(F,1,_afO).z>=aftRel(F,-1,_afO).z?0:.5;
       if(P.state==='move'){const a=Math.abs(aftRel(F,1,_afO).z),b=Math.abs(aftRel(F,-1,_afO).z),q=a>b?1:-1;const i=x=>({z:0,x:H.MIX?.16:.12,yw:.17,h:.1,c:.05});st.f[q].ev=[{...i(),t0:.02,t1:.2}];st.f[-q].ev=[{...i(),t0:.2,t1:.38}]}}
@@ -93,23 +97,30 @@ function aftStep(F,dt){const P=F.P,H=F.H,A=F.aft,nm=P.mode==='robot'&&P.K>.95&&!
     if(!still||st.gt>.42)st.w=Math.max(0,st.w-dt/(P.state==='move'?.14:.07));if(!(st.w>0))return 0}
   for(const s of[1,-1]){const f=st.f[s];if(f.hit){const big=f.hit>=.5;if(!air||f.hit<1){puff(f.x,H.root.position.y+.15,f.z,big?9:2,big?6:3,big?1.1:.5);if(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<25)sfx.step(big||H.MIX);if(big)shake=Math.max(shake,H.MIX?.2:.12)}f.hit=0}}
   return st.w}
-function aftLegs(F,dt){const P=F.P,H=F.H,bn=H.bn,A=F.aft,w0=ss(0,1,A.w),k=A.k,FT=stairFoot(H),T=_afT,LM=ANKLIM[H.type]||ANKLIM.base,gy=H.root.position.y,kM=H.MIX?STK.mixer:1.58,PM=H.MIX?.5:1,hv=H.MIX;
+// the long lunge of the shoulder cannon (brace): wider limits of ankle, knee and thigh, the knees turn with the feet, and
+// the pelvis tips further forward, the waist takes half of it back (not while he walks: the walking legs hang from the pelvis). A.lg blends it in and out
+const LUNGE={x:[-.95,.3],z:.75,kn:1.42,th:1.5,ext:.75,tilt:.12};
+function aftAnk(H,L){for(const s of[1,-1]){const ft=H.bn.ft[s];_afE.setFromQuaternion(ft.quaternion,'XYZ');ft.quaternion.setFromEuler(_afE.set(clamp(_afE.x,L.x[0],L.x[1]),_afE.y,clamp(_afE.z,-L.z,L.z)));ft.updateMatrixWorld(true)}}
+function aftLegs(F,dt){const P=F.P,H=F.H,bn=H.bn,A=F.aft,w0=ss(0,1,A.w),k=A.k,FT=stairFoot(H),T=_afT,gy=H.root.position.y,PM=H.MIX?.5:1,hv=H.MIX,on=A.on&&A.mv&&A.mv.startsWith('brace');A.lg=clamp((A.lg||0)+(on?dt/.18:-dt/.2),0,1);
+  const G=hv?ss(0,1,A.lg):0,mx=(a,b)=>a+(b-a)*G,L0=ANKLIM[H.type]||ANKLIM.base,LM=G?{x:[mx(L0.x[0],LUNGE.x[0]),mx(L0.x[1],LUNGE.x[1])],z:mx(L0.z,LUNGE.z)}:L0,kM=H.MIX?mx(STK.mixer,LUNGE.kn):1.58;
   const ank=(s,p)=>{const f=A.f[s],M=FT[s],c=Math.cos(p),n=Math.sin(p),ay=p>=0?M.ank*c+M.toe*n:M.ank*c-M.heel*n,az=p>=0?M.toe-M.toe*c+M.ank*n:M.heel*c+M.ank*n-M.heel;return T[s].set(f.x+Math.sin(f.yw)*az,gy+f.y+ay,f.z+Math.cos(f.yw)*az)};
+  if(G){const q=LUNGE.tilt*G*w0,X=_afW.set(1,0,0);bn.hips.quaternion.multiply(_afQ.setFromAxisAngle(X,q));bn.waist.quaternion.premultiply(_afQ.setFromAxisAngle(X,-q*.5));bn.hips.updateMatrixWorld(true)}
   // hips: never higher than the planted legs reach (the rear one with its heel up)
-  {const rl=A.L*A.L;let hi=1e9,lo=-1e9;for(const s of[1,-1]){const f=A.f[s];if(f.fk>0||f.sw&&(!hv||f.sw.st>=.5))continue;bn.th[s].getWorldPosition(_afV);const back=aftRel(F,s,_afO).z<-.15,t=ank(s,Math.max(f.p,back?PM*.8:0));if(!f.sw)hi=Math.min(hi,t.y+Math.sqrt(Math.max(.04,.975*rl-(t.x-_afV.x)**2-(t.z-_afV.z)**2))-_afV.y);
-      if(hv&&t.z*Math.cos(H.root.rotation.y)+t.x*Math.sin(H.root.rotation.y)<_afV.z*Math.cos(H.root.rotation.y)+_afV.x*Math.sin(H.root.rotation.y)+.35*A.U)lo=Math.max(lo,t.y+Math.sqrt(Math.max(.04,(f.sw?.74:.8)*rl-(t.x-_afV.x)**2-(t.z-_afV.z)**2))-_afV.y)}// the mixer truck's tanks: no deep bend of a leg that is under or behind him
+  {const rl=A.L*A.L;let hi=1e9,lo=-1e9;for(const s of[1,-1]){const f=A.f[s];if(f.fk>0||f.sw&&(!hv||f.sw.st>=.5))continue;bn.th[s].getWorldPosition(_afV);const back=aftRel(F,s,_afO).z<-.15,t=ank(s,Math.max(f.p,back?PM*.8*(1-G):0));if(!f.sw)hi=Math.min(hi,t.y+Math.sqrt(Math.max(.04,.975*rl-(t.x-_afV.x)**2-(t.z-_afV.z)**2))-_afV.y);
+      if(hv&&t.z*Math.cos(H.root.rotation.y)+t.x*Math.sin(H.root.rotation.y)<_afV.z*Math.cos(H.root.rotation.y)+_afV.x*Math.sin(H.root.rotation.y)+.35*A.U)lo=Math.max(lo,t.y+Math.sqrt(Math.max(.04,(f.sw?.74:mx(.8,.6))*rl-(t.x-_afV.x)**2-(t.z-_afV.z)**2))-_afV.y)}// the mixer truck's tanks: no deep bend of a leg that is under or behind him
     const e=clamp(Math.min(Math.max(0,lo),hi),-.3*A.L,.2*A.L);A.e+=(e-A.e)*(1-Math.exp(-(e>0?70:e<A.e?40:14)*dt));bn.hips.position.y+=A.e*w0/k;bn.hips.updateMatrixWorld(true)}
   _afI.copy(bn.hips.matrixWorld).invert();const hm=bn.hips.matrixWorld.elements,hp=Math.asin(clamp(-hm[9]/k,-1,1)),hy=Math.atan2(hm[8],hm[10]);
   // the legs never cross: seen from the pelvis (which turns into the blow) each foot stays on its own side, a little further out while they pass
   {const z1=aftRel(F,1,_afO).z,z2=aftRel(F,-1,_afO).z,near=1-ss(.45,.95,Math.abs(z1-z2)),e=bn.hips.matrixWorld.elements;for(const s of[1,-1]){const f=A.f[s];if(f.fk>.5)continue;const th=bn.th[s],d=_afV.copy(ank(s,f.p)).applyMatrix4(_afI).sub(th.position),m=(hv?.02:-.05)+.1*near,q=m-s*d.x/Math.max(1,-d.y);
     if(q>0){const l=q*Math.max(1,-d.y)*s*w0;f.x+=e[0]*l;f.z+=e[2]*l}}}
-  for(const s of[1,-1]){const f=A.f[s],w=w0*(1-ss(0,1,f.fk));if(w<=0)continue;const th=bn.th[s],kn=bn.kn[s],ft=bn.ft[s],a=kn.position,b=ft.position,la=a.lengthSq(),lb=b.lengthSq(),AA=a.y*b.y+a.z*b.z,B=a.z*b.y-a.y*b.z,R=Math.hypot(AA,B),rmax=Math.sqrt(la+lb+2*R*Math.cos(.06));let kk,al,g,p=f.p;const tM=H.MIX?STH.mixer:f.sw?f.sw.st>=.5?1.5:1.02:1.25;
+  for(const s of[1,-1]){const f=A.f[s],w=w0*(1-ss(0,1,f.fk));if(w<=0)continue;const th=bn.th[s],kn=bn.kn[s],ft=bn.ft[s],a=kn.position,b=ft.position,la=a.lengthSq(),lb=b.lengthSq(),AA=a.y*b.y+a.z*b.z,B=a.z*b.y-a.y*b.z,R=Math.hypot(AA,B),rmax=Math.sqrt(la+lb+2*R*Math.cos(.06));let kk,al,g,p=f.p;const tM=H.MIX?mx(STH.mixer,LUNGE.th):f.sw?f.sw.st>=.5?1.5:1.02:1.25;
     {const d=angD(hy,f.yw),q=clamp(d,-.75,.75);if(q!==d&&!f.sw)f.yw=hy+q}// the foot turns on its ball when the hips turn further than the ankle does
-    for(let n=0;n<9;n++){const d=_afV.copy(ank(s,p)).applyMatrix4(_afI).sub(th.position);let D=d.length();
+    const ty=G*clamp(angD(hy,f.yw),-.6,.6)*(s===A.S?1:.3);// the knee points where the foot points
+    for(let n=0;n<9;n++){const d=_afV.copy(ank(s,p)).applyMatrix4(_afI).sub(th.position);if(ty)d.applyAxisAngle(_afY,-ty);let D=d.length();
       if(D>rmax){if(p<PM&&p>=0&&n<8){p=Math.min(PM,p+.13);continue}d.multiplyScalar(rmax/D);D=rmax}
       kk=clamp(Math.acos(clamp((D*D-la-lb)/2/R,-1,1))+Math.atan2(B,AA),.05,kM);const ck=Math.cos(kk),sk=Math.sin(kk),ey=a.y+b.y*ck-b.z*sk,ez=a.z+b.y*sk+b.z*ck;
-      g=Math.asin(clamp(-d.x/ey,-.55,.55));al=Math.atan2(d.z,d.y)-Math.atan2(ez,ey*Math.cos(g));if(al>PI)al-=2*PI;else if(al<-PI)al+=2*PI;al=clamp(al,-tM,hv?.14:2);if(hv)kk=clamp(kk,.44*ss(.36,.57,-al),.96+.27*ss(.36,.6,-al));
+      {const m=mx(.55,.85);g=Math.asin(clamp(-d.x/ey,-m,m))};al=Math.atan2(d.z,d.y)-Math.atan2(ez,ey*Math.cos(g));if(al>PI)al-=2*PI;else if(al<-PI)al+=2*PI;al=clamp(al,-tM,hv?mx(.14,LUNGE.ext):2);if(hv)kk=clamp(kk,.44*ss(.36,.57,-al)*(1-G),mx(.96+.27*ss(.36,.6,-al),LUNGE.kn));
       const sh=hp+al+kk,q=clamp(p,sh+LM.x[0]+.02,sh+LM.x[1]-.02);if(Math.abs(q-p)<.012)break;p=p+(q-p)*.8}
-    f.pr=p;_afQ.setFromEuler(_afE.set(al,0,g));th.quaternion.slerp(_afQ,w);_afQ.setFromEuler(_afE.set(kk,0,0));kn.quaternion.slerp(_afQ,w);th.updateMatrixWorld(true);
+    f.pr=p;_afQ.setFromEuler(_afE.set(al,0,g));if(ty)_afQ.premultiply(_afQ2.setFromAxisAngle(_afY,ty));th.quaternion.slerp(_afQ,w);_afQ.setFromEuler(_afE.set(kk,0,0));kn.quaternion.slerp(_afQ,w);th.updateMatrixWorld(true);
     kn.getWorldQuaternion(_afQ2).invert();_afQ.setFromEuler(_afE.set(0,f.yw,0));_afQ2.multiply(_afQ).multiply(_afQ.setFromEuler(_afE.set(p,0,0)));ft.quaternion.slerp(_afQ2,w);ft.updateMatrixWorld(true)}
-  ankClamp(H)}
+  if(G)aftAnk(H,LM);else ankClamp(H)}

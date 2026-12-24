@@ -40,18 +40,21 @@ function roundMuzzle(F,m,v){const d=_rnD.copy(v).normalize(),s=F.H.HSC;for(let k
   exSprite(m.x,m.y,m.z,d.x*6,1,d.z*6,1.9,.9,true);sparks2(m.x,m.y,m.z,d.x,d.y,d.z,22,20,.3)}
 function throwSlab(x,y,z,sc,v,t){const c=slabMesh(Math.random()*3|0);c.scale.setScalar(sc);c.position.set(x,y,z);c.rotation.set(Math.random()*6,Math.random()*6,0);scene.add(c);shards.push({m:c,v,w:new V3(Math.random()*10,Math.random()*10,0),t})}
 // the cannon runs forward on its bed into the hand, back with every shot and returns: all three pieces of the barrel by the same amount
-const CNR={run:.31,back:.05,out:.05,hold:.1,home:.55};
-function canRecoil(F){const C=F.H.CHUTE,P=F.P,t=P.state==='ult'&&P.shots?P.st-.7:-1,d=t<0?0:ss(0,CNR.out,t)*(1-ss(CNR.hold,CNR.home,t))*CNR.back;for(const p of[C.p,...(C.x||[])]){if(!p.cz)p.cz=p.pR.z;p.pR.z=p.cz+CNR.run*(F.cgw||0)-d}}
+// and it tilts on its bed (pivot pv, chest space) so that the barrel stands level or a little up however far his chest leans forward
+const CNR={run:.31,back:.05,out:.05,hold:.1,home:.55,pv:[1.6,-.6],up:.05,max:.3},_cnX1=new V3(1,0,0),_cnP=new Q4();
+function canRecoil(F){const C=F.H.CHUTE,P=F.P,t=P.state==='ult'&&P.shots?P.st-.7:-1,d=t<0?0:ss(0,CNR.out,t)*(1-ss(CNR.hold,CNR.home,t))*CNR.back;w=F.cgw||0,m=F.H.bn.chest.matrixWorld.elements,a=clamp(CNR.up-Math.asin(clamp(m[9]/Math.hypot(m[8],m[9],m[10]),-1,1)),0,CNR.max)*w*w*w;
+  F.cga=(F.cga||0)+(a-(F.cga||0))*(w>0?.35:1);_cnP.setFromAxisAngle(_cnX1,-F.cga);const c=Math.cos(F.cga),s=Math.sin(F.cga);
+  for(const p of[C.p,...(C.x||[])]){if(!p.c0)p.c0={y:p.pR.y,z:p.pR.z,q:p.qR.clone()};const y=p.c0.y-CNR.pv[0],z=p.c0.z+CNR.run*w-d-CNR.pv[1];p.pR.y=CNR.pv[0]+y*c+z*s;p.pR.z=CNR.pv[1]+z*c-y*s;p.qR.copy(p.c0.q).premultiply(_cnP)}}
 // his hand on the cannon: the arm on that side is solved so that the hand sits on the front barrel piece and stays there through recoil and return
 const CGR={at:[.27,.285],up:.92,fo:1.1,on:[.3,.52],off:[1.74,1.88]},_cnm=new THREE.Matrix4(),_cnT=new V3(),_cnE=new V3(),_cnD=new V3(),_cnX=new V3(),_cnY=new V3(),_cnZ=new V3(),_cnQ=new Q4(),_cnQ2=new Q4(),_cnQh=new Q4(1,0,0,0);
 function canGrip(F,dt){const H=F.H,P=F.P,B=(H.CHUTE.x||[])[1],hd=H.bn.hand[1],h=H.bn.hands[1];if(!B||!hd||!h)return;
   if(!h.G){h.G=new THREE.Group();hd.add(h.G);mechMesh('m_hg',false,h.Fi.children[0]?h.Fi.children[0].material:rndInit().m,h.G);h.G.visible=false}
   const t=P.st,on=P.state==='ult'&&P.K>.95&&!P.armLost,w1=on?ss(CGR.on[0],CGR.on[1],t)*(1-ss(CGR.off[0],CGR.off[1],t)):0;F.cgw=on?(P.shots&&t<1?1:w1):Math.max(0,(F.cgw||0)-dt/.12);const w=F.cgw;
   hd.quaternion.identity();h.G.visible=false;if(!(w>0))return;const sh=H.bn.sh[1],el=H.bn.el[1],S=sh.position,U=CGR.up,L=CGR.fo;
-  /* open, the hand waits beside the barrel; it closes in one snap */_cnT.set(B.pR.x+CGR.at[0]+(w>.999?0:.09),B.pR.y-CGR.at[1],B.pR.z).sub(S);const D=Math.min(_cnT.length(),(U+L)*.995);_cnD.copy(_cnT).normalize();
+  /* open, the hand waits beside the barrel; it closes in one snap */_cnT.set(CGR.at[0]+(w>.999?0:.09),-CGR.at[1],0).applyQuaternion(_cnP).add(B.pR).sub(S);const D=Math.min(_cnT.length(),(U+L)*.995);_cnD.copy(_cnT).normalize();
   // elbow: in the plane that hangs down and a little outwards from the line shoulder - hand
   _cnE.set(.28,-1,.1);_cnE.addScaledVector(_cnD,-_cnE.dot(_cnD)).normalize();const a=(U*U+D*D-L*L)/(2*D),q=Math.sqrt(Math.max(0,U*U-a*a));_cnE.multiplyScalar(q).addScaledVector(_cnD,a);
   _cnY.copy(_cnE).multiplyScalar(-1/U);_cnZ.copy(_cnT).sub(_cnE).normalize();const be=Math.acos(clamp(-_cnY.dot(_cnZ),-1,1));_cnZ.addScaledVector(_cnY,-_cnZ.dot(_cnY)).normalize();_cnX.crossVectors(_cnY,_cnZ);
   _cnQ.setFromRotationMatrix(_cnm.makeBasis(_cnX,_cnY,_cnZ));_cnQ2.setFromAxisAngle(_cnX.set(1,0,0),-be);sh.quaternion.slerp(_cnQ,w);el.quaternion.slerp(_cnQ2,w);
   // hand: fingers up, palm to the barrel (half a turn about x in chest space)
-  _cnQ.copy(sh.quaternion).multiply(el.quaternion).invert().multiply(_cnQh);hd.quaternion.slerp(_cnQ,w);if(w>.999){h.G.visible=true;h.O.visible=h.Fi.visible=false}}
+  _cnQ.copy(sh.quaternion).multiply(el.quaternion).invert().multiply(_cnP).multiply(_cnQh);hd.quaternion.slerp(_cnQ,w);if(w>.999){h.G.visible=true;h.O.visible=h.Fi.visible=false}}

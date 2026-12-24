@@ -539,24 +539,25 @@ def gun_moves(k):
 
 
 def can_fire():
-    """Slabshot's shoulder cannon (side R), 1.9 s: he drops into a wide stance with the leg under the cannon behind, throws the forearm up beside the
-    barrel and steadies it with the flat hand, the other fist goes back low; .7 the shot: the blow runs from the shoulder through trunk and hips into the
-    rear leg, the free arm swings out against it, he rolls forward again and is back in the aim at 1.65, where the next round starts over at .6."""
-    st = lambda **k: P(dict(fR=foot(.42, -.7, yaw=.42), fL=foot(.36, .9, yaw=.1)), **k)
+    """Slabshot's shoulder cannon (side R), 1.9 s: a long lunge. The leg under the cannon is stretched far back and dug in, the front knee is bent over its
+    foot, one line runs from the rear heel through the trunk to the head; the free fist is thrust out ahead against the weight of the cannon. .7 the shot: he
+    is driven back over the rear leg, the chest whips back, the free arm flies out; then he pushes forward into the lunge again and is in the aim at 1.65,
+    where the next round starts over at .6. The feet and the tip of the pelvis in the game: `brace` / LUNGE in src/19d-attack-feet.js."""
+    st = lambda **k: P(dict(fR=foot(.68, -1.3, yaw=.8), fL=foot(.6, .6, yaw=.2)), **k)
     hold = lambda u=(.06, -.3, .95), f=(-.02, 1, -.1): aim('R', u, f)
-    free = lambda u=(.42, -.9, -.34), f=(.16, -.55, .82): aim('L', u, f)
-    aimed = P(VILLAIN, st(), hold(), free(), hp=(.05, -.4, -.04), hips=(.05, .3, 0), waist=(.02, -.16, 0), chest=(.03, -.14, 0), neck=(-.02, 0, 0), head=(-.02, 0, 0))
-    tense = P(aimed, free((.46, -.88, -.42), (.14, -.42, .9)), hp=(.05, -.44, .06), waist=(.05, -.16, 0), chest=(.05, -.14, 0))
+    free = lambda u=(.9, -.34, .22), f=(.68, .12, .72): aim('L', u, f)
+    aimed = P(VILLAIN, st(), hold(), free(), hp=(-.04, -.84, .34), hips=(.12, .28, 0), waist=(.06, -.06, 0), chest=(-.1, -.14, 0), neck=(-.08, 0, 0), head=(-.08, 0, 0))
+    tense = P(aimed, free((.92, -.36, .12), (.64, .1, .76)), hp=(-.04, -.88, .4), hips=(.14, .28, 0))
     return clip(1.9, [
         (0, P(VILLAIN), 'B'),
-        (.2, P(aimed, aim('R', (.3, -.7, .6), (.1, .35, .9)), free((.4, -.9, .1), (.0, -.7, .7)), hp=(0, -.22, .02), hips=(.04, .1, 0), waist=(.08, -.05, 0), chest=(.08, -.05, 0)), 'B'),
-        (.42, P(aimed, hold((.08, -.34, .94), (-.02, 1, -.06)), hp=(.05, -.52, -.02), chest=(.09, -.14, 0)), 'B'),
+        (.2, P(aimed, aim('R', (.3, -.7, .6), (.1, .35, .9)), free((.5, -.8, .3), (.0, -.3, .95)), hp=(0, -.34, .1), hips=(.05, .1, 0), waist=(.08, -.05, 0), chest=(.06, -.05, 0)), 'B'),
+        (.42, P(aimed, hold((.08, -.34, .94), (-.02, 1, -.06)), hp=(-.04, -.92, .36)), 'B'),
         (.6, P(aimed), 'B'), (.7, P(tense), 'O'),
-        (.755, P(aimed, hold((.1, -.24, .97), (-.02, 1, -.1)), free((.72, -.62, .1), (.5, -.2, .84)), hp=(.1, -.5, -.34), hips=(-.03, .42, 0), waist=(-.18, -.05, 0), chest=(-.07, -.04, .02), neck=(.1, -.1, 0), head=(.08, -.12, 0)), 'O'),
-        (.88, P(aimed, hold(), free((.66, -.7, .06), (.42, -.3, .84)), hp=(.09, -.56, -.28), hips=(-.01, .4, 0), waist=(-.10, -.08, 0), chest=(-.06, -.05, .02), neck=(.08, -.06, 0), head=(.04, -.08, 0)), 'B'),
-        (1.18, P(aimed, free((.36, -.92, -.42), (.12, -.62, .78)), hp=(.04, -.36, .08), waist=(.05, -.17, 0), chest=(.07, -.16, 0)), 'B'),
-        (1.42, P(aimed, hp=(.05, -.41, -.05), chest=(.02, -.14, 0)), 'B'),
-        (1.65, P(aimed), 'B'), (1.9, P(aimed, hold((.16, -.62, .77), (.02, .6, .8)), hp=(.03, -.3, 0)), 'B')], mirror=False, rate=60, lag={'neck': .02, 'head': .03})
+        (.755, P(aimed, hold((.1, -.24, .97), (-.02, 1, -.1)), free((.97, -.08, .02), (.72, .3, .62)), hp=(.05, -.64, -.26), hips=(-.17, .38, 0), chest=(-.06, -.07, 0), neck=(.06, -.1, 0), head=(.06, -.12, 0)), 'O'),
+        (.88, P(aimed, hold(), free((.96, -.2, .06), (.66, .16, .74)), hp=(.05, -.76, -.22), hips=(-.13, .36, 0), chest=(-.06, -.1, 0), neck=(.04, -.06, 0), head=(.02, -.08, 0)), 'B'),
+        (1.18, P(aimed, free((.88, -.4, .2), (.62, .02, .78)), hp=(-.04, -.82, .4), hips=(.14, .28, 0)), 'B'),
+        (1.42, P(aimed, hp=(-.04, -.85, .34)), 'B'),
+        (1.65, P(aimed), 'B'), (1.9, P(aimed, hold((.16, -.62, .77), (.02, .6, .8)), hp=(0, -.5, .1)), 'B')], mirror=False, rate=60, lag={'neck': .02, 'head': .03})
 
 
 def misc(hv, ty, k=1.0):
