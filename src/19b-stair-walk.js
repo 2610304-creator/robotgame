@@ -45,15 +45,15 @@ function stairSkip(F,legs){const S=F.stair;if(!S||!S.live)return null;const P=F.
     return (c.h??1.8)<=S.E[Math.min(S.N,Math.ceil((d+.6)/.25))]+m};
   if(!S.sk){S.sk1=c=>far(c,.12);S.sk=F.H.MIX?c=>far(c,1.5):S.sk1}return legs?S.sk1:S.sk}
 // cycle rate and stance share on the flight: a step covers two to three treads, more at speed
-function stairGait(F,spd){const S=F.stair,H=F.H,k=H.root.scale.y,L=(Math.abs(H.bn.kn[1].position.y)+Math.abs(H.bn.ft[1].position.y))*k,q=clamp(spd/(6*L),0,1);S.L=L;S.step=L*(.6+(S.slope<-.1?.42:.4)*q)*(H.MIX?.78:1);const u=clamp(S.slope/.5,-1,1);S.beta=clamp(L*(H.MIX?.72-(u>0?.2*u:-.36*u):(.86-.14*q)*(1+.22*Math.min(0,u)))/(2*S.step),.24,.62);return spd/(2*S.step)}
+function stairGait(F,spd){const S=F.stair,H=F.H,k=H.root.scale.y,L=(Math.abs(H.bn.kn[1].position.y)+Math.abs(H.bn.ft[1].position.y))*k,q=clamp(spd/(6*L),0,1);S.L=L;const u=clamp(S.slope/.5,-1,1),dn=Math.max(0,-u);S.step=L*(.6+(.4+.3*dn)*q)*(H.MIX?.78+.1*dn:1);S.beta=clamp(L*(H.MIX?.72-(u>0?.2*u:.28*dn):(.86-.14*q)*(1-.22*dn))/(2*S.step),.2,.62);return spd/(2*S.step)}
 // pitch of a swinging foot: rolls off its toe; up: toes lifted over the nosings, down: toes hang and reach for the tread
-const stPit=(f,up,t,mv)=>up<-.1&&mv?lerp(lerp(f.p0,.62,ss(0,.3,t)),.22,ss(.35,.95,t)):f.p0*(1-ss(0,.4,t))-(up>.1?.42*ss(.15,.5,t)*(1-ss(.84,1,t)):.06*Math.sin(PI*t));
+const stPit=(f,up,t,mv)=>up<-.1&&mv?lerp(lerp(f.p0,.42,ss(0,.3,t)),.24,ss(.35,.95,t)):f.p0*(1-ss(0,.4,t))-(up>.1?.42*ss(.15,.5,t)*(1-ss(.84,1,t)):.06*Math.sin(PI*t));
 // where a foot comes down: the wanted spot moved along the way so that the sole lies on one tread
 function stairSpot(F,S,s,x,z,out){const P=F.P,M=stairFoot(F.H)[s],fw=Math.sin(P.face)*S.dx+Math.cos(P.face)*S.dz,a=fw>=0?M.heel:M.toe,b=fw>=0?M.toe:M.heel,al=(x-P.pos.x)*S.dx+(z-P.pos.z)*S.dz,ye=S.y+S.slope*al,top=ye+1.4;let best=1e9;
   for(let i=-4;i<=4;i++){const d=i*.13,h=[-a*.95,-a*.3,b*.45,b*1.05].map(o=>stairSurf(x+S.dx*(d+o),z+S.dz*(d+o),top)),y=Math.max(...h);if(y<ye-1.5)continue;let n=0;for(let q=0;q<4;q++)if(h[q]<y-.06)n+=q===1||q===2?2:1;
-    const c=Math.abs(d)+n*.35+Math.abs(y-ye)*.12;if(c<best){best=c;out.x=x+S.dx*d;out.z=z+S.dz*d;out.y=y}}
+    const c=Math.abs(d)*(d>0&&S.slope<-.2?1.6:1)+n*.35+Math.abs(y-ye)*.12;if(c<best){best=c;out.x=x+S.dx*d;out.z=z+S.dz*d;out.y=y}}
   if(best===1e9){out.x=x;out.z=z;out.y=ye}return out}
-const ST_N=16,stHor=t=>t-.8*Math.sin(2*PI*t)/(2*PI);
+const ST_N=16,stHor=(t,a=.8)=>t-a*Math.sin(2*PI*t)/(2*PI);// a: how much the foot lingers at both ends (less going down: it follows the body at once and does not hang out in front)
 // height at t of the tight string over the samples R (least concave line above them)
 function stHull(R,t){const x=t*ST_N,i=Math.min(ST_N-1,Math.floor(x));let y=-1e9;for(let a=0;a<=i;a++)for(let b=i+1;b<=ST_N;b++){const v=R[a]+(R[b]-R[a])*(x-a)/(b-a);if(v>y)y=v}return y}
 const _srO={x:0,y:0,z:0};
@@ -63,22 +63,22 @@ function stairFeet(F,S,dt){const P=F.P,v=Math.hypot(P.vel.x,P.vel.z),mv=v>.6,L=S
     if(mv){const c=frac((P.cyc||0)+(s>0?0:.5));u=c;if(u>=S.beta)q=(u-S.beta)/(1-S.beta)}
     // (a foot left far behind, after a jump in place, starts under the hip again)
     if(Math.hypot(f.x-P.pos.x,f.z-P.pos.z)>1.6*L||Math.abs(f.y-S.y)>1.3*L){f.x=P.pos.x+rx*lat;f.z=P.pos.z+rz*lat;f.y=S.y;f.sw=false;f.p=0;f.ok=false}
-    const begin=()=>{f.sw=true;f.t=0;f.q0=Math.max(0,q);f.x0=f.x;f.y0=f.y;f.z0=f.z;f.p0=f.p||0;f.x1=undefined;f.hl=null};
+    const begin=()=>{f.sw=true;f.t=0;f.a=.8-.45*clamp(-up/.5,0,1);f.q0=Math.max(0,q);f.x0=f.x;f.y0=f.y;f.z0=f.z;f.p0=f.p||0;f.x1=undefined;f.hl=null};
     if(!f.sw){if(mv){if(q>=0&&q<.8)begin();else if(Math.hypot(f.x-P.pos.x-rx*lat,f.z-P.pos.z-rz*lat)>1.02*L&&!o.sw)begin()}
       else{const wx=P.pos.x+rx*lat*1.05+Math.sin(P.face)*s*.09*k,wz=P.pos.z+rz*lat*1.05+Math.cos(P.face)*s*.09*k;if(!o.sw&&Math.hypot(f.x-wx,f.z-wz)>(f.set?.62:f.ok?.3:-1)*k){begin();f.set=f.ok=true}}}
     if(mv)f.set=false;
     if(f.sw){const left=mv&&q>=0?(1-q)*(1-S.beta)/Math.max(.2,S.rate||1):Math.max(0,(1-f.t)*.3);
       if(f.t<.6||f.x1===undefined){// the landing place follows the body until the foot is well on its way
-        const ld=mv?S.beta*2*S.step*(.5+clamp(up/.5,-1.2,1.1)*(F.H.MIX?up>0?0:.05:up>0?.09:.15)):0,px=P.pos.x+P.vel.x*left*(mv?1:0)+S.dx*ld+rx*lat*1.05+(mv?0:Math.sin(P.face)*s*.09*k),pz=P.pos.z+P.vel.z*left*(mv?1:0)+S.dz*ld+rz*lat*1.05+(mv?0:Math.cos(P.face)*s*.09*k);
+        const ld=mv?S.beta*2*S.step*(.5+clamp(up/.5,-1.2,1.1)*(F.H.MIX?up>0?0:-.1:up>0?.09:-.03)):0,px=P.pos.x+P.vel.x*left*(mv?1:0)+S.dx*ld+rx*lat*1.05+(mv?0:Math.sin(P.face)*s*.09*k),pz=P.pos.z+P.vel.z*left*(mv?1:0)+S.dz*ld+rz*lat*1.05+(mv?0:Math.cos(P.face)*s*.09*k);
         stairSpot(F,S,s,px,pz,_srO);if(f.x1===undefined){f.x1=_srO.x;f.y1=_srO.y;f.z1=_srO.z}else{const e=1-Math.exp(-22*dt);f.x1+=(_srO.x-f.x1)*e;f.y1+=(_srO.y-f.y1)*e;f.z1+=(_srO.z-f.z1)*e}f.gx=_srO.x;f.gy=_srO.y;f.gz=_srO.z}
       else{const e=1-Math.exp(-30*dt);f.x1+=(f.gx-f.x1)*e;f.y1+=(f.gy-f.y1)*e;f.z1+=(f.gz-f.z1)*e}
       f.t=Math.min(1,Math.max(f.t+dt*(mv?q<0?7:.5:3.3),q>=0?(q-f.q0)/(1-f.q0):0));const t=f.t;
       // the way of the foot: a string pulled tight over every tread and nosing between the two spots (toe and heel cleared)
       if(t<.7||!f.hl){const first=!f.hl,R=f.hl||(f.hl=new Array(ST_N+1)),lx=f.x1-f.x0,lz=f.z1-f.z0,fx=Math.sin(P.face),fz=Math.cos(P.face),top=Math.max(f.y0,f.y1)+.4,e=first?1:1-Math.exp(-35*dt);
-        for(let j=0;j<=ST_N;j++){const h=stHor(j/ST_N),bx=f.x0+lx*h,bz=f.z0+lz*h;let y=f.y0+(f.y1-f.y0)*h;
-          if(j&&j<ST_N){const m=(stHor(Math.min(1,(j+.5)/ST_N))-h),n=(h-stHor((j-.5)/ST_N)),tx=bx+lx*m+fx*M.toe*.95,tz=bz+lz*m+fz*M.toe*.95,ex=bx-lx*n-fx*M.heel*.9,ez=bz-lz*n-fz*M.heel*.9,
+        for(let j=0;j<=ST_N;j++){const h=stHor(j/ST_N,f.a),bx=f.x0+lx*h,bz=f.z0+lz*h;let y=f.y0+(f.y1-f.y0)*h;
+          if(j&&j<ST_N){const m=(stHor(Math.min(1,(j+.5)/ST_N),f.a)-h),n=(h-stHor((j-.5)/ST_N,f.a)),tx=bx+lx*m+fx*M.toe*.95,tz=bz+lz*m+fz*M.toe*.95,ex=bx-lx*n-fx*M.heel*.9,ez=bz-lz*n-fz*M.heel*.9,
               pt=stPit(f,up,j/ST_N,mv),w=(M.toe+M.heel)*Math.sin(pt),g=Math.max(stairSurf(tx,tz,top)+Math.min(0,w),stairSurf(bx,bz,top)+Math.min(0,w)*.45,stairSurf(ex,ez,top)-Math.max(0,w))+(.04+.1*Math.sin(PI*j/ST_N))*k;if(g>y)y+=(g-y)*(j===1?.6:1)}R[j]=first||!j||j===ST_N?y:R[j]+(y-R[j])*e}}
-      const h=stHor(t),d=Math.min(.09,t,1-t);f.x=f.x0+(f.x1-f.x0)*h;f.z=f.z0+(f.z1-f.z0)*h;f.y=(stHull(f.hl,t-d)+stHull(f.hl,t)*2+stHull(f.hl,t+d))/4;
+      const h=stHor(t,f.a),d=Math.min(.09,t,1-t);f.x=f.x0+(f.x1-f.x0)*h;f.z=f.z0+(f.z1-f.z0)*h;f.y=(stHull(f.hl,t-d)+stHull(f.hl,t)*2+stHull(f.hl,t+d))/4;
       f.p=stPit(f,up,t,mv);
       if(t>=1){f.sw=false;f.x=f.gx;f.y=f.gy;f.z=f.gz;if(mv&&(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<25))sfx.step(F.kit==='mixer')}}
     else{const a=mv?clamp(u/S.beta,0,1):0;const w=mv?(up<-.1?.4:.5)*ss(.58,1,bk?1-a:a)+(up<-.1?.26*(1-ss(0,.22,a)):0):0;f.p+=(w-f.p)*(1-Math.exp(-30*dt))}}}
@@ -89,8 +89,9 @@ function stairLegs(F,dt){const P=F.P,H=F.H,bn=H.bn,S=F.stair,w=ss(0,1,S.w);if(!(
     ank=(s,p)=>{const f=S.f[s],M=FT[s],c=Math.cos(p),n=Math.sin(p),ay=p>=0?M.ank*c+M.toe*n:M.ank*c-M.heel*n,az=p>=0?M.toe-M.toe*c+M.ank*n:M.heel*c+M.ank*n-M.heel;return (T[s]||(T[s]=new V3())).set(f.x+Math.sin(P.face)*az,f.y+ay,f.z+Math.cos(P.face)*az)};
   for(const s of[1,-1])ank(s,S.f[s].p);
   // hips: low enough for the standing leg to reach its tread, and as high as that leg allows when a raised foot needs room under them
-  {const rl=S.L*S.L,kM=STK[H.type]||STK.base,a=Math.abs(bn.kn[1].position.y)*k,b=S.L-a,dm=a*a+b*b+2*a*b*Math.cos(kM-.04);let hi=1e9,lo=-1e9,y=0;
-    for(const s of[1,-1]){bn.th[s].getWorldPosition(_srV);y=_srV.y;const d2=(T[s].x-_srV.x)**2+(T[s].z-_srV.z)**2;if(!S.f[s].sw)hi=Math.min(hi,T[s].y+Math.sqrt(Math.max(.04,.97*rl-d2))-y);lo=Math.max(lo,T[s].y+Math.sqrt(Math.max(0,dm-d2))-y)}
+  {const rl=S.L*S.L,hv=H.MIX,kM=STK[H.type]||STK.base,a=Math.abs(bn.kn[1].position.y)*k,b=S.L-a,dk=q=>a*a+b*b+2*a*b*Math.cos(q-.04),dm=dk(kM),dr=hv?dk(1):dm,tA=thMax(H,.03)-.04-Math.asin(clamp(-bn.hips.matrixWorld.elements[9]/k,-1,1)),tz=a*Math.sin(tA),ty=a*Math.cos(tA);let hi=1e9,lo=-1e9,y=0;
+    for(const s of[1,-1]){bn.th[s].getWorldPosition(_srV);y=_srV.y;const d2=(T[s].x-_srV.x)**2+(T[s].z-_srV.z)**2;const z=(T[s].x-_srV.x)*Math.sin(P.face)+(T[s].z-_srV.z)*Math.cos(P.face);if(!S.f[s].sw)hi=Math.min(hi,T[s].y+Math.sqrt(Math.max(.04,(hv&&z>.25*S.L?.93:.97)*rl-d2))-y);lo=Math.max(lo,T[s].y+Math.sqrt(Math.max(0,(z<.1*S.L?dr:dm)-d2))-y);
+      if(z>tz-b&&z<tz+b)lo=Math.max(lo,T[s].y+ty+Math.sqrt(b*b-(z-tz)**2)-y)}// and high enough that the thigh need not come up further than the waist allows
     const e=clamp(Math.min(hi,Math.max(0,lo)),-.3*S.L,hi>1e8?.05*S.L:.13*S.L);S.e=(S.e||0)+(e-(S.e||0))*(1-Math.exp(-(e<(S.e||0)?26:18)*dt));bn.hips.position.y+=S.e*w/k;bn.hips.updateMatrixWorld(true)}
   _srI.copy(bn.hips.matrixWorld).invert();
   const hp=Math.asin(clamp(-bn.hips.matrixWorld.elements[9]/k,-1,1));
@@ -98,12 +99,16 @@ function stairLegs(F,dt){const P=F.P,H=F.H,bn=H.bn,S=F.stair,w=ss(0,1,S.w);if(!(
     for(let n=0;n<4;n++){const d=_srV.copy(T[s]).applyMatrix4(_srI).sub(th.position);let D=d.length();if(D>rmax){d.multiplyScalar(rmax/D);D=rmax}
       // knee: |a + Rx(k) b| = |d|; thigh: tilt out to the side, then swing about the hip axis (Euler x, z)
       kk=clamp(Math.acos(clamp((D*D-la-lb)/2/R,-1,1))+Math.atan2(B,A),.06,STK[H.type]||STK.base);const ck=Math.cos(kk),sk=Math.sin(kk),ey=a.y+b.y*ck-b.z*sk,ez=a.z+b.y*sk+b.z*ck;
-      g=Math.asin(clamp(-d.x/ey,-.5,.5));al=Math.atan2(d.z,d.y)-Math.atan2(ez,ey*Math.cos(g));if(al>PI)al-=2*PI;else if(al<-PI)al+=2*PI;al=Math.max(al,-(STH[H.type]||STH.base));
+      g=Math.asin(clamp(-d.x/ey,-.5,.5));al=Math.atan2(d.z,d.y)-Math.atan2(ez,ey*Math.cos(g));if(al>PI)al-=2*PI;else if(al<-PI)al+=2*PI;al=clamp(al,-thMax(H,s*g),H.MIX?.12:2);if(H.MIX)kk=clamp(kk,.44*ss(.33,.46,-al),.96+.27*ss(.36,.6,-al));// (tanks and leg covers of the mixer truck)
       // the sole may only tilt as far from the shin as the ankle allows: past that the heel (or toe) comes up
       const sh=hp+al+kk,q=clamp(p,sh+LM.x[0]+.02,sh+LM.x[1]-.02);if(Math.abs(q-p)<.01)break;p=q;ank(s,p)}
-    _srQ.setFromEuler(_srE.set(al,0,g));th.quaternion.slerp(_srQ,w);_srQ.setFromEuler(_srE.set(kk,0,0));kn.quaternion.slerp(_srQ,w);th.updateMatrixWorld(true);
+    _srQ.setFromEuler(_srE.set(al,0,g));th.quaternion.slerp(_srQ,w);S.f[s].al=al;_srQ.setFromEuler(_srE.set(kk,0,0));kn.quaternion.slerp(_srQ,w);th.updateMatrixWorld(true);
     // foot: level, facing the body's way, pitched by its roll
     kn.getWorldQuaternion(_stQ2).invert();_srQ.setFromEuler(_srE.set(0,P.face,0));_stQ2.multiply(_srQ).multiply(_srQ.setFromEuler(_srE.set(p,0,0)));ft.quaternion.slerp(_stQ2,w);ft.updateMatrixWorld(true)}
   ankClamp(H)}
+// standing with one foot a tread up: that hand stays clear of the raised knee (joint targets, before the panels are placed)
+function stairArms(F,T){const S=F.stair,v=Math.hypot(F.P.vel.x,F.P.vel.z);if(F.H.MIX||!(S.w>0)||v>8)return;for(const s of[1,-1]){const u=ss(0,1,S.w)*ss(.8,1.1,-(S.f[s].al||0))*(1-ss(3,8,v)),t=T['sh'+s];if(u>0&&t)t[2]+=s*Math.max(0,.36-s*t[2])*u}}
 // how far knee and thigh may bend before leg panels touch (measured)
-const STK={base:1.75,mixer:1.23},STH={base:2,mixer:.98};
+const STK={base:1.6,mixer:1.23},STH={speed:1.18,mixer:.98};
+// the thighs of the mass-production units come up higher when spread (o = angle outwards)
+const thMax=(H,o)=>STH[H.type]||.93+.2*ss(0,.12,o);

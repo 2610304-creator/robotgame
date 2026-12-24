@@ -86,28 +86,31 @@ GAITS = {
     # S stride (one cycle, two steps), beta share on the ground, zc strike ahead of the hip, pto / phs toe-off / strike pitch, y0 hip drop, dep sink
     # over the standing leg, bump flight height (walk: rise over the standing leg), th / kn swing knots (share of the swing, angle),
     # yaw / lst / sway pelvis, cc shoulders, lean = (hips, waist, chest), nod, af / ab_ arm swing forward / back, el elbow (mid, more in front, less behind), ab
-    'walk':   dict(S=3.9, beta=.6, zc=.9, pto=.72, phs=-.28, y0=-.13, dep=.0, bump=.105, th=((.5, .28), (.8, .56)), kn=((.34, 1.02), (.72, .55)), trail=.0,
-                   yaw=.1, lst=.045, sway=.085, cc=.15, lean=(.03, .03, .05), nod=.018, af=.46, ab_=.36, a0=.0, el=(.42, .3, .2), ab=.2),
-    'run':    dict(S=9.0, beta=.235, zc=.86, pto=.72, phs=-.12, y0=-.19, dep=.13, bump=.13, th=((.13, -.62), (.38, .02), (.66, .98), (.82, .86)), kn=((.16, .86), (.42, 1.58), (.62, 1.3), (.84, .5)), trail=1,
-                   yaw=.12, lst=.045, sway=.05, cc=.2, lean=(.1, .16, .17), nod=.035, af=.72, ab_=.62, a0=.06, el=(1.42, .28, .3), ab=.24),
-    'sprint': dict(S=14.4, beta=.165, zc=.9, pto=.8, phs=-.06, y0=-.2, dep=.13, bump=.2, th=((.12, -.74), (.34, -.12), (.6, 1.12), (.8, 1.0)), kn=((.14, .8), (.38, 1.6), (.58, 1.42), (.82, .55)), trail=1,
-                   yaw=.15, lst=.05, sway=.035, cc=.22, lean=(.17, .2, .2), nod=.04, af=.95, ab_=.8, a0=.08, el=(1.5, .22, .38), ab=.25),
+    'walk':   dict(S=3.9, beta=.6, zc=.9, pto=.72, phs=-.28, y0=-.165, dep=.0, bump=.13, th=((.5, .28), (.8, .56)), kn=((.34, 1.02), (.72, .55)), trail=.0,
+                   yaw=.1, lst=.055, sway=.1, cc=.15, lean=(.03, .04, .06), nod=.032, give=.05, af=.46, ab_=.36, a0=.0, el=(.42, .3, .2), ab=.2),
+    'run':    dict(S=9.0, beta=.235, zc=.86, pto=.72, phs=-.12, y0=-.2, dep=.185, bump=.115, th=((.13, -.62), (.38, .02), (.66, .98), (.82, .86)), kn=((.16, .86), (.42, 1.58), (.62, 1.3), (.84, .5)), trail=1,
+                   yaw=.12, lst=.055, sway=.062, cc=.2, lean=(.1, .17, .19), nod=.058, give=.08, af=.72, ab_=.62, a0=.06, el=(1.42, .28, .3), ab=.24),
+    'sprint': dict(S=14.4, beta=.165, zc=.9, pto=.8, phs=-.06, y0=-.21, dep=.18, bump=.18, th=((.12, -.74), (.34, -.12), (.6, 1.12), (.8, 1.0)), kn=((.14, .8), (.38, 1.6), (.58, 1.42), (.82, .55)), trail=1,
+                   yaw=.15, lst=.055, sway=.042, cc=.22, lean=(.17, .21, .21), nod=.06, give=.08, af=.95, ab_=.8, a0=.08, el=(1.5, .22, .38), ab=.25),
     # backwards: the run's cousin played the other way round - short steps, toe first, upright, arms open for balance
-    'back':   dict(S=5.2, beta=.4, zc=.72, pto=.5, phs=-.08, y0=-.22, dep=.06, bump=.05, th=((.2, -.36), (.5, .24), (.76, .62)), kn=((.3, 1.05), (.6, .95), (.84, .5)), trail=1, rev=1,
-                   yaw=.07, lst=.04, sway=.06, cc=.1, lean=(.03, .06, .08), nod=.02, af=.36, ab_=.24, a0=-.12, el=(.95, .2, .15), ab=.34),
+    'back':   dict(S=5.2, beta=.4, zc=.72, pto=.5, phs=-.08, y0=-.22, dep=.09, bump=.045, th=((.2, -.36), (.5, .24), (.76, .62)), kn=((.3, 1.05), (.6, .95), (.84, .5)), trail=1, rev=1,
+                   yaw=.07, lst=.04, sway=.06, cc=.1, lean=(.03, .06, .08), nod=.034, give=.05, af=.36, ab_=.24, a0=-.12, el=(.95, .2, .15), ab=.34),
 }
 HEAVY = {  # slabshot: wide, short in the air, sinks deep into every step, the trunk rolls over the standing leg; arms held out over the drums
-    'walk':   dict(S=3.8, beta=.64, zc=.92, y0=-.19, bump=.13, yaw=.07, lst=.05, sway=.13, cc=.09, lean=(.04, .02, .06), nod=.03, af=.3, ab_=.22, el=(.36, .2, .1), ab=.25, fx=.12),
-    'run':    dict(S=8.0, beta=.31, zc=.95, pto=.6, phs=-.16, y0=-.24, dep=.17, bump=.08, th=((.16, -.5), (.42, .05), (.7, .84), (.86, .74)), kn=((.2, .62), (.46, 1.08), (.66, .92), (.86, .46)),
-                   yaw=.06, lst=.05, sway=.11, cc=.08, lean=(.14, .02, .1), nod=.05, af=.5, ab_=.42, a0=.02, el=(1.3, .15, .2), ab=.28, fx=.14),
-    'sprint': dict(S=11.2, beta=.225, zc=.95, pto=.68, phs=-.12, y0=-.27, dep=.19, bump=.13, th=((.14, -.58), (.38, -.02), (.66, .92), (.84, .82)), kn=((.18, .62), (.44, 1.12), (.64, .96), (.86, .48)),
-                   yaw=.07, lst=.045, sway=.08, cc=.09, lean=(.23, .02, .11), nod=.06, af=.68, ab_=.55, a0=.04, el=(1.35, .15, .25), ab=.28, fx=.14),
+    'walk':   dict(S=3.8, beta=.64, zc=.92, y0=-.2, bump=.15, yaw=.07, lst=.055, sway=.145, cc=.09, lean=(.04, .02, .06), nod=.042, give=.05, af=.3, ab_=.22, el=(.36, .2, .1), ab=.25, fx=.12),
+    'run':    dict(S=8.0, beta=.31, zc=.95, pto=.6, phs=-.16, y0=-.24, dep=.2, bump=.07, th=((.16, -.5), (.42, .05), (.7, .84), (.86, .74)), kn=((.2, .62), (.46, 1.08), (.66, .92), (.86, .46)),
+                   yaw=.06, lst=.05, sway=.11, cc=.08, lean=(.14, .02, .1), nod=.066, give=.06, af=.5, ab_=.42, a0=.02, el=(1.3, .15, .2), ab=.28, fx=.14),
+    'sprint': dict(S=11.2, beta=.225, zc=.95, pto=.68, phs=-.12, y0=-.27, dep=.215, bump=.115, th=((.14, -.58), (.38, -.02), (.66, .92), (.84, .82)), kn=((.18, .62), (.44, 1.12), (.64, .96), (.86, .48)),
+                   yaw=.07, lst=.045, sway=.08, cc=.09, lean=(.23, .02, .11), nod=.074, give=.06, af=.68, ab_=.55, a0=.04, el=(1.35, .15, .25), ab=.28, fx=.14),
     'back':   dict(S=5.0, beta=.44, y0=-.17, dep=.04, bump=.03, kn=((.3, .86), (.6, .82), (.84, .5)), sway=.06, lst=.01, yaw=.03, lean=(.06, .02, .06), af=.26, ab_=.18, el=(.8, .15, .1), ab=.3, fx=.06),
 }
 TH, SH_ = 1.30, 1.49   # thigh and shin (Chugo units)
 
 
 def smooth(x): return x * x * (3 - 2 * x)
+
+
+def sink(a): return a + .4 * a * (1 - a)    # share of the stance -> share of the give: the weight drops in fast and is pushed up slowly
 
 
 def leg_ik(z, h):
@@ -141,7 +144,7 @@ def loco(kind, heavy, k, legL=2.79):
         if kind == 'walk':   # over the standing leg like a stilt: highest half way, falls quickly into the next step
             x = 2 * PI * ((d - (beta - .5) / 2) / .5)
             return g['y0'] + g['bump'] * (.5 - .5 * math.cos(x + .3 * math.sin(x)))
-        if d < beta: return g['y0'] - g['dep'] * math.sin(PI * d / beta) ** 1.0
+        if d < beta: return g['y0'] - g['dep'] * math.sin(PI * sink(d / beta))
         f = (d - beta) / (.5 - beta); return g['y0'] + g['bump'] * 4 * f * (1 - f)
 
     def stance(u):
@@ -179,10 +182,11 @@ def loco(kind, heavy, k, legL=2.79):
             if u <= beta: r = .988 * legL; hy = min(hy, math.sqrt(max(0, r * r - f[2] * f[2])) - legL + f[1])
         sg = -1 if g.get('rev') else 1
         s = math.cos(2 * PI * (c - cs)); sl = math.cos(2 * PI * (c - cs - .035 * sg)); st = math.cos(2 * PI * (c - beta / 2)); stl = math.cos(2 * PI * (c - beta / 2 - .05 * sg))
-        nod = g['nod'] * math.cos(4 * PI * (c - beta * .62)); hl, wl, cl = g['lean']; ch = g['yaw'] + g['cc']
+        nod = g['nod'] * math.cos(4 * PI * (c - beta * .62)); gv = g.get('give', 0) * math.cos(4 * PI * (c - beta * .75))    # forearms drop after the landing
+        hl, wl, cl = g['lean']; ch = g['yaw'] + g['cc']
         def arm_(x, xl):    # x: 1 = forward; the elbow follows a little later, folds in front and opens behind
             e0, ef, eb = g['el']; a = g['a0'] - (g['af'] * x if x > 0 else g['ab_'] * x)
-            return a, -(e0 + (ef * xl if xl > 0 else eb * xl)), g['ab'] + .05 * max(0, -x)
+            return a + gv * .4, -(e0 + (ef * xl if xl > 0 else eb * xl)) + gv, g['ab'] + .05 * max(0, -x)
         aR, eR, oR = arm_(-s, -sl); aL, eL, oL = arm_(s, sl)
         keys.append((t, dict(
             hp=(g['sway'] * st, hy, 0),
@@ -200,11 +204,11 @@ def loco(kind, heavy, k, legL=2.79):
 # ---------------------------------------------------------------- stairs (0.6 m up per metre); in the game 19b puts the feet on the real treads
 STAIRS = {
     'stairUp':   dict(S=5.6, duty=.36, zc=1.32, h0=.1, bob=.07, yaw=.09, lst=.05, sway=.05, cc=.15, waist=.13, chest=.2, arm=.62, el=(1.1, .4), ab=.36, lift=.42, slope=.6),
-    'stairDown': dict(S=5.0, duty=.4, zc=.42, h0=.28, bob=.08, yaw=.05, lst=.045, sway=.05, cc=.07, waist=-.02, chest=.02, arm=.34, el=(.75, .2), ab=.42, lift=.3, slope=-.6),
+    'stairDown': dict(S=7.2, duty=.21, zc=.8, h0=.27, bob=.0, dep=.14, bump=.1, nod=.06, give=.1, yaw=.09, lst=.055, sway=.06, cc=.13, waist=.03, chest=.07, arm=.48, a0=.14, el=(1.02, .3), ab=.3, lift=.3, slope=-.6),
 }
 STAIRS_HEAVY = {
     'stairUp':   dict(S=4.0, duty=.4, zc=.8, h0=.04, bob=.08, yaw=.05, lst=-.04, sway=.08, cc=.06, waist=.08, chest=.17, arm=.4, el=(.5, .3), ab=.36, lift=.34),
-    'stairDown': dict(S=4.0, duty=.3, zc=.5, h0=.12, bob=.06, yaw=.03, lst=.055, sway=.08, cc=.04, waist=0, chest=0, arm=.2, el=(.45, .12), ab=.34, lift=.26),
+    'stairDown': dict(S=5.4, duty=.26, zc=.72, h0=.2, bob=.0, dep=.12, bump=.07, nod=.05, give=.06, yaw=.05, lst=.055, sway=.1, cc=.06, waist=.01, chest=.03, arm=.3, el=(.4, .15), ab=.32, lift=.26),
 }
 
 
@@ -229,7 +233,10 @@ def stairs(kind, heavy, k, legL=2.79):
     for i in range(N):
         c = i / N; fR = footq(c); fL = footq((c - .5) % 1)
         # up: the hips rise over the straightening leg; down: they sink into the landing knee
-        hy = -g['h0'] + g['bob'] * math.cos(4 * PI * (c - beta * (.85 if up else .0) - (0 if up else -.08)))
+        if up: hy = -g['h0'] + g['bob'] * math.cos(4 * PI * (c - beta * .85))
+        else:   # drops onto the front leg, which gives, and floats a little between two steps
+            d = c % .5; f = (d - beta) / (.5 - beta); hy = -g['h0'] - g['dep'] * math.sin(PI * sink(d / beta)) if d < beta else -g['h0'] + g['bump'] * 4 * f * (1 - f)
+        im = math.cos(4 * PI * (c - beta * .8)); nod = g.get('nod', 0) * im; gv = g.get('give', 0) * im
         for f in (fR, fL):
             r = .985 * legL
             if f[1] < sl * f[2] + .1: hy = min(hy, math.sqrt(max(0, r * r - f[2] * f[2])) - legL + f[1])
@@ -237,11 +244,11 @@ def stairs(kind, heavy, k, legL=2.79):
         keys.append((c, dict(
             hp=(g['sway'] * math.sin(2 * PI * (c - .04)), hy, 0),
             hips=((.05 if up else -.02), -g['yaw'] * cs, g['lst'] * sn),
-            waist=(g['waist'], (g['yaw'] + g['cc']) * .45 * cs, -g['lst'] * .6 * sn),
-            chest=(g['chest'] + .03 * abs(cs), (g['yaw'] + g['cc']) * .55 * cs, -g['lst'] * .4 * sn),
+            waist=(g['waist'] + nod * .4, (g['yaw'] + g['cc']) * .45 * cs, -g['lst'] * .6 * sn),
+            chest=(g['chest'] + nod * .6 + .03 * abs(cs) * up, (g['yaw'] + g['cc']) * .55 * cs, -g['lst'] * .4 * sn),
             neck=((-.12 if up else .12), 0, 0),
-            shR=(-.06 - g['arm'] * armR * (1.1 if armR > 0 else .75), 0, g['ab']), shL=(-.06 - g['arm'] * armL * (1.1 if armL > 0 else .75), 0, g['ab']),
-            elR=-(g['el'][0] + g['el'][1] * max(0, armR)), elL=-(g['el'][0] + g['el'][1] * max(0, armL)),
+            shR=(g.get('a0', -.06) - g['arm'] * armR * (1.1 if armR > 0 else .75), 0, g['ab']), shL=(g.get('a0', -.06) - g['arm'] * armL * (1.1 if armL > 0 else .75), 0, g['ab']),
+            elR=-(g['el'][0] + g['el'][1] * max(0, armR)) + gv, elL=-(g['el'][0] + g['el'][1] * max(0, armL)) + gv,
             fR=fR, fL=fL, knR=.4, knL=.4, ikR=1, ikL=1), 'B'))
     return clip(1.0, keys, loop=True, lag={'el': .03, 'neck': .02}, mirror=False, rate=60) | dict(stride=S * k, kind=kind)
 

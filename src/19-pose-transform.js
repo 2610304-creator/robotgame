@@ -12,15 +12,15 @@ function stopRun(F,dt,spd){const P=F.P;if(F.inp.mag>.1||P.state!=='move'||F.H.CA
   else F.stopT+=dt;
   if(F.stopT<.2&&spd>6&&Math.random()<.6)puff(P.pos.x+Math.sin(P.face)*1.2,P.pos.y+.15,P.pos.z+Math.cos(P.face)*1.2,1,3,.6);return F.stopT<.62}
 // after a landing the knees and the trunk give and come back (clip 'dip' mixed into _mA); g = how much at most
-function landDip(F,dt,g){if(F.airB){F.dipA=clamp(-(F.vyP||0)/F.S.jump,0,1.2);F.dipT=0}if(!(F.dipA>.05))return;F.dipT+=dt;const u=F.dipT/(F.kit==='mixer'?.55:.42);if(u>=1){F.dipA=0;return}
+function landDip(F,dt,g){if(F.airB){F.dipA=clamp(-(F.vyP||0)/F.S.jump,0,1.2);F.dipT=0}if(!(F.dipA>.05))return;F.dipT+=dt;const u=F.dipT/(F.kit==='mixer'?.62:.5);if(u>=1){F.dipA=0;return}
   const w=g*F.dipA*ss(0,.14,u)*(1-ss(.2,1,u));mmix(_mA,msample(mclip(F,'dip'),0,false,_mB),w);if(F.kit==='mixer'){const r=1-.7*Math.min(1,w*1.6);_mA[48]*=r;_mA[49]*=r}/* bent over the knees the trunk has less room to turn */}
 // the whole body tips about its feet towards the push it is getting: into a start, back in a stop, into a bend. Everything above the ankles moves as one, so no parts meet
-const LEAN={base:{p:.3,r:.26,a:75,w:13},mixer:{p:.2,r:.17,a:60,w:8}};
+const LEAN={base:{p:.33,r:.28,a:75,w:11},mixer:{p:.21,r:.18,a:60,w:7}};
 function bodyLean(F,dt,air){const P=F.P,L=LEAN[F.kit==='mixer'?'mixer':'base'],o=F.lean||(F.lean={p:0,r:0,vp:0,vr:0,x:P.vel.x,z:P.vel.z,ax:0,az:0});if(dt<=0)return;F.vyP=P.vy;
   const on=P.mode==='robot'&&P.hp>0&&P.state==='move'&&!P.legLost&&!(P.climbW>0)&&!(P.landT>0)&&dt<.2,k=1-Math.exp(-14*dt),c=1/Math.max(dt,1/240);
   o.ax+=((P.vel.x-o.x)*c-o.ax)*k;o.az+=((P.vel.z-o.z)*c-o.az)*k;o.x=P.vel.x;o.z=P.vel.z;let tp=0,tr=0;
   if(on){const s=Math.sin(P.face),q=Math.cos(P.face),f=o.ax*s+o.az*q,l=o.ax*q-o.az*s,g=(air?.35:1)/(L.a+Math.hypot(f,l));tp=L.p*f*g*(f<0?.75:1);tr=L.r*l*g*1.3}
-  const e=dt>.05?.05:dt,w=L.w,z=.72;// a little under-damped: the mass comes past and settles
+  const e=dt>.05?.05:dt,w=L.w,z=.64;// a little under-damped: the mass comes past and settles
   for(let n=0;n<2;n++){const h=e/2;o.vp+=(w*w*(tp-o.p)-2*z*w*o.vp)*h;o.p+=o.vp*h;o.vr+=(w*w*(tr-o.r)-2*z*w*o.vr)*h;o.r+=o.vr*h}}
 const _lnQ=new Q4(),_lnA=new V3();
 function applyLean(F){const o=F.lean;if(!o||F.P.mode!=='robot')return;const w=ss(.9,1,F.P.K)*(F.stair?1-F.stair.w*.6:1),a=Math.hypot(o.p,o.r)*w;if(a<.002)return;
@@ -134,7 +134,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
       T['hand'+s]=[clamp(e*.18-(ae.vx||0)*.035-(as.vx||0)*.02,-.7,.6),0,clamp(-s*(as.vz||0)*.02,-.35,.35)]}}
   // entering a clip-driven state: cross-fade the targets from the joints' current angles, so the clip starts where the body is
   if(heavy&&P.mode==='robot')for(const s of[1,-1]){const t=T['sh'+s];if(t&&t[0]>-.7&&s*(t[2]||0)<.16)T['sh'+s]=[t[0],t[1],s*.16]}// a lowered arm hangs clear of the thigh doors
-  if(P.mode==='robot')jointLim(F.H,T);
+  if(P.mode==='robot'){if(F.stair&&F.stair.w>0)stairArms(F,T);jointLim(F.H,T)}
   F.clipOn=clipOn;
   if(clipOn&&P.mode==='robot'){const xk=P.state==='atkH'||P.state==='atkS'?clipOn+P.step:clipOn;if(xk!==F.xfK){F.xfP=F.xfK;F.xfK=xk;F.xfT=0;F.xfD=clipOn==='stop'?.09:P.state==='hurt'?.05:(P.state==='atkH'||P.state==='atkS')?.07:P.state==='down'?.08:(clipOn==='idle'||clipOn==='fight')&&F.aft&&F.aft.w>0?.3:.16;
       const S=F.xfS||(F.xfS=[]),O=mbones(F.H);for(let j=0;j<15;j++){const a=AN.get(O[j]);S[j]=a?[a.x,a.y,a.z]:[0,0,0]}F.xfH=[F.hxC||0,F.hyCur,F.hzC||0]}
