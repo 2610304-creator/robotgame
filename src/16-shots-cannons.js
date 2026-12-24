@@ -51,7 +51,7 @@ function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatri
 function splat(F,x,z,blocked,y=.8){let at=null;
   for(const O of opponentsOf(F)){const s=O.H.HSC,dx=O.P.pos.x-x,dz=O.P.pos.z-z,d=Math.hypot(dx,dz);
     if(blocked&&d<4.2*s+1.2)damage(F,O,55,new V3(-dx/(d||1),0,-dz/(d||1)),'block',x,2,z);
-    else if(!blocked&&d<4.2*s+1.2&&O.P.pos.y-(O.P.gy||0)<6){damage(F,O,90,new V3(dx/(d||1),0,dz/(d||1)),'conc',O.P.pos.x,O.P.pos.y+1.5,O.P.pos.z);if(!at)at=[O.P.pos.x-dx*.25,O.P.pos.y+(O.P.K<.5?1.2:3.4)*s,O.P.pos.z-dz*.25,2.3*s]}
+    else if(!blocked&&d<4.2*s+1.2&&O.P.pos.y-(O.P.gy||0)<6){damage(F,O,90,new V3(dx/(d||1),0,dz/(d||1)),'conc',O.P.pos.x,O.P.pos.y+1.5,O.P.pos.z);const l=d||1,ux=-dx/l,uz=-dz/l,R=(O.P.K<.5?1.1:.75)*s;if(O.P.conc>0)crustHit(O,ux,uz,x,y,z);if(!at)at=[O.P.pos.x+ux*R,clamp(y,O.P.pos.y+.8*s,O.P.pos.y+(O.P.K<.5?1.3:3.9)*s),O.P.pos.z+uz*R,1.9*s,ux,uz]}
   }
   strike(x,.5,z,4,0,0,14,8);puff(x,.3,z,16,11,1.6);{const r=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:0xd9d2c4,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-PI/2;r.position.set(x,.15,z);scene.add(r);rings.push({m:r,t:0})}
   if(at)concBlast(...at);else concBlast(x,Math.max(y,1),z,2.2);
@@ -65,12 +65,11 @@ function updBlobs(dt){for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],q=b.m.
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt;const k=r.t/.45;r.m.scale.setScalar(1+k*6);r.m.material.opacity=.7*(1-k);if(k>=1){scene.remove(r.m);r.m.material.dispose&&r.m.material.dispose();rings.splice(i,1)}}
   for(let i=puddles.length-1;i>=0;i--){const p=puddles[i];p.t-=dt;if(p.t<1)p.m.scale.set(p.r*Math.max(.01,p.t),1,p.r*Math.max(.01,p.t));if(p.t<=0){scene.remove(p.m);puddles.splice(i,1)}}}
 const shards=[];
-function breakCrust(F){const P=F.P,s=F.H.HSC;P.conc=0;shatterCrust(F);F.crust.visible=false;burst(P.pos.x,1.5*s,P.pos.z,14,9,1.2);puff(P.pos.x,1,P.pos.z,8,5);sfx.crack()}
-const _shP=new V3();
-function shatterCrust(F){F.H.root.updateMatrixWorld(true);const c=F.P.pos,car=F.P.K<.5,h=F.H.HSC*(F.H.MIX?1.17:1);for(let k=0;k<20;k++){// splashes from all over the crust, thrown outwards
-    const a=k*2.39996,u=(k+.5)/20,w=car?_shP.set(Math.cos(a)*1.05,.25+.9*(k%4)/3,Math.sin(a)*1.9):_shP.set(Math.cos(a)*(u>.4?1:.75),.3+u*4,Math.sin(a)*(u>.4?.85:.8));F.crust.parent.localToWorld(w);
-    const d=slabMesh(k);d.position.copy(w);d.scale.setScalar(h*(.75+Math.random()*.45));d.rotation.set(Math.random()*6,a,Math.random()*6);d.castShadow=true;scene.add(d);
-    const ox=w.x-c.x,oz=w.z-c.z,l=Math.hypot(ox,oz)||1;shards.push({m:d,v:new V3(ox/l*(3+Math.random()*4),2+Math.random()*4,oz/l*(3+Math.random()*4)),w:new V3(Math.random()*8,Math.random()*8,0),t:.55+Math.random()*.3})}}
+function breakCrust(F){const P=F.P,s=F.H.HSC;P.conc=0;shatterCrust(F);burst(P.pos.x,1.5*s,P.pos.z,14,9,1.2);puff(P.pos.x,1,P.pos.z,8,5);sfx.crack()}
+const _shP=new V3(),_shN=new V3();
+// the splash breaks: its pieces fall off the side it sat on
+function shatterCrust(F){const h=F.H.HSC,C=F.crust;for(const L of C.L){if(!L.on||!L.m.parent)continue;L.m.updateWorldMatrix(true,false);const M=L.m.matrixWorld;for(let k=0;k<9;k++){const a=k*2.4,d=.12+.6*Math.sqrt(k/9);crustAt(L,Math.cos(a)*d,Math.sin(a)*d-.15,.12,_ckP);const w=_shP.fromArray(_ckP).applyMatrix4(M);crustAt(L,Math.cos(a)*d,Math.sin(a)*d-.15,1.1,_ckP);const n=_shN.fromArray(_ckP).applyMatrix4(M).sub(w).normalize();
+    const p=slabMesh(k);p.position.copy(w);p.scale.setScalar(h*(.34+Math.random()*.3));p.rotation.set(Math.random()*6,a,Math.random()*6);p.castShadow=true;scene.add(p);shards.push({m:p,v:new V3(n.x*(3+Math.random()*4)+Math.random()-.5,1.5+Math.random()*3,n.z*(3+Math.random()*4)+Math.random()-.5),w:new V3(Math.random()*8,Math.random()*8,0),t:.6+Math.random()*.35})}}}
 function updShards(dt){for(let i=shards.length-1;i>=0;i--){const s=shards[i],m=s.m;s.t-=dt;s.v.y-=25*dt;m.position.addScaledVector(s.v,dt);m.rotation.x+=s.w.x*dt;m.rotation.y+=s.w.y*dt;
     const r=.35*m.scale.x;if(m.position.y<r){m.position.y=r;s.v.y*=-.25;s.v.x*=.6;s.v.z*=.6;s.w.multiplyScalar(.6)}
     if(s.t<.35)m.scale.multiplyScalar(Math.pow(.0005,dt));if(s.t<=0){scene.remove(m);shards.splice(i,1)}}}

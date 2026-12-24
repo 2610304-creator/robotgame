@@ -24,7 +24,7 @@ function makeFighter(type){const H=makeHero(type);H.root.rotation.order='YXZ';
        can:false,blade:false,fcd:0,fireT:0,side:1,ucd:0,rec:{1:0,'-1':0},bCd:0,hp:STATS[type].hp,lag:STATS[type].hp,inv:0,fall:0,conc:0,ca:0,shots:0,combo:0,comboT:0,hurtT:.3,ramCd:0},
     T:{},hyCur:H.HIP,prevK:1,inp:{x:0,z:0,mag:0,a:0,ah:false,b:0,j:0,t:0,s:0,boost:false},ai:{think:0,strafe:1,mode:'approach'}};
   const cr=makeCrust();
-  cr.visible=false;H.root.add(cr);F.crust=cr;FIGHTERS.push(F);return F}
+  F.crust=cr;FIGHTERS.push(F);return F}
 function opponentsOf(F){
   if(G.squadBattle){
     if(F.isPlayer)return FIGHTERS.slice(1).filter(T=>T&&T.P.hp>0&&T.H.root.visible);
@@ -171,14 +171,14 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good
   const armor=(P.state==='ult'||P.state==='ultAtk'||(toPl&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
   if(P.conc>0&&P.mode==='robot'&&kind!=='conc'&&kind!=='chip')breakCrust(T);
-  if(P.mode==='car'&&kind==='conc'){P.conc=toPl?.45:3;P.carSpd=0;P.vel.set(0,0,0);T.crust.visible=true}
+  if(P.mode==='car'&&kind==='conc'){P.conc=toPl?.45:3;P.carSpd=0;P.vel.set(0,0,0)}
   else if(P.mode==='car'){P.carSpd*=.3;P.vel.addScaledVector(dir,6)}
   else if(P.K<.95&&P.hp>0){P.vel.addScaledVector(dir,4)}
   else if(armor){}
   else if(P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.faceTo=Math.atan2(-dir.x,-dir.z);P.spinV=0;P.conc=0}
   else if(kind==='chip'){P.vel.addScaledVector(dir,1.5)}
   else if(kind==='conc'&&P.state==='stun'){}
-  else if(kind==='conc'){P.state='stun';P.st=0;P.conc=toPl?.45:3;P.vel.set(0,0,0);P.can=false;P.blade=false;P.gun=false;T.crust.visible=true;if(T.isPlayer)$('bB').classList.remove('on2')}
+  else if(kind==='conc'){P.state='stun';P.st=0;P.conc=toPl?.45:3;P.vel.set(0,0,0);P.can=false;P.blade=false;P.gun=false;if(T.isPlayer)$('bB').classList.remove('on2')}
   else if(kind==='down'||P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.faceTo=Math.atan2(-dir.x,-dir.z);P.react=react||null;P.spinV=0;
     if(react==='launch'){P.vy=17;P.vel.multiplyScalar(.4)}else if(react==='crush'){P.vy=2;P.vel.multiplyScalar(.25)}else if(react==='sweep'){P.vy=6;P.vel.multiplyScalar(.3)}else if(react==='push'){P.vy=6;P.vel.multiplyScalar(1.5)}if(toPl){P.vel.multiplyScalar(.35);P.vy=Math.min(P.vy,4.5)}if(A.isPlayer&&!T.isPlayer)P.vel.multiplyScalar(1.3);if(P.legLost>1){P.vy=Math.min(P.vy,2.5);P.vel.multiplyScalar(.6)}}
   else{const wasH=P.state==='hurt'&&P.st<P.hurtT,hT=(react==='body'?.5:react==='side'?.42:kind==='heavy'?.45:.3)*(toPl?.3:1);P.state='hurt';

@@ -1,7 +1,7 @@
-// ---------- Slabshot's concrete round: a ball of concrete plates over a glowing core (tools/mech-blender/build_shell.py, data in 08b3c) ----------
-// It leaves the bore small and swells to its full size, light in every joint and a hot white and pink glow over it and a tail of the same light. On the hit a blue-white blast covers
-// the target and smoke rises; splashes of concrete fly out of it, and what hit the target has run over it and set. Geometry is shared.
-const RND={s:1.35,open:[0,.09]};let RND_M=null,RND_S=null;
+// ---------- Slabshot's concrete round: a pointed cannon shell with steel driving bands and a burning tracer in its base (tools/mech-blender/build_shell.py, data in 08b3c) ----------
+// It leaves the bore small and swells to its full size, flies point first and spins, a tail of white and pink light behind it. On the hit a blue-white blast covers the side that was hit
+// and smoke rises; splashes fly off, and what hit the target spreads over the skin round that spot, runs down and sets. Geometry is shared.
+const RND={s:1.15,open:[0,.09]};let RND_M=null,RND_S=null;
 function rndInit(){if(RND_M)return RND_M;const s=atob(SHELL_D.d),z=new Uint8Array(s.length),keep=MECH_U;for(let i=0;i<s.length;i++)z[i]=s.charCodeAt(i);SHELL_D.d='';
   MECH_U=SH_INFL(z,new Uint8Array(SHELL_D.n));for(const k in SHELL_T){MECH_T[k]=SHELL_T[k];mechGeo(k,false)}MECH_U=keep;
   return RND_M={m:mechMat(0xffffff,0,0xff2f66)}}
@@ -13,27 +13,78 @@ let CRT_M=null;function crustMat(){rndInit();const m=new THREE.MeshStandardMater
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.93,.22,uWet);')};m.customProgramCacheKey=()=>'crust1';return m}
 const crustPart=(k,m)=>{const g=new THREE.Group();mechMesh(k,false,m,g);const o=g.children[0];g.remove(o);return o};
 const slabMesh=k=>crustPart('m_r'+k%3,CRT_M||(CRT_M=crustMat()));
-// the target cast in: one piece over the robot, another over the car. It arrives as a liquid (runs out over him, sags) and sets within half a second
-function makeCrust(){const g=new THREE.Group(),m=crustMat();g.add(crustPart('m_xr',m),crustPart('m_xc',m));g.userData={m,t:9};return g}
-function crustPose(F,dt){const P=F.P,g=F.crust,U=g.userData;if(!(P.conc>0)){g.visible=false;U.t=0;return}
-  if(!g.visible)U.t=0;g.visible=true;const t=U.t=(U.t||0)+dt,c=P.K<.5,o=ss(0,.16,t),s=1-ss(.1,.5,t),w=1+.07*Math.sin(Math.min(t,.5)*PI*4)*s;g.children[0].visible=!c;g.children[1].visible=c;
-  if(F.H.MIX)c?g.scale.set(1.15,1.35,1.2):g.scale.set(1.17,1.18,1.12);else g.scale.set(1,1,1);const q=.72+.28*o;g.scale.x*=q*(2-w);g.scale.z*=q*(2-w);g.scale.y*=(.86+.14*o)*w;U.m.userData.wet.value=1-ss(.12,.75,t)}
+// ---- the splash on the target. It lies on the skin of the side that was hit, spreads there and runs down; nothing goes round to the back or through him ----
+// the skin: how far every point round the body is from its surface (cells of c, chest space for a robot without arms, legs and head, root space for a car), built once
+// for each robot and form, a little in every frame of a fight with Slabshot
+const CSK={},_ckM=new THREE.Matrix4(),_ckI=new THREE.Matrix4(),_ckA=new V3(),_ckB=new V3(),_ckC=new V3(),_ckN=new V3(),_ckU=new V3(),_ckR=new V3(),_ckO=new V3(),_ckP=[0,0,0];
+function*skinBuild(F,car,S){const H=F.H,bn=H.bn,x=1.5*(H.MIX?1.15:1),c=S.c=car?.075:.055,lo=S.lo=car?[-x,-.05,H.MIX?-4:-3]:[-x,-1.75,H.MIX?-2.6:-1.5],hi=car?[x,H.MIX?3:2.2,H.MIX?4:3]:[x,1.2,1.5],n=S.n=lo.map((v,k)=>Math.ceil((hi[k]-v)/c)+1),D=S.D=new Uint8Array(n[0]*n[1]*n[2]).fill(255),nx=n[0],nz=nx*n[1];
+  const pt=new Map(H.parts.map(p=>[p.g,p.bone])),no=new Set(),yes=new Set([bn.chest,bn.waist,bn.hips]);for(const k of['sh','el','hand','th','kn','ft'])for(const s of[1,-1])no.add(bn[k][s]);no.add(bn.head);no.add(bn.neck);
+  const L=[];H.root.traverse(o=>{if(!o.isMesh||o.userData.crust||o.userData.det)return;let ok=car;for(let p=o;p;p=p.parent){if(!p.visible&&p!==H.root)return;if(p===H.root)break;if(pt.has(p)&&!car){p=pt.get(p)}if(!car){if(no.has(p))return;if(yes.has(p))ok=true}}if(ok)L.push(o)});
+  const mark=(a,b,d)=>{const i=Math.round((a-lo[0])/c),j=Math.round((b-lo[1])/c),k=Math.round((d-lo[2])/c);if(i>=0&&j>=0&&k>=0&&i<nx&&j<n[1]&&k<n[2])D[i+j*nx+k*nz]=0};
+  const M=new THREE.Matrix4(),I=new THREE.Matrix4();let work=0;
+  for(const o of L){const g=o.geometry,A=g.attributes.position;if(!A)continue;I.copy((car?H.root:bn.chest).matrixWorld).invert();M.multiplyMatrices(I,o.matrixWorld);const e=M.elements,X=g.index&&g.index.array,a=g.drawRange.start,b=Math.min(X?X.length:A.count,a+g.drawRange.count),q=[0,0,0,0,0,0,0,0,0];
+    for(let f=a;f+2<b;f+=3){for(let v=0;v<3;v++){const w=X?X[f+v]:f+v,x=A.getX(w),y=A.getY(w),z=A.getZ(w);q[v*3]=e[0]*x+e[4]*y+e[8]*z+e[12];q[v*3+1]=e[1]*x+e[5]*y+e[9]*z+e[13];q[v*3+2]=e[2]*x+e[6]*y+e[10]*z+e[14]}
+      const l=Math.sqrt(Math.max((q[0]-q[3])**2+(q[1]-q[4])**2+(q[2]-q[5])**2,(q[0]-q[6])**2+(q[1]-q[7])**2+(q[2]-q[8])**2,(q[3]-q[6])**2+(q[4]-q[7])**2+(q[5]-q[8])**2)),m=Math.min(80,Math.ceil(l/c/.8));
+      if(m<2)mark((q[0]+q[3]+q[6])/3,(q[1]+q[4]+q[7])/3,(q[2]+q[5]+q[8])/3);else for(let i=0;i<=m;i++)for(let j=0;j<=m-i;j++){const u=i/m,v=j/m,w=1-u-v;mark(q[0]*w+q[3]*u+q[6]*v,q[1]*w+q[4]*u+q[7]*v,q[2]*w+q[5]*u+q[8]*v)}
+      work+=1+m*m/6;if(work>2500){work=0;yield}}}
+  // distances, 16 to a cell: once forwards, once backwards through the grid
+  const N=[];for(let z=-1;z<2;z++)for(let y=-1;y<2;y++)for(let x=-1;x<2;x++){const o=x+y*nx+z*nz;if(o<0)N.push([o,[0,16,23,28][Math.abs(x)+Math.abs(y)+Math.abs(z)]])}
+  for(const s of[1,-1])for(let kk=1;kk<n[2]-1;kk++){const k=s>0?kk:n[2]-1-kk;for(let jj=1;jj<n[1]-1;jj++){const j=s>0?jj:n[1]-1-jj;for(let ii=1;ii<nx-1;ii++){const o=(s>0?ii:nx-1-ii)+j*nx+k*nz;let d=D[o];if(d)for(const w of N){const v=D[o+s*w[0]]+w[1];if(v<d)d=v}D[o]=d}}if(kk%4===0)yield}
+  S.ok=true}
+function skinOf(F,all){const car=F.P.K<.5,k=F.type+(car?'c':'r'),mid=F.P.K>.02&&F.P.K<.98;let S=CSK[k];if(S&&S.ok)return S;if(!S||mid){S={};if(!mid)CSK[k]=S}/* caught in the middle of a change: only for this one hit */if(all)F.H.root.updateMatrixWorld(true);if(!S.it)S.it=skinBuild(F,car,S);const t=performance.now();while(!S.it.next().done)if(!all&&performance.now()-t>1)break;return S}
+function skinD(S,x,y,z){const n=S.n,c=S.c;x=(x-S.lo[0])/c;y=(y-S.lo[1])/c;z=(z-S.lo[2])/c;const i=Math.floor(x),j=Math.floor(y),k=Math.floor(z);if(i<1||j<1||k<1||i>n[0]-3||j>n[1]-3||k>n[2]-3)return 4*c;const D=S.D,o=i+j*n[0]+k*n[0]*n[1],a=n[0],b=a*n[1];x-=i;y-=j;z-=k;
+  return(((D[o]*(1-x)+D[o+1]*x)*(1-y)+(D[o+a]*(1-x)+D[o+a+1]*x)*y)*(1-z)+((D[o+b]*(1-x)+D[o+b+1]*x)*(1-y)+(D[o+b+a]*(1-x)+D[o+b+a+1]*x)*y)*z)*c/16}
+// from outside along a ray towards o until the skin is r away; the distance from o, or -1
+function skinRay(S,o,d,far,r){let s=far;for(let n=0;n<160&&s>0;n++){const e=skinD(S,o.x+d.x*s,o.y+d.y*s,o.z+d.z*s)-r;if(e<.004)return s;s-=Math.max(e*.9,.012)}return -1}
+const CKU=29,CKV=41,CK0=[-1.12,-1.62],CK1=[1.12,1.06];
+function makeCrust(){return{m:null,L:[],n:0,t:9}}
+// the skin round the point o as seen from N, on a grid of nu x nv: for every point the skin itself, the skin with its gaps bridged and the way out (9 numbers), and how many
+// points hang together. It only runs over skin that hangs together from the middle on: no jump onto a wheel that stands out or a panel far behind
+function skinPatch(S,o,N,R,U,K,far,nu,nv,full){const s0=skinRay(S,o,N,far,.05),G=new Float32Array(nu*nv*9),ok=new Uint8Array(nu*nv);if(s0<0)return{n:0};
+  for(let j=0;j<nv;j++)for(let i=0;i<nu;i++){const u=(CK0[0]+(CK1[0]-CK0[0])*i/(nu-1))*K,v=(CK0[1]+(CK1[1]-CK0[1])*j/(nv-1))*K,q=i+j*nu,a=_ckB.copy(o).addScaledVector(R,u*.45).addScaledVector(U,v*.75),d=_ckC.copy(o).addScaledVector(N,s0).addScaledVector(R,u).addScaledVector(U,v).sub(a).normalize();
+    const f=skinRay(S,a,d,far,.03);if(f<0)continue;const w=Math.max(f,skinRay(S,a,d,far,.15)-.15),e=.06;if((a.x-o.x+d.x*w)*N.x+(a.y-o.y+d.y*w)*N.y+(a.z-o.z+d.z*w)*N.z>s0+(far>3?.3:.12)*K)continue;ok[q]=1;const px=a.x+d.x*f,py=a.y+d.y*f,pz=a.z+d.z*f,wx=a.x+d.x*(w+.1),wy=a.y+d.y*(w+.1),wz=a.z+d.z*(w+.1);let m=1,gx=0,gy=0,gz=0;
+    if(full){gx=skinD(S,wx+e,wy,wz)-skinD(S,wx-e,wy,wz);gy=skinD(S,wx,wy+e,wz)-skinD(S,wx,wy-e,wz);gz=skinD(S,wx,wy,wz+e)-skinD(S,wx,wy,wz-e);const l=Math.hypot(gx,gy,gz)||1;gx=gx/l+d.x;gy=gy/l+d.y;gz=gz/l+d.z;m=Math.hypot(gx,gy,gz)||1}G.set([px,py,pz,a.x+d.x*w,a.y+d.y*w,a.z+d.z*w,gx/m,gy/m,gz/m],q*9)}
+  const seen=new Uint8Array(nu*nv),mid=-CK0[0]/(CK1[0]-CK0[0])*(nu-1),mj=-CK0[1]/(CK1[1]-CK0[1])*(nv-1),lim=(2.1*(CK1[0]-CK0[0])/(nu-1)*K)**2,od=[];for(let q=0;q<ok.length;q++)if(ok[q])od.push([(q%nu-mid)**2+((q/nu|0)-mj)**2,q]);od.sort((a,b)=>a[0]-b[0]);let best=[];
+  for(const [,b] of od){if(seen[b])continue;seen[b]=1;const Q=[b];for(let h=0;h<Q.length;h++){const q=Q[h],i=q%nu,j=q/nu|0;for(const [a,c] of[[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){if(a<0||c<0||a>=nu||c>=nv)continue;const r=a+c*nu;if(seen[r]||!ok[r])continue;const m=q*9+3,n=r*9+3;if((G[m]-G[n])**2+(G[m+1]-G[n+1])**2+(G[m+2]-G[n+2])**2<lim){seen[r]=1;Q.push(r)}}}
+    if(Q.length>best.length)best=Q;if(best.length>nu*nv*.1)break}
+  ok.fill(0);for(const q of best)ok[q]=1;return{n:best.length/(nu*nv),G,ok}}
+// a hit: (dx,dz) points from the target to where the round came from, y is the height of the hit. The splash takes the broadest piece of skin close to the spot
+function crustHit(F,dx,dz,x,y,z){const C=F.crust,car=F.P.K<.5,B=car?F.H.root:F.H.bn.chest,S=skinOf(F,true),K=F.H.MIX?1.15:1;if(!C.m)C.m=crustMat();
+  _ckI.copy(B.matrixWorld).invert();const N=_ckN.set(dx,0,dz).transformDirection(_ckI),U=_ckU.set(0,1,0).transformDirection(_ckI),R=_ckR.crossVectors(U,N).normalize();U.crossVectors(N,R).normalize();
+  const h=_ckA.set(x,y,z).applyMatrix4(_ckI),o=_ckO.set(0,car?clamp(h.y,.55,.8)*K:clamp(h.y,-.05,.35)*K,car?clamp(h.z,-1.5,1.5):.02),far=car?4:2.4,y0=o.y,z0=o.z,side=Math.abs(N.x);let bs=-9,by=y0,bz=z0;
+  for(const e of car?[0,.35,.75,1.2]:[0,.25,-.25])for(const f of car&&side>.5?[0,.7,-.7,1.4,-1.4]:[0]){o.y=y0+e*K;o.z=z0+f*K;const s=skinPatch(S,o,N,R,U,K,far,11,15).n-.12*(Math.abs(e)+Math.abs(f)*.5);if(s>bs){bs=s;by=o.y;bz=o.z}}
+  o.y=by;o.z=bz;const {G,ok,n:cnt}=skinPatch(S,o,N,R,U,K,far,CKU,CKV,true);if(!cnt)return;
+  // where there is no body the splash thins out and ends at its edge
+  for(let n=0;n<CKV;n++){let miss=0;const was=ok.slice();for(let j=0;j<CKV;j++)for(let i=0;i<CKU;i++){const q=i+j*CKU;if(was[q])continue;let b=-1;for(const [a,c] of[[i,j+1],[i-Math.sign(i-(CKU>>1)),j],[i,j-1],[i+1,j],[i-1,j]])if(a>=0&&c>=0&&a<CKU&&c<CKV&&was[a+c*CKU]){b=a+c*CKU;break}if(b<0){miss=1;continue}G.copyWithin(q*9,b*9,b*9+6);G.fill(0,q*9+6,q*9+9);ok[q]=1}if(!miss)break}
+  for(let n=0;n<2;n++){const W=G.slice();for(let j=1;j<CKV-1;j++)for(let i=1;i<CKU-1;i++)for(let k=3;k<9;k++){const q=(i+j*CKU)*9+k;G[q]=(W[q]*2+W[q-9]+W[q+9]+W[q-9*CKU]+W[q+9*CKU])/6}}
+  let L=C.L[C.n%3];if(!L){const g=new THREE.BufferGeometry(),m=new THREE.Mesh(g,C.m);m.castShadow=m.receiveShadow=true;m.frustumCulled=false;m.userData.crust=m.userData.keep=1;L={m,g};C.L.push(L)}
+  const T=mechGeo('m_sp'+C.n%2,false),A=T.attributes;C.n++;if(L.T!==T){L.T=T;L.fl=false;L.g.dispose();L.g=L.m.geometry=new THREE.BufferGeometry();L.g.setIndex(new THREE.BufferAttribute(T.index.array.slice(0,T.userData.mech[0]),1));let n=0;for(const v of L.g.index.array)n=Math.max(n,v+1);L.n=n;L.g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(n*3),3));L.g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(n*3),3));L.g.setAttribute('uv',new THREE.BufferAttribute(A.uv.array.slice(0,n*2),2))}
+  if(L.m.parent!==B)B.add(L.m);L.car=car;L.G=G;L.K=K;L.sx=C.n%4<2?1:-1;L.t=0;L.on=true;C.t=0;crustSpread(L,0)}
+function crustAt(L,u,v,z,out){const x=clamp((u-CK0[0])/(CK1[0]-CK0[0]),0,1)*(CKU-1),y=clamp((v-CK0[1])/(CK1[1]-CK0[1]),0,1)*(CKV-1),i=Math.min(x|0,CKU-2),j=Math.min(y|0,CKV-2),f=x-i,g=y-j,G=L.G,a=(i+j*CKU)*9,b=a+9,c=a+CKU*9,d=c+9,A=(1-f)*(1-g),B=f*(1-g),C=(1-f)*g,D=f*g,w=ss(.015,.10,z),h=z*.95*L.K-.045*(1-w);
+  for(let k=0;k<3;k++){const p=G[a+k]*A+G[b+k]*B+G[c+k]*C+G[d+k]*D,q=G[a+3+k]*A+G[b+3+k]*B+G[c+3+k]*C+G[d+3+k]*D;out[k]=p+(q-p)*w+(G[a+6+k]*A+G[b+6+k]*B+G[c+6+k]*C+G[d+6+k]*D)*h}}
+// it shoots outwards from the spot, then the runs creep down; set after .8 s
+function crustSpread(L,t){const P=L.T.attributes.position.array,O=L.g.attributes.position.array,o=1-(1-Math.min(1,t/.17))**3,r=.22+.78*o,l=.12*o+.88*ss(.08,.8,t),h=.55+.45*o+.35*Math.sin(PI*Math.min(1,t/.22));
+  for(let i=0;i<L.n;i++){const y=P[i*3+1];crustAt(L,P[i*3]*L.sx*r,y>-.32?y*r:-.32*r+(y+.32)*l,P[i*3+2]*h,_ckP);O[i*3]=_ckP[0];O[i*3+1]=_ckP[1];O[i*3+2]=_ckP[2]}
+  L.g.attributes.position.needsUpdate=true;L.g.computeVertexNormals();if(L.sx<0!==!!L.fl){const I=L.g.index.array;for(let i=0;i<I.length;i+=3){const a=I[i+1];I[i+1]=I[i+2];I[i+2]=a}L.g.index.needsUpdate=true;L.fl=L.sx<0;L.g.computeVertexNormals()}}
+function crustPose(F,dt){const P=F.P,C=F.crust;if(!(P.conc>0)){C.k===P.K||(C.k=P.K,C.still=0);if(C.on){C.on=false;for(const L of C.L){L.on=false;if(L.m.parent)L.m.parent.remove(L.m)}}if(!G.free&&G.state==='fight'&&(P.K>.98||P.K<.02)&&(C.still=C.k===P.K?(C.still||0)+1:0)>20&&!(CSK[F.type+(P.K<.5?'c':'r')]||0).ok&&opponentsOf(F).some(O=>O.H.MIX))skinOf(F,false);return}
+  C.on=true;C.t+=dt;if(C.m)C.m.userData.wet.value=1-ss(.15,.85,C.t);for(const L of C.L)if(L.on&&L.t<.9){L.t+=dt;crustSpread(L,L.t)}}
 function roundMesh(){const M=rndInit(),g=new THREE.Group(),r=new THREE.Group();g.add(r);mechMesh('m_rb',false,M.m,r);g.userData.r=r;
   if(!glowTex)return g;if(!RND_S){// hot light: white in the middle, pink, nothing at the rim
     const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),q=x.createRadialGradient(64,64,0,64,64,64);for(const [a,s] of[[0,'255,255,255,.96'],[.26,'255,236,242,.9'],[.44,'255,120,165,.72'],[.62,'255,50,110,.42'],[.8,'255,40,100,.14'],[1,'255,40,100,0']])q.addColorStop(a,'rgba('+s+')');
     x.fillStyle=q;x.fillRect(0,0,128,128);const T=new THREE.CanvasTexture(c);T.encoding=THREE.sRGBEncoding;RND_S=[1,.75,.55,.38,.24,.12].map(o=>new THREE.SpriteMaterial({map:T,transparent:true,opacity:o,depthWrite:false,toneMapped:false}))}
-  // one in front of the ball, the others behind it as its tail
-  g.userData.glow=RND_S.map((m,k)=>{const s=new THREE.Sprite(m);s.scale.setScalar(k?1.9-k*.22:2.5);s.position.z=-k*.75;g.add(s);return s});return g}
-const _rnZ=new V3(0,0,1),_rnD=new V3(),_rnQ=new Q4();
+  // the tracer: all of them behind the base of the shell, so its own shape stays clear
+  g.userData.glow=RND_S.map((m,k)=>{const s=new THREE.Sprite(m);s.scale.setScalar(1.35-k*.17);s.position.z=-1.15-k*.6;g.add(s);return s});return g}
+const _rnZ=new V3(0,0,1),_rnD=new V3();
 function roundPose(b,dt){const o=ss(RND.open[0],RND.open[1],b.age),U=b.m.userData;b.m.quaternion.setFromUnitVectors(_rnZ,_rnD.copy(b.v).normalize());b.m.scale.setScalar(b.sc*(.28+.72*o));
-  if(U.glow){const k=Math.min(1,b.age*9);U.glow.forEach((s,i)=>{if(i)s.position.z=-i*.75*k});U.glow[0].position.copy(camera.position).sub(b.m.position).normalize().applyQuaternion(_rnQ.copy(b.m.quaternion).invert()).multiplyScalar(.75)}U.r.rotation.x+=dt*9;U.r.rotation.y+=dt*4}
+  if(U.glow){const k=Math.min(1,b.age*9);U.glow.forEach((s,i)=>{s.position.z=-1.15-i*.6*k})}U.r.rotation.z+=dt*14}// point first, spinning about its own axis
 function roundTrail(b){const q=b.m.position;if(Math.random()<.7)exSprite(q.x-_rnD.x,q.y-_rnD.y,q.z-_rnD.z,(Math.random()-.5),.4,(Math.random()-.5),.9,.45,true)}
 // the hit: a dense blue-white cloud that covers the body (r: its radius), a white flash in the middle, dark smoke rising out of it, slabs flying
 const iceSet=(f,k)=>{if(f){f.ice=k;f.s.material.map=EXT.ice[Math.random()*3|0]}};
-function concBlast(x,y,z,r){const N=22;for(let k=0;k<N;k++){const a=k*2.4,h=1-2*(k+.5)/N,c=Math.sqrt(1-h*h),d=r*(.3+.45*Math.random()),X=Math.cos(a)*c,Z=Math.sin(a)*c,f=exSprite(x+X*d,y+h*d,z+Z*d,X*r*2.2,h*r*2,Z*r*2.2,r*(.85+Math.random()*.45),.55+Math.random()*.4,true);iceSet(f,1)}
+// (ux,uz): the side of the target that was hit; everything stays on that side, nothing comes out of the back
+function concBlast(x,y,z,r,ux,uz){const on=ux!==undefined,N=22;for(let k=0;k<N;k++){const a=k*2.4,h=1-2*(k+.5)/N,c=Math.sqrt(1-h*h),d=r*(.3+.45*Math.random());let X=Math.cos(a)*c,Z=Math.sin(a)*c;if(on){const q=X*ux+Z*uz;if(q<0){X-=2*q*ux;Z-=2*q*uz}}const f=exSprite(x+X*d,y+h*d,z+Z*d,X*r*2.2,h*r*2,Z*r*2.2,r*(.85+Math.random()*.45),.55+Math.random()*.4,true);iceSet(f,1)}
   for(let k=0;k<3;k++){const f=exSprite(x,y,z,0,0,0,r*(1.5+k*.3),.22+k*.05,true);iceSet(f,2)}
-  for(let k=0;k<9;k++){const a=k*.7;exSprite(x+Math.cos(a)*r*.7,y+r*(.3+.6*Math.random()),z+Math.sin(a)*r*.7,Math.cos(a)*2.5,3+Math.random()*3,Math.sin(a)*2.5,r*(.7+Math.random()*.5),1.1+Math.random()*.6,true)}
-  sparks2(x,y,z,0,1,0,16,16,1);for(let k=0;k<9;k++){const a=k*.7+Math.random()*.5,q=5+Math.random()*7;throwSlab(x+Math.cos(a)*r*.5,y+(Math.random()-.4)*r,z+Math.sin(a)*r*.5,.5+Math.random()*.6,new V3(Math.cos(a)*q,3+Math.random()*7,Math.sin(a)*q),.9+Math.random()*.5)}}
+  for(let k=0;k<9;k++){const a=on?Math.atan2(uz,ux)+(k-4)*.33:k*.7;exSprite(x+Math.cos(a)*r*.7,y+r*(.3+.6*Math.random()),z+Math.sin(a)*r*.7,Math.cos(a)*2.5,3+Math.random()*3,Math.sin(a)*2.5,r*(.7+Math.random()*.5),1.1+Math.random()*.6,true)}
+  sparks2(x,y,z,0,1,0,16,16,1);for(let k=0;k<9;k++){const a=on?Math.atan2(uz,ux)+(k-4)*.3+Math.random()*.2:k*.7+Math.random()*.5,q=5+Math.random()*7;throwSlab(x+Math.cos(a)*r*.5,y+(Math.random()-.4)*r,z+Math.sin(a)*r*.5,.5+Math.random()*.6,new V3(Math.cos(a)*q,3+Math.random()*7,Math.sin(a)*q),.9+Math.random()*.5)}}
 // the shot: flame out of the muzzle and to both sides of its brake, smoke, sparks along the bore
 function roundMuzzle(F,m,v){const d=_rnD.copy(v).normalize(),s=F.H.HSC;for(let k=0;k<4;k++)fireFx(m.x+d.x*k*.55,m.y+d.y*k*.55,m.z+d.z*k*.55,3.4-k*.5,0);
   for(const q of[1,-1]){fireFx(m.x+d.z*q*.7*s,m.y,m.z-d.x*q*.7*s,1.9,0);for(let k=0;k<2;k++)exSprite(m.x+d.z*q*.5,m.y,m.z-d.x*q*.5,d.z*q*(5+3*k)+d.x*2,.6,-d.x*q*(5+3*k)+d.z*2,1.5,.8+.2*k,true)}
@@ -42,7 +93,7 @@ function throwSlab(x,y,z,sc,v,t){const c=slabMesh(Math.random()*3|0);c.scale.set
 // the cannon runs forward on its bed into the hand, back with every shot and returns: all three pieces of the barrel by the same amount
 // and it tilts on its bed (pivot pv, chest space) so that the barrel stands level or a little up however far his chest leans forward
 const CNR={run:.31,back:.05,out:.05,hold:.1,home:.55,pv:[1.6,-.6],up:.05,max:.3},_cnX1=new V3(1,0,0),_cnP=new Q4();
-function canRecoil(F){const C=F.H.CHUTE,P=F.P,t=P.state==='ult'&&P.shots?P.st-.7:-1,d=t<0?0:ss(0,CNR.out,t)*(1-ss(CNR.hold,CNR.home,t))*CNR.back;w=F.cgw||0,m=F.H.bn.chest.matrixWorld.elements,a=clamp(CNR.up-Math.asin(clamp(m[9]/Math.hypot(m[8],m[9],m[10]),-1,1)),0,CNR.max)*w*w*w;
+function canRecoil(F){const C=F.H.CHUTE,P=F.P,t=P.state==='ult'&&P.shots?P.st-.7:-1,d=t<0?0:ss(0,CNR.out,t)*(1-ss(CNR.hold,CNR.home,t))*CNR.back,w=F.cgw||0,m=F.H.bn.chest.matrixWorld.elements,a=clamp(CNR.up-Math.asin(clamp(m[9]/Math.hypot(m[8],m[9],m[10]),-1,1)),0,CNR.max)*w*w*w;
   F.cga=(F.cga||0)+(a-(F.cga||0))*(w>0?.35:1);_cnP.setFromAxisAngle(_cnX1,-F.cga);const c=Math.cos(F.cga),s=Math.sin(F.cga);
   for(const p of[C.p,...(C.x||[])]){if(!p.c0)p.c0={y:p.pR.y,z:p.pR.z,q:p.qR.clone()};const y=p.c0.y-CNR.pv[0],z=p.c0.z+CNR.run*w-d-CNR.pv[1];p.pR.y=CNR.pv[0]+y*c+z*s;p.pR.z=CNR.pv[1]+z*c-y*s;p.qR.copy(p.c0.q).premultiply(_cnP)}}
 // his hand on the cannon: the arm on that side is solved so that the hand sits on the front barrel piece and stays there through recoil and return
