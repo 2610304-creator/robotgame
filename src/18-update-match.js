@@ -1,6 +1,7 @@
 // ---------- update ----------
 function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy||0)+.001,O=opp(F);
   if(P.pin&&P.state!=='atkS'){P.pin=null}// interrupted while impaling: drop the enemy
+  if(P.gunT>0)gunUltTick(F,dt);
   if(P.swT>0){P.swT=Math.max(0,P.swT-dt);if(P.armLost>1||P.hp<=0)P.swT=0}
   const helpless=P.armLost>1&&P.legLost>1;if(helpless&&P.hp>0&&P.state!=='down'){P.state='down';P.st=.5;P.react=null}
   if(helpless&&P.hp>0&&G.state==='fight'){const t0=P.sdT||0;P.sdT=t0+dt;const per=P.sdT<3?.5:P.sdT<4.3?.25:.1;if(Math.floor(t0/per)!==Math.floor(P.sdT/per)){const s2=F.H.HSC;
@@ -52,7 +53,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     P.st+=dt;if((inp.b&&P.st>.15)||P.K<.9||G.state!=='fight'||(F.ai&&!F.isPlayer&&!inp.bh)){P.state='move';sfx.cannon()}}
   else if(P.state==='win'){P.vel.multiplyScalar(Math.pow(.01,dt))}
   else{
-    gunStep(F,dt,live);let ts=0;const mag=live?inp.mag:0;if(mag>.1)ts=mag>.82?S.run:S.walk*(mag/.82);if(P.can)ts*=.8;if(F.back)ts=Math.min(ts,S.walk*.8);if(inPuddle(F)||P.wet)ts*=.45;if(P.legLost)ts*=P.legLost>1?.3:.6;if(F.stair&&F.stair.w>0)ts=Math.min(ts,S.run*lerp(1,F.stair.pace>0?.6:.66,ss(.05,.3,Math.abs(F.stair.pace))));// stairs are taken at a climbing pace
+    gunStep(F,dt,live);let ts=0;const mag=live?inp.mag:0;if(mag>.1)ts=mag>.82?S.run:S.walk*(mag/.82);if(P.can&&!(P.gunT>0))ts*=.8;if(F.back)ts=Math.min(ts,S.walk*.8);if(inPuddle(F)||P.wet)ts*=.45;if(P.legLost)ts*=P.legLost>1?.3:.6;if(F.stair&&F.stair.w>0)ts=Math.min(ts,S.run*lerp(1,F.stair.pace>0?.6:.66,ss(.05,.3,Math.abs(F.stair.pace))));// stairs are taken at a climbing pace
     if(P.tfMo>0){P.tfMo-=dt;if(onG&&Math.hypot(P.vel.x,P.vel.z)>6&&Math.random()<.5)puff(P.pos.x,P.pos.y+.15,P.pos.z,1,3,.7)}
     const k=1-Math.exp(-(onG?(P.tfMo>0?1.7+(1.4-P.tfMo)*4:11):3.5)*dt),dx=mag>.1?inp.x/inp.mag:0,dz=mag>.1?inp.z/inp.mag:0;
     P.vel.x=lerp(P.vel.x,dx*ts,k);P.vel.z=lerp(P.vel.z,dz*ts,k);
@@ -72,6 +73,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
           else if(inp.a&&!(P.armLost>1))startA(F)}
         else{
         if((P.swT||0)>0){if(inp.a&&!(P.armLost>1))startUltAtk(F)}
+        else if(P.gunT>0)gunUltFire(F);
         else{if(inp.b&&P.K>.9){P.blade=!P.blade;bladeSfx(P.blade?1:0)}
         if(inp.s&&P.K>.9&&(P.uc||0)>=1&&!S.noUlt)startUlt(F);
         else if(inp.a&&!(P.armLost>1))startA(F)}}}
@@ -176,8 +178,8 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
       if(Math.random()<.5)burst(P.pos.x-hit.x*1.5,P.pos.y+.6,P.pos.z-hit.z*1.5,2,5,.6)}}
   if(!isFinite(P.pos.x)||!isFinite(P.pos.y)||!isFinite(P.pos.z)){P.pos.set(isFinite(ox)?ox:0,isFinite(oy)?oy:1,isFinite(oz)?oz:0);P.vel.set(0,0,0);P.vy=0;if(!isFinite(P.carSpd))P.carSpd=0}
   if(F.isPlayer&&F.bh!==!!P.blade){F.bh=!!P.blade;$('bB').classList.toggle('on2',F.bh)}
-  F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&P.mode==='robot'&&P.K>.97&&!['ult','down','getup','stun'].includes(P.state)&&!(P.climbW>0))?1:0,dt*4.5);
-  F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97)?1:0,dt*(P.state==='ult'?5:3.2));
+  F.H.BLD.c=appr(F.H.BLD.c,(P.blade&&!(F.type==='speed'&&F.H.CAN.c>0)&&P.mode==='robot'&&P.K>.97&&!['ult','down','getup','stun'].includes(P.state)&&!(P.climbW>0))?1:0,dt*4.5);
+  F.H.CAN.c=appr(F.H.CAN.c,(P.can&&P.mode==='robot'&&P.K>.97&&!(F.H.BLD.c>0))?1:0,dt*(F.type==='speed'?GUN_ULT.open:P.state==='ult'?5:3.2));
   if(P.mode==='robot'||F.H.CAN.c<.03)P.K=appr(P.K,P.mode==='robot'?1:0,dt/F.S.tf);
   P.comboT-=dt;P.lag=P.lag>P.hp?Math.max(P.hp,P.lag-dt*(P.comboT>0?60:420)):P.hp}
 function update(dt){
@@ -221,7 +223,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){wreckEnd(F);if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1;
+  can:false,blade:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,uc:0,ucShow:0,sdT:0,swT:0,gunT:0,gunN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.crust.visible=false;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
 function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
@@ -251,8 +253,8 @@ function hud(dt=.016){const PL=FIGHTERS[0];
   const c=PL.P.comboT>0&&PL.P.combo>1?PL.P.combo+' HIT':'';if($('combo').textContent!==c)$('combo').textContent=c;
   PL.P.ucShow=(PL.P.ucShow??0)+((PL.P.uc||0)-(PL.P.ucShow??0))*Math.min(1,dt*6);if((PL.P.uc||0)<(PL.P.ucShow||0)-.2)PL.P.ucShow=PL.P.uc||0;
   const pc=(PL.P.uc||0)>=1?100:Math.min(99,Math.floor((PL.P.ucShow||0)*100)),bS=$('bS');bS.style.display=PL.S.noUlt?'none':'';
-  {const sw=PL.P.swT>0,t=sw?Math.ceil(PL.P.swT):0;if(sw!==bS.classList.contains('sw'))bS.classList.toggle('sw',sw);
-    if(sw){const q=Math.min(100,Math.round(PL.P.swT/SWORD_TIME*100));if(bS.dataset.t!=t)bS.dataset.t=t;bS.classList.toggle('low',t<=3);if(bS.dataset.q!=q){bS.dataset.q=q;bS.style.setProperty('--uc',q+'%')}return}
+  {const gl=PL.P.swT||PL.P.gunT||0,sw=gl>0,t=sw?Math.ceil(gl):0;if(sw!==bS.classList.contains('sw'))bS.classList.toggle('sw',sw);
+    if(sw){const q=Math.min(100,Math.round(gl/SWORD_TIME*100));if(bS.dataset.t!=t)bS.dataset.t=t;bS.classList.toggle('low',t<=3);if(bS.dataset.q!=q){bS.dataset.q=q;bS.style.setProperty('--uc',q+'%')}return}
     else if(bS.dataset.q){delete bS.dataset.q;delete bS.dataset.u}}
   if(bS.dataset.u!=pc){bS.dataset.u=pc;const full=pc>=100;bS.textContent='필살기';bS.classList.toggle('cd',!full);bS.classList.toggle('ready',full);bS.style.setProperty('--uc',pc+'%')}}
 var MXT={wo:.3,fi:.3,i0:.36,i1:.5,la:-1.57,l0:.66,l1:.8,s0:.3,s1:.5,w0:.34,w1:.5,r0:.46,r1:.6,fa:-1.57,f0:.62,f1:.8},HATCH_CUT=.5,HT={o0:.18,o1:.23,o2:.3,c0:.93,c1:.97,c2:1,d0:.74,d1:.84,d2:.88,d3:1,dip:.45,ld:.12,e0:.12,e1:.18,e2:.3,e3:.45};

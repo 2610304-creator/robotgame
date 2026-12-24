@@ -59,3 +59,6 @@
   fire whatever the trunk does. The legs follow the way he goes; past about 100 degrees they run backwards (`F.gunRev`), speeds are unchanged.
 - Standing and firing uses the footwork `gun` of `src/19d-attack-feet.js`: one foot steps ahead, afterwards both walk back under him.
 - Overlap check: `tools/overlap/fdw.js page out.json g3 gun "90_1_1,0_0_2"` (angle_stick_fire). Film strips: `tools/motion-blender/view/gun.js`.
+
+### Chugo's ultimate: gun mode (V342)
+`src/19g-chugo-gun-ult.js` (`GUN_ULT`): the ultimate no longer calls the sword down, it unfolds both arm cannons for ten seconds. Blades are stowed first, the cannons follow, never both. Holding attack 1 fires; every sixth round bursts. Running speed stays full, the clock stands still in car mode. Poses and aiming are those of `19e-gun-pose.js`. The flame sword (`12-ult-flame-sword.js`) is still in the source but nothing starts it.

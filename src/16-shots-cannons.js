@@ -20,7 +20,7 @@ function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.po
   let best=null,bd=45;for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&e>1&&(ex*f.x+ez*f.z)/e>.55){bd=e;best=p}}
   if(best)return new V3(best.pos.x-m.x,best.pos.y-m.y,best.pos.z-m.z).normalize();{const t=worldTarget(P.pos.x,P.pos.z,f.x,f.z,60);if(t)return new V3(t.x-m.x,t.y-m.y,t.z-m.z).normalize()}return new V3(f.x,-.045,f.z).normalize()}
 function faceOpp(F,k=.5){const O=opp(F),P=F.P;if((G.free||O.P.hp<=0||O.P.pos.distanceTo(P.pos)>50)&&F.isPlayer){if(F.inp.mag>.3)P.face=Math.atan2(F.inp.x,F.inp.z);return}P.face=lerpAng(P.face,Math.atan2(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z),k)}
-function fire(F,s,big){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cut)s=-s;if(LB['arm'+s]&&LB['arm'+s].cut)return}const H=F.H;H.root.updateMatrixWorld(true);const m=H.bn.el[s].localToWorld(new V3(0,H.CN&&H.CN[s]&&H.CN[s].userData.gun?CNG.muz:-1.3,0)),dir=gunAim(F,m);
+function fire(F,s,big,dmg){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cut)s=-s;if(LB['arm'+s]&&LB['arm'+s].cut)return}const H=F.H;H.root.updateMatrixWorld(true);const m=H.bn.el[s].localToWorld(new V3(0,H.CN&&H.CN[s]&&H.CN[s].userData.gun?CNG.muz:-1.3,0)),dir=gunAim(F,m);
   if(big){dir.x+=(Math.random()-.5)*.07;dir.y+=(Math.random()-.5)*.03;dir.z+=(Math.random()-.5)*.07;dir.normalize()}
   const spd=big?110:100,wall=rayDist(m,dir,110),gr=dir.y<0?m.y/-dir.y:1e9,dist=Math.min(wall,gr,110);
   const g=new THREE.Group();g.add(new THREE.Mesh(big?slugBigG:slugG,mSlug));g.add(new THREE.Mesh(big?slugBigTipG:slugTipG,mSlugTip));
@@ -28,7 +28,7 @@ function fire(F,s,big){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cut)s=
   g.position.copy(m);g.quaternion.setFromUnitVectors(new V3(0,1,0),dir);scene.add(g);
   // muzzle: bright flash, a short cone of sparks, a wisp of smoke, and a casing kicked out to the side
   try{fireFx(m.x+dir.x*.4,m.y+dir.y*.4,m.z+dir.z*.4,big?1.6:1.0,0);sparks2(m.x,m.y,m.z,dir.x,dir.y,dir.z,big?14:7,14,.35);exSprite(m.x,m.y,m.z,dir.x*2,1.2,dir.z*2,big?1.4:.9,.9+Math.random()*.4,true);ejectCase(F,s,m,dir,big)}catch(e){}
-  shots.push({g,tr,v:dir.clone().multiplyScalar(spd),life:dist/spd,age:0,big,F});
+  shots.push({g,tr,v:dir.clone().multiplyScalar(spd),life:dist/spd,age:0,big,F,dmg});
   if(H.FLASH[s])H.FLASH[s].material.opacity=1;F.P.rec[s]=1;(F.P.kick||(F.P.kick={1:9,'-1':9}))[s]=0;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
 function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,.3,z,5,6,1.2);if(Math.random()<.3){ringT=.5;ring.position.set(x,.08,z)}}}
 function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;s.age+=dt;if(s.tr)s.tr.scale.y=Math.min(s.big?7:5.5,s.age*90);let hit=false;
@@ -37,7 +37,7 @@ function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=
       if(shieldHit(T,q.x,q.y,q.z)){target=T;blocked=true;break}
       if(hitTest(T,q.x,q.y,q.z,s.big?.5:.35)){target=T;break}
     }}
-    if(target){damage(s.F,target,blocked?(s.big?7:14):(s.big?7:14),new V3(dx,0,dz),blocked?'block':'chip',q.x,q.y,q.z);hit=true}
+    if(target){if(s.dmg&&s.big){burst(q.x,q.y,q.z,18,11,1.3);fireFx(q.x,q.y,q.z,2,1)}damage(s.F,target,s.dmg||(s.big?7:14),new V3(dx,0,dz),blocked?'block':s.dmg&&s.big?'heavy':'chip',q.x,q.y,q.z);hit=true}
     if(!hit){for(const p of props){if(p.pos.distanceToSquared(q)<(p.r+(s.big?.9:.5))**2){hit=true;break}}if(!hit&&(breakNear(q.x,q.y,q.z,s.big?.6:.35,dx,dz,s.big?24:12)||pushCarsNear(q.x,q.y,q.z,-1.3,dx,dz,s.big?24:12)))hit=true}
     if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){sparks2(q.x,y,q.z,-dx*.6,.6,-dz*.6,s.big?22:10,8,.9);puff(q.x,y,q.z,s.big?4:2,3,.7);try{exSprite(q.x,y,q.z,0,1,0,s.big?1.6:1,1.1,true)}catch(e){}}scene.remove(s.g);shots.splice(i,1)}}}
 const blobG=new THREE.DodecahedronGeometry(.85,1),blobs=[],puddles=[],rings=[],ringG=new THREE.RingGeometry(.7,1,40),mRing=new THREE.MeshBasicMaterial({color:0xd9d2c4,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false});
