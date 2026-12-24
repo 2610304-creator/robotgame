@@ -348,7 +348,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   OW2.BR=BR;yield*ow2BldPlan();yield;
   // the plaza wall: four petals over the four ramp avenues, which pass through their gates
   OW2.pw=pwAdd(G,[0,1,2,3].map(k=>({x:cx,y:TOP+1.1,z:cz,a:k*PI/2})));
-  yield;bcBuild(G);gavBuild(G);yield*twBuild(G,{octR,avLat,inShaft,nearEX});
+  yield;bcBuild(G);gavBuild(G);yield*twBuild(G,{octR,avLat,inShaft,nearEX});yield;yield*sgBuild(G);yield;airBuild(G);
   OW2.stat={map:K.flush(),lots:OW2.lots.length,blocks:nb,bridges:BR.length,decks:DIS.filter(D=>D.E).length};G.visible=false;
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
@@ -364,7 +364,7 @@ function ow2Tick(){const P=FIGHTERS[0]&&FIGHTERS[0].P,on=!!(started&&(G.free||CB
   // the stands: every step near the camera, flights as slopes further out
   for(const S of OW2.stS||[]){const n=S.d(px,camera.position.y,pz)<400;S.g[0].visible=n;S.g[1].visible=!n}
   // on foot the spectator camera does not run: the sky follows the camera here
-  if(OW2W.on&&OW2.sky){OW2.sky.position.copy(camera.position);OW2.sky.scale.setScalar(camera.far*.9/4000)}ow2GroundTick();ow2BldTick();pwTick(OW2.pw);bcTick();gavTick();twTick()}
+  if(OW2W.on&&OW2.sky){OW2.sky.position.copy(camera.position);OW2.sky.scale.setScalar(camera.far*.9/4000)}ow2GroundTick();ow2BldTick();pwTick(OW2.pw);bcTick();gavTick();twTick();sgTick();airTick()}
 // spectator camera: looks where the drag points, moves on the ground plane with the stick, climbs/sinks with the buttons
 function ow2Cam(dt,S=OW2.sp,B=null){let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)jx+=1;if(KB.u)jy-=1;if(KB.d)jy+=1;const m=Math.hypot(jx,jy);if(m>1){jx/=m;jy/=m}
   const ky=1-Math.exp(-16*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);

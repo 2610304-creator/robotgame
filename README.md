@@ -77,4 +77,11 @@ First step towards the reference pictures (a golden tower in a dense hazy machin
 
 **City battle (V353, `src/21d-city-battle.js`).** The squad fight on the avenue (`CB.on`; place picker in the fight menu, the arena is still there). `cbStart` sets it up, `cbIntro` stages three camera cuts (enemy column from the tower, the hero arrives and transforms, the enemies transform; a tap skips), then the ordinary squad fight, then a slow last blow. "액션씬 보기" (`CB.mov`) lets the CPU play the hero while `cbCam` cuts between camera angles. Pylons between r 300 and 1600 have `CBK.hp`; `breakNear` hands blows to `cbHit`, `cbFall` topples them inwards (models cut by planes in `cbBuild`, at most `CBK.n`, never both of one bay), `cbLand` adds colliders, `cbMend` puts everything back. Abandoned cars are ordinary `props` (real model within 55 m, light one beyond). While it runs `groundAt` answers from `cbFloor` on the level part. Test: step `update` by hand and read `CB`, `CBK`, `G`.
 
-Next steps: coloured signs and air traffic, wet ground and street light.
+Signs and air traffic (V354, `src/09d6e-signs-air.js`, models `tools/showroom-blender/b230_signs.py`): about 11,300 small coloured signs hang on
+the towers. Their places are measured in Blender by rays against the near and the light model (`meta.slots`), so the whole back meets the wall
+and no rib comes through; the lit faces are two still instanced meshes, bodies and rims are drawn within 480 m. The picture on a sign is plain
+bars from its shader, no letters. 2,180 cars fly in 38 rows (`AIR`): four pairs over the open avenues and round the plaza, two circles round the
+tower just above the avenue's pylons, fourteen straight pairs. A row is a table of points, a car a place on it that moves with the clock; no
+colliders. Rows keep clear of everything built (at least 22 m) and at least 15 m of height where two cross; check again after moving either.
+
+Next steps: wet ground and street light.
