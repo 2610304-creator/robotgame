@@ -124,21 +124,22 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   while(shaft.size<16){const i=Math.floor(rr(2,NT-2)),j=Math.floor(rr(2,NT-2)),x=x0+(i+.5)*T,z=z0+(j+.5)*T;if(octR(x,z)>3600&&!onAv(x,z,260))shaft.add(i*NT+j)}
   const inShaft=(x,z,m)=>{const i=Math.floor((x-x0)/T),j=Math.floor((z-z0)/T);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(i+a)*NT+(j+b);if(!shaft.has(k))continue;const sx=x0+(i+a+.5)*T,sz=z0+(j+b+.5)*T;if(Math.abs(x-sx)<T/2+m&&Math.abs(z-sz)<T/2+m)return true}return false};
   // landmark sites and the energon canals keep their ground clear
-  const EX=[],CAN=[],nearEX=(x,z,m)=>EX.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+m)||CAN.some(([ax,az,bx,bz])=>segD(x,z,ax,az,bx,bz)<48+m);
-  for(const [a0,a1,a2] of[[.35,1.3,2.4],[3.6,4.5,5.5]]){const P3=[[9000,a0],[4200,a1],[9000,a2]].map(([r,a])=>[cx+Math.sin(a)*r,cz+Math.cos(a)*r]);for(let k=0;k<2;k++)CAN.push([...P3[k],...P3[k+1]])}
+  const EX=[],CAN=[],nearX0=(x,z,m)=>EX.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+m),nearEX=(x,z,m)=>nearX0(x,z,m)||CAN.some(([ax,az,bx,bz])=>segD(x,z,ax,az,bx,bz)<37+m);
   const ARN=[[cx+Math.sin(2.0)*5600,cz+Math.cos(2.0)*5600,120],[cx+Math.sin(5.1)*3600,cz+Math.cos(5.1)*3600,95]];for(const [x,z,r] of ARN)EX.push({x,z,r:r+140});
   const GATES=[];for(const k of[0,2,4,6]){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),px=cx+ux*3400,pz=cz+uz*3400;GATES.push([px,pz,a]);for(const e of[-1,1])EX.push({x:px+uz*e*78,z:pz-ux*e*78,r:40})}
   const TX=cx+9800,TZ=cz-6200;EX.push({x:TX,z:TZ,r:260});
   yield;// ---- the street plan (V361): one net for the whole city, as in Barcelona or Karlsruhe. Eight wedges of 45 degrees, each round its avenue;
   // in a wedge every street runs along the avenue (lines U, u across it) or along the rings (lines VL, v = distance from the centre), so all
   // roads meet at right angles; the streets along the rings bend at the border of two wedges (the seam) and go round the whole city.
-  // Every second line is a main street (30 m), those between 20 m. Blocks lie between the kerbs; at a seam two halves make one bent block.
+  // Every second line is a main street (30 m), those between 20 m; one line is a canal (VR 2, 76 m with its walls) that rings the old town, and
+  // every street crosses it. Blocks lie between the kerbs; at a seam two halves make one bent block.
   // Districts (nearest seed) only say what is built; plants, housing estates and parks take four blocks in one. ----
   const DT={core:{lot:[50,100],h:[90,420],gap:10},mid:{lot:[32,82],h:[24,144],gap:4},old:{lot:[20,40],h:[12,48],gap:0},slab:{lot:[24,60],h:[48,216],gap:6},
     ind:{big:1,h:[12,110]},hab:{big:1,h:[60,220]},park:{big:1,h:[0,40]}};
   OW2.cells=[];OW2.ob=[];OW2.svc=[];OW2.CAN=CAN;const T8=Math.SQRT2-1,seam=v=>v*T8,SF=AP[2]+SB[SB.length-1][1];
-  const VL=[],SV=[],VR=[],addV=(v,w,r)=>{VL.push(v);SV.push(w);VR.push(r)},rows=(a,b,n)=>{let w=0;for(let q=1;q<n;q++)w+=q%2?20:30;const d=(b-a-w)/n;let v=a;for(let q=1;q<n;q++){const e=q%2?20:30;v+=d;addV(v+e/2+(q%2?rr(-9,9):0),e,0);v+=e}};
-  addV(SF+40,30,0);rows(SF+55,2165,4);addV(2200,70,1);rows(2235,4765,14);addV(4800,70,1);rows(4835,7765,16);addV(7800,70,1);rows(7835,8545,4);addV(8560,30,0);
+  const VL=[],SV=[],VR=[],addV=(v,w,r)=>{VL.push(v);SV.push(w);VR.push(r)},rows=(a,b,n,can)=>{let w=0;for(let q=1;q<n;q++)w+=q%2?20:q===can?76:30;const d=(b-a-w)/n;let v=a;for(let q=1;q<n;q++){const e=q%2?20:q===can?76:30;v+=d;addV(v+e/2+(q%2?rr(-9,9):0),e,q===can?2:0);v+=e}};
+  addV(SF+40,30,0);rows(SF+55,2165,4);addV(2200,70,1);rows(2235,4765,14,8);addV(4800,70,1);rows(4835,7765,16);addV(7800,70,1);rows(7835,8545,4);addV(8560,30,0);
+  {const v=VL[VR.indexOf(2)];for(let i=0;i<8;i++)CAN.push([...octP(v,i),...octP(v,i+1)])}
   const WG=[];for(let k=0;k<AV;k++){const a=k*PI/4,c=Math.cos(a),s=Math.sin(a),side=()=>{const L=[];let p=45;for(let q=1;p<3700;q++){const w=q%2?20:30;p+=rr(205,262);L.push([p+w/2,w]);p+=w}return L},N=side(),P=side();
     WG.push({k,a,U:[...N.map(o=>-o[0]).reverse(),0,...P.map(o=>o[0])],SU:[...N.map(o=>o[1]).reverse(),90,...P.map(o=>o[1])],c0:N.length,W:(u,v)=>[cx+u*c+v*s,cz-u*s+v*c],I:(x,z)=>{const dx=x-cx,dz=z-cz;return[dx*c-dz*s,dx*s+dz*c]}})}
   const wedge=(x,z)=>((Math.round(Math.atan2(x-cx,z-cz)/(PI/4))%8)+8)%8;
@@ -149,7 +150,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   const owner=(x,z)=>{if(octR(x,z)<2235)return 0;let b=0,bd=1e18;for(let k=0;k<SD.length;k++){const d=(SD[k].x-x)**2+(SD[k].z-z)**2;if(d<bd){bd=d;b=k}}return b};
   const DM=new Map(),DIS=[],dist=(k,o)=>{const q=k*100+o;let D=DM.get(q);if(!D){const g=WG[k];D={k,o,t:SD[o].t,T:DT[SD[o].t],a:g.a,x:cx,z:cz,E:k%2?SD[o].E:0,U:g.U,SU:g.SU,V:VL,SV,W:g.W,I:g.I,C:new Map()};DM.set(q,D);DIS.push(D)}return D};
   // the blocks. bad ground (shafts, canals, landmarks) cuts one down to the largest rectangle left
-  const bad=(x,z)=>inShaft(x,z,9)||nearEX(x,z,8),INS=w=>w===90?25:w===70?20:w?4:2,
+  const bad=(x,z)=>inShaft(x,z,9)||nearX0(x,z,8),INS=w=>w===90?25:w===70?20:w===76?10:w?4:2,
     fit=(g,a,b,c,d)=>{const n=Math.max(2,Math.round((b-a)/15)),m=Math.max(2,Math.round((d-c)/15)),B=[];let any=false;for(let i=0;i<n;i++){B.push([]);for(let j=0;j<m;j++){let q=false;for(const e of[0,1])for(const f of[0,1]){const [x,z]=g.W(lerp(a,b,(i+e)/n),lerp(c,d,(j+f)/m));if(bad(x,z))q=true}B[i].push(q);any=any||q}}
       if(!any)return[a,b,c,d];let S=0,R=null;for(let j0=0;j0<m;j0++){const ok=B.map(()=>true);for(let j1=j0;j1<m;j1++){let r=0;for(let i=0;i<=n;i++){if(i<n)ok[i]=ok[i]&&!B[i][j1];if(i<n&&ok[i]){r++;const w=r*(b-a)/n,h=(j1-j0+1)*(d-c)/m;if(w>=52&&h>=52&&w*h>S){S=w*h;R=[lerp(a,b,(i-r+1)/n),lerp(a,b,(i+1)/n),lerp(c,d,j0/m),lerp(c,d,(j1+1)/m)]}}else r=0}}}return R};
   const ex=(g,l,j)=>l===g.c0||Math.abs(g.U[l])+g.SU[l]/2+45<=seam(VL[j]+SV[j]/2);// does line l run through row j?
@@ -163,25 +164,25 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
     for(let J=0;J*2<n;J++)for(let q=-Math.ceil(NU/4);q<=NU/4;q++){const S=sup(q,J);if(!S)continue;const [i0,i1,j0,j1]=S,mu=(g.U[i0]+g.U[i1])/2,mv=(VL[j0]+VL[j1])/2,[x,z]=g.W(clamp(mu,-seam(mv),seam(mv)),mv),D=dist(g.k,owner(x,z)),far=mu>0?i1:i0;
       if(D.T.big&&ex(g,far,j0)&&ex(g,far,j1-1)){const C=cell(i0,i1,j0,j1,D);if(C){C.big=true;for(const i of[i0,i0+1])for(const j of[j0,j0+1])F.set(i*1000+j,C);D.C.set(i0*1000+j0,C);continue}}
       for(const i of[i0,i0+1])for(const j of[j0,j0+1]){if(!ex(g,mu>0?i:i+1,j))continue;const C=cell(i,i+1,j,j+1,D);if(!C)continue;F.set(i*1000+j,C);D.C.set(i*1000+j,C);
-        if(D.E&&C.full&&!C.seam&&![90,70].some(w=>C.sd.includes(w)))C.deck=rnd()>.14,C.well=!C.deck;else if(!D.T.big&&j>3&&rnd()<.05)C.t='park'}}}
+        if(D.E&&C.full&&!C.seam&&![90,76,70].some(w=>C.sd.includes(w)))C.deck=rnd()>.14,C.well=!C.deck;else if(!D.T.big&&j>3&&rnd()<.05)C.t='park'}}}
   // platforms: a hub plaza in the middle, two lift cores, a few open plazas; too small a platform stays on the ground
   DIS.forEach(D=>{if(!D.E)return;const DC=[...D.C.values()].filter(C=>C.deck);if(DC.length<6){D.E=0;for(const C of D.C.values())C.deck=C.well=false;return}
     const mx=DC.reduce((q,C)=>q+C.x,0)/DC.length,mz=DC.reduce((q,C)=>q+C.z,0)/DC.length;let H=DC[0],bd=1e18;for(const C of DC){const d=(C.x-mx)**2+(C.z-mz)**2;if(d<bd){bd=d;H=C}}H.hub=true;D.hub=H;
     const rest=DC.filter(C=>C!==H);for(let k=0;k<2&&rest.length;k++)rest.splice(Math.floor(rnd()*rest.length),1)[0].lift=true;for(const C of rest)if(rnd()<.08)C.open=true});
   // bridges: from a platform along a main street, high over it, square into the side of the skyway
   const BR=[];for(const D of DIS){if(!D.E)continue;const g=WG[D.k],opt=[];for(let j=2;j<VL.length-1;j+=2){if(VR[j]||VL[j]<3400||VL[j]>9600)continue;for(const s of[-1,1]){let l=-1;for(const C of D.C.values())if(C.deck&&(C.j===j||C.j===j-1)&&(s>0)===(g.U[C.i]>=0)){const q=s>0?C.i:C.i+1;if(l<0||Math.abs(g.U[q])<Math.abs(g.U[l]))l=q}
-        if(l<0)continue;const u=Math.abs(g.U[l]);let ok=u-17<1500;for(let p=20;p<u&&ok;p+=20){const [x,z]=g.W(s*p,VL[j]);if(inShaft(x,z,24)||nearEX(x,z,24))ok=false}for(const E of DIS)if(E!==D&&E.k===D.k&&E.E)for(const C of E.C.values())if(C.deck&&(C.j===j||C.j===j-1)&&Math.abs(g.U[C.i])<u&&(s>0)===(g.U[C.i]>=0))ok=false;
+        if(l<0)continue;const u=Math.abs(g.U[l]);let ok=u-17<1500;for(let p=20;p<u&&ok;p+=20){const [x,z]=g.W(s*p,VL[j]);if(inShaft(x,z,24)||nearX0(x,z,24))ok=false}for(const E of DIS)if(E!==D&&E.k===D.k&&E.E)for(const C of E.C.values())if(C.deck&&(C.j===j||C.j===j-1)&&Math.abs(g.U[C.i])<u&&(s>0)===(g.U[C.i]>=0))ok=false;
         if(ok)opt.push([Math.abs(VL[j]-(D.hub.v0+D.hub.v1)/2)+u*.3,j,s,l,u])}}
     opt.sort((a,b)=>a[0]-b[0]);const o=opt.find(o=>!BR.some(B=>B.k===D.k&&B.s===o[2]&&Math.abs(B.t-VL[o[1]])<60));if(!o)continue;const [,j,s,l,u]=o,[ax,az]=g.W(s*u,VL[j]),[bx,bz]=g.W(s*17,VL[j]);
     BR.push({ax,az,ay:D.E,bx,bz,by:SKY,yc:SKY,t:VL[j],L:u-17,yaw:Math.atan2(bx-ax,bz-az),k:D.k,j,s,l,u,D})}
   // the street pieces between the nodes; those nothing is built along and those that would end nowhere are taken out again
-  const SE=[];{const ND=new Map(),deg=(n,d)=>ND.set(n,(ND.get(n)||0)+d);for(const g of WG){const {F,U,SU,k}=g,at=(i,j)=>F.get(i*1000+j),nd=(i,j)=>k+'|'+i+'|'+j,clr=(a,b,w)=>{const [ax,az]=g.W(...a),[bx,bz]=g.W(...b),n=Math.ceil(Math.hypot(bx-ax,bz-az)/20);for(let q=0;q<=n;q++){const x=lerp(ax,bx,q/n),z=lerp(az,bz,q/n);if(inShaft(x,z,w/2+4)||nearEX(x,z,w/2))return false}return true};
+  const SE=[];{const ND=new Map(),deg=(n,d)=>ND.set(n,(ND.get(n)||0)+d);for(const g of WG){const {F,U,SU,k}=g,at=(i,j)=>F.get(i*1000+j),nd=(i,j)=>k+'|'+i+'|'+j,clr=(a,b,w)=>{const [ax,az]=g.W(...a),[bx,bz]=g.W(...b),n=Math.ceil(Math.hypot(bx-ax,bz-az)/20);for(let q=0;q<=n;q++){const x=lerp(ax,bx,q/n),z=lerp(az,bz,q/n);if(inShaft(x,z,w/2+4)||nearX0(x,z,w/2))return false}return true};
       const add=(o,a,b,w)=>{if(clr(a,b,w)){o.a=a;o.b=b;o.w=w;o.g=g;SE.push(o)}};
       for(let j=0;j<VL.length-1;j++)for(let i=0;i<U.length;i++){if(i===g.c0||!ex(g,i,j))continue;const A=at(i-1,j),B=at(i,j);if(!A&&!B||A===B)continue;add({l:'u',i,j,n0:nd(i,j),n1:nd(i,j+1),t:(A||B).D.t},[U[i],VL[j]],[U[i],VL[j+1]],SU[i])}
       for(let j=0;j<VL.length;j++){if(VR[j])continue;const X=U.map((u,i)=>[u,nd(i,j),i]).filter(([u,,i])=>i===g.c0||Math.abs(u)+SU[i]/2+5<seam(VL[j])),e=seam(VL[j]);X.unshift([-e,'S|'+(k+7)%8+'|'+j,-1]);X.push([e,'S|'+k+'|'+j,-2]);
         for(let q=0;q<X.length-1;q++){const mid=(X[q][0]+X[q+1][0])/2;let c=0;while(c<U.length-1&&U[c+1]<mid)c++;const A=at(c,j-1),B=at(c,j);if(!A&&!B||A===B)continue;add({l:'v',i:q,j,n0:X[q][1],n1:X[q+1][1],t:(B||A).D.t,s0:X[q][2]===-1,s1:X[q+1][2]===-2},[X[q][0],VL[j]],[X[q+1][0],VL[j]],SV[j])}}}
     // nodes on an avenue or a ring always lead somewhere
-    const fix=n=>{const [k,i,j]=n.split('|');return k!=='S'&&(+i===WG[+k].c0||VR[+j])};for(const e of SE){deg(e.n0,1);deg(e.n1,1)}
+    const fix=n=>{const [k,i,j]=n.split('|');return k!=='S'&&(+i===WG[+k].c0||VR[+j]===1)};for(const e of SE){deg(e.n0,1);deg(e.n1,1)}
     for(let go=true;go;){go=false;for(const e of SE)if(!e.off&&[e.n0,e.n1].some(n=>ND.get(n)<2&&!fix(n))){e.off=true;deg(e.n0,-1);deg(e.n1,-1);go=true}}}
   yield;// ---- ground plane: the deck slab, open over the shafts; stepped shaft walls and a lift tower in each shaft ----
   for(let i=0;i<NT;i++)for(let j=0;j<NT;j++){const x=x0+(i+.5)*T,z=z0+(j+.5)*T;
@@ -267,11 +268,15 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
         for(const e of[-1,1]){const [qx,qz]=P(t,e*17);box(0,qx,0,yt,qz,3,6,.5,yaw);box(0,qx,0,1.3,qz,4.2,8.4,.42,yaw)}for(const y of decks)box(0,px,y-7,y-4,pz,38,4,.55,yaw)}
       const [qx,qz]=P(t0-7,23.6);box(0,qx,y1-4,y1,qz,19.2,14,.5,yaw);{const [ox,oz]=P(t0-7,12),[px,pz]=P(t0-7,34),[rx,rz]=P(t0,27),[sx,sz]=P(t0+Lr,27);OW2.ob.push([ox,oz,px,pz,16,0,y1+2],[rx,rz,sx,sz,18,0,y1+3])}box(14,qx,y1,y1+.25,qz,19.2,14,1.9,yaw);
       const [rax,raz]=P(t0,27),[rbx,rbz]=P(t0+Lr,27),[pax,paz]=P(t0,33.2),[pbx,pbz]=P(t0+Lr-24,33.2),[pcx,pcz]=P(t0,20.8),[pdx,pdz]=P(t0+Lr-24,20.8),pe=y1*24/Lr;ramp(0,rax,raz,y1,rbx,rbz,0,12,3,.5);ramp(14,rax,raz,y1+.2,rbx,rbz,.36,11,.2,2.9);ramp(7,pax,paz,y1+3.6,pbx,pbz,pe+3.6,1,3.6,.6);ramp(7,pcx,pcz,y1+3.6,pdx,pdz,pe+3.6,1,3.6,.6);
-      for(let t=60;t<Lr-60;t+=110){const [px,pz]=P(clrU(g,t0+t-L/2,5)+L/2,27),h=y1*(1-t/Lr)-3;if(h>3)box(0,px,0,h,pz,4,4,.5,yaw)}}};
+      for(let t=60;t<Lr-60;t+=110){const q=clrU(g,t0+t-L/2,5)+L/2,[px,pz]=P(q,27),h=y1*(1-(q-t0)/Lr)-3;if(h>3)box(0,px,0,h,pz,4,4,.5,yaw)}}};
   xway(RINGS[1],[26,46]);xway(RINGS[2],[36]);
-  yield;// ---- energon canals ----
-  for(const [ax,az,bx,bz] of CAN){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,n=Math.ceil(L/250);
-    for(let q=0;q<n;q++){const f=(q+.5)/n,mx=lerp(ax,bx,f),mz=lerp(az,bz,f);if(onAv(mx,mz,0))continue;box(1,mx,0,.7,mz,64,L/n,1,Math.atan2(ux,uz));for(const e of[-1,1])box(4,mx+uz*e*33,0,2.2,mz-ux*e*33,2.4,L/n,1,Math.atan2(ux,uz))}}
+  yield;// ---- the canal: water between low quay walls with a line of light; it passes under the streets, whose parapets are the walls at its ends ----
+  {const jc=VR.indexOf(2),v=VL[jc];for(const g of WG){const e=seam(v),on=new Set(SE.filter(q=>!q.off&&q.g===g&&q.l==='u'&&q.j===jc).map(q=>q.i)),X=g.U.map((u,i)=>[u,g.SU[i]/2+3,i]).filter(([,,i])=>i===g.c0||on.has(i));X.unshift([-e-14,0]);X.push([e+14,0]);
+    for(let q=0;q<X.length-1;q++){const a=X[q][0]+X[q][1],b=X[q+1][0]-X[q+1][1],n=Math.ceil((b-a)/20),st=(b-a)/n;let p0=null;
+      for(let m=0;m<=n;m++){const u=a+m*st,[x,z]=g.W(u+st/2,v),ok=m<n&&!inShaft(x,z,42)&&!nearX0(x,z,40);if(ok&&p0===null)p0=u;if(ok||p0===null)continue;const L=u-p0,[mx,mz]=g.W((p0+u)/2,v);
+        box(5,mx,0,g.k%2?.5:.46,mz,L,64,.16,g.a);const s0=q===0&&p0===a,s1=q===X.length-2&&m===n;
+        for(const o of[-1,1]){const c=13.5-33*T8*o,l0=s0?p0+c:p0,l1=s1?u-c:u,[wx,wz]=g.W((l0+l1)/2,v+o*33);box(7,wx,0,g.k%2?2.2:2.24,wz,l1-l0,2.4,.62,g.a);const [lx,lz]=g.W((l0+l1)/2,v+o*31.72);box(1,lx,1.5,1.66,lz,l1-l0-3,.1,1,g.a)}
+        for(const [t,sk] of[[p0-1.2,s0],[u+1.2,s1]])if(!sk){const [wx,wz]=g.W(t,v);box(7,wx,0,2.2,wz,2.4,68.4,.62,g.a)}p0=null}}}}
   yield;// ---- pass 2: streets, decks and parcels ----
   // the streets: roads that cross or bend into each other lie a few millimetres apart in height
   {const RU=new Map();for(const e of SE){if(e.off)continue;const g=e.g,h=e.l==='u'?.334:g.k%2?.330:.326,[ax,az]=g.W(...e.a),[bx,bz]=g.W(...e.b),L=Math.hypot(bx-ax,bz-az),x0=e.l==='u'?0:e.s0?e.w/2*T8:0,x1=e.l==='u'?0:e.s1?e.w/2*T8:0,ux=(bx-ax)/L,uz=(bz-az)/L;
@@ -282,7 +287,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
         RP.push([ax-ux*x0,az-uz*x0,bx+ux*x1,bz+uz*x1,w,u?'u'+g.k+'|'+e.i:'v'+e.j,3,u?.334:g.k%2?.330:.326,[x0,x1],(f.s1?1:0)+(e.s0?2:0)]);n=m+1}}}
   // kerbs of avenues and rings where no block stands beside them
   for(const g of WG)for(let j=0;j<VL.length-1;j++){const v0=VL[j]+SV[j]/2,v1=VL[j+1]-SV[j+1]/2;for(const e of[-1,1]){const C=g.F.get((e>0?g.c0:g.c0-1)*1000+j);if((!C||!C.sd.includes(90))&&(g.k%2||v0>3300)){const p=g.W(e*45.5,v0),q=g.W(e*45.5,v1);MD.push([...p,...q,0,.56,1.06,false,'g'+g.k])}}
-    for(const [jj,o] of[[j,35.5],[j+1,-35.5]])if(VR[jj])for(let i=0;i<g.U.length-1;i++){const pos=i>=g.c0;if(!ex(g,pos?i:i+1,j))continue;const C=g.F.get(i*1000+j);if(C&&C.sd[o>0?2:3]===70)continue;const e=seam(VL[jj]+o),a=Math.max(-e,g.U[i]+g.SU[i]/2),b=Math.min(e,g.U[i+1]-g.SU[i+1]/2);if(b-a>12)MD.push([...g.W(a,VL[jj]+o),...g.W(b,VL[jj]+o),0,.56,1.06,false,'r'+RINGS[[4,18,34].indexOf(jj)]])}}
+    for(const [jj,o] of[[j,35.5],[j+1,-35.5]])if(VR[jj]===1)for(let i=0;i<g.U.length-1;i++){const pos=i>=g.c0;if(!ex(g,pos?i:i+1,j))continue;const C=g.F.get(i*1000+j);if(C&&C.sd[o>0?2:3]===70)continue;const e=seam(VL[jj]+o),a=Math.max(-e,g.U[i]+g.SU[i]/2),b=Math.min(e,g.U[i+1]-g.SU[i+1]/2);if(b-a>12)MD.push([...g.W(a,VL[jj]+o),...g.W(b,VL[jj]+o),0,.56,1.06,false,'r'+RINGS[[4,18,34].indexOf(jj)]])}}
   const deckCell=(D,C)=>{const E=D.E,{i,j}=C,U=D.U,V=D.V,a0=U[i],a1=U[i+1],b0=V[j],b1=V[j+1],W=D.W,yaw=D.a,[x,z]=W((a0+a1)/2,(b0+b1)/2);
     box(13,x,E-6,E,z,a1-a0,b1-b0,.45,yaw);
     for(const [ua,va,ub,vb,du,dv,ni,nj,sw] of[[a0,b0,a0,b1,-1,0,i-1,j,D.SU[i]],[a1,b0,a1,b1,1,0,i+1,j,D.SU[i+1]],[a0,b0,a1,b0,0,-1,i,j-1,D.SV[j]],[a0,b1,a1,b1,0,1,i,j+1,D.SV[j+1]]]){
