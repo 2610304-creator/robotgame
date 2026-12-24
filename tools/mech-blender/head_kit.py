@@ -5,12 +5,12 @@ from mech_kit import *
 from armor_kit import PNT,PN2,GLW
 def _mesh(name,P,F):
     me=bpy.data.meshes.new(name);me.from_pydata([tuple(map(float,p)) for p in P],[],F);me.validate();o=bpy.data.objects.new(name,me);bpy.context.scene.collection.objects.link(o);return o
-def patch(M,G,pal,th=.014,bev=.003,sub=2,cr=(),cc=(),wrap=False,edge=True,flip=None):
+def patch(M,G,pal,th=.014,bev=.003,sub=2,cr=(),cc=(),wrap=False,edge=True,flip=None,one=False):
     """G: rows of points of the right half. If the first column lies on x=0 the plate runs across the middle, else one plate per side.
     cr / cc: {row: weight} / {column: weight} fold lines. The outside is the side that faces away from the middle of the head."""
     G=[[tuple(map(float,p)) for p in r] for r in G];nc=len(G[0]);mid=all(abs(r[0][0])<1e-6 for r in G);cc=dict(cc);cr=dict(cr)
     if mid:J=[[(-x,y,z) for x,y,z in r[:0:-1]]+r for r in G];cols={nc-1+k:w for k,w in cc.items()};cols.update({nc-1-k:w for k,w in cc.items()});S=[J]
-    else:cols=cc;S=[G,[[(-x,y,z) for x,y,z in r[::-1]] for r in G]]
+    else:cols=cc;S=[G,[[(-x,y,z) for x,y,z in r[::-1]] for r in G]][:1 if one else 2]   # one: the right half only
     for q,J in enumerate(S):
         n=len(J[0]);m=len(J);C=cols if (mid or q==0) else {n-1-k:w for k,w in cols.items()}
         P=[p for r in J for p in r];F=[(i*n+j,i*n+j+1,(i+1)*n+j+1,(i+1)*n+j) for i in range(m-1) for j in range(n-1)]
@@ -55,9 +55,9 @@ def lens(M,U,L,pal=GLW,gap=.012,rim=.012):
     patch(M,[[tuple(p) for p in U],[tuple(p) for p in L]],pal,.010,.0025,sub=0,edge=False)
 def ear(M,x,y,z,r,prof,seg=28):
     for s in (1,-1):M.turn((s*x,y,z),(s*(x+.1),y,z),[(a,b*r,c) for a,b,c in prof],seg,.003)
-def flat(M,G,pal,th=.02,bev=.004,keel=True,soft=()):
+def flat(M,G,pal,th=.02,bev=.004,keel=True,soft=(),one=False):
     """hard-faced plate: every inner row and column of the cage is a sharp fold (soft: columns left smooth)"""
-    n=len(G[0]);patch(M,G,pal,th,bev,sub=1,cr={i:1 for i in range(1,len(G)-1)},cc={j:1 for j in range(0 if keel else 1,n-1) if j not in soft})
+    n=len(G[0]);patch(M,G,pal,th,bev,sub=1,cr={i:1 for i in range(1,len(G)-1)},cc={j:1 for j in range(0 if keel else 1,n-1) if j not in soft},one=one)
 def louvre(M,T,B,cuts,pal,th=.016,tilt=.010,bev=.003):
     """slats between an upper edge T and a lower edge B (rows of points, right half): one per (from, to) share of the height, the lower edge of each stands out by tilt"""
     T=[np.array(p,float) for p in T];B=[np.array(p,float) for p in B]

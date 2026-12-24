@@ -34,7 +34,9 @@ function mixerRobot(bn){
   for(const k in MIXER_MESH){const m=/^r_([a-z]+)_/.exec(k);if(!m)continue;const b=m[1],sides=bn[b]&&bn[b].isObject3D?[[bn[b],false]]:[[bn[b][1],false],[bn[b][-1],true]];
     for(const [o,mir] of sides){const me=new THREE.Mesh(bakedMeshGeo(MIXER_MESH,k,mir),M[MIXER_MESH[k].m]||mGun);me.castShadow=true;me.receiveShadow=true;o.add(me)}}
   // inner mechanics and the armour plates over them (tools/mech-blender: m_*, am_*)
-  const mm=mechMat(0xe6ddd0,0,0xffb02e),mh=mechMat(0xe6ddd0,0,0xe60408),mp=armorPaint(M.paint);for(const b of['head','neck','chest','hips','waist','sh','el','th','kn','ft'])for(const [o,mir] of bn[b].isObject3D?[[bn[b],false]]:[[bn[b][1],false],[bn[b][-1],true]]){mechMesh('m_'+b,mir,b==='head'?mh:mm,o);mechMesh('am_'+b,mir,mp,o)}}
+  const mm=mechMat(0xe6ddd0,0,0xffb02e),mh=mechMat(0xe6ddd0,0,0xe60408),mp=armorPaint(M.paint);for(const b of['head','neck','chest','hips','waist','sh','el','th','kn','ft'])for(const [o,mir] of bn[b].isObject3D?[[bn[b],false]]:[[bn[b][1],false],[bn[b][-1],true]]){mechMesh('m_'+b,mir,b==='head'?mh:mm,o);mechMesh('am_'+b,mir,mp,o)}
+  // trapezius blocks and blades beside the head: they grow out of the shoulders once the cab panels have passed
+  const root=bn.hips.parent.parent,rob=root.userData.rob||(root.userData.rob=[]);for(const s of[1,-1]){const g=new THREE.Group();g.position.set(s*.75,1,-.1);g.visible=false;g.userData.kin=[.8,.92];bn.chest.add(g);rob.push(g);mechMesh('m_yoke',s<0,mm,g);mechMesh('am_yoke',s<0,mp,g)}}
 // robot mode layout: each truck part's bone and bone-local place (MIXER_LAYOUT, checked overlap-free in tools/mixer-blender/check_m.py)
 function mixerLayout(parts,bn){
   if(typeof MIXER_LAYOUT==='undefined')return;

@@ -312,59 +312,57 @@ def m_waist(M):
     pn(M,S,[(-.21,.285),(.21,.285),(.24,.20),(.15,.075),(-.15,.075),(-.24,.20)],.036,.035,PNT,.012,crease=K)
     for s in (1,-1):pn(M,S,(lambda P:P if s>0 else mx(P))([(.37,.255),(.46,.255),(.485,.18),(.43,.07),(.33,.03),(.365,.16)]),.020,.068,GRA,.009)
 def neckwell(M):
-    """Slabshot's neck well: the ball the neck turns on with its bearing ring, a lined pit in front of it with two throat rams and cables, and a collar of thick
-    plates round the lot (brow in front, two on each side, low yoke at the nape). Everything stays under the way of the nodding and turning head (see README)."""
-    c=V(0,.95,-.06)
-    def ball(r,a0,a1,n):return [(r*(1-math.cos(math.radians(a0+(a1-a0)*i/n))),r*math.sin(math.radians(a0+(a1-a0)*i/n))) for i in range(n+1)]
-    M.lathe(c+V(0,.088,0),c-V(0,.2,0),[(d,max(r,.004),STL) for d,r in ball(.088,0,88,6)],20)
-    M.turn((0,.953,-.06),(0,1.0,-.06),[(0,.176,GUN),(.006,.176,GRA),(.010,.160,GUN),(.013,.156,STL),(.013,.080,DRK)],24,.003)   # bearing ring
-    for s in (1,-1):   # rear floor of the well: two plates, laid on the crossmember
-        M.hull([(s*x,y,z) for x,z in ((.012,-.262),(.012,-.352),(.300,-.352),(.300,-.045),(.205,-.045),(.165,-.200)) for y in (.953,.964)],GUN,.004)
-        M.hull([(s*x,y,z) for x,z in ((.225,-.075),(.288,-.075),(.288,-.300),(.190,-.300)) for y in (.958,.978)],GRA,.006)
-    # front pit: stepped floor, walls, keel under the bearing
-    M.hull([(x,y,z) for x in (-.405,.405) for y in (.82,.850) for z in (-.02,.27)],GUN,.006)
-    M.hull([(x,y,.262+d) for x in (-.405,.405) for y,d in ((.82,0),(.985,0),(.985,.03),(.82,.03))],GUN,.006)
-    M.hull([(s*x,y,z) for s in (1,-1) for x,y,z in ((.085,.84,.0),(.085,.945,.0),(.075,.945,.09),(.045,.905,.265),(.060,.84,.265),(.12,.955,-.012),(.12,.955,.03))],GRA,.010)
+    """Slabshot round the neck: a pit with the ball the neck turns on, dark chevrons that close the throat, steps that close the nape
+    (the sides: m_yoke). Everything stays out of the way of the nodding and turning head (see README)."""
+    c=V(0,.935,0);R=.062
+    M.lathe(c+V(0,R,0),c-V(0,.2,0),[(R*(1-math.cos(math.radians(a))),max(R*math.sin(math.radians(a)),.004),GUN) for a in (0,14,28,42,56,72)],20)
+    M.hull([(s*x,y,z) for s in (1,-1) for x,y,z in ((.085,.84,-.015),(.085,.948,-.015),(.085,.948,.075),(.060,.900,.255),(.075,.84,.255))],GRA,.010)
+    for s in (1,-1):
+        for Q in (((.012,-.09),(.012,-.300),(.105,-.300),(.105,-.045),(.080,-.045)),((.012,-.292),(.012,-.352),(.300,-.352),(.300,-.292))):M.hull([(s*x,y,z) for x,z in Q for y in (.953,.961)],GUN,.003)
+    M.hull([(s*x,y,z) for s in (1,-1) for x,y,z in ((.20,.958,-.262),(.20,.968,-.270),(.26,.978,-.30),(.26,.978,-.352),(.26,.958,-.352))],GRA,.006)
+    # front pit: floor, front wall, side blocks, two throat rams
+    M.hull([(x,y,z) for x in (-.405,.405) for y in (.82,.850) for z in (-.02,.35)],GUN,.006);M.hull([(s*x,y,z) for s in (1,-1) for x in (.22,) for y,z in ((.82,.336),(.940,.336),(.982,.364),(.82,.364))]+[(s*.405,y,z) for s in (1,-1) for y,z in ((.82,.27),(.965,.27),(.980,.30),(.82,.30))],GUN,.006)
     for s in (1,-1):
         M.hull([(s*x,y,z) for x,z in ((.30,-.04),(.408,-.04),(.408,.268),(.345,.268),(.30,.20)) for y in (.84,.925)],GRA,.010)
-        for k in range(3):M.hull([(s*x,y,z+.075*k) for x in (.322,.392) for y in (.915,.943) for z in (.0,.045)],GUN,.006)
-        M.box(*sorted((s*.165,s*.245)),.84,.955,.222,.272,GUN,.010);M.ram((s*.205,.925,.225),(s*.105,.915,.055),.026,GUN,.55)
-        M.tube([(s*.300,.875,.16),(s*.262,.905,.13),(s*.215,.905,.06),(s*.155,.895,.0)],.0135,RUB,6,3);M.tube([(s*.300,.875,.10),(s*.262,.900,.075),(s*.225,.895,.02),(s*.160,.885,-.03)],.0135,BRS,6,3)
-    # collar: stations round the head (x, z, height of the inner edge); the same mitre on both plates that meet there
-    S=[(.165,.338,1.118),(.378,.236,1.168),(.420,.0,1.168),(.405,-.275,1.085)];P=[(-x,z,h) for x,z,h in S[:1]]+S
-    def out(i):
-        p=[np.array(q[:2]) for q in P];e=[]
-        for a,b in ((i-1,i),(i,i+1)):
-            if a>=0 and b<len(p):d=nrm(p[b]-p[a]);e.append(np.array([-d[1],d[0]]))
-        m=nrm(sum(e));m=m/(m@e[0]);return m if m@p[i]>0 else -m
-    def rib(i,j,prof,pal,g,r,top=0):   # block between two stations: prof = (outwards, height) with heights from the deck up, or below 0 from the inner edge down; g: gap at the mitre
-        a,b=np.array(P[i]),np.array(P[j]);oa,ob=out(i),out(j);L=np.linalg.norm((b-a)[:2]);k=g/L;X=[]
-        for t in (k,1-k):
-            q=a+(b-a)*t;o=oa+(ob-oa)*t
-            for d,y in prof:X.append((q[0]+o[0]*d,y if y>.5 else q[2]+y,q[1]+o[1]*d))
-        M.hull(X,pal,r)
+        M.hull([(s*x,y,z) for x in (.165,.255) for y,z in ((.84,.215),(.925,.232),(.925,.272),(.84,.272))],GUN,.010);M.ram((s*.205,.895,.235),(s*.078,.885,.070),.030,GUN,.55)
+    # throat: a dark apron with three lapped chevrons, their points to the front
+    M.hull([(s*x,y,z) for s in (1,-1) for x,z in ((0,.515),(.30,.500),(.36,.468),(.36,.355),(0,.355)) for y in (.962,.988)],GUN,.008)
+    for s in (1,-1):M.hull([(s*x,y,z) for x,z in ((.23,.36),(.40,.27),(.475,.235),(.475,.410),(.355,.472),(.25,.45)) for y in (.962,.988)],GUN,.008)
+    for y,z,hx,up,q in ((.994,.376,.215,.016,GUN),(1.012,.410,.175,.022,GRA),(1.030,.444,.135,.028,STL)):
+        for s in (1,-1):M.hull([(s*x,y+a+b,z+d) for x,a,e in ((0,0,.0),(hx,up,-.28*hx)) for b,d in ((0,e),(-.010,e+.075),(-.050,e+.080),(-.050,e))],q,.007)
+    # nape: three steps up to the back wall
+    for hx,a,b,y0,y1,q in ((.335,-.395,-.500,1.000,1.030,GUN),(.385,-.470,-.600,1.060,1.105,GRA),(.430,-.575,-.720,1.140,1.215,GUN)):
+        M.hull([(s*x,y,z) for s in (1,-1) for x,y,z in ((hx,.965,a),(hx,.965,b),(hx,y0,a+.004),(hx-.05,y1,a+.055),(hx-.05,y1,b))],q,.012)
+
+def m_yoke(M):
+    """right half of Slabshot's trapezius (mirrored in the game), a group of its own that grows out of the shoulder late in the transformation; origin at (.75, 1, -.1) of the chest.
+    A sloping mass of dark stacked blocks with a ram, carrying two long folded blades that sweep from the back down to a point beside the chin."""
+    from head_kit import flat
+    M.M=np.eye(4);M.M[:3,3]=(-.75,-1.,.1)
+    M.hull([(.60,.99,-.41),(.62,1.31,-.39),(.735,1.285,-.39),(.835,1.150,-.39),(.865,.99,-.41),(.62,1.195,-.09),(.735,1.180,-.07),(.830,1.050,-.05),(.865,.99,.02),(.60,1.060,.17),(.70,1.055,.19),(.80,.99,.205),(.60,.99,.20)],GUN,.014)
+    M.hull([(x,y,z) for z,q in ((-.33,.0),(-.05,-.045)) for x,y in ((.835,.985),(.835,1.105+q),(.860,1.090+q),(.885,1.02),(.885,.985))]+[(.80,.985,.225),(.80,1.005,.215),(.845,.985,.21)],GRA,.010)
+    # the slope from the shoulder to the neck: three stacked wedge blocks, a thick ram lying in the step between them, a cable
+    for s in (1,):
+        P=lambda L:[(s*x,y,z) for x,y,z in L]
+        M.hull(P([(.335,.985,-.345),(.335,1.005,-.335),(.445,1.050,-.345),(.445,.985,-.355),(.335,.985,.20),(.340,1.005,.18),(.445,1.040,.17),(.445,.985,.25)]),GUN,.010)
+        M.hull(P([(.440,.985,-.40),(.440,1.110,-.38),(.560,1.165,-.38),(.560,.985,-.40),(.440,.985,.17),(.440,1.045,.13),(.560,1.060,.12),(.560,.985,.19)]),GRA,.012)
+        M.hull(P([(.535,.985,-.42),(.535,1.235,-.40),(.635,1.300,-.40),(.655,.985,-.42),(.535,.985,.02),(.535,1.170,-.10),(.635,1.190,-.08),(.655,.985,.06)]),GUN,.012)
+        M.hull(P([(.440,.985,.215),(.440,1.065,.245),(.440,1.065,.290),(.440,.980,.320),(.385,.985,.215),(.390,1.050,.250),(.390,1.050,.290),(.385,.980,.320)]),GRA,.010)
+        M.ram((s*.418,1.030,.262),(s*.492,1.215,-.345),.032,GUN,.60);M.hull(P([(x,y,z) for x in (.455,.545) for y,z in ((1.10,-.40),(1.245,-.395),(1.245,-.345),(1.10,-.325))]),GRA,.010)
+        M.tube(P([(.392,1.020,.165),(.396,1.052,.10),(.398,1.066,-.06),(.398,1.068,-.24),(.402,1.030,-.33)]),.0155,RUB,6,3)
+    # two blades a side, each one slab with a hard lengthwise fold and one bend: the upper long and steep, the lower one broad and starting further out; posts carry them
+    def blade(S,th):
+        G=[[tuple(np.add(r,u)) for r,u,l in S],[r for r,u,l in S],[tuple(np.add(r,l)) for r,u,l in S]];flat(M,G,PNT,th,.008,keel=False,one=True)
+    blade([((.205,1.046,.455),(-.040,.022,-.018),(.012,-.022,.008)),((.552,1.270,.170),(-.085,.055,-.050),(.034,-.072,.020)),((.594,1.605,-.375),(-.072,.045,-.030),(.028,-.075,.010))],.044)
+    blade([((.340,1.020,.488),(-.045,.012,-.020),(.030,-.022,-.004)),((.738,1.105,.250),(-.120,.030,-.055),(.072,-.068,.015)),((.795,1.318,-.265),(-.130,.045,-.050),(.070,-.115,.030))],.050)
+    for s in (1,):
+        M.hull([(s*x,y,z) for y,z,a,b in ((1.18,-.33,.545,.625),(1.18,-.20,.545,.625),(1.50,-.325,.535,.585),(1.455,-.245,.535,.585)) for x in (a,b)],GRA,.008)
+        M.hull([(s*x,y,z) for y,z,a,b in ((1.16,-.24,.69,.79),(1.10,-.10,.69,.79),(1.265,-.22,.70,.775),(1.205,-.11,.70,.775)) for x in (a,b)],GRA,.008)
+    M.M=np.eye(4)
+def m_chest(M):
+    # neck well (the trapezius on the top deck: m_yoke); side cladding of the cab stack
     for s in (1,-1):
         flipx(M,s)
-        for i,j in ([(0,1)] if s>0 else [])+[(1,2),(2,3),(3,4)]:
-            rib(i,j,[(.0,.962),(.012,-.035),(.040,-.035),(.095,1.02),(.110,.985),(.110,.962)],GUN,.0,.006)      # carrier
-            rib(i,j,[(.004,1.045),(.010,-.012),(.016,.0),(.036,.0),(.036,1.045)],GRA,.010,.007)                   # inner rim
-            rib(i,j,[(.034,-.010),(.052,-.016),(.112,1.050),(.112,1.012),(.080,1.012),(.030,-.055)],PNT,.007,.009)  # painted plate
-        M.hull([(x,y,z) for x,z in ((.385,-.29),(.505,-.29),(.505,-.35),(.44,-.43),(.385,-.43)) for y in (.98,1.045)]+[(x,1.07,z) for x,z in ((.41,-.28),(.48,-.28),(.48,-.33))],GUN,.010)   # rear foot of the side plates
-        M.box(.535,.60,.985,1.05,-.16,-.09,GUN,.010);M.box(.535,.60,.985,1.05,.06,.13,GUN,.010)
-        M.tube([(.548,.995,-.42),(.553,1.040,-.36),(.553,1.046,-.20),(.553,1.046,.10),(.548,1.035,.19),(.530,.985,.225)],.018,RUB,6,3)
-    M.M=np.eye(4)
-    M.hull([(x,y,z) for x in (-.39,.39) for y,z in ((.985,-.385),(1.022,-.392),(1.062,-.445),(1.062,-.470),(.985,-.476))],GUN,.010)       # yoke at the nape
-    M.hull([(s*x,y,z) for s in (1,-1) for x in (.18,) for y,z in ((1.022,-.398),(1.046,-.400),(1.084,-.448),(1.078,-.480),(1.010,-.484))]+[(s*.235,y,z) for s in (1,-1) for y,z in ((1.022,-.405),(1.066,-.455),(1.010,-.480))],PNT,.009)
-def m_chest(M):
-    # trapezius shells on the top deck, two lapped slabs each; side cladding of the cab stack
-    L,c=curve([(.555,1.41),(.66,1.385),(.78,1.285),(.875,1.15),(.91,1.02)])
-    def f(X,T):
-        p=c(np.clip(X,0,L));k=np.maximum(0,(T-.02)/.24);q=np.array([.72,1.0]);p=q+(p-q)*(1-.30*k**2)[...,None];return np.stack([p[...,0],p[...,1],T],-1)
-    for s in (1,-1):
-        flipx(M,s);S=Skin(f,(0,L),(-.43,.26),(.7,1.0,-.1))
-        M.hull([(x,y,z) for x,y in ((.60,.99),(.60,1.32),(.68,1.33),(.80,1.20),(.865,1.06),(.865,.99)) for z in (-.40,.10)]+[(x,y,z) for x,y in ((.62,.99),(.62,1.16),(.72,1.18),(.84,1.03),(.84,.99)) for z in (.21,)],GUN,.02)
-        pn(M,S,[(L-.34,-.40),(L-.025,-.40),(L-.015,-.1),(L-.03,.18),(L-.14,.235),(L-.30,.21)],.006,.04,GRA,.010)
-        pn(M,S,[(.02,-.37),(.09,-.415),(L-.27,-.415),(L-.20,-.30),(L-.20,.0),(L-.27,.20),(.10,.225),(.02,.14)],.044,.045,PNT,.013,core=.05)
         def cl(X,Y):return np.stack([.846+0*X,Y,X],-1)
         Z=Skin(cl,(.30,.83),(-.2,.98),(0,.4,.56));Z.ref=0
         pn(M,Z,[(.315,.955),(.80,.955),(.815,.86),(.815,.44),(.70,.31),(.315,.31)],.028,.035,PNT,.012,core=.015,vents=[(sg.Polygon([(.385,.56),(.70,.56),(.735,.52),(.735,.455),(.67,.385),(.385,.385)]),4,0)])
