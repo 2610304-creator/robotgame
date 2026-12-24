@@ -50,3 +50,12 @@
 - `meshCopy` makes the flying copies of torn-off parts, so a dent still on its way reaches the copy too. `dentFlush` finishes waiting dents
   before the scorch swap and before a panel is bent.
 - Torn stumps take their shards and wires from `stumpKit` (made and drawn once in the warm-up). The blast of a dead robot no longer sets `hitstop`.
+
+## Gun mode of the mass-production units (V342)
+
+- Clips `gunLow`, `gunCarry` (nothing to shoot at), `gunAim`, `gunMove` (firing), `gunKick` (one shot) in `tools/motion-blender/clips.py`. After `bake.py` run
+  `python3 mkjs.py gun`: only these clips are replaced, all others stay bit for bit (another Blender version bakes some of them slightly differently).
+- `src/19e-gun-pose.js`: `gunStep` trigger and how far the guns are up (`P.aimW`), `gunFace` heading, `gunTrunk` trunk, `gunArms` puts both barrels on the line of
+  fire whatever the trunk does. The legs follow the way he goes; past about 100 degrees they run backwards (`F.gunRev`), speeds are unchanged.
+- Standing and firing uses the footwork `gun` of `src/19d-attack-feet.js`: one foot steps ahead, afterwards both walk back under him.
+- Overlap check: `tools/overlap/fdw.js page out.json g3 gun "90_1_1,0_0_2"` (angle_stick_fire). Film strips: `tools/motion-blender/view/gun.js`.

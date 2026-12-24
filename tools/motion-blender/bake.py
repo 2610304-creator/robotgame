@@ -93,7 +93,7 @@ def main():
     for skel, ty in (('base', 'speed'), ('base_g', 'g'), ('mixer', 'mixer')):
         ob, sk, W = rig.build('mixer' if skel == 'mixer' else 'base')
         C, k = clips.make('mixer' if skel == 'mixer' else 'base', ty)
-        if skel == 'base_g': C = {n: c for n, c in C.items() if n in ('land', 'idle', 'fight')}  # where the mass-production units differ from Chugo
+        if skel == 'base_g': C = {n: c for n, c in C.items() if n in ('land', 'idle', 'fight') or n.startswith('gun')}  # where the mass-production units differ from Chugo
         res.setdefault(skel, {})
         for name, c in C.items():
             if only and name not in only: continue

@@ -508,6 +508,36 @@ def sword_moves():
 
 
 # ---------------------------------------------------------------- idle, guard, reactions, landing, air
+# ---------------------------------------------------------------- arm cannons of the mass-production units (forearm = barrel); played by src/19e-gun-pose.js
+def gun_moves(k):
+    """gunLow: weapon out, nothing to shoot at: plain stand, upper arms down, muzzles low. gunCarry: the same on the run, the forearms ride the steps.
+    gunAim: braced over the front foot, elbows bent under the shoulders, barrels level. gunMove: the trunk over running legs while it fires: it soaks
+    up the steps so that the barrels stay quiet. gunKick: one shot of side R (played as the difference to its first frame).
+    Arms of gunAim / gunMove / gunKick are given in the space of the line of fire (z = towards the target), those of gunLow / gunCarry in chest space."""
+    C = {}
+    low = lambda d=0, o=0: P(aim('R', (.17 + o, -1, .0 + d), (.05, -.52, .85)), aim('L', (.17 + o, -1, .0 + d), (.05, -.52, .85)))
+    lv = lambda d=0, r=0: P(aim('R', (.26, -.74 + d, .6), (-.03, 0 + r, 1)), aim('L', (.26, -.74 + d, .6), (-.03, 0 + r, 1)))
+    C['gunLow'] = clip(4.0, [(0, P(THUG, low(), chest=(.03, 0, 0), _nog=1), 'B'), (1.0, P(low(-.02, .01), chest=(.012, .02, 0), _nog=1), 'B'),
+                             (2.0, P(low(), chest=(.03, 0, 0), _nog=1), 'B'), (3.0, P(low(-.02, .01), chest=(.012, -.02, 0), _nog=1), 'B'),
+                             (4.0, P(low(), chest=(.03, 0, 0), _nog=1), 'B')], loop=True, mirror=False, lag={'chest': .1, 'el': .2, 'neck': .15})
+    st = P(THUG, lv(), hp=(0, -.17, .04), waist=(.07, 0, 0), chest=(.15, 0, 0), fR=foot(.1, .38, yaw=.12), fL=foot(.14, -.46, yaw=.42))
+    C['gunAim'] = clip(2.4, [(0, P(st), 'B'), (1.2, P(lv(-.015), hp=(0, -.185, .045), chest=(.165, 0, 0)), 'B'), (2.4, P(st), 'B')], loop=True, mirror=False)
+    N = 16; ca = []; mv = []
+    for i in range(N + 1):
+        c = i / N; s = math.cos(2 * PI * (c + .13)); b = math.cos(4 * PI * (c - .15))    # s = 1: right leg in front; b = 1: just after a landing
+        fa = lambda x: (.2, -1, -.02 - .24 * x + .03 * b)
+        fo = lambda x: (.06, -.02 - .1 * b - .06 * x, 1)
+        ca.append((c, P(THUG, aim('R', fa(s), fo(-s)), aim('L', fa(-s), fo(s)), _nog=1), 'B'))
+        mv.append((c, P(THUG, lv(.03 * b, -.012 * b), waist=(.11 + .02 * b, .05 * s, 0), chest=(.13 + .035 * b, .07 * s, 0)), 'B'))
+    C['gunCarry'] = clip(1.0, ca, loop=True, mirror=False, lag={'el': .02})
+    C['gunMove'] = clip(1.0, mv, loop=True, mirror=False)
+    kc = lambda bk, up: aim('R', (.27, -.8 - bk * .25, .6 - bk), (-.03, up, 1))
+    C['gunKick'] = clip(.34, [(0, P(st), 'O'), (.034, P(kc(.36, .17), chest=(.1, .1, 0), waist=(.05, .04, 0), hp=(0, -.19, -.03)), 'O'),
+                              (.1, P(kc(.27, .1), chest=(.12, .07, 0), hp=(0, -.2, -.01)), 'B'),
+                              (.22, P(kc(-.02, -.02), chest=(.158, -.012, 0), waist=(.072, 0, 0), hp=(0, -.172, .045)), 'B'), (.34, P(st), 'B')], mirror=True)
+    return C
+
+
 def misc(hv, ty, k=1.0):
     C = {}
     st = STAND if not hv else P(STAND, fR=foot(.1, .1, yaw=.15), fL=foot(.1, -.08, yaw=.15), shR=(-.03, 0, .24), shL=(-.03, 0, .24), hp=(0, -.06, 0))
@@ -525,6 +555,7 @@ def misc(hv, ty, k=1.0):
     elif ty == 'speed': C['idle'] = stand(HERO, 4.5, .015, .02, .06, up=.01)
     else: C['idle'] = stand(THUG, 4.0, .015, .025, .08, up=.01)
     C['fight'] = C['idle']
+    if not hv and ty != 'speed': C.update(gun_moves(k))
     # guard (arms come from the game's tuned GUARD table): weight low, feet staggered, a slow sway
     gs = dict(hp=(0, -.28, 0), fR=foot(.1, -.35, yaw=.2), fL=foot(.06, .35, yaw=.05), hips=(0, .1, 0), chest=(.12, -.05, 0))
     C['guard'] = clip(1.6, [(0, P(gs), 'B'), (.8, dict(hp=(.03, -.31, -.02), hips=(0, .13, .01)), 'B'), (1.6, dict(hp=(0, -.28, 0), hips=(0, .1, 0)), 'B')],

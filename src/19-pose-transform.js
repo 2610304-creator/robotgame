@@ -37,7 +37,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     const wr=ss(F.S.walk*.3,F.S.walk*.72,spd),wsp=ss(F.S.walk*1.1,F.S.run*.92,spd),ww=1-wr,wrn=wr*(1-wsp),wsn=wr*wsp;
     const str=((ww*cw.stride+wrn*cr.stride+wsn*cs.stride)*(1-bw)+cb.stride*bw)*sc;let cyc=spd/str,amp=1;const fmin=heavy?.62:.72;if(cyc<fmin){amp=cyc/fmin;cyc=fmin}
     const SR=F.stair,sw=SR&&SR.w>0?SR.w:0;if(sw){SR.rate=stairGait(F,spd);cyc+=(SR.rate-cyc)*sw}// on a flight of stairs (19b) the step length fits the treads
-    P.cyc=(((P.cyc||0)+cyc*dt)%1+1)%1;P.ph=P.cyc*2*PI;const sp=Math.sin(P.ph);F.stp=sp;
+    P.cyc=(((P.cyc||0)+(F.gunRev&&!F.back&&!sw?-cyc:cyc)*dt)%1+1)%1;P.ph=P.cyc*2*PI;const sp=Math.sin(P.ph);F.stp=sp;
     {const st=Math.sign(sp);if(st!==F.lastStep){F.lastStep=st;if(sw<.5&&(F.isPlayer||F.P.pos.distanceTo(FIGHTERS[0].P.pos)<25))sfx.step(heavy)}}
     msample(cw,P.cyc,false,_mA);if(wrn>0)mmix(_mA,msample(cr,P.cyc,false,_mB),wrn/(ww+wrn));if(wsn>0)mmix(_mA,msample(cs,P.cyc,false,_mB),wsn);if(bw>0)mmix(_mA,msample(cb,P.cyc,false,_mB),bw);
     if(amp<1)mmix(_mA,msample(mclip(F,'idle'),0,false,_mB),1-amp);
@@ -94,11 +94,12 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
   else{// standing: breathing and a slow weight shift; in a fight a light bounce in a loose guard
     const t=time+(heavy?1.3:0)+(F.idleO??(F.idleO=Math.random()*9)),OO=opp(F),fight=!heavy&&!G.free&&(G.state==='fight'||G.state==='intro')&&OO&&OO.P.hp>0&&OO.P.pos.distanceTo(P.pos)<25*F.H.HSC;F.stp=0;
     {const n=fight?'fight':'idle';msample(mclip(F,n),t,false,_mA);landDip(F,dt,.9);mset(T,_mA);hy=HIP+_mA[46];hx=_mA[45];hz=_mA[47];rate=60;clipOn=n}}
-  bodyLean(F,dt,air);F.airB=air;if(clipOn!=='stop'){F.stopT=-1}F.wasLoco=clipOn==='loco'&&F.runW>.5&&!F.back;
+  bodyLean(F,dt,air);F.airB=air;if(clipOn!=='stop'){F.stopT=-1}F.wasLoco=clipOn==='loco'&&F.runW>.5&&!F.back&&!F.gunRev;
   // dash: the trailing arm passes the thigh with room on the way in and out again; with a blade or a cannon out it stays wider the whole time
   {const D=clipOn==='dash';if(D)F.dshT=.27;else if(F.dshT>0)F.dshT-=dt;
     const w=D?Math.max(.36*ss(0,.35,F.H.BLD.c),.55*ss(0,.35,F.H.CAN.c),.5*(1-ss(.14,.26,P.st)),.5*ss(.3,.42,P.st)):F.dshT>0&&P.state==='move'?.5*ss(0,.13,F.dshT):0,a=T['sh-1'];if(w>0)T['sh-1']=[a[0],a[1],a[2]-w]}
-  if(F.H.CAN.c>.02&&['move','ult'].includes(P.state)){const aim=true,ap=aimPitch(F);rate=Math.max(rate,20);
+  const gT=gunTrunk(F,T,clipOn==='loco',air);if(gT){hy+=(HIP+gT.y-hy)*(F.gunStand?ss(0,1,P.aimW):0);hz+=gT.z}if(gunOn(F))rate=Math.max(rate,26);
+  else if(F.H.CAN.c>.02&&['move','ult'].includes(P.state)){const aim=true,ap=aimPitch(F);rate=Math.max(rate,20);
     for(const s of[1,-1]){setT('sh'+s,-1.52-ap+P.rec[s]*.25,0,s*.07);setT('el'+s,-.06)}if(ap)setT('chest',-ap*.18);
     if(P.state==='ult'){const us=Math.hypot(P.vel.x,P.vel.z);
       if(us>.6)locoLegs();
@@ -122,7 +123,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     const br=Math.sin(time*1.8)*.03,mv2=Math.hypot(P.vel.x,P.vel.z),sw2=clipOn==='loco'?Math.cos(P.ph+1.05)*.35*Math.min(1,mv2/F.S.run):0;/* the arm goes back with the leg of its side in front */for(const q of[1,-1]){if(mv2>.6){setT('sh'+q,-.22+br+q*sw2,0,q*.3);setT('el'+q,-.67)}else setT('sh'+q,0,0,q*(BLADE_ARM+br*.2))}}
   // waist and chest turn toward the target, so the upper body tracks it while the legs keep their own heading
   if(P.mode==='robot'&&P.hp>0&&!G.free&&!(P.legLost>1)&&['move','atkH','atkS','atkA','guard','hurt'].includes(P.state)&&!(P.state==='atkS'&&P.mv==='sweep')){const O=opp(F);if(O&&O.P.hp>0){const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,dd=Math.hypot(dx,dz);
-    if(dd<40*F.H.HSC&&dd>.5){const tw=clamp(angD(P.face,Math.atan2(dx,dz)),-1.1,1.1)*(P.state==='hurt'?.4:1);F.tw=lerp(F.tw||0,tw,1-Math.exp(-8*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))
+    if(dd<40*F.H.HSC&&dd>.5){const tw=clamp(angD(P.face,Math.atan2(dx,dz)),-(gT?GUN.tw:1.1),gT?GUN.tw:1.1)*(P.state==='hurt'?.4:1);F.tw=lerp(F.tw||0,tw,1-Math.exp(-(gT?14:8)*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))}else F.tw=lerp(F.tw||0,0,1-Math.exp(-6*dt))
     const rm=heavy&&clipOn==='air'?.5:1,t=clipOn?clamp(F.tw||0,-_mA[49]*rm,_mA[48]*rm):F.tw||0;/* never further than this frame of the motion leaves room for */if(Math.abs(t)>.01){const add=(b,y)=>{const v=T[b]||(T[b]=[0,0,0]);T[b]=[v[0],v[1]+y,v[2]]};add('hips',t*.12);if(heavy){add('waist',t*.32);add('chest',t*.3)}else add('waist',t*.62);add('neck',t*.22)}}
   else F.tw=0;
   // human-like joint chain: spine twist/bend is shared over hips-waist-chest, the head keeps the gaze level,
@@ -132,6 +133,7 @@ function pose(F,dt){const HIP=F.H.HIP,P=F.P,T=F.T,bn=F.H.bn,AN=F.H.AN,setT=(b,x=
     const hd=T.head||[0,0,0];if(!clipOn&&!hd[0]&&!hd[1]&&!hd[2]&&P.state!=='down'&&P.state!=='getup'&&P.state!=='stun'){const sp=T.waist[0]+T.chest[0]+(T.neck?T.neck[0]:0);T.head=[-sp*.3,(F.tw||0)*.12,-(T.chest[2]+T.waist[2])*.25]}
     for(const s of[1,-1]){const e=T['el'+s][0],ae=AN.get(bn.el[s]),as=AN.get(bn.sh[s]);
       T['hand'+s]=[clamp(e*.18-(ae.vx||0)*.035-(as.vx||0)*.02,-.7,.6),0,clamp(-s*(as.vz||0)*.02,-.35,.35)]}}
+  gunArms(F,T,clipOn==='loco');
   // entering a clip-driven state: cross-fade the targets from the joints' current angles, so the clip starts where the body is
   if(heavy&&P.mode==='robot')for(const s of[1,-1]){const t=T['sh'+s];if(t&&t[0]>-.7&&s*(t[2]||0)<.16)T['sh'+s]=[t[0],t[1],s*.16]}// a lowered arm hangs clear of the thigh doors
   if(P.mode==='robot'){if(F.stair&&F.stair.w>0)stairArms(F,T);jointLim(F.H,T)}

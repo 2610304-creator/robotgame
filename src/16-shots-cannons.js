@@ -14,7 +14,7 @@ function updCasings(dt){for(let i=casings.length-1;i>=0;i--){const c=casings[i],
     if(m.position.y<c.gy+.05){m.position.y=c.gy+.05;c.v.y=Math.abs(c.v.y)>1.2?-c.v.y*.35:0;c.v.x*=.55;c.v.z*=.55;c.w.multiplyScalar(.5);if(Math.abs(c.v.y)>1)try{tone(2600+Math.random()*900,.03,'triangle',.012,2000)}catch(e){}}
     if(c.t<=0){scene.remove(m);casings.splice(i,1)}}}
 function aimPitch(F){return F.isPlayer&&started?clamp(-(camPitchV-.28)*1.35,-.8,1.0):0}
-function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz),f=fwd(F);
+function gunAim(F,m){const O=opp(F),P=F.P,dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz),f=P.aimW>.5&&gunFoe(F)?new V3(dx/(d||1),0,dz/(d||1)):fwd(F);/* guns up: the arms are on the target whichever way the legs go */
   if(F.isPlayer&&(G.free||O.P.hp<=0||d>60||(dx*f.x+dz*f.z)/(d||1)<.5)){const a=aimPitch(F);return new V3(f.x*Math.cos(a),Math.sin(a),f.z*Math.cos(a)).normalize()}
   if(!G.free&&O.P.hp>0&&d<60&&(dx*f.x+dz*f.z)/(d||1)>.5)return new V3(O.P.pos.x-m.x,O.P.pos.y+(O.P.K<.5?1.1:2.6)*O.H.HSC-m.y,O.P.pos.z-m.z).normalize();
   let best=null,bd=45;for(const p of props){const ex=p.pos.x-P.pos.x,ez=p.pos.z-P.pos.z,e=Math.hypot(ex,ez);if(e<bd&&e>1&&(ex*f.x+ez*f.z)/e>.55){bd=e;best=p}}
@@ -29,7 +29,7 @@ function fire(F,s,big){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cut)s=
   // muzzle: bright flash, a short cone of sparks, a wisp of smoke, and a casing kicked out to the side
   try{fireFx(m.x+dir.x*.4,m.y+dir.y*.4,m.z+dir.z*.4,big?1.6:1.0,0);sparks2(m.x,m.y,m.z,dir.x,dir.y,dir.z,big?14:7,14,.35);exSprite(m.x,m.y,m.z,dir.x*2,1.2,dir.z*2,big?1.4:.9,.9+Math.random()*.4,true);ejectCase(F,s,m,dir,big)}catch(e){}
   shots.push({g,tr,v:dir.clone().multiplyScalar(spd),life:dist/spd,age:0,big,F});
-  if(H.FLASH[s])H.FLASH[s].material.opacity=1;F.P.rec[s]=1;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
+  if(H.FLASH[s])H.FLASH[s].material.opacity=1;F.P.rec[s]=1;(F.P.kick||(F.P.kick={1:9,'-1':9}))[s]=0;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
 function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,.3,z,5,6,1.2);if(Math.random()<.3){ringT=.5;ring.position.set(x,.08,z)}}}
 function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;s.age+=dt;if(s.tr)s.tr.scale.y=Math.min(s.big?7:5.5,s.age*90);let hit=false;
     const h=Math.hypot(s.v.x,s.v.z)||1,dx=s.v.x/h,dz=s.v.z/h;let target=null,blocked=false;
