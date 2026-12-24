@@ -457,9 +457,8 @@ function chugoCar(root,parts,wheels,bn){
     for(const s of[1,-1]){const Hd=wipe(bn.hand[s]),h=bn.hands[s];
       for(const g of[h.O,h.Fi])for(const c of[...g.children])g.remove(c);
       mech('hb',Hd,s<0);am('hand',Hd,s<0);mech('ho',h.O,s<0);mech('hf',h.Fi,s<0)}
+    for(const [k,p,mir] of root.userData.gunAdd)mech(k,p,mir);// arm cannons of the ultimate: 19f
     flushD()}
-  // forearm gun: drop the round side ammo drum so the door shield sits clean against the gauntlet
-  if(bn)for(const s of[1,-1])for(const g of bn.el[s].children)if(g.userData&&g.userData.spin)for(const c of[...g.children])if(c.isMesh&&Math.abs(c.position.x)>.1&&c.geometry.type==='CylinderGeometry')g.remove(c);
   // no ball joints left anywhere on the frame: knuckle spheres in the hands become pinned hinge barrels
   if(bn)for(const s of[1,-1])bn.hand[s].traverse(o=>{if(o.isMesh&&o.geometry&&o.geometry.type==='SphereGeometry'){const r=o.geometry.parameters.radius;o.geometry=cylG(r*.9,r*1.7,16);o.rotation.set(0,0,PI/2)}});
   if(bn){const mR=mRed,mRD=mRedD;bn.hips.parent.traverse(o=>{if(!o.isMesh)return;const sw=new Map([[mR,mCar],[mRD,mCarBlack],[mChrome,mCar],[mGun,mCarbon],[mSil,mCarBlack]]);if(sw.has(o.material))o.material=sw.get(o.material)})}

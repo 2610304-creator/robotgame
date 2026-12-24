@@ -614,6 +614,8 @@ import build_blades as _B
 globals().update({k:v for k,v in vars(_B).items() if k in ('c_bb','c_br')})
 import build_cannon as _K
 globals().update({k:v for k,v in vars(_K).items() if k in ('g_gb','g_gr')})
+import build_chugo_cannon as _R
+globals().update({k:v for k,v in vars(_R).items() if k in ('c_gb','c_gr','c_gs','c_gf')})
 G={{'c':'ac_','g':'ag_','m':'am_'}[k[0]]+k[2:]:v for k,v in list(globals().items()) if k[:2] in('c_','g_','m_') and callable(v)}
 def main():
     os.makedirs(os.path.join(D,'out'),exist_ok=True);occ={}

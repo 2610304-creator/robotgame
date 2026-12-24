@@ -3,3 +3,4 @@ tools/showroom-blender/node_modules/
 tools/showroom-blender/out/
 tools/showroom-blender/__pycache__/
 tools/mech-blender/__pycache__/
+tools/mech-blender/out/chugo.*

@@ -15,7 +15,8 @@ function yieldInit(H){const Y=YIELD[H.MIX?'mixer':H.type==='speed'?'speed':H.typ
 const yAng=(e,C)=>{let a=C.get(e.o);if(!a){_yE.setFromQuaternion(e.o.quaternion,'XYZ');C.set(e.o,a=[_yE.x,_yE.y,_yE.z])}return yTab(e.t,a[e.ax]*e.m)};
 const _yC=new Map();
 // the shoulders slide out on their shafts while an arm goes up sideways or across the chest (before the world matrices are updated)
-function yieldShoulders(H,w){const o=H._yl;if(!o)return;_yC.clear();if(w>0)for(const q of o.sh){const v=yAng(q.e,_yC)*w,d=q.e.d;q.b.position.x+=q.s*d[0]*v;q.b.position.y+=d[1]*v;q.b.position.z+=d[2]*v}}
+function yieldShoulders(H,w){const o=H._yl;if(!o)return;_yC.clear();if(w>0)for(const q of o.sh){const v=yAng(q.e,_yC)*w,d=q.e.d;q.b.position.x+=q.s*d[0]*v;q.b.position.y+=d[1]*v;q.b.position.z+=d[2]*v}
+  if(w>0&&H.type==='speed'&&H.CAN.c>0)for(const s of[1,-1])H.bn.sh[s].position.x+=s*GUN.shx*w*ss(.2,.7,H.CAN.c)}/* arms up in his gun mode: a little more room beside the doors */
 function yieldParts(H,w,invR){const o=H._yl;if(!o)return;_yC.clear();
   for(const q of o.L){const p=q.p;let x=0,y=0,z=0,h=null,r=0;
     if(w>0)for(const e of q.E){const v=yAng(e,_yC)*w;if(e.h){h=e;r+=v}else{x+=e.d[0]*v*e.s;y+=e.d[1]*v;z+=e.d[2]*v}}
