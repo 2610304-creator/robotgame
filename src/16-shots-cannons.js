@@ -45,23 +45,23 @@ const puddleG=new THREE.CylinderGeometry(1,1,.08,20),mWet=std(0x6f6b66,.1,.35);
 function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatrixWorld(true);const m=new V3(0,0,1.05+(H.CHUTE.x&&F.P.K>.95?1.3:0)).applyMatrix4(p.g.matrixWorld);
   const O=opp(F),noO=G.free||O.P.hp<=0;let T=null;if(noO){const f=fwd(F);T=worldTarget(F.P.pos.x,F.P.pos.z,f.x,f.z,70)||{x:F.P.pos.x+f.x*28,y:groundAt(F.P.pos.x+f.x*28,F.P.pos.z+f.z*28,F.P.pos.y+2),z:F.P.pos.z+f.z*28}}
   const d0=T?Math.hypot(T.x-m.x,T.z-m.z):Math.hypot(O.P.pos.x-m.x,O.P.pos.z-m.z),t=clamp(.26+d0/85,.26,.7),tx=T?T.x:O.P.pos.x+O.P.vel.x*t*.9,tz=T?T.z:O.P.pos.z+O.P.vel.z*t*.9;
-  const ty=T?T.y:O.P.pos.y+1.2*O.H.HSC,g=16,v=new V3((tx-m.x)/t,(ty-m.y)/t+.5*g*t,(tz-m.z)/t);
+  const ty=T?T.y:O.P.pos.y+(O.P.K<.5?1.2:3.2)*O.H.HSC,g=16,v=new V3((tx-m.x)/t,(ty-m.y)/t+.5*g*t,(tz-m.z)/t);
   const b={m:roundMesh(),v,F,g,age:0,sc:RND.s*F.H.HSC/1.4};b.m.position.copy(m);roundPose(b,0);scene.add(b.m);blobs.push(b);
   sfx.conc();roundMuzzle(F,m,v);puff(m.x,m.y,m.z,5,5,1);shake=Math.max(shake,F.isPlayer?.22:.1)}
-function splat(F,x,z,blocked){
+function splat(F,x,z,blocked,y=.8){let at=null;
   for(const O of opponentsOf(F)){const s=O.H.HSC,dx=O.P.pos.x-x,dz=O.P.pos.z-z,d=Math.hypot(dx,dz);
     if(blocked&&d<4.2*s+1.2)damage(F,O,55,new V3(-dx/(d||1),0,-dz/(d||1)),'block',x,2,z);
-    else if(!blocked&&d<4.2*s+1.2&&O.P.pos.y-(O.P.gy||0)<6)damage(F,O,90,new V3(dx/(d||1),0,dz/(d||1)),'conc',O.P.pos.x,O.P.pos.y+1.5,O.P.pos.z);
+    else if(!blocked&&d<4.2*s+1.2&&O.P.pos.y-(O.P.gy||0)<6){damage(F,O,90,new V3(dx/(d||1),0,dz/(d||1)),'conc',O.P.pos.x,O.P.pos.y+1.5,O.P.pos.z);if(!at)at=[O.P.pos.x-dx*.25,O.P.pos.y+(O.P.K<.5?1.2:3.4)*s,O.P.pos.z-dz*.25,2.3*s]}
   }
   strike(x,.5,z,4,0,0,14,8);puff(x,.3,z,16,11,1.6);{const r=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:0xd9d2c4,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-PI/2;r.position.set(x,.15,z);scene.add(r);rings.push({m:r,t:0})}
-  for(let k=0;k<9;k++){const a=Math.random()*2*PI;throwSlab(x,.6,z,.55+Math.random()*.6,new V3(Math.cos(a)*(5+Math.random()*7),6+Math.random()*7,Math.sin(a)*(5+Math.random()*7)),.9+Math.random()*.4)}
+  if(at)concBlast(...at);else concBlast(x,Math.max(y,1),z,2.2);
   shake=Math.max(shake,.45);for(let k=0;k<8;k++){const a=Math.random()*2*PI;emit(dust,x,.4,z,Math.cos(a)*9,4+Math.random()*5,Math.sin(a)*9,.6,.7)}
   const m=new THREE.Mesh(puddleG,mWet);const r=2.4+Math.random()*.8;m.scale.set(r,1,r);m.position.set(x,.04,z);m.receiveShadow=true;scene.add(m);puddles.push({m,x,z,r,t:10,F});sfx.splat()}
 function updBlobs(dt){for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],q=b.m.position;b.v.y-=b.g*dt;let hitO=false;
     let blk=false;for(let k=0;k<6&&!hitO&&!blk;k++){q.addScaledVector(b.v,dt/6);for(const O of opponentsOf(b.F)){if(shieldHit(O,q.x,q.y,q.z)){blk=true;break}if(hitTest(O,q.x,q.y,q.z,1.9*b.F.H.HSC/1.4)){hitO=true;break}}}
     b.age=(b.age||0)+dt;roundPose(b,dt);roundTrail(b);
-    if(blk){splat(b.F,q.x,q.z,true);scene.remove(b.m);blobs.splice(i,1);continue}
-    if(hitO||q.y<=groundAt(q.x,q.z,q.y)+.35||rayDist(q,new V3(b.v.x,0,b.v.z).normalize(),.6)<.5||breakNear(q.x,q.y,q.z,.9,b.v.x/(Math.hypot(b.v.x,b.v.z)||1),b.v.z/(Math.hypot(b.v.x,b.v.z)||1),30)){splat(b.F,q.x,q.z);scene.remove(b.m);blobs.splice(i,1)}}
+    if(blk){splat(b.F,q.x,q.z,true,q.y);scene.remove(b.m);blobs.splice(i,1);continue}
+    if(hitO||q.y<=groundAt(q.x,q.z,q.y)+.35||rayDist(q,new V3(b.v.x,0,b.v.z).normalize(),.6)<.5||breakNear(q.x,q.y,q.z,.9,b.v.x/(Math.hypot(b.v.x,b.v.z)||1),b.v.z/(Math.hypot(b.v.x,b.v.z)||1),30)){splat(b.F,q.x,q.z,false,q.y);scene.remove(b.m);blobs.splice(i,1)}}
   for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt;const k=r.t/.45;r.m.scale.setScalar(1+k*6);r.m.material.opacity=.7*(1-k);if(k>=1){scene.remove(r.m);r.m.material.dispose&&r.m.material.dispose();rings.splice(i,1)}}
   for(let i=puddles.length-1;i>=0;i--){const p=puddles[i];p.t-=dt;if(p.t<1)p.m.scale.set(p.r*Math.max(.01,p.t),1,p.r*Math.max(.01,p.t));if(p.t<=0){scene.remove(p.m);puddles.splice(i,1)}}}
 const shards=[];

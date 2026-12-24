@@ -26,16 +26,19 @@ function exTex(){if(EXT||!HAS_DOM)return EXT;const N=128,mk=(seed,kind)=>{const 
     for(let y=0;y<N;y++)for(let X=0;X<N;X++){const u=X/N*2-1,v=y/N*2-1,r=Math.hypot(u,v),n=fbm(X/N*4+seed,y/N*4),n2=fbm(X/N*9+seed*3,y/N*9);
       // ragged edge: the radius cut-off wobbles with noise, the inside is broken into billows
       let a=Math.max(0,1-(r/(.55+.42*n)))*1.15;a=Math.min(1,a)*(kind?(.45+.75*n2):(.55+.6*n2));a=Math.max(0,Math.min(1,a));
-      const o=(y*N+X)*4;if(kind){const g=170+70*n2;D[o]=g;D[o+1]=g*.96;D[o+2]=g*.92;D[o+3]=a*a*235}
+      const o=(y*N+X)*4;if(kind===2){const g=Math.min(255,120+190*n2);D[o]=D[o+1]=D[o+2]=g;D[o+3]=Math.min(1,a*2.6)*250}
+      else if(kind){const g=170+70*n2;D[o]=g;D[o+1]=g*.96;D[o+2]=g*.92;D[o+3]=a*a*235}
       else{const t=Math.min(1,a*1.3+(n2-.5)*.4);D[o]=255;D[o+1]=Math.max(0,Math.min(255,70+190*t));D[o+2]=Math.max(0,Math.min(255,-120+330*t*t));D[o+3]=a*255}}
     x.putImageData(im,0,0);const T=new THREE.CanvasTexture(c);return T};
-  EXT={fire:[0,1,2,3].map(i=>mk(i*1.7+.3,0)),smoke:[0,1,2,3].map(i=>mk(i*2.3+5,1))};return EXT}
+  EXT={fire:[0,1,2,3].map(i=>mk(i*1.7+.3,0)),smoke:[0,1,2,3].map(i=>mk(i*2.3+5,1)),ice:[0,1,2].map(i=>mk(i*1.9+9,2))};return EXT}
 function exSprite(x,y,z,vx,vy,vz,sz,life,smoke){const T=exTex();if(!T)return;let f=EXF.find(o=>o.t<=0&&o.smoke===smoke);
   if(!f){if(EXF.length>320)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:T.fire[0],transparent:true,depthWrite:false,blending:THREE.NormalBlending}));s.renderOrder=smoke?2:4;scene.add(s);f={s,t:0,v:new V3(),smoke};EXF.push(f)}
   const arr=smoke?T.smoke:T.fire;f.s.material.map=arr[Math.random()*arr.length|0];
-  f.t=f.L=life;f.sz=sz;f.rot=(Math.random()-.5)*1.2;f.s.visible=true;f.s.position.set(x,y,z);f.v.set(vx,vy,vz);f.s.material.rotation=Math.random()*6.3}
+  f.t=f.L=life;f.sz=sz;f.rot=(Math.random()-.5)*1.2;f.s.visible=true;f.s.position.set(x,y,z);f.v.set(vx,vy,vz);f.s.material.rotation=Math.random()*6.3;f.ice=0;return f}
 function updExplo(dt){for(const f of EXF){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){f.s.visible=false;continue}const u=1-f.t/f.L,m=f.s.material;
     f.s.position.addScaledVector(f.v,dt);f.v.multiplyScalar(Math.pow(f.smoke?.45:.04,dt));m.rotation+=f.rot*dt;
+    if(f.ice){// concrete round (16a): 1 = blue-white blast cloud, 2 = the flash inside it
+      const o=1-(1-u)*(1-u)*(1-u);f.s.scale.setScalar(f.sz*(.5+o*.9));if(f.ice>1){m.color.setRGB(1,1,1);m.opacity=1-u}else{const b=ss(.0,.3,u),g=ss(.5,1,u);m.color.setRGB(1-.55*b+.08*g,1-.38*b-.08*g,1-.35*g);m.opacity=Math.min(1,(1-u)*2.2)}continue}
     if(f.smoke){f.v.y+=1.6*dt;f.s.scale.setScalar(f.sz*(.55+u*1.4));const c=.22+.2*u;m.color.setRGB(c,c*.95,c*.9);m.opacity=.42*(1-u)*Math.min(1,u*5)}
     else{f.s.scale.setScalar(f.sz*(.55+u*.9));const k=1-u;m.color.setRGB(1,.42+.58*k*k,.12+.88*k*k*k);m.opacity=Math.min(1,1.6*k)*(u<.06?u/.06:1)}}
   if(exLight&&exLight.intensity>0){exLight.intensity=Math.max(0,exLight.intensity-dt*exLight.userData.k)}}
