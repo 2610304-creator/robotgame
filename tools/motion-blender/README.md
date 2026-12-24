@@ -34,3 +34,9 @@ The joint covers (`chest|waist`) are measured against the standing pose; after a
   a foot (planted = fixed to the ground), `aftCatch()` brings the rear foot through while the body still slides, `aftLegs()` solves the legs onto the feet.
 - Walking under an ultimate uses the legs of the locomotion clips (`locoLegs` in `src/19-pose-transform.js`); standing uses the `brace` footwork.
 - `view/atk.js page out.jpg type "jab+cross/dist/run/yaw/t0/t1,..." N`: film strips of chains through the game's own `stepFighter`; prints slip of planted feet.
+
+## Weight and stairs down (V340)
+- Moving clips: the body drops into each landing fast and is pushed up slowly (`sink`), `dep` / `nod` / `sway` a little up, forearms and trunk give after the landing (`give`). `LEAN` and the landing dip in `src/19-pose-transform.js` swing a little slower. Speeds and strides are unchanged.
+- Stairs down: longer, fewer steps; the front foot lands ahead of the body, the rear foot follows at once (`f.a`), arms swing with bent elbows.
+- Joint limits on stairs are measured with the present panels (`STK` knee, `STH` / `thMax` thigh; the mixer truck's knee depends on the thigh); the hips rise when a leg would need more. `stairArms` keeps a hanging hand clear of a raised knee.
+- Check: `tools/overlap/fd.js page out.json type stair down_1_170` (case_speed_frames; up, down, side, diagd) records a robot on the plaza flight.
