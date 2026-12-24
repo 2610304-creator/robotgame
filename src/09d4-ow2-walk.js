@@ -15,8 +15,8 @@ function ow2WalkInit(){if(OW2W.grid)return;const g=OW2W.grid=new Map(),CS=OW2W.C
   // raised decks (with their edge streets) and lift towers
   for(const C of OW2.cells){if(C.E>0&&!C.cut)rb(C.x,C.z,C.w+16,C.d+16,C.a,C.E-6,C.E+.25);if(C.lift&&C.E>0)rb(C.x,C.z,24,24,C.a,0,C.E+30)}
   bcCols(rb);twCols(rb);gavCols(rb);
-  // city blocks: low platforms clad in deck modules (about 0.95 m high as drawn)
-  for(const [x,z,a,w,d,y] of OW2.blk)rb(x,z,w,d,a,y,y+.95);
+  // city blocks: the pavement at 0.72 m, the plaza's deck modules (about 0.95 m high as drawn)
+  for(const [x,z,a,w,d,y] of OW2.blk)rb(x,z,w,d,a,y,y+(y>300?.95:.73));
   // walking surfaces: roads and decks at their surface height, the slopes as they climb
   for(const [ax,az,bx,bz,w,y,h,pw] of OW2.rd)dkAdd(ax,az,y+h,bx,bz,y+h,(pw||w)/2);// pw: the paved width where the plan keeps more room
   for(const [ax,az,ya,bx,bz,yb,hw] of OW2.sl)dkAdd(ax,az,ya,bx,bz,yb,hw)}

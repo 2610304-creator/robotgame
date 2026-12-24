@@ -3,7 +3,7 @@
 // and its floodlight by height, seen through the gaps of the plaza wall), the uplit pylons of the grand avenue and the fighters, who stand in the way of
 // both. How wet a place is comes from a slow noise, so sheen and dull patches flow into each other. Only faces that look up are touched.
 const WET={u:{wetN:{value:null},wetF:{value:[...Array(8)].map(()=>new THREE.Vector4(0,0,0,0))},wetC:{value:[...Array(8)].map(()=>new THREE.Color(0))}},n:0};
-const WET_FN=`uniform sampler2D wetN;varying vec3 vWG;varying vec3 vWU;varying float vWL;
+const WET_FN=`uniform sampler2D wetN;varying vec3 vWG;varying vec3 vWU;varying float vWL;varying vec3 vWY;
 #ifdef WET_AV
 uniform vec4 wetF[8];uniform vec3 wetC[8];
 #endif
@@ -33,28 +33,35 @@ vec3 wetMirror(vec3 p,vec3 v,float wet,vec2 nz){
   #endif
   return c;}
 `;
-// o: k how dark the dry colour gets, key a name for the program, low: only below that height of the model, av: on the grand avenue
+// o: k how dark the dry colour gets, key a name for the program, low: only below that height of the model, av: on the grand avenue,
+// fl: the material brings a floor of its own (09d6h: flA, flW, flN), (paving, unlike a road, mirrors little where no water stands), yard: its low faces get the yard floor (2: laid out in the map's frame)
 function wetMat(src,o){const m=src.clone(),f=src.onBeforeCompile,ck=src.customProgramCacheKey.call(src);m.defines=Object.assign({},src.defines||{});if(o.av)m.defines.WET_AV=1;if(src.extensions)m.extensions=src.extensions;
   if(!WET.u.wetN.value)WET.u.wetN.value=shMacro();
   m.onBeforeCompile=(s,r)=>{f&&f.call(m,s,r);s.uniforms.wetN=WET.u.wetN;s.uniforms.wetF=WET.u.wetF;s.uniforms.wetC=WET.u.wetC;
-    s.vertexShader='varying vec3 vWG;varying vec3 vWU;varying float vWL;\n'+s.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
+    s.vertexShader='varying vec3 vWG;varying vec3 vWU;varying float vWL;varying vec3 vWY;\n'+s.vertexShader.replace('#include <fog_vertex>',`#include <fog_vertex>
     {vec4 wq=vec4(transformed,1.);vec3 wn=objectNormal;
     #ifdef USE_INSTANCING
     wq=instanceMatrix*wq;wn=mat3(instanceMatrix)*wn;
     #endif
-    vWG=vec3(modelMatrix[3].x-${OW2X}.,modelMatrix[3].y,modelMatrix[3].z)+mat3(modelMatrix)*wq.xyz;vWU=wn;vWL=position.y;}`);
-    stUse(s);s.fragmentShader=WET_FN+ST_FN+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    vWG=vec3(modelMatrix[3].x-${OW2X}.,modelMatrix[3].y,modelMatrix[3].z)+mat3(modelMatrix)*wq.xyz;vWU=wn;vWL=position.y;vWY=vec3(position.xz,wq.y+modelMatrix[3].y-position.y);}`);
+    stUse(s);if(o.yard)s.uniforms.flT={value:flTex()};s.fragmentShader=WET_FN+ST_FN+(o.yard?FL_FN+FL_YARD:'')+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
     float wetK=smoothstep(.75,.95,normalize(vWU).y)*step(dot(vWG.xz,vWG.xz),2.5e8)${o.low?`*(1.-smoothstep(${o.low.toFixed(1)},${(o.low+.5).toFixed(1)},vWL))`:''};
-    if(wetK>0.){vec3 wv=vWG-(cameraPosition-vec3(${OW2X}.,0.,0.));float wd=length(wv);wv/=wd;
+    ${o.yard?`float yfp=max(fwidth(vWG.x),fwidth(vWG.z));${o.yard===1?'wetK*=smoothstep(.96,.985,normalize(vWU).y)*(abs(vWY.z)<3.||abs(vWY.z-64.)<3.||abs(vWY.z-96.)<3.?1.:0.);':''}if(wetK>0.)flYard(${o.yard===2?'vWG.xz':'vWY.xy'},vWG.xz,max(yfp,.004));`:''}
+    ${o.fl?`{vec3 wv=vWG-(cameraPosition-vec3(${OW2X}.,0.,0.));float wd=length(wv);wv/=wd;vec3 wu=normalize(vWU);
+      vec2 wa=texture2D(wetN,vWG.xz/210.).rg,wb=texture2D(wetN,vWG.zx/47.).rg;float pu=flW*wetK,wet=max(smoothstep(.34,.62,wa.x*.62+wb.y*.38)*.8,pu)*wetK,wf=pow(1.-clamp(-wv.y,0.,1.),4.);
+      vec2 wn=((texture2D(wetN,vWG.xz/73.).rg-.5)*(.009-.005*wet)+flN*(1.-pu)*.5)*(1.-smoothstep(80.,500.,wd));
+      vec3 al=flA*mix(1.,mix(.66,.30,pu),wet);${o.yard?'vec3 y0=min(diffuseColor.rgb,vec3(.06))*2.7+.03;diffuseColor.rgb=mix(diffuseColor.rgb,al*.16,wetK);':'diffuseColor.rgb=al*.16;'}roughnessFactor=mix(roughnessFactor,mix(.6,.25,pu),wet);
+      totalEmissiveRadiance+=stFace(vWG,wu)*${o.yard?'mix(y0,al*1.45,wetK)':'al*1.45'};
+      if(wetK>0.)totalEmissiveRadiance+=wetK*(wetMirror(vWG,wv,wet,wn)*(.13+1.05*wf)*(${o.key||o.yard?'.14+.2*wet+.6*pu':'.45+.55*wet'})+vec3(.017,.040,.050)*(.05+1.3*wf)*(.12+.88*wet)+stL(vWG+vec3(wv.x,0.,wv.z)*mix(9.,26.,wf),step(16.,vWG.y))*pu*(.012+.09*wf));}`:`if(wetK>0.){vec3 wv=vWG-(cameraPosition-vec3(${OW2X}.,0.,0.));float wd=length(wv);wv/=wd;
       vec2 wa=texture2D(wetN,vWG.xz/210.).rg,wb=texture2D(wetN,vWG.zx/47.).rg;float wet=smoothstep(.34,.62,wa.x*.62+wb.y*.38);
       vec2 wn=(texture2D(wetN,vWG.xz/73.).rg-.5)*(.009-.004*wet)*(1.-smoothstep(80.,500.,wd));
       float wf=pow(1.-clamp(-wv.y,0.,1.),4.);vec3 wm=wetMirror(vWG,wv,wet,wn);
       diffuseColor.rgb*=mix(1.,${o.k.toFixed(3)}*(1.-.35*wet),wetK);roughnessFactor=mix(roughnessFactor,mix(.62,.3,wet),wetK);
-      totalEmissiveRadiance+=wetK*(wm*(.13+1.05*wf)*(.55+.45*wet)+vec3(.017,.040,.050)*(.1+1.3*wf)*(.3+.7*wet))*${(o.r===undefined?1:o.r).toFixed(2)};}
-    ${o.av?'':`totalEmissiveRadiance+=stFace(vWG,normalize(vWU))*(min(diffuseColor.rgb,vec3(.06))*2.7+.03);`}`)
+      totalEmissiveRadiance+=wetK*(wm*(.13+1.05*wf)*(.55+.45*wet)+vec3(.017,.040,.050)*(.1+1.3*wf)*(.3+.7*wet))*${(o.r===undefined?1:o.r).toFixed(2)};}`}
+    ${o.av||o.fl?'':`totalEmissiveRadiance+=stFace(vWG,normalize(vWU))*(min(diffuseColor.rgb,vec3(.06))*2.7+.03);`}`)
       // the low sun would lay a grey veil over every flat face
-      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directSpecular*=1.-.92*wetK;reflectedLight.indirectSpecular*=1.-.55*wetK;')};
-  m.customProgramCacheKey=()=>ck+'|wet'+(o.key||'')+(o.av?'a':'')+(o.low||'')+o.k+(o.r===undefined?'':o.r);return m}
+      .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(o.fl&&!o.yard?'reflectedLight.directSpecular*=.08;reflectedLight.indirectSpecular*=.45;':'reflectedLight.directSpecular*=1.-.92*wetK;reflectedLight.indirectSpecular*=1.-.55*wetK;'))};
+  m.customProgramCacheKey=()=>ck+'|wet'+(o.key||'')+(o.av?'a':'')+(o.fl?'f':'')+(o.yard?'y'+o.yard:'')+(o.low||'')+o.k+(o.r===undefined?'':o.r);return m}
 // the fighters on the avenue, handed over once a frame
 function wetTick(){let n=0;if(CB.on||OW2W.on)for(const F of FIGHTERS){if(n>7)break;const P=F.P;if(!F.H.root.visible||F.wreck||P.pos.x<OW2X-OW2H)continue;const c=F.S&&F.S.color,car=P.mode==='car'&&!(P.K>.3);WET.u.wetF.value[n].set(P.pos.x-OW2X,P.pos.y,P.pos.z,car?2.6:7.4);
     const C=WET.u.wetC.value[n];C.setHex(0x14171a);n++}

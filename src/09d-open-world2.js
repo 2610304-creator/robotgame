@@ -14,9 +14,8 @@ const OW2={built:false,on:false,grp:null,bgrp:null,sky:null,lots:[],lod:[],blk:[
 function ow2Hash(i,j){let h=(i*374761393+j*668265263)^0x5bd1e995;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
 function ow2Noise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
   return lerp(lerp(ow2Hash(i,j),ow2Hash(i+1,j),u),lerp(ow2Hash(i,j+1),ow2Hash(i+1,j+1),u),v)}
-// roads in the showroom road's style: a dark deck with fine grain and glowing markings worked out from the piece's own size (box
-// geometry scaled per instance: x across, z along): cyan edge lines, an amber dashed centre line, white dashed lane lines; the
-// instance colour carries the tone (red) and the kind (green x 4): 0 two-way, 1 plain, 2 one-way, 3 street (clear at the crossings)
+// roads: the surface (09d6h) is worked out from the piece's own size (box geometry scaled per instance: x across, z along); the instance
+// colour carries the tone (red) and the kind (green x 4): 0 two-way, 1 plain, 2 one-way, 3 street (clear at the crossings), 5 a kerb or median
 // Precision: the city lies 100 km out, where a 32-bit number on the graphics card only holds steps of 8 mm. An instance matrix with
 // such a position makes every corner jump by that much as the camera moves, and thin plates flicker through each other. So each
 // instanced mesh gets a position near its pieces (worked out in 64 bit on the CPU) and its instance matrices are relative to it; the
@@ -27,16 +26,16 @@ function insAt(I,x,z){if(I.position.x===x&&I.position.z===z)return;I.position.se
 // interpolates over such a triangle is off by centimetres. So the depth of a level top is worked out per pixel from its height and
 // the view ray. The last centimetres of the side walls are lit like the top, so the step between two decks shows no dark line.
 const _rdV=new THREE.Vector4();
-function ow2RoadMat(){const m=new THREE.MeshStandardMaterial({color:0x1b212b,metalness:.3,roughness:.62,map:shRoadTex()});m.customProgramCacheKey=()=>'ow2road';
-  const V='varying vec3 vWP;varying vec2 vRL;varying vec2 vRS;varying float vUp;varying float vRH;\n#if __VERSION__>=300\nflat varying float vTop;flat varying vec4 vPJ;\n#else\nvarying float vTop;varying vec4 vPJ;\n#endif\n';
-  m.onBeforeCompile=s=>{s.uniforms.rdVP={get value(){return renderer.getCurrentViewport(_rdV)}};s.vertexShader=V+s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+function ow2RoadMat(){const m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:0,roughness:.85,envMapIntensity:.4});m.customProgramCacheKey=()=>'ow2road2';
+  const V='varying vec3 vWP;varying vec2 vRL;varying vec2 vRS;varying float vUp;varying float vRH;\n#if __VERSION__>=300\nflat varying float vTop;flat varying vec4 vPJ;flat varying float vSd;\n#else\nvarying float vTop;varying vec4 vPJ;varying float vSd;\n#endif\n';
+  m.onBeforeCompile=s=>{s.uniforms.flT={value:flTex()};s.uniforms.rdVP={get value(){return renderer.getCurrentViewport(_rdV)}};s.vertexShader=V+s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
     {mat4 im=mat4(1.);vec3 rs=vec3(1.);
     #ifdef USE_INSTANCING
     im=instanceMatrix;rs=vec3(length(instanceMatrix[0].xyz),length(instanceMatrix[1].xyz),length(instanceMatrix[2].xyz));
     #endif
     vWP=${OW_WP};vRL=vec2(position.x*rs.x,position.z*rs.z);vRS=rs.xz;vUp=normal.y;vRH=(.5-position.y)*rs.y;
-    vTop=abs(im[0].y)+abs(im[2].y)<1e-4?(modelMatrix*(im*vec4(transformed,1.))).y:-1e6;vPJ=vec4(1./projectionMatrix[0][0],1./projectionMatrix[1][1],projectionMatrix[2][0],projectionMatrix[2][1]);}`);
-    s.fragmentShader=V+'uniform vec4 rdVP;\nfloat rdL(float x,float c,float w,float f){return 1.-smoothstep(w*.5-f,w*.5+f,abs(x-c));}\n'+s.fragmentShader
+    vTop=abs(im[0].y)+abs(im[2].y)<1e-4?(modelMatrix*(im*vec4(transformed,1.))).y:-1e6;vSd=floor(fract(sin(dot(im[3].xz,vec2(12.9898,78.233)))*43758.5453)*997.)+.5;vPJ=vec4(1./projectionMatrix[0][0],1./projectionMatrix[1][1],projectionMatrix[2][0],projectionMatrix[2][1]);}`);
+    s.fragmentShader=V+'uniform vec4 rdVP;\n'+FL_FN+FL_ROAD+s.fragmentShader
       .replace('#include <logdepthbuf_fragment>',`float rdD=0.;
       #if defined(USE_LOGDEPTHBUF)&&defined(USE_LOGDEPTHBUF_EXT)
       rdD=vFragDepth;if(vUp>.5&&vTop>-1e5){float ry=dot(viewMatrix[1].xyz,vec3(((gl_FragCoord.xy-rdVP.xy)/rdVP.zw*2.-1.+vPJ.zw)*vPJ.xy,-1.)),t=(vTop-cameraPosition.y)/ry;if(t>0.)rdD=1.+t;}
@@ -45,22 +44,12 @@ function ow2RoadMat(){const m=new THREE.MeshStandardMaterial({color:0x1b212b,met
       #include <logdepthbuf_fragment>
       #undef vFragDepth`)
       .replace('#include <normal_fragment_begin>','#include <normal_fragment_begin>\nif(abs(vUp)<.5&&vRH<.03)normal=normalize(viewMatrix[1].xyz);')
-      .replace('#include <map_fragment>','{vec4 texelColor=texture2D(map,vWP.xz/8.);texelColor=mapTexelToLinear(texelColor);diffuseColor*=texelColor;}')
-      .replace('#include <color_fragment>',`#ifdef USE_INSTANCING_COLOR
-      diffuseColor.rgb*=vColor.r;float rdK=floor(vColor.g*4.+.5);
-      #else
-      float rdK=0.;
-      #endif`)
-      .replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-      if(vUp>.5&&rdK!=1.){float W=vRS.x,Lb=vRS.y,u=vRL.x,v=vRL.y,au=abs(u),fu=max(fwidth(u),.02),fv=max(fwidth(v),.02),W2=W*.5;
-        float clr=rdK==3.?step(Lb*.5-W,abs(v)):0.,eL=rdL(au,W2-1.4,.4,fu)*(1.-clr),
-          stop=rdK==3.?rdL(abs(v),Lb*.5-W-1.2,.7,fv)*step(au,W2-1.6):0.,dash=smoothstep(.5-fv/10.,.5+fv/10.,fract(v/12.)),cen=0.,ln=0.;
-        if(W>=10.){float nl=max(2.,2.*floor((W-3.2)/13.)),lw=(W-3.2)/nl;
-          if(rdK!=2.)cen=rdL(u,0.,.35,fu)*dash;else ln+=rdL(u,0.,.25,fu)*dash;
-          for(float k=1.;k<8.;k++){if(k>=nl*.5)break;ln+=rdL(au,k*lw,.25,fu)*dash;}}
-        cen*=1.-clr;ln=min(ln,1.)*(1.-clr);float far=clamp(max(fu,fv)*.6,0.,.8);
-        vec3 E=vec3(.25,.9,1.)*1.7*eL+vec3(1.,.62,.16)*1.6*cen+vec3(.85,.88,.92)*(ln*.9+stop*.8);E*=1.-far;
-        diffuseColor.rgb*=1.-min(1.,eL+cen+ln+stop)*.7;totalEmissiveRadiance+=E;}`)};return m}
+      .replace('#include <map_fragment>','')
+      .replace('#include <color_fragment>',`float rdK=0.,rdT=1.;
+      #ifdef USE_COLOR
+      rdT=vColor.r;rdK=floor(vColor.g*4.+.5);
+      #endif
+      if(vUp>.5){flRoad(vRL,vRS,rdK,floor(vSd),vWG);flA*=rdT/.9;}else flA=vUp<-.5?vec3(.05,.065,.095):rdK>4.?vec3(.07):vec3(.02);diffuseColor.rgb=flA;`)};return m}
 // shared kit for the map and the building assets: unit pieces scaled per instance, collected per chunk, shape and material and drawn
 // as one instanced mesh each; pieces put while K.lod is 1 go to small chunks that are shown only near the camera
 function ow2Kit(G,seed,flat){
@@ -73,7 +62,7 @@ function ow2Kit(G,seed,flat){
     OW2.MAT=[tri(0x5a5f66,.7,.45),M.glowC.clone(),M.glowA.clone(),M.glowR.clone(),tri(0xb07a30,.9,.3),tri(0x34425e,.6,.45),tri(0x7a3a2a,.55,.55),tri(0xa49e90,.4,.55),
       tri(0x161a20,.25,.68,shRoadTex()),M.glowW.clone(),(M.glowP||M.glowM||M.glowR).clone(),M.glowG.clone(),tri(0x2c4a34,.2,.8),tri(0x30343b,.6,.55),ow2RoadMat()];
     // whatever looks up is dark and wet (09d6f)
-    for(const i of[0,4,5,6,7,8,12,13,14])OW2.MAT[i]=wetMat(OW2.MAT[i],{k:i===4?.7:i===7?.3:.42});
+    for(const i of[0,4,5,6,7,8,12,13,14])OW2.MAT[i]=wetMat(OW2.MAT[i],i===14?{fl:1,k:1}:i===8?{fl:1,yard:2,k:.42}:{k:i===4?.7:i===7?.3:.42});
     // pieces: 0 box, 1 chamfered prism (15% corners), 2 regular octagon prism; unit size
     const shp=pts=>{const g=new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(([a,b])=>new THREE.Vector2(a,b))),{depth:1,bevelEnabled:false});g.rotateX(-PI/2);g.translate(0,-.5,0);return g};
     OW2.GEO=[new THREE.BoxGeometry(1,1,1),shp([[-.5,-.35],[-.35,-.5],[.35,-.5],[.5,-.35],[.5,.35],[.35,.5],[-.35,.5],[-.5,.35]]),shp([...Array(8)].map((_,i)=>{const a=PI/8+i*PI/4,r=.5/Math.cos(PI/8);return [Math.sin(a)*r,Math.cos(a)*r]}))]}
@@ -220,13 +209,14 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
             const [ax,,az]=W(a+e0,u,0),[bx,,bz]=W(a+e1,u,0);ramp(0,ax,az,hN(e0)+3.6,bx,bz,hN(e1)+3.6,.25,.25,.7);
             const E=[];for(let e=e0;e<e1-.01;e+=3)E.push(e);E.push(e1);for(const e of E){const [px,,pz]=W(a+e,u,0);box(0,px,hT(e)-.3,hN(e)+3.6,pz,.25,.25,.7,fa)}e0=d1+1.2+.5;if(d1>=D)break}}})}}
   yield;// ---- grand avenues: a plateau section on all eight; the even ones ramp down to the ground, the odd ones carry the skyways ----
+  const MD=[];// medians and kerbs of the wide roads, laid once the streets that cross them are known
   for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=3300,P=r=>[cx+ux*r,cz+uz*r];
-    const lane=(ra,rb,y)=>{const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.35,90]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);strip(4,ax,az,bx,bz,y+.3,y+.5,3);for(const e of[-1,1])strip(2,ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,y+.3,y+.45,1)};
+    const lane=(ra,rb,y)=>{const kb=(x0,z0,x1,z1,h,w,t)=>y>1?strip(14,x0,z0,x1,z1,y+.3,y+h,w,t):MD.push([x0,z0,x1,z1,.3,h,w,t]);const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.35,90]);strip(14,ax,az,bx,bz,y,y+.35,90,.9);kb(ax,az,bx,bz,.62,3,5.9);for(const e of[-1,1])kb(ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,.6,1,5.8)};
     lane(700,R0,TOP);if(k%2){lane(OW2.stair[2]-2,r1,0);continue}lane(R1,r1,0);OW2.sl.push([...P(R0),TOP+.35,...P(R1),.35,45]);
     const RT=TOP,HM=(TOP+.7)/2-2.07,L=Math.hypot(R1-R0,RT),tl=Math.atan2(RT,R1-R0),[mx,mz]=P((R0+R1)/2);/* its surface runs from the plateau's avenue to the one below, no lip at either end */box(14,mx,HM-2,HM+2.05,mz,90,L,.9,a+PI,-tl);
     for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,HM+2,HM+5.6,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,HM,HM+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
     for(let r=R0+150;r<R1;r+=160){const [px,pz]=P(r),h=TOP*(R1-r)/(R1-R0)-3;prism(0,px,0,h,pz,50,12,.55,a);prism(4,px,h-1.5,h+.08,pz,54,14,1,a)}}
-  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.32:.3,70]);strip(14,ax,az,bx,bz,0,i%2?.32:.3,70,.9);strip(2,ax,az,bx,bz,.3,.5,2)}
+  for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.32:.3,70]);strip(14,ax,az,bx,bz,0,i%2?.32:.3,70,.9);MD.push([ax,az,bx,bz,.28,.62,2,5.9])}
   yield;// ---- skyways: from the plateau edge down to 64 m, level across the city, down to the ground past it; piers clear of the expressways
   // (over the stands they rise through the rows, as the avenue ramps' do) ----
   for(let k=1;k<AV;k+=2){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),P=r=>[cx+ux*r,cz+uz*r],W=34;
@@ -296,6 +286,12 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
           if(ub-ua>=10&&vb-va>=10){const [qx,qz]=W((ua+ub)/2,(va+vb)/2);lot({...zb,kind:'under',x:qx,z:qz,w:ub-ua,d:vb-va,base:0,hMin:12,hMax:E-6,cap:true}).used=cut}
           if(!C.hub&&!C.open)lot({...zb,kind:kindOf(D.t,w,d),x:lx,z:lz,w,d,base:E,hMin,hMax}).used=cut}
         else lot({...zb,kind:kindOf(D.t,w,d),x:lx,z:lz,w,d,base:y0,hMin:C.well?E+30:hMin,hMax:C.well?Math.max(hMax,E+60):hMax})}}}
+  yield;// ---- medians and kerbs of the wide roads: open wherever another road crosses ----
+  for(const [ax,az,bx,bz,y0,y1,w,t] of MD){const L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,C=[];
+    for(const r of OW2.rd){if(r[5]>1)continue;const l=Math.hypot(r[2]-r[0],r[3]-r[1])||1,dx=(r[2]-r[0])/l,dz=(r[3]-r[1])/l;if(Math.abs(ux*dz-uz*dx)<.2)continue;const hl=l/2,hw=(r[7]||r[4])/2+1.5,mx=(r[0]+r[2])/2-ax,mz=(r[1]+r[3])/2-az;
+      if(Math.abs(mx*uz-mz*ux)>hl+hw)continue;// the stretch of the median inside the other road's rectangle
+      let a=0,b=L;for(const [p,q,h] of[[ux*dx+uz*dz,mx*dx+mz*dz,hl],[ux*dz-uz*dx,mx*dz-mz*dx,hw]]){if(Math.abs(p)<1e-6){if(Math.abs(q)>h)b=-1;continue}const u=(q-h)/p,v=(q+h)/p;a=Math.max(a,Math.min(u,v));b=Math.min(b,Math.max(u,v))}if(b>a)C.push([a,b])}
+    C.sort((p,q)=>p[0]-q[0]);let s=0;const lay=(p,q)=>{if(q-p>4)strip(14,ax+ux*p,az+uz*p,ax+ux*q,az+uz*q,y0,y1,w,t)};for(const [a,b] of C){lay(s,a);s=Math.max(s,b)}lay(s,L)}
   yield;// ---- bridges: parcels under them are capped below the deck; piers stand on parcels the bridge crosses, about every 110 m ----
   // a bridge meets the skyway where it is: level at 64 m, or on its descent from the plaza (yc, the level height, still caps what stands beneath)
   for(const B of BR){B.by=skY(B.t);const dx=B.bx-B.ax,dz=B.bz-B.az,L2=dx*dx+dz*dz;

@@ -14,7 +14,7 @@ const OW2B_H={core:2000,slab:260,mid:170,old:70,ind:220,hab:230,park:50};
 // far version: four merged materials (painted metal, matte, glow, sign) plus the interior-mapped glass
 function ow2BFar(L){const MP=shMatsP(),G={};if(!OW2BL.FM)OW2BL.FM={a:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.72,roughness:.42}),b:new THREE.MeshStandardMaterial({vertexColors:true,metalness:.08,roughness:.85}),
     g:new THREE.MeshBasicMaterial({vertexColors:true,toneMapped:false}),r:MP.room,w:MP.win,s:MP.sign};
-  if(!OW2BL.FM.a.wet)for(const k of['a','b']){const m=OW2BL.FM[k]=wetMat(OW2BL.FM[k],{k:.13,low:5});m.wet=true}// yards and slabs at a building's foot
+  if(!OW2BL.FM.a.wet)for(const k of['a','b']){const m=OW2BL.FM[k]=wetMat(OW2BL.FM[k],{k:.13,low:5,fl:1,yard:1});m.wet=true}// yards and slabs at a building's foot
   for(const m of L.parts[0].mats){const n=m.m,mt=MP[n]||MP.gun,k=n.startsWith('glow')?'g':n==='room'?'r':n==='win'?'w':(n==='sign'||n==='holo')?'s':n==='glass'?'a':(mt.metalness>=.5?'a':'b');
     const c=n==='glass'?new THREE.Color(0x1a2634):mt.color.clone().multiplyScalar(k==='g'?1:n==='conc'||n==='curb'?.62:.85);(G[k]=G[k]||[]).push([shGeo(L,m),c])}
   const out=[];for(const k in G){let nv=0,ni=0;for(const [g] of G[k]){nv+=g.attributes.position.count;ni+=g.index.count}
@@ -80,7 +80,7 @@ function*ow2BldPlan(){const t0=performance.now(),D=shData().B,TI={},T=OW2BL.T,P=
     I.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);G.add(I);return I};
   for(const t of T){if(!t.n)continue;yield;const c0=Math.min(t.n,40),c1=Math.min(t.n,1500);t.A0=new THREE.InstancedBufferAttribute(new Float32Array(c0*16),16);t.A1=new THREE.InstancedBufferAttribute(new Float32Array(c1*16),16);
     t.A0.setUsage(THREE.DynamicDrawUsage);t.A1.setUsage(THREE.DynamicDrawUsage);t.c0=c0;t.c1=c1;t.M0=[];t.M1=t.far.map(([g,m])=>mk(g,m===OW2BL.FM.a||m===OW2BL.FM.b?old(m):m,t.A1,c1));
-    const B=D[t.bl];for(const part of B.parts)for(const m of part.mats){let g=shGeo(B,m);if(part.n!==B.name){g=g.clone();g.translate(part.p[0],part.p[1],part.p[2])}t.M0.push(mk(g,old(/^(conc|curb|asph|tar)$/.test(m.m)?WM[m.m]||(WM[m.m]=wetMat(MP[m.m],{k:.13,low:5})):MP[m.m]||MP.gun),t.A0,c0))}
+    const B=D[t.bl];for(const part of B.parts)for(const m of part.mats){let g=shGeo(B,m);if(part.n!==B.name){g=g.clone();g.translate(part.p[0],part.p[1],part.p[2])}t.M0.push(mk(g,old(/^(conc|curb|asph|tar)$/.test(m.m)?WM[m.m]||(WM[m.m]=wetMat(MP[m.m],{k:.13,low:5,fl:1,yard:1})):MP[m.m]||MP.gun),t.A0,c0))}
     t.R=Math.min(OW2BL.R1,Math.max(1300,650+t.h*4+t.r));t.R0=OW2BL.R0+t.r}
   OW2BL.stat={types:T.length,placed:P.length,bridges:XB.length,ms:Math.round(performance.now()-t0)}}
 // refill the instance lists when the camera has moved or turned (or every half second)
