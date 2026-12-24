@@ -17,3 +17,5 @@ How they are made (paths at the top of the scripts point at a scratch folder `S`
 
 After any change to a panel, armour piece or joint body: repeat from 1. Allowed contacts are only mounts set into the body they sit on
 (wheel arm on the back plate, joint balls in their sockets).
+
+Moving: `fd.js page out.json type loco 0_.9_-.9` and `... type rstr 1_.5_-1` (also in `fdw.js` with the weapon out). `evalall.py group i/n [clips]` tests every solved frame again after a change of `yield.json`; `room.py body i/n clip,clip` measures only these clips.

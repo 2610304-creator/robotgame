@@ -16,3 +16,11 @@
 ## Standing (V336)
 Plain and upright, knees and arms straight, on purpose (the big hero / thug / villain poses were asked to go): `HERO`, `THUG`, `VILLAIN` in `clips.py` differ only slightly, `fight` is the same as `idle`. `python3 bake.py idle fight` bakes only these.
 The joint covers (`chest|waist`) are measured against the standing pose; after a change of `idle` compare them with the older standing pose before trusting the number.
+
+## Moving (V338)
+`GAITS` / `HEAVY` in `clips.py` drive one model for walk, run, sprint and back: planted feet move at the body's speed and roll heel - sole - toe, the swinging leg is a curve that meets the planted leg's speed at both ends, the body sinks into the standing leg and flies in a parabola, pelvis and shoulders turn against each other, elbows drive back.
+- `stop`: let go of the stick above 0.42 of the run speed; `F.stopM` mirrors it so the foot that was coming down brakes.
+- `jump`, `leap`: run on the vertical speed, 0 = take-off, .5 = top, 1 = touch-down; `leap` comes in with the forward speed, and the run goes on with the foot that lands. `dip`: knees giving after a landing, mixed over standing or running.
+- `src/19-pose-transform.js` tips the whole body about its feet towards the push it gets (`bodyLean`, `LEAN`): starts, stops, bends. Everything above the ankles moves as one, so it cannot make parts meet.
+- `view/plot.py walk,run 0 out.png` stick figures and joint curves; `view/loco.js`, `view/act.js` filmstrips in the game.
+- Slabshot's shoulder caps meet the chest beyond .4 of arm spread: keep `ab` low in `HEAVY`.

@@ -75,158 +75,126 @@ def expand(c):
 
 
 # ---------------------------------------------------------------- locomotion (generated keys, IK feet planted on the ground)
+# One model for every gait. Right foot strikes at c = 0, left at c = .5.
+# - a planted foot moves back at exactly the body's speed (no skating) and rolls heel - sole - toe
+# - the swinging leg is a curve of thigh and knee angles that starts and ends with the speed the planted leg has, so the foot is
+#   already moving back when it touches down
+# - the body is a spring on the ground (sinks into the standing leg) and a thrown weight in the air (parabola)
+# - pelvis: turns with the legs, drops on the free side, shifts over the standing foot; the shoulders turn against it a little later;
+#   the chest nods into every landing; the arms drive from the shoulder with the elbow behind the body at the back of the swing
 GAITS = {
-    # stride S (one full cycle, two steps), duty (stance share), contact ahead of the hip, swing lift, toe-off/heel-strike pitch,
-    # hip drop and bob, pelvis yaw / list / sway, chest counter-turn, forward lean, arm swing, elbow bend, shoulder abduction
-    'walk':   dict(S=3.8, duty=.6, zc=.9, lift=.3, pto=.5, phs=-.22, h0=.07, bob=.05, yaw=.07, lst=.025, sway=.04, cc=.11, lean=.04, dmin=.86,
-                   arm=.34, el=(.28, .22), ab=.2, knee=.15),
-    'run':    dict(S=7.4, duty=.25, zc=.75, lift=.72, pto=.62, phs=-.05, h0=.14, bob=.06, yaw=.07, lst=.03, sway=.02, cc=.14, lean=.3, tmax=1.1, tland=.6, kmax=1.25,
-                   arm=.62, el=(1.4, .15), ab=.22, knee=.3),
-    'sprint': dict(S=10.2, duty=.2, zc=.8, lift=.92, pto=.72, phs=-.02, h0=.24, bob=.08, yaw=.08, lst=.03, sway=.015, cc=.16, lean=.32, tmax=.9, tland=.55, kmax=1.2,
-                   arm=.95, el=(1.55, .1), ab=.22, knee=.38),
+    # S stride (one cycle, two steps), beta share on the ground, zc strike ahead of the hip, pto / phs toe-off / strike pitch, y0 hip drop, dep sink
+    # over the standing leg, bump flight height (walk: rise over the standing leg), th / kn swing knots (share of the swing, angle),
+    # yaw / lst / sway pelvis, cc shoulders, lean = (hips, waist, chest), nod, af / ab_ arm swing forward / back, el elbow (mid, more in front, less behind), ab
+    'walk':   dict(S=3.9, beta=.6, zc=.9, pto=.72, phs=-.28, y0=-.13, dep=.0, bump=.105, th=((.5, .28), (.8, .56)), kn=((.34, 1.02), (.72, .55)), trail=.0,
+                   yaw=.1, lst=.045, sway=.085, cc=.15, lean=(.03, .03, .05), nod=.018, af=.46, ab_=.36, a0=.0, el=(.42, .3, .2), ab=.2),
+    'run':    dict(S=9.0, beta=.235, zc=.86, pto=.72, phs=-.12, y0=-.19, dep=.13, bump=.13, th=((.13, -.62), (.38, .02), (.66, .98), (.82, .86)), kn=((.16, .86), (.42, 1.58), (.62, 1.3), (.84, .5)), trail=1,
+                   yaw=.12, lst=.045, sway=.05, cc=.2, lean=(.1, .16, .17), nod=.035, af=.72, ab_=.62, a0=.06, el=(1.42, .28, .3), ab=.24),
+    'sprint': dict(S=14.4, beta=.165, zc=.9, pto=.8, phs=-.06, y0=-.2, dep=.13, bump=.2, th=((.12, -.74), (.34, -.12), (.6, 1.12), (.8, 1.0)), kn=((.14, .8), (.38, 1.6), (.58, 1.42), (.82, .55)), trail=1,
+                   yaw=.15, lst=.05, sway=.035, cc=.22, lean=(.17, .2, .2), nod=.04, af=.95, ab_=.8, a0=.08, el=(1.5, .22, .38), ab=.25),
+    # backwards: the run's cousin played the other way round - short steps, toe first, upright, arms open for balance
+    'back':   dict(S=5.2, beta=.4, zc=.72, pto=.5, phs=-.08, y0=-.22, dep=.06, bump=.05, th=((.2, -.36), (.5, .24), (.76, .62)), kn=((.3, 1.05), (.6, .95), (.84, .5)), trail=1, rev=1,
+                   yaw=.07, lst=.04, sway=.06, cc=.1, lean=(.03, .06, .08), nod=.02, af=.36, ab_=.24, a0=-.12, el=(.95, .2, .15), ab=.34),
 }
-HEAVY = {  # slabshot: bigger, slower, wider; arms held out over the drums
-    'walk':   dict(S=4.0, duty=.64, lift=.26, h0=.07, bob=.07, yaw=.05, lst=.035, sway=.07, cc=.08, arm=.22, ab=.24, lean=.06),
-    'run':    dict(S=8.0, duty=.36, lift=.4, h0=.3, bob=.1, yaw=.03, lst=.03, sway=.04, cc=.05, arm=.45, ab=.26, lean=.14, tmax=.75, tland=.5, kmax=1.05, fx=.14),
-    'sprint': dict(S=10.6, duty=.27, lift=.5, h0=.38, bob=.12, yaw=.03, lst=.03, sway=.03, cc=.06, arm=.7, ab=.26, lean=.24, tmax=.68, tland=.5, kmax=1.05, fx=.14),
+HEAVY = {  # slabshot: wide, short in the air, sinks deep into every step, the trunk rolls over the standing leg; arms held out over the drums
+    'walk':   dict(S=3.8, beta=.64, zc=.92, y0=-.19, bump=.13, yaw=.07, lst=.05, sway=.13, cc=.09, lean=(.04, .02, .06), nod=.03, af=.3, ab_=.22, el=(.36, .2, .1), ab=.25, fx=.12),
+    'run':    dict(S=8.0, beta=.31, zc=.95, pto=.6, phs=-.16, y0=-.24, dep=.17, bump=.08, th=((.16, -.5), (.42, .05), (.7, .84), (.86, .74)), kn=((.2, .62), (.46, 1.08), (.66, .92), (.86, .46)),
+                   yaw=.06, lst=.05, sway=.11, cc=.08, lean=(.14, .02, .1), nod=.05, af=.5, ab_=.42, a0=.02, el=(1.3, .15, .2), ab=.28, fx=.14),
+    'sprint': dict(S=11.2, beta=.225, zc=.95, pto=.68, phs=-.12, y0=-.27, dep=.19, bump=.13, th=((.14, -.58), (.38, -.02), (.66, .92), (.84, .82)), kn=((.18, .62), (.44, 1.12), (.64, .96), (.86, .48)),
+                   yaw=.07, lst=.045, sway=.08, cc=.09, lean=(.23, .02, .11), nod=.06, af=.68, ab_=.55, a0=.04, el=(1.35, .15, .25), ab=.28, fx=.14),
+    'back':   dict(S=5.0, beta=.44, y0=-.17, dep=.04, bump=.03, kn=((.3, .86), (.6, .82), (.84, .5)), sway=.06, lst=.01, yaw=.03, lean=(.06, .02, .06), af=.26, ab_=.18, el=(.8, .15, .1), ab=.3, fx=.06),
 }
+TH, SH_ = 1.30, 1.49   # thigh and shin (Chugo units)
 
 
 def smooth(x): return x * x * (3 - 2 * x)
 
 
+def leg_ik(z, h):
+    """hip joint -> ankle offset (forward, down): thigh angle (forward +) and knee bend"""
+    d = min(math.hypot(z, h), .9995 * (TH + SH_))
+    kn = PI - math.acos(max(-1, min(1, (TH * TH + SH_ * SH_ - d * d) / (2 * TH * SH_))))
+    return math.atan2(z, h) + math.acos(max(-1, min(1, (TH * TH + d * d - SH_ * SH_) / (2 * TH * d)))), kn
+
+
+def spline(K, m0, m1):
+    """C1 curve through the knots, given end slopes; inner slopes from the neighbours, flat at turning points (no overshoot)"""
+    n = len(K); m = [m0] + [0] * (n - 2) + [m1]
+    for i in range(1, n - 1):
+        a = (K[i][1] - K[i - 1][1]) / (K[i][0] - K[i - 1][0]); b = (K[i + 1][1] - K[i][1]) / (K[i + 1][0] - K[i][0])
+        m[i] = 0 if a * b <= 0 else 2 * a * b / (a + b)
+    def f(x):
+        i = 0
+        while i < n - 2 and x > K[i + 1][0]: i += 1
+        h = K[i + 1][0] - K[i][0]; t = max(0, min(1, (x - K[i][0]) / h)); t2 = t * t; t3 = t2 * t
+        return (2 * t3 - 3 * t2 + 1) * K[i][1] + (t3 - 2 * t2 + t) * h * m[i] + (3 * t2 - 2 * t3) * K[i + 1][1] + (t3 - t2) * h * m[i + 1]
+    return f
+
+
 def loco(kind, heavy, k, legL=2.79):
-    g = dict(GAITS[kind]);
+    g = dict(GAITS[kind])
     if heavy: g.update(HEAVY[kind])
-    S, beta = g['S'], g['duty']; D = beta * S; zc = g['zc']; zto = zc - D
-    N = 24; keys = []
-    hipJ = 2.92  # hip joint height above the ground at rest (Chugo units)
+    S, beta = g['S'], g['beta']; D = beta * S; fx = g.get('fx', -.03); N = 32
 
-    def footq(u):
-        """ankle offset, pitch for a foot at local phase u (0 = heel strike)"""
-        if u < beta:  # stance: the sole is fixed on the ground while the body moves over it
-            a = u / beta; z = zc - D * a
-            if a < .12: p = g['phs'] * (1 - smooth(a / .12))
-            elif a < .62: p = 0
-            else: p = g['pto'] * smooth((a - .62) / .38)
-            return foot(-.03 + g.get('fx', 0), z, p)
-        s = (u - beta) / (1 - beta)
-        f0 = foot(-.03 + g.get('fx', 0), zto, g['pto']); f1 = foot(-.03 + g.get('fx', 0), zc, g['phs'])
-        if kind == 'walk':
-            zz = f0[2] + (f1[2] - f0[2]) * smooth(min(1, s * 1.08)); yy = g['lift'] * math.sin(PI * s) ** 1.3
-            p = g['pto'] * (1 - smooth(min(1, s * 2.5))) - .1 * math.sin(PI * s) + g['phs'] * smooth(s)
-        else:  # run swing laid out in joint space (thigh drives forward, knee folds then whips open), ankle from the leg's FK
-            a = b = legL / 2; top = legL - g['h0']
-            def fk(q):
-                # hip keeps extending just after toe-off (rear leg trails), passes vertical at mid-swing, peaks late, paws back to contact
-                ph = -.6 + (g['tmax'] + .6) * smooth(min(1, max(0, (q - .14) / .6))) - (g['tmax'] - g['tland']) * smooth(max(0, (q - .74) / .26))
-                # knee: folds through early swing (heel rises behind), peaks at mid-swing, stays folded while the thigh drives, opens before contact
-                kn = .4 + (g['kmax'] - .4) * smooth(min(1, q / .45)) if q < .6 else g['kmax'] + (.38 - g['kmax']) * smooth(min(1, (q - .6) / .32))
-                ps = ph - kn
-                return (a * math.sin(ph) + b * math.sin(ps), top - a * math.cos(ph) - b * math.cos(ps))
-            A0, A1, A = fk(0), fk(1), fk(s); w = smooth(s)
-            zz = A[0] + (1 - w) * (f0[2] - A0[0]) + w * (f1[2] - A1[0])
-            yy = max(0, A[1] + (1 - w) * (f0[1] - A0[1]) + w * (f1[1] - A1[1])) - (f0[1] + (f1[1] - f0[1]) * s)
-            p = g['pto'] * (1 - smooth(min(1, s * 3.0))) - .2 * math.sin(PI * s) + g['phs'] * smooth(s)  # toe comes up right after push-off
-        y0 = f0[1] + (f1[1] - f0[1]) * s
-        xo = -.03 + g.get('fx', 0) + .04 * math.sin(PI * s)
-        return (xo, y0 + yy, zz, p, 0)
+    def hipy(c):
+        d = c % .5
+        if kind == 'walk':   # over the standing leg like a stilt: highest half way, falls quickly into the next step
+            x = 2 * PI * ((d - (beta - .5) / 2) / .5)
+            return g['y0'] + g['bump'] * (.5 - .5 * math.cos(x + .3 * math.sin(x)))
+        if d < beta: return g['y0'] - g['dep'] * math.sin(PI * d / beta) ** 1.0
+        f = (d - beta) / (.5 - beta); return g['y0'] + g['bump'] * 4 * f * (1 - f)
 
+    def stance(u):
+        a = u / beta; z = g['zc'] - D * a
+        if a < .16: p = g['phs'] * (1 - smooth(a / .16))
+        elif a < .45: p = 0
+        else: p = g['pto'] * smooth((a - .45) / .55) if kind == 'walk' else g['pto'] * ((a - .45) / .55) ** 1.6
+        f = foot(fx, z, p); return f
+
+    def ang(u, c):   # leg angles of the planted foot at local phase u, cycle phase c
+        f = stance(u); return leg_ik(f[2], legL + hipy(c) - f[1])
+    e = beta * .02
+    f0, k0 = ang(beta, beta); fm, km = ang(beta - e, beta - e); f1, k1 = ang(0, 0); fp, kp = ang(e, e); T = 1 - beta
+    kt = .45 if g['trail'] else .8
+    phi = spline([(0, f0)] + list(g['th']) + [(1, f1)], kt * (f0 - fm) / e * T, .8 * (fp - f1) / e * T)
+    knee = spline([(0, k0)] + list(g['kn']) + [(1, k1)], max(-1, min(6, .7 * (k0 - km) / e * T)), max(-4, min(2, (kp - k1) / e * T)))
+    r0 = g['pto'] + (f0 - k0); r1 = g['phs'] + (f1 - k1)    # ankle: foot pitch seen from the shin
+    rel = spline([(0, r0), (.16, max(r0, .16)), (.5, .02), (.82, -.2), (1, r1)], 0, 0)
+
+    def footq(u, c):
+        if u < beta: return stance(u)
+        q = (u - beta) / T; a = phi(q); b = knee(q); ps = a - b; p = rel(q) - ps
+        z = TH * math.sin(a) + SH_ * math.sin(ps); y = legL + hipy(c) - TH * math.cos(a) - SH_ * math.cos(ps)
+        clr = foot(0, 0, p)[1] + (.05 if kind == 'walk' else .1) * math.sin(PI * q) ** .7
+        w = .12                                   # toe and heel stay clear of the ground (soft)
+        if y < clr + w: y = clr + w * math.exp((y - clr - w) / w) if y > clr - 1 else clr
+        s = math.sin(PI * q); y = y if q > .04 else y + (stance(beta)[1] - y) * (1 - q / .04)
+        return (fx + (.05 if heavy else .035) * s, y, z, p, 0)
+
+    cs = beta / 2 - .25; keys = []
     for i in range(N):
-        c = i / N; t = c
-        fR = footq(c % 1); fL = footq((c - .5) % 1)
-        # hips: walk is highest over the stance foot and lowest at double support; a run is lowest mid-stance, highest in flight
-        if kind == 'walk': hy = -g['h0'] + g['bob'] * (.5 - .5 * math.cos(4 * PI * (c - beta / 2 + .5)))
-        else: hy = -g['h0'] - g['bob'] * math.cos(4 * PI * (c - beta / 2))
-        # stay within reach of the planted foot (no straight-knee pops)
-        for f in (fR, fL):  # hip joint sits legL above the rest ankle (only a planted foot limits the hips; a swing foot just reaches)
-            if kind != 'walk' and f[1] > .05: continue
-            r = .985 * legL
-            hy = min(hy, math.sqrt(max(0, r * r - f[2] * f[2])) - legL + f[1])
-        # swing foot never tucks closer to the hip than dmin*legL (caps the knee bend: the shin plates must not fold into the thigh)
-        if 'dmin' in g:
-            dm = g['dmin'] * legL; fx = []
-            for f in (fR, fL):
-                top = legL + hy; dz = f[2]; d0 = math.sqrt(dz * dz + (top - f[1]) ** 2); w = .08 * legL
-                if f[1] > .02 and d0 < dm + w:  # soft limit: eases into dmin instead of a hard stop
-                    dn = dm + w * math.exp((d0 - dm - w) / w)
-                    if dn > abs(dz): f = (f[0], max(0.0, min(f[1], top - math.sqrt(dn * dn - dz * dz))), f[2], f[3], f[4])
-                fx.append(f)
-            fR, fL = fx
-        cs, sn = math.cos(2 * PI * c), math.sin(2 * PI * c)
-        armR = math.cos(2 * PI * (c - .5 - .04)); armL = -armR   # 1 = arm forward (opposite the leg)
-        fw = lambda a: max(0, a)
-        el0, el1 = g['el']
-        pose = dict(
-            hp=(g['sway'] * math.sin(2 * PI * (c - .06)), hy, 0),
-            hips=(.03 + g['lean'] * .25, -g['yaw'] * cs, g['lst'] * sn),
-            waist=(g['lean'] * .35, (g['yaw'] + g['cc']) * .45 * cs, -g['lst'] * .6 * sn),
-            chest=(g['lean'] * .45 + .02 * abs(cs), (g['yaw'] + g['cc']) * .55 * cs, -g['lst'] * .4 * sn),
-            shR=(-.06 - g['arm'] * armR * (1.15 if armR > 0 else .8), 0, g['ab']), shL=(-.06 - g['arm'] * armL * (1.15 if armL > 0 else .8), 0, g['ab']),
-            elR=-(el0 + el1 * fw(armR)), elL=-(el0 + el1 * fw(armL)),
-            fR=fR, fL=fL, knR=g['knee'], knL=g['knee'], ikR=1, ikL=1)
-        if kind != 'walk' and not heavy:  # run/sprint legs keyed as joint angles (runner key poses), hips set so the stance foot stays on the ground
-            fk = run_legs(kind, c)
-            for sd in 'RL':
-                v = fk.pop('arm' + sd); sw = .55 * g['arm'] * (v - .1) / .65
-                pose['sh' + sd] = (-.06 - sw * (1.15 if sw > 0 else .8), 0, g['ab']); pose['el' + sd] = -(g['el'][0] + g['el'][1] * max(0, sw))
-            pose.update(fk); pose['hips'] = (0, pose['hips'][1], pose['hips'][2])
-            pose['waist'] = (g['lean'] * .8, pose['waist'][1], pose['waist'][2]); pose['chest'] = (g['lean'] * .7, pose['chest'][1], pose['chest'][2])
-        keys.append((t, pose, 'B'))
-    if kind != 'walk' and not heavy:  # smooth the hip height around the loop (no per-frame jumps)
-        ys = [k_[1]['hp'][1] for k_ in keys]; n_ = len(ys)
-        for i, (t_, p_, e_) in enumerate(keys):
-            y = .25 * ys[i - 1] + .5 * ys[i] + .25 * ys[(i + 1) % n_]
-            p_['hp'] = (p_['hp'][0], min(ys[i], y), p_['hp'][2])
-    return clip(1.0, keys, loop=True, lag={'el': .03, 'neck': .02}, mirror=False, rate=60) | dict(stride=S * k, kind=kind)
-
-
-RUNK = {  # stance share, thigh forward at contact / back at toe-off, swing thigh peak, swing knee peak, stance knee give, flight bounce
-    'run':    dict(beta=.36, tc=.42, tt=.42, tmax=.8, kmax=1.7, kst=.3, bump=.07),
-    'sprint': dict(beta=.3, tc=.45, tt=.48, tmax=.95, kmax=1.8, kst=.34, bump=.09),
-}
-
-
-def run_leg(r, u):
-    # one leg at local phase u (0 = foot strike): forward thigh angle phi, knee bend, foot pitch (toe down +), on-ground flag
-    b = r['beta']
-    if u < b:
-        a = u / b
-        phi = r['tc'] - (r['tc'] + r['tt']) * a
-        kn = .4 + r['kst'] * math.sin(PI * a) - .12 * a
-        push = .55 * smooth(max(0, (a - .55) / .45))
-        return phi, kn, (phi - kn) + push, True, push
-    q = (u - b) / (1 - b)
-    phi = -r['tt'] - .1 * math.sin(PI * min(1, q / .3)) * (q < .3) 
-    if q >= .15:
-        phi = -r['tt'] + (r['tmax'] + r['tt']) * smooth(min(1, (q - .15) / .6)) - (r['tmax'] - r['tc']) * smooth(max(0, (q - .75) / .25))
-    kn = .28 + (r['kmax'] - .28) * smooth(min(1, q / .42)) if q < .58 else r['kmax'] + (.4 - r['kmax']) * smooth(min(1, (q - .58) / .38))
-    psi = phi - kn; w = smooth(max(0, (q - .55) / .45))  # relaxed foot through the swing, flat (heel a touch first) by contact
-    ft = (1 - w) * (.45 * psi + .35 * (1 - smooth(min(1, q / .3)))) + w * (psi - .08)
-    return phi, kn, ft, False, 0
-
-
-def run_legs(kind, c, a=1.395, b=1.395, legL=2.79):
-    r = RUNK[kind]
-    def height(phi, kn, push):  # hip joint height above the ankle's rest level when that foot is on the ground
-        return a * math.cos(phi) + b * math.cos(phi - kn) + push * .55 - legL
-    out = {}; hs = []
-    for S, u in (('R', c % 1), ('L', (c - .5) % 1)):
-        phi, kn, ft, on, push = run_leg(r, u)
-        out['th' + S] = (-phi, 0, -.02); out['kn' + S] = kn; out['ft' + S] = ft; out['ik' + S] = 0
-        if on: hs.append(height(phi, kn, push))
-    if hs: hy = min(hs)
-    else:  # flight: arc from the toe-off height to the next strike height
-        f = ((c % .5) - r['beta']) / (.5 - r['beta'])
-        p0 = run_leg(r, r['beta'] - 1e-4); p1 = run_leg(r, 0)
-        h0 = height(p0[0], p0[1], p0[4]); h1 = height(p1[0], p1[1], 0)
-        hy = h0 + (h1 - h0) * f + r['bump'] * math.sin(PI * f)
-    # arms swing against the legs: an arm is forward while the opposite thigh is forward
-    for S, o in (('R', 'L'), ('L', 'R')):
-        out['arm' + S] = -out['th' + o][0]
-    out['hp'] = (0, hy, 0)
-    return out
-
+        t = i / N; c = (beta - t) % 1 if g.get('rev') else t   # backwards: the same circle run the other way, the right foot touching down at t = 0
+        fR = footq(c % 1, c); fL = footq((c - .5) % 1, (c - .5) % 1); hy = hipy(c)
+        for f, u in ((fR, c % 1), (fL, (c - .5) % 1)):
+            if u <= beta: r = .988 * legL; hy = min(hy, math.sqrt(max(0, r * r - f[2] * f[2])) - legL + f[1])
+        sg = -1 if g.get('rev') else 1
+        s = math.cos(2 * PI * (c - cs)); sl = math.cos(2 * PI * (c - cs - .035 * sg)); st = math.cos(2 * PI * (c - beta / 2)); stl = math.cos(2 * PI * (c - beta / 2 - .05 * sg))
+        nod = g['nod'] * math.cos(4 * PI * (c - beta * .62)); hl, wl, cl = g['lean']; ch = g['yaw'] + g['cc']
+        def arm_(x, xl):    # x: 1 = forward; the elbow follows a little later, folds in front and opens behind
+            e0, ef, eb = g['el']; a = g['a0'] - (g['af'] * x if x > 0 else g['ab_'] * x)
+            return a, -(e0 + (ef * xl if xl > 0 else eb * xl)), g['ab'] + .05 * max(0, -x)
+        aR, eR, oR = arm_(-s, -sl); aL, eL, oL = arm_(s, sl)
+        keys.append((t, dict(
+            hp=(g['sway'] * st, hy, 0),
+            hips=(hl, -g['yaw'] * s, g['lst'] * st),
+            waist=(wl + nod * .4, ch * .45 * sl, -g['lst'] * .9 * stl),
+            chest=(cl + nod * .6, ch * .55 * sl, -g['lst'] * .7 * stl),
+            shR=(aR, 0, oR), shL=(aL, 0, oL), elR=eR, elL=eL,
+            fR=fR, fL=fL, knR=.4, knL=.4, ikR=1, ikL=1), 'B'))
+    ys = [p['hp'][1] for _, p, _ in keys]                       # where the reach held the hips down: eased in and out, never above
+    for i, (t, p, e_) in enumerate(keys):
+        w = [ys[(i + d) % N] for d in (-2, -1, 0, 1, 2)]; p['hp'] = (p['hp'][0], min(ys[i], (w[0] + 2 * w[1] + 3 * w[2] + 2 * w[3] + w[4]) / 9), 0)
+    return clip(1.0, keys, loop=True, lag={'neck': .02}, mirror=False, rate=60) | dict(stride=S * k, kind=kind)
 
 
 # ---------------------------------------------------------------- stairs (0.6 m up per metre); in the game 19b puts the feet on the real treads
@@ -580,15 +548,45 @@ def misc(hv, ty, k=1.0):
         (.35, P(st, arm('R', -2.9, .35, -.4), arm('L', -.2, -.3 * -1, -.9), chest=(-.12, 0, 0), neck=(-.2, 0, 0), hp=(0, .0, 0)), 'K'),
         (.9, P(arm('R', -2.95, .3, -.3), chest=(-.1, 0, 0)), 'B'),
         (1.4, P(arm('R', -2.9, .35, -.4), chest=(-.12, 0, 0)), 'B')], hold=True, mirror=False, gaze=False)
-    # jump: rising - lead knee drives up, arms swing up loosely; falling - legs reach for the ground, arms out for balance
-    C['jumpUp'] = clip(.2, [(0, P(both(-.15, .3, -.75), arm('R', -.55, .3, -.75), arm('L', .25, .3, -.75), ikR=0, ikL=0, thR=-1.05, knR=1.35, ftR=-.3,
-                                   thL=.25, knL=.55, ftL=.25, chest=(.08, 0, 0), neck=(-.05, 0, 0), _nog=1), 'B'),
-                              (.2, dict(thR=-1.1, knR=1.4), 'B')], hold=True, gaze=False)
-    C['jumpUpB'] = clip(.2, [(0, P(C['jumpUp']['keys'][0][1], arm('R', -.35, .38, -.25), arm('L', -.05, .38, -.25)), 'B'),
-                               (.2, dict(thR=-1.1, knR=1.4), 'B')], hold=True, gaze=False)
-    C['jumpFall'] = clip(.2, [(0, P(both(-.3, .55, -.45), ikR=0, ikL=0, thR=(-.55, 0, .1), knR=.6, ftR=-.15, thL=(-.2, 0, .1), knL=.4, ftL=-.1,
-                                     chest=(.05, 0, 0), _nog=1), 'B'), (.2, dict(thR=(-.5, 0, .1)), 'B')], hold=True, gaze=False)
-    C['jumpFallB'] = clip(.2, [(0, P(C['jumpFall']['keys'][0][1], both(-.1, .5, -.2)), 'B'), (.2, dict(thR=(-.5, 0, .1)), 'B')], hold=True, gaze=False)
+    # jump, on a clock of the vertical speed (0 = leaving the ground, .5 = the top, 1 = touching down): push off the straight legs, one knee
+    # drives up, both fold at the top, then the legs reach for the ground while the arms open. The lead side is R.
+    def J(t, aR, aL, tR, tL, sp, e='B', **kw):   # arms (x, out, elbow), legs (thigh, knee, foot), spine (hips, waist, chest) bends
+        h_, w_, c_ = sp
+        if hv: h_, w_, c_ = h_ + w_ * .8, 0, min(.15, c_ * .7)
+        ln = lambda q: ((q[0] * (.85 if hv else 1), 0, .08 if hv else .02), q[1] * (.8 if hv else 1), q[2])
+        (a, b, c), (d, g, h) = ln(tR), ln(tL); m = (lambda v: min(.38, v * .8)) if hv else (lambda v: v)   # slabshot's shoulder caps meet the chest beyond .4
+        return (t, P(arm('R', aR[0], m(aR[1]), aR[2]), arm('L', aL[0], m(aL[1]), aL[2]), ikR=0, ikL=0, thR=a, knR=b, ftR=c, thL=d, knL=g, ftL=h,
+                     hips=(h_, 0, 0), waist=(w_, 0, 0), chest=(c_, 0, 0), **kw), e)
+    C['jump'] = clip(1.0, [
+        J(0, (-.75, .3, -1.15), (-.55, .3, -1.05), (-.55, .75, .1), (.3, .18, .5), (.04, .0, .02)),
+        J(.2, (-.95, .34, -1.3), (.1, .32, -.8), (-1.12, 1.4, .05), (.24, .5, .4), (.06, .05, .08)),
+        J(.5, (-.35, .5, -.95), (-.1, .5, -.9), (-.95, 1.35, .0), (-.45, 1.05, .2), (.08, .12, .16)),
+        J(.78, (-.2, .62, -.7), (-.05, .62, -.7), (-.6, .72, -.1), (-.3, .62, -.05), (.05, .08, .1)),
+        J(1, (-.4, .55, -.75), (-.3, .55, -.75), (-.42, .42, -.12), (-.2, .34, -.1), (.03, .05, .06))], hold=True, mirror=False)
+    # a jump off a run: a long leap with the legs split, the rear leg folds through while the lead leg reaches out to land on
+    C['leap'] = clip(1.0, [
+        J(0, (.6, .28, -1.2), (-.95, .26, -1.6), (-1.1, 1.3, .0), (.55, .3, .6), (.14, .14, .14)),
+        J(.3, (.5, .36, -1.1), (-.85, .34, -1.45), (-1.15, 1.15, -.05), (.62, .62, .5), (.14, .15, .16)),
+        J(.6, (.2, .46, -1.0), (-.5, .46, -1.2), (-1.05, .85, -.15), (.4, 1.0, .4), (.12, .14, .16)),
+        J(1, (-.3, .4, -1.25), (.1, .4, -1.1), (-.7, .5, -.15), (-.05, 1.25, .2), (.1, .12, .14))], hold=True, mirror=False)
+    C['jumpB'] = clip(1.0, [(t, P(p, arm('R', *q), arm('L', *q)), e) for (t, p, e), q in zip(C['jump']['keys'],   # blades out: the arms hang wide of the legs
+                      [(-.15, .4, -.25), (-.2, .42, -.25), (-.1, .5, -.2), (-.1, .5, -.2), (-.12, .48, -.2)])], hold=True, mirror=False)
+    # pulling up out of a run: the lead foot digs in ahead of the body, the trunk stays behind, sinks, comes over the foot, and the rear
+    # foot steps up beside it into the standing pose. The feet move back at the speed the game's robot runs out.
+    fx_ = .12 if hv else .03; ko = 11.0; zr = lambda t: .1 + (.85 if hv else 1.0) * math.exp(-ko * (t - .06)); bk = (0, 0, 0)
+    sp = lambda a, b, c: dict(hips=(a + (b * .8 if hv else 0), 0, 0), waist=(0 if hv else b, 0, 0), chest=((min(.15, c * .7) if hv else c), 0, 0))
+    ab = .28 if hv else .3
+    fin = P(C['idle']['keys'][0][1]); keep = {q: fin[q] for q in ('hp', 'hips', 'waist', 'chest', 'shR', 'shL', 'elR', 'elL', 'fR', 'fL') if q in fin}
+    C['stop'] = clip(.62, [
+        (0, P(STAND, sp(.05, .12, .12), arm('R', .2, ab, -1.2), arm('L', -.6, ab, -1.4), hp=(0, -.24, -.05), fR=foot(fx_, zr(.06) + .12, -.3, y=.1), fL=foot(fx_, -1.05, .6)), 'O'),
+        (.06, P(sp(-.08, -.02, .02), arm('R', -.1, ab + .04, -1.15), arm('L', -.55, ab + .04, -1.3), hp=(.03, -.34, -.12), fR=foot(fx_, zr(.06), -.24), fL=foot(fx_, -.98, .7, y=.05)), 'O'),
+        (.13, P(sp(-.12, -.04, .04), arm('R', -.4, ab + .08, -1.1), arm('L', -.45, ab + .08, -1.1), hp=(.05, -.46, -.14), fR=foot(fx_, zr(.13)), fL=foot(fx_, -.72, .5, y=.16)), 'B'),
+        (.24, P(sp(.04, .08, .16), arm('R', -.35, ab + .06, -.95), arm('L', -.35, ab + .06, -.95), hp=(.05, -.42, -.04), fR=foot(fx_, zr(.24)), fL=foot(fx_, -.36, .15, y=.17)), 'B'),
+        (.36, P(sp(.05, .07, .12), arm('R', -.1, ab, -.6), arm('L', -.12, ab, -.6), hp=(.02, -.24, .0), fR=foot(fx_, .1), fL=foot(fx_, -.1, 0, y=.03)), 'B'),
+        (.62, P(keep), 'B')], hold=True, mirror=False)
+    # knees and trunk giving under a landing (blended over standing or running by the game)
+    C['dip'] = clip(.1, [(0, P(STAND, sp(.1, .14, .16), arm('R', .1, ab + (.1 if hv else .16), -.75), arm('L', .1, ab + (.1 if hv else .16), -.75), hp=(0, -.6, -.03),
+                               fR=foot(.2 if hv else .1, .2, yaw=.12), fL=foot(.2 if hv else .1, -.14, yaw=.12)), 'B'), (.1, dict(hp=(0, -.6, -.03)), 'B')], hold=True, mirror=False)
     # landing (time normalised to the landing stun; the game blends back to moving at 0.62)
     if hv:   # slabshot: wide deep stomp, torso upright, fists in front, head down into the impact
         lp = P(both(-.75, .6, -1.45), fR=foot(.42, .1, yaw=.25), fL=foot(.42, -.1, yaw=.25), chest=(.1, 0, 0), waist=(.05, 0, 0))
@@ -648,7 +646,7 @@ def make(skel, ty='speed'):
     hv = skel == 'mixer'
     legL = 3.4 if hv else 2.79; k = legL / 2.79
     C = {}
-    for kind in ('walk', 'run', 'sprint'):
+    for kind in GAITS:
         C[kind] = loco(kind, hv, k, 2.79)
     for kind in STAIRS: C[kind] = stairs(kind, hv, k, 2.79)
     C.update(hero_moves(hv))

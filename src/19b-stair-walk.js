@@ -60,7 +60,7 @@ const _srO={x:0,y:0,z:0};
 // both feet for this frame -> f.x/y/z (spot under the ankle, f.y = height of the sole's plane at the ankle), f.p pitch
 function stairFeet(F,S,dt){const P=F.P,v=Math.hypot(P.vel.x,P.vel.z),mv=v>.6,L=S.L,bk=F.back,rx=Math.cos(P.face),rz=-Math.sin(P.face),k=F.H.root.scale.y,up=S.slope;
   for(const s of[1,-1]){const f=S.f[s],o=S.f[-s],lat=s*(Math.abs(F.H.bn.th[s].position.x)+(F.H.MIX?.12:.0))*k,M=stairFoot(F.H)[s];let q=-1,u=0;
-    if(mv){const c=frac((P.cyc||0)+(s>0?0:.5));u=bk?frac(S.beta-c):c;if(u>=S.beta)q=(u-S.beta)/(1-S.beta)}
+    if(mv){const c=frac((P.cyc||0)+(s>0?0:.5));u=c;if(u>=S.beta)q=(u-S.beta)/(1-S.beta)}
     // (a foot left far behind, after a jump in place, starts under the hip again)
     if(Math.hypot(f.x-P.pos.x,f.z-P.pos.z)>1.6*L||Math.abs(f.y-S.y)>1.3*L){f.x=P.pos.x+rx*lat;f.z=P.pos.z+rz*lat;f.y=S.y;f.sw=false;f.p=0;f.ok=false}
     const begin=()=>{f.sw=true;f.t=0;f.q0=Math.max(0,q);f.x0=f.x;f.y0=f.y;f.z0=f.z;f.p0=f.p||0;f.x1=undefined;f.hl=null};
