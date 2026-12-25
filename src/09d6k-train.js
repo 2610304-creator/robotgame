@@ -2,11 +2,13 @@
 // Two slim girders on single piers: a ring line over the median of the boulevard at 2200 and four lines over the medians of the even avenues.
 // Models: tools/showroom-blender/b290_train.py (b290 pier, b291 / b293 cars, b292 one side of a station); the girders are drawn here along the curve.
 // tnPlan (called by stBuild once streets, buildings, towers and lamps are fixed) reads where the medians really stand (RN.solid) and sets the piers
-// on them, about 40 m apart, never in a crossing; a station moves along its line until its stairs meet no street, building or deck.
+// on them, about 40 m apart, never in a crossing. A station stands beside a main crossing: on the ring where the odd avenues cross it and at the main
+// streets 575 m to either side of the even ones, on the avenues at main streets and rings (TN.RS). Both its stairs come down on the crossing's side,
+// a few steps from the zebra stripes; to that end one half of a station is the mirror image of the other (p.m, geometry turned round in tnGeo).
 // Trains run to a timetable worked out once (place by time, tables of 1/4 s): no simulation. One draw call per model and distance, one for all girders,
 // one for all points of light. OW2.tst: feet of the stairs {x, z, yaw, side, line}; OW2.tob: ground they take [x, z, cos, sin, w/2, d/2].
 const TN={G:null,L:[],P:[],S:[],C:[],T:{},R0:210,R1:2600,OFF:4,VMAX:36,VC:25,ACC:1.25,DW:8,CAR:19.8,last:[1e9,0,0,0,0,0,0],fr:new THREE.Frustum(),pm:new THREE.Matrix4(),sp:new THREE.Sphere(),stat:null,
-  RC:120,R:2200,RAD:[3520,8300],RS:[3700,5400,7000],LO:420};
+  RC:120,R:2200,RAD:[3520,8300],RS:[4060,4800,6300,7800],LO:575,ROOF:20.85,clk:0};
 // colour, metalness, roughness; what glows
 const TN_COL={gun:[0x20252b,.5,.45],dark:[0x090c10,.55,.16],steel:[0x4b5359,.65,.38],conc:[0x55555a,0,.82],brass:[0xb8541a,.25,.42],panel:[0xa9b2b8,.3,.34],blue:[0x16394c,.4,.3],paintW:[0xa8a8a2,0,.6],paintY:[0xa67414,0,.62]},
   TN_GL={glowA:0xe08a38,glowC:0x3fb4c8,glowW:0xe6d6b8,glowR:0xc03a30,glowG:0x5a3a1e,glowM:0xb07f4c,holo:0xf2dcb4,glowP:0xffffff};
@@ -48,13 +50,16 @@ function*tnPlan(q){const t0=performance.now(),X=OW2X,Z=OW2Z,box=TW_OB,HS=300,st=
   // is there pavement at a place, m metres round it
   const pave=(x,z,m)=>(OW2.bh.get(Math.floor(x/300)*100000+Math.floor(z/300))||[]).some(i=>{const b=OW2.blk[i],c=Math.cos(b[2]),s=Math.sin(b[2]),dx=x-b[0],dz=z-b[1];return b[5]<1&&Math.abs(dx*c-dz*s)<b[3]/2-m&&Math.abs(dx*s+dz*c)<b[4]/2-m});
   for(const l of TN.L){l.c=tnPath(l,0);l.t=[tnPath(l,TN.OFF),tnPath(l,-TN.OFF)];l.st=[];const wide=l.ring?0:10,W=l.ring?35:45;yield;
-    // ---- stations: the wanted place, or the nearest one where both stairs stand clear ----
-    const want=l.ring?l.c.Q.filter(e=>!e.r).map(e=>[e.s+e.l/2+TN.LO,e.s+60,e.s+e.l-60]):TN.RS.map(r=>[r-TN.RAD[0],60,l.c.len-60]);
-    for(const [s0,a,b] of want){let done=false;for(let i=0;i<81&&!done;i++){const s=s0+(i%2?1:-1)*Math.ceil(i/2)*5;if(s<a||s>b||!tnMed(l,s-39,s+39))continue;if(i%6===5)yield;const [x,z,fx,fz]=tnAt(l.c,s),ya=Math.atan2(-fx,-fz),c=Math.cos(ya),sn=Math.sin(ya),at=(u,v,h)=>[x+X+h*(u*c+v*sn),z+Z+h*(-u*sn+v*c)];
+    // ---- stations: beside the wanted crossing (a gap in the median), on the side and at the distance where both stairs stand clear ----
+    const M=tnMed(l),GP=[];for(let i=1;i<M.length;i++)if(M[i][0]-M[i-1][1]>32)GP.push([M[i-1][1],M[i][0]]);
+    const want=l.ring?l.c.Q.filter(e=>!e.r).flatMap((e,k)=>k%2?[e.s+e.l/2]:[e.s+e.l/2-TN.LO,e.s+e.l/2+TN.LO]):TN.RS.map(r=>r-TN.RAD[0]);
+    for(const w0 of want){let done=false;const g=GP.reduce((a,b)=>Math.abs((a[0]+a[1])/2-w0)<Math.abs((b[0]+b[1])/2-w0)?a:b);
+      // e: which way the crossing lies from the station along the line
+      for(let i=0;i<60&&!done;i++){const e=i%2?1:-1,o=39+(i>>1)*4,s=e<0?g[1]+o:g[0]-o;if(s<60||s>l.c.len-60||!tnMed(l,s-39,s+39))continue;if(i%6===5)yield;const [x,z,fx,fz]=tnAt(l.c,s),ya=Math.atan2(-fx,-fz),c=Math.cos(ya),sn=Math.sin(ya),at=(u,v,h)=>[x+X+h*u*c-e*v*sn,z+Z-h*u*sn-e*v*c];
         let ok=!road(l,box(x+X,z+Z,ya,4.4,80),60);
-        for(const h of[1,-1]){if(!ok)break;const p=at(W+9,-29.5,h),g=at(W+5.2,-26,h),B=box(p[0],p[1],ya,17,47);/* 17 m of pavement: the stairs, a way past them and 11 m before their foot */if([-12,-27,-43,-51].some(v=>!pave(...at(39.3+wide,v,h),2))||road(l,B,60)||OW2.CAN.some(e=>TW_LAP(B,box((e[0]+e[2])/2,(e[1]+e[3])/2,Math.atan2(e[2]-e[0],e[3]-e[1]),76,Math.hypot(e[2]-e[0],e[3]-e[1]))))||solid(box(g[0],g[1],ya,11,38),40,1.4,15.8))ok=false}
-        if(!ok||solid(box(x+X,z+Z,ya,46,92),60,8.5,25))continue;done=true;l.st.push(s);st.shift.push(Math.round(s-s0));
-        for(const h of[1,-1]){const y2=ya+(h<0?PI:0);TN.S.push({x,z,ya:y2,c:Math.cos(y2),s:Math.sin(y2),w:wide,l});const f=at(39.3+wide,-41.2,h),o=at(40+wide,-24.3,h);OW2.tst.push({x:f[0],z:f[1],yaw:y2,side:h,line:l.n,w:6,ring:!!l.ring});OW2.tob.push(box(o[0],o[1],y2,10.4,33.4))}}
+        for(const h of[1,-1]){if(!ok)break;const p=at(W+9,-29.5,h),q=at(W+5.2,-26,h),B=box(p[0],p[1],ya,17,47);/* 17 m of pavement: the stairs, a way past them and 11 m before their foot */if([-12,-27,-43,-51].some(v=>!pave(...at(39.3+wide,v,h),2))||road(l,B,60)||OW2.CAN.some(e=>TW_LAP(B,box((e[0]+e[2])/2,(e[1]+e[3])/2,Math.atan2(e[2]-e[0],e[3]-e[1]),76,Math.hypot(e[2]-e[0],e[3]-e[1]))))||solid(box(q[0],q[1],ya,11,38),40,1.4,15.8))ok=false}
+        if(!ok||solid(box(x+X,z+Z,ya,46,92),60,8.5,29))continue;done=true;l.st.push(s);st.shift.push(o);
+        for(const h of[1,-1]){const y2=ya+(h<0?PI:0),m=e*h;TN.S.push({x,z,ya:y2,c:Math.cos(y2),s:Math.sin(y2),w:wide,l,m});const f=at(39.3+wide,-41.2,h),o=at(40+wide,-24.3,h);OW2.tst.push({x:f[0],z:f[1],yaw:m<0?y2+PI:y2,side:h,line:l.n,w:6,ring:!!l.ring});OW2.tob.push(box(o[0],o[1],y2,10.4,33.4))}}
       if(!done)st.miss++}
     l.st.sort((p,q)=>p-q);yield;
     // ---- piers: on the median's stone between the stations ----
@@ -67,12 +72,12 @@ function*tnPlan(q){const t0=performance.now(),X=OW2X,Z=OW2Z,box=TW_OB,HS=300,st=
     for(const [s,o] of K)if(!o){const [x,z,fx,fz]=tnAt(l.c,s),m=tnAxis(l,x,z),ya=Math.atan2(-fx,-fz),B=box(m[0]+X,m[1]+Z,ya,3.4,4.4);if(solid(B,4,1.4,11)){(st.blocked=st.blocked||[]).push(l.n+'@'+Math.round(s));continue}TN.P.push({x:m[0],z:m[1],c:Math.cos(ya),s:Math.sin(ya),ya});OW2.tob.push(B)}}
   yield;st.piers=TN.P.length;st.stations=TN.S.length/2;
   // lamps that stand where stairs, piers or bridges come down make way
-  const g=new Map(),L=[...OW2.tob];for(const p of TN.S){const u=26+p.w/2;L.push(box(p.x+X+u*p.c-12*p.s,p.z+Z-u*p.s-12*p.c,p.ya,24+p.w,11))}
+  const g=new Map(),L=[...OW2.tob];for(const p of TN.S){const u=26+p.w/2;L.push(box(p.x+X+u*p.c-12*p.m*p.s,p.z+Z-u*p.s-12*p.m*p.c,p.ya,24+p.w,11))}
   for(const o of L)for(let i=Math.floor((o[0]-40)/100);i<=Math.floor((o[0]+40)/100);i++)for(let j=Math.floor((o[1]-40)/100);j<=Math.floor((o[1]+40)/100);j++){const k=i*1e5+j;if(!g.has(k))g.set(k,[]);g.get(k).push(o)}
   const n0=ST.R.length;ST.R=ST.R.filter(r=>{if(!r.m)return true;const N=g.get(Math.floor(r.x/100)*1e5+Math.floor(r.z/100));if(!N)return true;const b=box(r.x+r.dx*1.6,r.z+r.dz*1.6,Math.atan2(-r.dz,r.dx),6.4,2.6);return!N.some(o=>TW_LAP(o,b))});st.lampsOff=n0-ST.R.length;st.plan=Math.round(performance.now()-t0)}
 // ---- light on the ground: under the stations (street light picture and wet streaks, see prLights) ----
-function tnLights(add){for(const p of TN.S){const X=(u,v)=>p.x+u*p.c+v*p.s,Z=(u,v)=>p.z-u*p.s+v*p.c;for(const v of[-30,0,30])add(X(12,v),Z(12,v),30,0,[1,.84,.62],.55,.04);add(X(39+p.w,-14),Z(39+p.w,-14),24,0,[1,.7,.4],.5,.04);add(X(40+p.w,-40),Z(40+p.w,-40),17,0,[.45,.86,1],.55,.04);
-  for(const [u,v,h,hh,w,c] of[[9,-24,23.6,.5,1.8,[.3,.25,.18]],[9,24,23.6,.5,1.8,[.3,.25,.18]],[44+p.w,-39.6,7.6,2,.8,[.2,.62,.72]]])ST.R.push({x:X(u,v)+OW2X,z:Z(u,v)+OW2Z,dx:0,dz:0,h,fl:0,c,w,hh,m:false,p:true})}}
+function tnLights(add){for(const p of TN.S){const X=(u,v)=>p.x+u*p.c+v*p.s,Z=(u,v)=>p.z-u*p.s+v*p.c,m=p.m;for(const v of[-30,0,30])add(X(12,v),Z(12,v),30,0,[1,.84,.62],.55,.04);add(X(39+p.w,-14*m),Z(39+p.w,-14*m),24,0,[1,.7,.4],.5,.04);add(X(40+p.w,-40*m),Z(40+p.w,-40*m),17,0,[.45,.86,1],.55,.04);
+  for(const [u,v,h,hh,w,c] of[[12.4,-29*m,23.4,.5,1.8,[.3,.25,.18]],[12.4,24*m,23.4,.5,1.8,[.3,.25,.18]],[44+p.w,-39.6*m,7.6,2,.8,[.2,.62,.72]]])ST.R.push({x:X(u,v)+OW2X,z:Z(u,v)+OW2Z,dx:0,dz:0,h,fl:0,c,w,hh,m:false,p:true})}}
 // ---- timetables: place on the line at even steps of time ----
 function tnTable(len,stops,slow,loop){const n=Math.round(len/2),d=len/n,V=new Float64Array(n+1),A=2*TN.ACC*d,at=new Set(stops.map(s=>Math.round(s/d)));for(let i=0;i<=n;i++)V[i]=at.has(i)?0:slow(i*d)**2;
   for(let r=0;r<(loop?2:1);r++){for(let i=1;i<=n;i++)V[i]=Math.min(V[i],V[i-1]+A);for(let i=n-1;i>=0;i--)V[i]=Math.min(V[i],V[i+1]+A);if(loop)V[0]=V[n]=Math.min(V[0],V[n])}
@@ -82,19 +87,19 @@ function tnTable(len,stops,slow,loop){const n=Math.round(len/2),d=len/n,V=new Fl
   return{S,T:t,N}}
 const tnS=(b,t)=>{const f=t/b.T*b.N,a=Math.min(b.N-1,Math.floor(f));return b.S[a]+(b.S[a+1]-b.S[a])*(f-a)};
 function tnTrains(){for(const l of TN.L){if(l.ring)for(const j of[0,1]){const p=l.t[j],L=p.len,B=p.Q.filter(e=>e.r).map(e=>[e.s,e.s+e.l]),slow=s=>{const u=j?L-s:s;return B.some(([a,b])=>u>a-42&&u<b+42)?TN.VC:TN.VMAX},
-        b=tnTable(L,l.st.map(s=>{const i=l.c.Q.findIndex(e=>s>=e.s&&s<e.s+e.l),u=p.Q[i].s+s-l.c.Q[i].s;return j?L-u:u}),slow,true);for(let i=0;i<8;i++)TN.C.push({p,b,off:(i+j*.47)/8*b.T,back:j,s0:0})}
+        b=tnTable(L,l.st.map(s=>{const i=l.c.Q.findIndex(e=>s>=e.s&&s<e.s+e.l),u=p.Q[i].s+s-l.c.Q[i].s;return j?L-u:u}),slow,true);bx=tnTable(L,[],slow,true);for(let i=0;i<8;i++)TN.C.push({p,b,bx,o:(i+j*.47)/8,off:(i+j*.47)/8*b.T,back:j,s0:0})}
     // avenues: one train to a girder, there and back
     else if(l.st.length>1){const a=l.st[0],b=tnTable(l.st[l.st.length-1]-a,l.st.map(s=>s-a),()=>TN.VMAX,false),T2=2*(b.T+TN.DW/2);for(const j of[0,1])TN.C.push({p:l.t[j],b,off:(j*.5+l.k*.11)*T2,T2,s0:a})}}}
 // place of a train's middle now; TN.dir: which way it goes
-function tnWhere(q){if(q.T2){let t=(time+q.off)%q.T2;TN.dir=1;if(t>=q.T2/2){t=q.T2-t;TN.dir=-1}return q.s0+tnS(q.b,Math.min(t,q.b.T))}const s=tnS(q.b,(time+q.off)%q.b.T);TN.dir=q.back?-1:1;return q.back?q.p.len-s:s}
+function tnWhere(q){if(q.T2){let t=(TN.clk+q.off)%q.T2;TN.dir=1;if(t>=q.T2/2){t=q.T2-t;TN.dir=-1}return q.s0+tnS(q.b,Math.min(t,q.b.T))}const b=CB.tr&&q.bx||q.b,s=tnS(b,(TN.clk+q.o*b.T)%b.T);TN.dir=q.back?-1:1;return q.back?q.p.len-s:s}
 // ---- drawing ----
 // the light in a train's windows by height: dim at the sill, bright under the ceiling
 const TN_WL=[[15.2,.20,.10,.05],[15.85,.42,.25,.13],[17.6,.82,.62,.40],[18.05,1,.93,.78],[99,1,.93,.78]],TN_WIN=(y,C,k)=>{let i=0;while(i<3&&y>TN_WL[i+1][0])i++;const a=TN_WL[i],b=TN_WL[i+1],f=clamp((y-a[0])/(b[0]-a[0]),0,1);for(let j=0;j<3;j++)C[k+j]=lerp(a[j+1],b[j+1],f)};
 // a packed model as one geometry; pk: baked light warm, cool, metalness, roughness; gl: 0 paint, .5 light, 1 lamp of the train's end
-function tnGeo(b){const src=r=>b.u.subarray(b.o+r[0],b.o+r[0]+r[1]),q=b.s/32767,c=new THREE.Color(),M=b.parts[0].mats;let nv=0,ni=0,o=0,e=0;for(const m of M){nv+=m.nv;ni+=m.ni}const P=new Float32Array(nv*3),C=new Float32Array(nv*3),K=new Uint8Array(nv*4),F=new Uint8Array(nv),I=new Uint16Array(ni);
+function tnGeo(b,mir){const src=r=>b.u.subarray(b.o+r[0],b.o+r[0]+r[1]),q=b.s/32767,c=new THREE.Color(),M=b.parts[0].mats;let nv=0,ni=0,o=0,e=0;for(const m of M){nv+=m.nv;ni+=m.ni}const P=new Float32Array(nv*3),C=new Float32Array(nv*3),K=new Uint8Array(nv*4),F=new Uint8Array(nv),I=new Uint16Array(ni);
   for(const m of M){const vs=new Uint8Array(m.nv*m.st),ib=new Uint32Array(m.ni);SH_MOPT.decodeVertexBuffer(vs,m.nv,m.st,src(m.v));SH_MOPT.decodeIndexBuffer(new Uint8Array(ib.buffer),m.ni,4,src(m.i));const pane=m.m==='glowG'||m.m==='glowM'||m.m==='holo',dv=new DataView(vs.buffer),gl=TN_GL[m.m],pc=TN_COL[m.m]||TN_COL.gun;c.setHex(gl!==undefined?gl:pc[0]);if(gl===undefined)c.convertSRGBToLinear();
-    for(let i=0;i<m.nv;i++){const a=i*m.st,k=o+i,s=gl!==undefined?1:vs[a+6]/255;for(let j=0;j<3;j++)P[k*3+j]=dv.getInt16(a+j*2,true)*q;C[k*3]=c.r*s;C[k*3+1]=c.g*s;C[k*3+2]=c.b*s;if(pane)TN_WIN(P[k*3+1],C,k*3);K[k*4]=(vs[a+7]>>4)*17;K[k*4+1]=(vs[a+7]&15)*17;K[k*4+2]=pc[1]*255;K[k*4+3]=pc[2]*255;F[k]=gl===undefined?0:m.m==='glowP'?255:128}
-    for(let i=0;i<ib.length;i++)I[e+i]=ib[i]+o;o+=m.nv;e+=m.ni}
+    for(let i=0;i<m.nv;i++){const a=i*m.st,k=o+i,s=gl!==undefined?1:vs[a+6]/255;for(let j=0;j<3;j++)P[k*3+j]=dv.getInt16(a+j*2,true)*q;if(mir)P[k*3+2]*=-1;C[k*3]=c.r*s;C[k*3+1]=c.g*s;C[k*3+2]=c.b*s;if(pane)TN_WIN(P[k*3+1],C,k*3);K[k*4]=(vs[a+7]>>4)*17;K[k*4+1]=(vs[a+7]&15)*17;K[k*4+2]=pc[1]*255;K[k*4+3]=pc[2]*255;F[k]=gl===undefined?0:m.m==='glowP'?255:128}
+    for(let i=0;i<ib.length;i++)I[e+(mir&&i%3?i+(i%3===1?1:-1):i)]=ib[i]+o;o+=m.nv;e+=m.ni}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setIndex(new THREE.BufferAttribute(I,1));g.computeVertexNormals();g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('pk',new THREE.BufferAttribute(K,4,true));g.setAttribute('gl',new THREE.BufferAttribute(F,1,true));return g}
 // paint and light in one program. instanceColor: x 1 = this end of the train leads (white lamps, else red), y = how far the outer part of a station is moved out
 function tnMat(rail){const m=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:1,roughness:1,envMapIntensity:.8});m.customProgramCacheKey=()=>'tn'+(rail?'r':'');
@@ -134,9 +139,9 @@ function tnRails(mt){const P=[],N=[],C=[],K=[],F=[],A=[],I=[],c=new THREE.Color(
   const o=new THREE.Mesh(g,mt);o.frustumCulled=false;o.position.set(OW2X,0,OW2Z);TN.stat.rail=I.length/3;return o}
 function tnBuild(G){if(!TN.S.length)return;const t0=performance.now(),D=bcData(),mt=tnMat(false);tnTrains();const g=TN.G=new THREE.Group();G.add(g);g.add(TN.rail=tnRails(tnMat(true)));
   const at=(n,c)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*c),c);a.setUsage(THREE.DynamicDrawUsage);return a},ba=n=>{const a=new THREE.BufferAttribute(new Float32Array(n*3),3);a.setUsage(THREE.DynamicDrawUsage);return a};
-  for(const [k,b,c0,c1] of[['p','b290',30,TN.P.length],['s','b292',6,TN.S.length],['h','b291',16,TN.C.length*2],['m','b293',16,TN.C.length*2]])TN.T[k]=[c0,c1].map((cap,j)=>{const A=at(cap,16),C=at(cap,3),I=new THREE.InstancedMesh(tnGeo(D[b+(j?'_l':'')]),mt,cap);I.instanceMatrix=A;I.instanceColor=C;I.count=0;I.visible=false;I.frustumCulled=false;I.receiveShadow=!j&&k!=='p';I.position.set(OW2X,0,OW2Z);g.add(I);return{cap,A,C,I,n:0}});
+  for(const [k,b,c0,c1,mir] of[['p','b290',30,TN.P.length],['s','b292',6,TN.S.length],['z','b292',6,TN.S.length,true],['h','b291',16,TN.C.length*2],['m','b293',16,TN.C.length*2]])TN.T[k]=[c0,c1].map((cap,j)=>{const A=at(cap,16),C=at(cap,3),I=new THREE.InstancedMesh(tnGeo(D[b+(j?'_l':'')],mir),mt,cap);I.instanceMatrix=A;I.instanceColor=C;I.count=0;I.visible=false;I.frustumCulled=false;I.receiveShadow=!j&&k!=='p';I.position.set(OW2X,0,OW2Z);g.add(I);return{cap,A,C,I,n:0}});
   // points of light: one at each end of a train, four under each roof
-  const nt=TN.nt=TN.C.length*2,L=[];for(const p of TN.S)for(const v of[-38,-20,20,38])L.push([p.x+7*p.c+v*p.s,p.z-7*p.s+v*p.c]);const n=nt+L.length,P=TN.pa=ba(n),C=TN.ca=ba(n);L.forEach(([x,z],i)=>{P.setXYZ(nt+i,x,24.2,z);C.setXYZ(nt+i,.5,.4,.26)});const ge=new THREE.BufferGeometry();ge.setAttribute('position',P);ge.setAttribute('lc',C);
+  const nt=TN.nt=TN.C.length*2,L=[];for(const p of TN.S)for(const v of[-38,-20,20,38])L.push([p.x+11*p.c+v*p.s,p.z-11*p.s+v*p.c]);const n=nt+L.length,P=TN.pa=ba(n),C=TN.ca=ba(n);L.forEach(([x,z],i)=>{P.setXYZ(nt+i,x,24.2,z);C.setXYZ(nt+i,.5,.4,.26)});const ge=new THREE.BufferGeometry();ge.setAttribute('position',P);ge.setAttribute('lc',C);
   const pm=TN.pt=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,uniforms:{uH:{value:900}},
     vertexShader:'#include <common>\n#include <logdepthbuf_pars_vertex>\nattribute vec3 lc;uniform float uH;varying vec3 vC;void main(){vec4 q=viewMatrix*(modelMatrix*vec4(position,1.));float d=length(q.xyz);q.xyz*=1.-min(1.5/d,.2);gl_PointSize=clamp(uH*7./max(d,1.),3.,90.);vC=lc*smoothstep(12.,60.,d)*exp(-d/2600.)*smoothstep(5200.,3600.,d);gl_Position=projectionMatrix*q;if(d>5200.||lc.r<.01)gl_Position=vec4(2.,2.,2.,1.);\n#include <logdepthbuf_vertex>\n}',
     fragmentShader:'#include <logdepthbuf_pars_fragment>\nvarying vec3 vC;void main(){\n#include <logdepthbuf_fragment>\nfloat r=length(gl_PointCoord-.5)*2.;float a=max(0.,1.-r);gl_FragColor=vec4(vC*a*a*(.25+.75*a*a),1.);}'});
@@ -147,10 +152,10 @@ function tnShow(t){for(let j=0;j<2;j++){const l=t[j];if(l.n){l.A.updateRange.cou
 function tnTick(){if(!TN.G)return;camera.updateMatrixWorld();const c=camera.position,x=c.x-OW2X,z=c.z-OW2Z,y=c.y,T=TN.T,L=TN.last,now=performance.now(),R1=TN.R1*GOV.far(),e=camera.matrixWorld.elements,sp=TN.sp;
   TN.pt.uniforms.uH.value=renderer.domElement.height;TN.fr.setFromProjectionMatrix(TN.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   // what stands still: when the camera has moved or turned, or every half second
-  if((x-L[0])**2+(y-L[1])**2+(z-L[2])**2>64||e[8]*L[3]+e[9]*L[4]+e[10]*L[5]<.9985||now-L[6]>500){L[0]=x;L[1]=y;L[2]=z;L[3]=e[8];L[4]=e[9];L[5]=e[10];L[6]=now;T.p[0].n=T.p[1].n=T.s[0].n=T.s[1].n=0;
+  if((x-L[0])**2+(y-L[1])**2+(z-L[2])**2>64||e[8]*L[3]+e[9]*L[4]+e[10]*L[5]<.9985||now-L[6]>500){L[0]=x;L[1]=y;L[2]=z;L[3]=e[8];L[4]=e[9];L[5]=e[10];L[6]=now;T.p[0].n=T.p[1].n=T.s[0].n=T.s[1].n=T.z[0].n=T.z[1].n=0;
     for(let i=0;i<TN.P.length;i++){const p=TN.P[i],d=Math.hypot(p.x-x,p.z-z,y-6);if(d>R1)continue;sp.center.set(p.x+OW2X,6,p.z+OW2Z);sp.radius=18+d*.05;if(TN.fr.intersectsSphere(sp))tnPut(T.p,d<TN.R0,p.x,p.z,p.c,p.s,0,0)}
-    for(let i=0;i<TN.S.length;i++){const p=TN.S[i],qx=p.x+p.c*22,qz=p.z-p.s*22,d=Math.hypot(qx-x,qz-z,y-14);if(d>R1*1.15)continue;sp.center.set(qx+OW2X,12,qz+OW2Z);sp.radius=64+d*.05;if(TN.fr.intersectsSphere(sp))tnPut(T.s,d<TN.R0+90,p.x,p.z,p.c,p.s,0,p.w)}
-    tnShow(T.p);tnShow(T.s)}
+    for(let i=0;i<TN.S.length;i++){const p=TN.S[i],qx=p.x+p.c*22,qz=p.z-p.s*22,d=Math.hypot(qx-x,qz-z,y-14);if(d>R1*1.15)continue;sp.center.set(qx+OW2X,12,qz+OW2Z);sp.radius=64+d*.05;if(TN.fr.intersectsSphere(sp))tnPut(p.m<0?T.z:T.s,d<TN.R0+90,p.x,p.z,p.c,p.s,0,p.w)}
+    tnShow(T.p);tnShow(T.s);tnShow(T.z)}
   // trains: the middle by the timetable, each car by its two bogies
   T.h[0].n=T.h[1].n=T.m[0].n=T.m[1].n=0;const P=TN.pa.array,C=TN.ca.array,H=TN.CAR;
   for(let i=0;i<TN.C.length;i++){const q=TN.C[i],p=q.p,len=p.len,s=tnWhere(q),dir=TN.dir,k6=i*6;tnAt(p,s);const mx=_tn[0],mz=_tn[1],d=Math.hypot(mx-x,mz-z,y-17);if(d>5400){for(let j=0;j<6;j++)C[k6+j]=0;continue}
@@ -162,4 +167,6 @@ function tnTick(){if(!TN.G)return;camera.updateMatrixWorld();const c=camera.posi
   TN.pa.updateRange.count=TN.ca.updateRange.count=TN.nt*3;TN.pa.needsUpdate=TN.ca.needsUpdate=true;tnShow(T.h);tnShow(T.m)}
 // ---- on foot: piers, platforms, stairs, parapets; what lies further out than 24 m is moved with the stairs ----
 function tnCols(rb){if(!TN.G)return;const D=bcData();for(const p of TN.P)for(const [x,z,hx,hz,y0,y1] of D.b290.meta.box)rb(p.x+OW2X+x*p.c+z*p.s,p.z+OW2Z-x*p.s+z*p.c,2*hx,2*hz,p.ya,y0,y1);
-  for(const p of TN.S)for(const [x,z,hx,hz,y0,y1] of D.b292.meta.box){let a=x-hx,b=x+hx;if(a>24)a+=p.w;if(b>24)b+=p.w;const m=(a+b)/2;rb(p.x+OW2X+m*p.c+z*p.s,p.z+OW2Z-m*p.s+z*p.c,b-a,2*hz,p.ya,y0,y1)}}
+  for(const p of TN.S)for(const [x,z,hx,hz,y0,y1] of D.b292.meta.box){let a=x-hx,b=x+hx;if(a>24)a+=p.w;if(b>24)b+=p.w;const m=(a+b)/2;rb(p.x+OW2X+m*p.c+z*p.m*p.s,p.z+OW2Z-m*p.s+z*p.m*p.c,b-a,2*hz,p.ya,y0,y1)}
+  // the girders, in short pieces
+  for(const l of TN.L)for(const p of l.t)for(const e of p.Q){const n=Math.ceil(e.l/(e.r?7:60));for(let i=0;i<n;i++){const d=e.l/n,[x,z,fx,fz]=tnAt(p,Math.min(p.len-.001,e.s+(i+.5)*d));rb(x+OW2X,z+OW2Z,2,d+(e.r?.1:0),Math.atan2(fx,fz),11.6,13.5)}}}

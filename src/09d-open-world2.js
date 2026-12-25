@@ -4,7 +4,7 @@
 //    energon mine cavern and its shafts; the raised acropolis (120 m) with the central plaza; eight grand avenues and four octagonal
 //    ring boulevards; Voronoi districts, each with its own street orientation, street width and block size; platform districts lifted
 //    on columns to 64 m or 96 m with a lower city underneath, light wells, lifts and a bridge across to the nearest skyway; a double-deck
-//    ring expressway (26/46 m) and a second ring (36 m) with off-ramps; skyways on four avenues that climb to the acropolis; canals.
+//    ring expressway (34/50 m) and a second ring (36 m) with off-ramps; skyways on four avenues that climb to the acropolis; canals.
 //    Parcels go to OW2.lots with position, size, base height, height range, kind and district.
 //  - the map holds no buildings: the structures (09e) are exhibits in the showroom (map 1); the parcels stay empty for them.
 // Scale: storeys of 12 m and lanes of about 5 m: streets 12-30 m, avenues 90 m, expressway decks 28 m, bridges 24 m.
@@ -256,20 +256,20 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
       const GP=y0===y1?BR.filter(B=>B.k===k):[];for(const e of[-1,1]){const ox=uz*e,oz=-ux*e,cutS=[r0];for(const B of GP.filter(B=>B.s===e).sort((p,q)=>p.t-q.t))cutS.push(B.t-12,B.t+12);cutS.push(r1);for(let m=0;m<cutS.length;m+=2){const Y=r=>lerp(y0,y1,(r-r0)/(r1-r0)),[ax,az]=P(cutS[m]),[bx,bz]=P(cutS[m+1]),y0_=Y(cutS[m]),y1_=Y(cutS[m+1]);ramp(7,ax+ox*(W/2-.6),az+oz*(W/2-.6),y0_+3.6,bx+ox*(W/2-.6),bz+oz*(W/2-.6),y1_+3.6,1.2,3.6,.6);fine(()=>ramp(1,ax+ox*(W/2-1.25),az+oz*(W/2-1.25),y0_+2.32,bx+ox*(W/2-1.25),bz+oz*(W/2-1.25),y1_+2.32,.1,.14));fine(()=>ramp(1,ax+ox*(W/2+.2),az+oz*(W/2+.2),y0_-2.2,bx+ox*(W/2+.2),bz+oz*(W/2+.2),y1_-2.2,.5,.8))}}}
     for(let q=940;q<10700;q+=240){const r=clrV(q,12),y=skY(r);if(y<12||(k===1&&r<3320)||Math.abs(r-RINGS[1])<50||Math.abs(r-RINGS[2])<50)continue;const [px,pz]=P(r);if(nearEX(px,pz,10))continue;
       box(0,px,0,y-12,pz,2.9,14,.5,a);box(0,px,0,1.3,pz,3.6,17,.42,a);prism(0,px,y-12,y-5,pz,W*.85,14,.55,a);prism(4,px,y-13,y-12,pz,5,16,1,a)}}
-  yield;// ---- ring expressways over the second (double deck, 26 m and 46 m) and third ring (36 m): portal bents outside the decks, an off-ramp per side;
+  yield;// ---- ring expressways over the second (double deck, 34 m and 50 m: a robot on the roof of the air train passes below) and third ring (36 m): portal bents outside the decks, an off-ramp per side;
   // barriers and parapets 3.6 m high and sign gantries 18 m (under an upper deck as high as it leaves room): a person's 1.1 m and 5.5 m at the robot's scale ----
   const xway=(R,decks)=>{const yt=decks[decks.length-1],y1=decks[0],Lr=y1/.08;for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1),L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,yaw=Math.atan2(ux,uz);
       let nx=uz,nz=-ux;if(nx*((ax+bx)/2-cx)+nz*((az+bz)/2-cz)<0){nx=-nx;nz=-nz}const g=WG[(i+1)%8],Ur=g.U.map((u,q)=>u-g.SU[q]/2-16+L/2).filter(t=>t-Lr>60&&t<L/2-70).sort((p,q)=>Math.abs(p-Lr-L*.15)-Math.abs(q-Lr-L*.15)),t0=(Ur[0]||L*.15+Lr)-Lr,P=(t,l)=>[ax+ux*t+nx*l,az+uz*t+nz*l];
       OW2.ob.push([ax,az,bx,bz,40,0,yt+2]);for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(14,ax,az,bx,bz,y,y+(i%2?.22:.2),26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.22:.2]);
         for(const e of[-1,1]){const seg=(ta,tb)=>{const [px,pz]=P(ta,e*13.4),[qx,qz]=P(tb,e*13.4);strip(7,px,pz,qx,qz,y,y+3.6,1.2,.6);fine(()=>{const [lx,lz]=P(ta,e*12.76),[mx,mz]=P(tb,e*12.76);strip(1,lx,lz,mx,mz,y+2.25,y+2.39,.1)})};
-          fine(()=>{for(let t=30;t<L-10;t+=60){const [lx,lz]=P(t,e*13.4),[hx,hz]=P(t,e*11.4);const g=y+Math.min(18,(decks.find(v=>v>y)||1e9)-4.5-y);box(0,lx,y+3.6,g,lz,.5,.5,.6,yaw);box(0,hx,g-.4,g,hz,4.4,.6,.6,yaw);box(9,hx-nx*e*1.4,g-.55,g-.4,hz-nz*e*1.4,1.6,.8,1,yaw);(OW2.xl=OW2.xl||[]).push([hx-nx*e*1.4,hz-nz*e*1.4,g-.5,y+.22,-nx*e,-nz*e])}});if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
+          fine(()=>{for(let t=30;t<L-10;t+=60){const [lx,lz]=P(t,e*13.4),[hx,hz]=P(t,e*11.4);const g=y+Math.min(18,(decks.find(v=>v>y)||(i%2===0&&Math.abs(t-L/2)<48?58:1e9))-4.5-y);/* under a skyway they stay low */box(0,lx,y+3.6,g,lz,.5,.5,.6,yaw);box(0,hx,g-.4,g,hz,4.4,.6,.6,yaw);box(9,hx-nx*e*1.4,g-.55,g-.4,hz-nz*e*1.4,1.6,.8,1,yaw);(OW2.xl=OW2.xl||[]).push([hx-nx*e*1.4,hz-nz*e*1.4,g-.5,y+.22,-nx*e,-nz*e])}});if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
           fine(()=>{const [px,pz]=P(0,e*14.2),[qx,qz]=P(L,e*14.2);strip(1,px,pz,qx,qz,y-2.6,y-2,.4)})}}
       for(let q=70;q<L-30;q+=140){const t=clrU(g,q-L/2,9)+L/2;if(Math.abs(t-t0)<40)continue;const [px,pz]=P(t,0);if(avLat(px,pz)<95||nearEX(px,pz,30))continue;
         for(const e of[-1,1]){const [qx,qz]=P(t,e*17);box(0,qx,0,yt,qz,3,6,.5,yaw);box(0,qx,0,1.3,qz,4.2,8.4,.42,yaw)}for(const y of decks)box(0,px,y-7,y-4,pz,38,4,.55,yaw)}
       const [qx,qz]=P(t0-7,23.6);box(0,qx,y1-4,y1,qz,19.2,14,.5,yaw);{const [ox,oz]=P(t0-7,12),[px,pz]=P(t0-7,34),[rx,rz]=P(t0,27),[sx,sz]=P(t0+Lr,27);OW2.ob.push([ox,oz,px,pz,16,0,y1+2],[rx,rz,sx,sz,18,0,y1+3])}box(14,qx,y1,y1+.25,qz,19.2,14,1.9,yaw);
       const [rax,raz]=P(t0,27),[rbx,rbz]=P(t0+Lr,27),[pax,paz]=P(t0,33.2),[pbx,pbz]=P(t0+Lr-24,33.2),[pcx,pcz]=P(t0,20.8),[pdx,pdz]=P(t0+Lr-24,20.8),pe=y1*24/Lr;ramp(0,rax,raz,y1,rbx,rbz,0,12,3,.5);ramp(14,rax,raz,y1+.2,rbx,rbz,.36,11,.2,2.9);ramp(7,pax,paz,y1+3.6,pbx,pbz,pe+3.6,1,3.6,.6);ramp(7,pcx,pcz,y1+3.6,pdx,pdz,pe+3.6,1,3.6,.6);
       for(let t=60;t<Lr-60;t+=110){const q=clrU(g,t0+t-L/2,5)+L/2,[px,pz]=P(q,27),h=y1*(1-(q-t0)/Lr)-3;if(h>3)box(0,px,0,h,pz,4,4,.5,yaw)}}};
-  xway(RINGS[1],[26,46]);xway(RINGS[2],[36]);
+  xway(RINGS[1],[34,50]);xway(RINGS[2],[36]);
   yield;// ---- the canal: water between low quay walls with a line of light; it passes under the streets, whose parapets are the walls at its ends ----
   {const jc=VR.indexOf(2),v=VL[jc];for(const g of WG){const e=seam(v),on=new Set(SE.filter(q=>!q.off&&q.g===g&&q.l==='u'&&q.j===jc).map(q=>q.i)),X=g.U.map((u,i)=>[u,g.SU[i]/2+3,i]).filter(([,,i])=>i===g.c0||on.has(i));X.unshift([-e-14,0]);X.push([e+14,0]);
     for(let q=0;q<X.length-1;q++){const a=X[q][0]+X[q][1],b=X[q+1][0]-X[q+1][1],n=Math.ceil((b-a)/20),st=(b-a)/n;let p0=null;

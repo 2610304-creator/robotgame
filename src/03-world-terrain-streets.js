@@ -104,6 +104,6 @@ function deckH(s,x,z){const dx=s.bx-s.ax,dz=s.bz-s.az;let t=((x-s.ax)*dx+(z-s.az
   const px=s.ax+dx*t,pz=s.az+dz*t;if((x-px)**2+(z-pz)**2>s.w*s.w)return null;return s.ha+(s.hb-s.ha)*t}
 function dkAdd(ax,az,ha,bx,bz,hb,w){const s={ax,az,ha,bx,bz,hb,w,L2:(bx-ax)**2+(bz-az)**2||1};
   for(let i=Math.floor((Math.min(ax,bx)-w+HALF)/DKS);i<=Math.floor((Math.max(ax,bx)+w+HALF)/DKS);i++)for(let j=Math.floor((Math.min(az,bz)-w+HALF)/DKS);j<=Math.floor((Math.max(az,bz)+w+HALF)/DKS);j++){const k=i*1000+j;let L=DK.get(k);if(!L)DK.set(k,L=[]);L.push(s)}}
-function groundAt(x,z,y){if(x>20000&&CB.on&&y>GAV.Y0-3){const f=cbFloor(x,z);if(f>0)return f}/* the city fight asks thousands of times a second: the road answers at once */let g;if(x>20000){if(!(OW2W.on&&ow2In(x)))return 0;g=ow2Plaza(x,z)}else{g=terrH(x,z,y);if(g===0&&padAt(x,z))g=PAD}
-  const L=DK.get(dkKey(x,z));if(L)for(const s of L){const h=deckH(s,x,z);if(h!==null&&h<=y+.8&&h>g)g=h}return g}
+function groundAt(x,z,y){if(x>20000&&CB.on&&!CB.tr&&y>GAV.Y0-3){const f=cbFloor(x,z);if(f>0)return f}/* the city fight asks thousands of times a second: the road answers at once */let g;if(x>20000){if(!(OW2W.on&&ow2In(x)))return 0;g=ow2Plaza(x,z)}else{g=terrH(x,z,y);if(g===0&&padAt(x,z))g=PAD}
+  const L=DK.get(dkKey(x,z));if(L)for(const s of L){const h=deckH(s,x,z);if(h!==null&&h<=y+.8&&h>g)g=h}if(x>20000&&TR.A.length)g=Math.max(g,trTop(x,z,y));return g}
 

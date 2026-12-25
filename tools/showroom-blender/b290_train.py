@@ -59,7 +59,7 @@ def b290(b):
     column(b);head(b,6.35);col(-1.6,1.6,-2.1,2.1,-.3,1.5);col(-1.15,1.15,-1.5,1.5,1.,10.);col(-6.3,6.3,-1.1,1.1,10.2,11.35)
 # ---- cars ----
 HL=9.5                      # half the length of a car
-SEC=[(1.3,13.72),(1.3,12.35),(1.62,12.35),(1.92,12.35),(2.5,12.35),(2.95,13.05),(3.1,14.3),(3.1,14.56),(3.1,15.2),(3.07,15.85),(2.99,17.6),(2.95,18.05),(2.83,18.6),(2.4,19.65),(1.55,20.3),(0,20.5)]
+SEC=[(1.3,13.72),(1.3,12.35),(1.62,12.35),(1.92,12.35),(2.5,12.35),(2.95,13.05),(3.1,14.3),(3.1,14.56),(3.1,15.2),(3.07,15.85),(2.99,17.6),(2.95,18.05),(2.9,18.6),(2.98,19.9),(2.6,20.8),(0,20.8)]   # flat roof: robots ride and fight on it
 ZM=['gun','gun','glowC','gun','gun','panel','glowC','panel','glowG','glowM','holo','dark','panel','panel','steel']
 def skin(b,S,M,close=None):
     # S: cross-sections [(z, points)] nose to tail, M(i, k): material of the strip i between the sections k and k + 1
@@ -86,7 +86,7 @@ def body(b,z0,z1,wins):
     # straight part: long strips; the window belt is cut into panes between posts, taller ones at the two doors
     M=lambda i,k:None if 8<=i<=10 else ZM[i]
     if LO:
-        S=[(1.3,13.72),(1.3,12.35),(2.5,12.35),(3.1,14.3),(3.1,15.3),(2.95,18.1),(2.4,19.65),(0,20.5)];m=['gun','gun','gun','panel','glowM','panel','steel'];skin(b,[(z0,S),(z1,S)],lambda i,k:m[i]);return
+        S=[(1.3,13.72),(1.3,12.35),(2.5,12.35),(3.1,14.3),(3.1,15.3),(2.95,18.1),(2.98,19.9),(2.6,20.8),(0,20.8)];m=['gun','gun','gun','panel','glowM','panel','panel','steel'];skin(b,[(z0,S),(z1,S)],lambda i,k:m[i]);return
     skin(b,[(z0,SEC),(z1,SEC)],M);z=z0
     for a,e,door in wins:
         for s in(-1,1):
@@ -111,11 +111,16 @@ def panes(z0,z1,doors):
         if d is not None:L+=[(d-1.6,d-.1,True),(d+.1,d+1.6,False)];z=d+2.1
     return [(a,c,k) for a,c,k in L]
 def gang(b,s):
-    cap_(b,s*HL,SEC,s,lambda i:'gun');bx(b,'dark',4.6,5.6,.28,0,13.95,s*(HL+.14),('f' if s<0 else 'k')+'lrt')
-def pods(b,Z):
-    for z in Z:cb(b,'gun',2.3,.5,3.4,0,20.35,z,.12) if not LO else None
+    cap_(b,s*HL,SEC,s,lambda i:'gun');bx(b,'dark',4.6,6.75,.28,0,13.95,s*(HL+.14),('f' if s<0 else 'k')+'lrt')
+def deck(b,z0,z1):
+    # the roof as a deck: rough plates with joints between them, a line of light along both edges
+    if LO:return
+    n=max(1,round((z1-z0)/3.2));q=(z1-z0)/n
+    for i in range(n):
+        for s in(-1,1):bx(b,'dark' if i%2 else 'gun',2.16,.05,q-.12,s*1.14,20.8,z0+q*(i+.5),'fklrt')
+    for s in(-1,1):bx(b,'glowA',.1,.05,z1-z0-.3,s*2.42,20.8,(z0+z1)/2,'lrt')
 def b293(b):
-    body(b,-HL,HL,panes(-HL,HL,[-5.,5.]));pods(b,(-4.6,0,4.6))
+    body(b,-HL,HL,panes(-HL,HL,[-5.,5.]));deck(b,-HL,HL);col(-2.98,2.98,-HL-.15,HL+.15,12.35,20.85)
     if LO:bx(b,'dark',5.4,6.6,19.6,0,13.4,0,'fk')
     else:gang(b,-1);gang(b,1)
 def b291(b):
@@ -137,7 +142,8 @@ def b291(b):
         if i<=11:return 'dark' if k<n-1 or i==11 else ('dark')
         return 'dark' if k<n-(2 if not LO else 1) else ('panel' if i<14 else 'steel')
     skin(b,S,M);cap_(b,-HL,S[0][1],-1,lambda i:'glowP' if i==6 else 'panel' if i in(5,7) else 'dark' if i>7 else 'gun')
-    body(b,zb,HL,panes(zb-.1,HL,[4.6]));pods(b,(1.4,5.6))
+    body(b,zb,HL,panes(zb-.1,HL,[4.6]));deck(b,zb,HL);col(-2.98,2.98,-3.7,HL+.15,12.35,20.85)
+    for z0,z1,w,y in((-9.5,-8.3,2.4,17.4),(-8.3,-7.2,2.55,18.6),(-7.2,-5.8,2.75,19.5),(-5.8,-3.7,2.9,20.2)):col(-w,w,z0,z1,12.6,y)
     if not LO:
         gang(b,1)
         for s in(-1,1):ex(b,'brass',[(s*3.09,13.35),(s*3.16,14.0),(s*3.16,14.2),(s*3.,14.2),(s*2.9,13.35)],zb+.2,2.6)
@@ -145,7 +151,8 @@ def b291(b):
 # ---- station: the half at +x ----
 P0=14.2;PX0=7.5;PX1=16.5;PZ=45.;GX=24.
 SX0=36.3;SX1=42.3;SZ=-15.5;NS=24;GY=.72;RS=(P0-GY)/NS      # stairs to the pavement: top edge at SZ, going down to -z
-O0=17.2;O1=22.2;OZ=18.5;NO=15;OY=22.4;RO=(OY-P0)/NO         # stairs from the platform to the bridge over the tracks, up towards -z
+O0=17.2;O1=22.2;OZ=-8.3;NO=15;OY=21.5;RO=(OY-P0)/NO         # stairs from the bridge to the pavement straight up to the boarding deck, towards +z
+DZ=OZ+NO;DM=13.9;DE=24.2;DT=.45                              # the boarding deck, as high as the trains' roofs: its two parts along z, its thickness
 def flight(b,x0,x1,z0,dz,y0,rise,n,run=1.,th=1.3):
     # n steps up from the edge (z0, y0) in direction dz; treads, risers with a line of light, a closed sloping underside, side walls that are the parapet
     ya=y0+rise*n;ze=z0+dz*run*n;sl=rise/run
@@ -219,7 +226,7 @@ def b292(b):
     if not LO:
         for i in range(19):bx(b,'gun',5.4,.7,.35,11.95,12.8,-PZ+2.5+i*85/18*1.0,'fku')
     slab(b,PX0,PX1,-PZ,PZ,P0,.7,'fkl');bx(b,'gun',9.,.01,2*PZ,12,13.5,0,'u')
-    for u,v in((-PZ,-15.6),(-8.4,OZ),(24.6,PZ)):bx(b,'gun',.02,.7,v-u,PX1-.01,13.5,(u+v)/2,'r')
+    for u,v in((-PZ,-15.6),(-8.4,PZ)):bx(b,'gun',.02,.7,v-u,PX1-.01,13.5,(u+v)/2,'r')
     if LO:fl(b,'conc',PX0,PX1,-PZ,PZ,P0)
     else:
         fl(b,'steel',PX0,8.1,-PZ,PZ,P0,5);fl(b,'glowA',8.1,8.3,-PZ,PZ,P0,99);fl(b,'gun',8.3,9.3,-PZ,PZ,P0);n=12;q=2*PZ/n
@@ -240,43 +247,45 @@ def b292(b):
                 for t in(-1,1):bx(b,'brass',.16,h-.1,1.86,7.75,P0+.02,d+t*.97,'lrfkt');bx(b,'steel',.5,h+.25,.2,7.75,P0,d+t*2.02,'lrfkt');flat3(b,d+t*.97,h,t)
                 z=d+2.
     col(7.55,7.95,-PZ,PZ,P0,P0+h)
-    para(b,16.3,-PZ+.4,16.3,-15.6,P0,lit=-1);para(b,16.3,-8.4,16.3,OZ,P0,lit=-1);para(b,16.3,24.6,16.3,PZ-.4,P0,lit=-1)
+    para(b,16.3,-PZ+.4,16.3,-15.6,P0,lit=-1);para(b,16.3,-8.4,16.3,PZ-.4,P0,lit=-1)
     for s in(-1,1):para(b,7.95,s*(PZ-.2),16.5,s*(PZ-.2),P0,lit=-s,bars=False)
-    # canopy in two parts: posts at the back, arms, a thin wing that rises towards the tracks; the lamps are lines in its underside
-    top=lambda x:24.7-(x-5.4)*.09
-    for z0,z1,Z in((-44.,-4.7,(-42.,-30.,-18.,-6.6)),(4.7,44.,(6.6,17.2,29.4,42.))):
-        X=[5.4,8.6,9.2,12.6,13.2,16.8];m=['panel','glowW','panel','glowW','panel'];band(b,m,[(x,top(x)-.38) for x in X],z0,z1,(10,99),3.4)
-        band(b,['gun','blue','gun'],[(5.4,top(5.4)),(6.6,top(6.6)),(15.6,top(15.6)),(16.8,top(16.8))],z0,z1,(10,0),9.9);band(b,'steel',[(5.4,top(5.4)-.38),(5.4,top(5.4))],z0,z1,(10,24));band(b,'steel',[(16.8,top(16.8)-.38),(16.8,top(16.8))],z0,z1,(10,24))
-        for z,o in((z0,-1),(z1,1)):quad4(b,'steel',[(5.4,top(5.4)-.38,z),(16.8,top(16.8)-.38,z),(16.8,top(16.8),z),(5.4,top(5.4),z)],(0,0,o))
+    # canopy in two parts: posts at the back, arms, a thin wing that ends behind the platform's edge, clear of who stands on a train's roof
+    top=lambda x:24.4-(x-9.4)*.1
+    for z0,z1,Z in((-44.,5.4,(-42.,-30.,-18.,-6.6,3.9)),(25.2,44.,(27.,34.5,42.))):
+        X=[9.4,10.6,11.2,13.6,14.2,16.8];m=['panel','glowW','panel','glowW','panel'];band(b,m,[(x,top(x)-.38) for x in X],z0,z1,(10,99),3.4)
+        band(b,['gun','blue','gun'],[(9.4,top(9.4)),(10.4,top(10.4)),(15.6,top(15.6)),(16.8,top(16.8))],z0,z1,(12,0),9.9);band(b,'steel',[(9.4,top(9.4)-.38),(9.4,top(9.4))],z0,z1,(12,24));band(b,'steel',[(16.8,top(16.8)-.38),(16.8,top(16.8))],z0,z1,(10,24))
+        for z,o in((z0,-1),(z1,1)):quad4(b,'steel',[(9.4,top(9.4)-.38,z),(16.8,top(16.8)-.38,z),(16.8,top(16.8),z),(9.4,top(9.4),z)],(0,0,o))
         if not LO:
             for i in range(1,8):
-                z=z0+(z1-z0)*i/8;ex(b,'gun',[(6.7,top(6.7)-.02),(15.5,top(15.5)-.02),(15.5,top(15.5)+.1),(6.7,top(6.7)+.1)],z-.12,z+.12)
-        if not LO:band(b,'glowC',[(5.38,top(5.4)-.26),(5.38,top(5.4)-.14)],z0+.1,z1-.1,(10,24))
-        col(5.4,16.8,z0,z1,23.2,24.7)
+                z=z0+(z1-z0)*i/8;ex(b,'gun',[(10.5,top(10.5)-.02),(15.5,top(15.5)-.02),(15.5,top(15.5)+.1),(10.5,top(10.5)+.1)],z-.12,z+.12)
+        if not LO:band(b,'glowC',[(9.38,top(9.4)-.26),(9.38,top(9.4)-.14)],z0+.1,z1-.1,(12,24))
+        col(9.4,16.8,z0,z1,23.2,24.45)
         for z in Z:
             if LO:bx(b,'gun',.7,9.2,.7,15.6,P0,z,'fklr');continue
-            ex(b,'gun',[(15.2,P0),(15.95,P0),(15.95,23.3),(15.35,23.3)],z-.3,z+.3);ex(b,'gun',[(15.4,22.0),(15.4,top(15.4)-.39),(6.0,top(6.)-.39),(6.0,top(6.)-.62)],z-.16,z+.16);ex(b,'steel',[(15.0,P0),(16.05,P0),(16.05,P0+.5),(15.1,P0+.5)],z-.45,z+.45);col(15.1,16.05,z-.45,z+.45,P0,23.3)
+            ex(b,'gun',[(15.2,P0),(15.95,P0),(15.95,23.3),(15.35,23.3)],z-.3,z+.3);ex(b,'gun',[(15.4,22.0),(15.4,top(15.4)-.39),(10.0,top(10.)-.39),(10.0,top(10.)-.62)],z-.16,z+.16);ex(b,'steel',[(15.0,P0),(16.05,P0),(16.05,P0+.5),(15.1,P0+.5)],z-.45,z+.45);col(15.1,16.05,z-.45,z+.45,P0,23.3)
     # line map between two posts, train pictogram on its back
     if not LO:
         bx(b,'gun',.3,5.4,10.6,15.55,16.4,-24.,'fklrtu');bx(b,'dark',.02,5.,10.2,15.39,16.6,-24.,'l');linemap(b,15.38,19.1,-24.,2.2)
         for z in(-28.3,-19.7):bx(b,'gun',.4,.3,3.4,15.6,18.9,z+(-.3 if z<-24 else .3),'fklrtu')
     else:bx(b,'dark',.3,5.4,10.6,15.55,16.4,-24.,'lr')
     col(15.3,15.8,-29.6,-18.4,16.4,21.8)
-    # bridge over the tracks with its frame, the landing at its end
-    slab(b,0,22.6,-3.6,3.6,OY,.9,'fkr' if LO else '');
-    if not LO:
-        for t in(-1,1):bx(b,'gun',22.6,.9,.02,11.3,OY-.9,t*3.59,'f' if t<0 else 'k')
-        bx(b,'gun',.02,.9,7.2,22.59,OY-.9,0,'r')
-    fl(b,'conc',0,22.4,-3.4,3.4,OY,3.);band(b,['gun','glowW','gun'],[(0,0),(0,0)],0,0,(0,0)) if False else None
-    for a,c,m in((-3.6,-.35,'gun'),(-.35,.35,'glowW'),(.35,3.6,'gun')):gq(b,m,[(0,OY-.9,a),(22.6,OY-.9,a),(22.6,OY-.9,c),(0,OY-.9,c)],(0,-1,0),6)
-    col(0,22.6,-3.6,3.6,OY-.9,OY);para(b,0,-3.4,22.6,-3.4,OY,lit=1);para(b,0,3.4,17.,3.4,OY,lit=-1);para(b,22.4,-3.2,22.4,3.6,OY,lit=-1,bars=False)
-    for t in(-1,1):
-        bx(b,'steel',.9,OY-.9-P0,.8,15.7,P0,t*3.1,'fklr');col(15.25,16.15,t*3.1-.4,t*3.1+.4,P0,OY-.9)
-        if not LO:ex(b,'steel',[(15.3,18.6),(15.3,19.5),(12.7,21.5),(11.5,21.5)],t*3.1-.2,t*3.1+.2);col(11.6,15.3,t*3.1-.3,t*3.1+.3,20.9,21.5)
-    flight(b,O0,O1,OZ,-1,P0,RO,NO)
-    slab(b,PX1,22.6,OZ,24.6,P0,.7,'fkr');bx(b,'gun',22.6-PX1,.01,24.6-OZ,(PX1+22.6)/2,13.5,(OZ+24.6)/2,'u');fl(b,'conc',PX1,22.4,OZ,24.4,P0);col(PX1,22.6,OZ,24.6,P0-.7,P0)
-    para(b,22.4,OZ,22.4,24.6,P0,lit=-1,bars=False);para(b,16.5,24.4,22.2,24.4,P0,lit=-1,bars=False)
-    ex(b,'steel',[(15.75,11.7),(15.75,13.5),(22.3,13.5),(22.3,13.0)],21.,22.);bx(b,'steel',5.6,4.6,.8,19.7,11.35,12.,'fklr');col(16.9,22.5,11.6,12.4,11.35,16.6)
+    # the boarding deck: as high as the trains' roofs, its edge ends 0.4 m from their sides; robots ride up there, the cars are too low for them.
+    # Its stairs begin on the bridge, so that nobody has to pass below it
+    for x0,x1,z0,z1 in((7.6,22.6,DZ,DM),(7.6,16.6,DM,DE)):
+        fl(b,'conc',x0+(.5 if not LO else 0),x1,z0,z1,OY,3.)
+        for a,c,m in((x0,x0+.9,'gun'),(x0+.9,x0+1.5,'glowW'),(x0+1.5,x1,'gun')):gq(b,m,[(a,OY-DT,z0),(c,OY-DT,z0),(c,OY-DT,z1),(a,OY-DT,z1)],(0,-1,0),6)
+        col(x0,x1,z0,z1,OY-DT,OY)
+    L=DE-DZ;Z=(DZ+DE)/2
+    bx(b,'gun',15.,DT,.02,15.1,OY-DT,DZ+.01,'f');bx(b,'gun',6.,DT,.02,19.6,OY-DT,DM-.01,'k');bx(b,'gun',9.,DT,.02,12.1,OY-DT,DE-.01,'k')
+    bx(b,'gun',.02,DT,DM-DZ,22.59,OY-DT,(DZ+DM)/2,'r');bx(b,'gun',.02,DT,DE-DM,16.59,OY-DT,(DM+DE)/2,'r');bx(b,'gun',.02,DT,L,7.61,OY-DT,Z,'l')
+    bx(b,'gun',.2,.2,L-.4,7.5,OY-.2,Z,'fklrtu');col(7.4,7.6,DZ+.2,DE-.2,OY-.2,OY)
+    if not LO:fl(b,'glowA',7.6,7.8,DZ,DE,OY,99);fl(b,'gun',7.8,8.1,DZ,DE,OY,99);bx(b,'glowC',.02,.09,L-.6,7.39,OY-.15,Z,'l')
+    para(b,9.5,DZ+.2,17.,DZ+.2,OY,lit=1);para(b,9.5,DE-.2,16.6,DE-.2,OY,lit=-1);para(b,16.4,DM,16.4,DE-.4,OY,lit=-1);para(b,16.6,DM-.2,22.6,DM-.2,OY,lit=-1);para(b,22.4,DZ,22.4,DM-.4,OY,lit=-1,bars=False)
+    for z in(8.,15.6,22.8):
+        bx(b,'steel',.9,OY-DT-P0,.8,15.7,P0,z,'fklr');col(15.25,16.15,z-.4,z+.4,P0,OY-DT)
+        if not LO:ex(b,'steel',[(15.3,18.8),(15.3,19.6),(13.4,21.06),(12.4,21.06)],z-.2,z+.2);col(12.6,15.3,z-.3,z+.3,20.5,OY-DT)
+    bx(b,'steel',.9,OY-DT-11.35,1.2,21.9,11.35,12.,'fklr');col(21.45,22.35,11.4,12.6,11.35,OY-DT)
+    flight(b,O0,O1,OZ,1,P0,RO,NO)
     # the way out: bridge over the roadway to the stairs on the pavement
     for a,c in((PX1,GX-1),(GX-1,GX+1),(GX+1,36.)):
         if LO:
@@ -287,10 +296,11 @@ def b292(b):
     def lng(m,x0,x1,y,h,z,d,f):
         # along x, with an edge on both sides of the place where the page stretches it
         for a,c in((x0,GX-1),(GX-1,GX+1),(GX+1,x1)):bx(b,m,c-a,h,d,(a+c)/2,y,z,f)
-    for t,z,x1 in((-1,-15.55,36.1),(1,-8.45,42.7)):
-        lng('steel',PX1,x1,12.6,1.85,z,.5,'fktu');lng('panel',PX1,x1,14.45,1.09,z,.24,'fk');lng('gun',PX1,x1,15.54,.21,z,.44,'fktu')
-        if not LO:lng('glowW',PX1+.1,x1-.2,15.6,.09,z-t*.23,.02,'k' if t<0 else 'f');lng('glowC',PX1+.1,x1-.2,13.35,.12,z+t*.26,.02,'f' if t<0 else 'k')
-        col(PX1,x1,z-.25,z+.25,12.6,15.75)
+    for t,z,x0,x1 in((-1,-15.55,PX1,36.1),(1,-8.45,22.6,42.7)):
+        if t>0:bx(b,'steel',22.6-PX1,1.6,.5,(PX1+22.6)/2,12.6,z,'fktu');bx(b,'steel',.02,1.6,.5,22.61,14.2,z,'l');col(PX1,22.6,z-.25,z+.25,12.6,P0)
+        lng('steel',x0,x1,12.6,1.85,z,.5,'fktu');lng('panel',x0,x1,14.45,1.09,z,.24,'fk');lng('gun',x0,x1,15.54,.21,z,.44,'fktu')
+        if not LO:lng('glowW',x0+.1,x1-.2,15.6,.09,z-t*.23,.02,'k' if t<0 else 'f');lng('glowC',PX1+.1,x1-.2,13.35,.12,z+t*.26,.02,'f' if t<0 else 'k')
+        col(x0,x1,z-.25,z+.25,12.6,15.75)
     for x0,x1,z,o in((PX1,PX1,0,0),):pass
     bx(b,'steel',.02,3.15,.5,36.09,12.6,-15.55,'r');bx(b,'steel',.02,3.15,.5,42.69,12.6,-8.45,'r')
     for a,c,m in((-15.3,-12.35,'gun'),(-12.35,-11.65,'glowW'),(-11.65,-8.7,'gun')):

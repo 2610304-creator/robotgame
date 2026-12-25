@@ -3,7 +3,7 @@
 // over the stands, then down to the skyway that carries on across the city. It takes the place of the narrow skyway on that stretch
 // (09d leaves it out). Parts: tools/showroom-blender/b220_avenue.py. Every part is one instanced mesh per material; bays and pylons follow
 // the slope by shearing (the bays) or stand upright (pylons, piers). The floodlight on slabs and paving is worked out in the shader.
-const CB={on:false,mov:false};// the city battle (21d) runs on this road; mov: the scene that plays by itself
+const CB={on:false,mov:false,tr:false};// the city battle (21d) runs on this road; mov: the scene that plays by itself; tr: the fight on the train (21e)
 const GAV={a:PI/4,L:44,N:70,NL:32,R0:214,W:52,PX:43.4,G:null,q:[],get R1(){return this.R0+this.NL*this.L},get RE(){return this.R0+this.N*this.L},Y1:64.2,
   get Y0(){return OW2.oct.TOP+1.5},y(r){return r<=this.R1?this.Y0:lerp(this.Y0,this.Y1,Math.min(1,(r-this.R1)/(this.RE-this.R1)))}};
 // a road or building material with the avenue's light added; vAP is the place on the part, vAN the way the face looks

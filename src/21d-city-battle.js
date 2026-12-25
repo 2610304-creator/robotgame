@@ -81,13 +81,13 @@ function cbCarDraw(){if(!CBK.CL.length)return;for(const I of CBK.cars)I.count=0;
 function cbPut(F,r,u,face,car){const [x,z]=cbP(r,u);resetFighter(F,x,z,face);const P=F.P;P.pos.set(x,GAV.Y0,z);P.gy=GAV.Y0;if(car){P.mode='car';P.K=0;F.prevK=0}}
 function cbMove(F,r,u){const [x,z]=cbP(r,u);F.P.pos.set(x,GAV.Y0,z);F.P.gy=GAV.Y0}
 const CBIN=GAV.a+PI,CBOUT=GAV.a;// headings: towards the tower, away from it
-function cbStart(mov){const A=FIGHTERS[0],E=FIGHTERS.slice(1);dmgWarm(FIGHTERS);clearFx();CB.on=true;CB.mov=!!mov;G.free=false;G.squadBattle=true;G.squadCount=E.length;setArena(true);ARENA_G.visible=false;$('result').classList.add('hide');
+function cbStart(mov){if(CB.tr)return tbStart(mov);const A=FIGHTERS[0],E=FIGHTERS.slice(1);dmgWarm(FIGHTERS);clearFx();CB.on=true;CB.mov=!!mov;G.free=false;G.squadBattle=true;G.squadCount=E.length;setArena(true);ARENA_G.visible=false;$('result').classList.add('hide');
   ow2Set(true);ow2WalkInit();OW2W.on=true;cbBuild();cbMend();CBK.G.visible=true;cbCars(true);
   cbPut(A,1290,0,CBIN,true);E.forEach((F,i)=>cbPut(F,800-Math.ceil(i/2)*13,(i%2?1:-1)*Math.ceil(i/2)*8,CBOUT,true));for(const F of FIGHTERS){F.H.root.visible=true;F.ai.av=0}
   G.timer=0;G.state='intro';G.t=0;G.winner=-1;G.scored=false;slowmo=1;CB.sl=0;CB.ev=0;CB.S=null;CB.kills=0;CB.skip=false;CB.bt=0;CB.side=1;CB.won=null;CB.nx=5;
   document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing','cityb','ow2w');document.body.classList.toggle('cbmov',CB.mov);$('modeT').textContent='자동차';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=`적 부대 ${E.length}/${E.length}`;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;banner('')}
-function cbStop(){if(!CB.on)return;cbMend();cbCars(false);CBK.G.visible=false;CB.on=CB.mov=false;slowmo=1;FIGHTERS[0].isAI=false;OW2W.on=false;document.body.classList.remove('cityb','ow2w','cbmov','cbcut');ow2Set(false);camera.fov=60;camera.updateProjectionMatrix()}
+function cbStop(){if(!CB.on)return;cbMend();cbCars(false);if(CBK.G)CBK.G.visible=false;CB.on=CB.mov=CB.tr=false;slowmo=1;FIGHTERS[0].isAI=false;OW2W.on=false;document.body.classList.remove('cityb','ow2w','cbmov','cbcut');ow2Set(false);camera.fov=60;camera.updateProjectionMatrix()}
 function cbSlow(t,k){CB.sl=Math.max(CB.sl||0,t);CB.sv=k}
 function cbIntro(){const A=FIGHTERS[0],E=FIGHTERS.slice(1),t=G.t;if(CB.skip&&CB.ev<4){while(CB.ev<3)step(CB.ev++);for(const F of FIGHTERS){if(F.P.mode==='car')toggleTf(F);F.P.carSpd=0}G.t=7.2}
   function step(e){if(e===0){cbMove(A,1262,0);A.P.carSpd=30;cbShot('hero0')}
@@ -99,18 +99,18 @@ function cbIntro(){const A=FIGHTERS[0],E=FIGHTERS.slice(1),t=G.t;if(CB.skip&&CB.
   else if(CB.ev===3){for(const F of E)if(F.P.mode==='car')F.P.carSpd=Math.max(F.P.carSpd,14);if(t>5.8){CB.ev=4;for(const F of E)if(F.P.mode==='car')toggleTf(F);banner('FIGHT!','go');sfx.go()}}
   if(G.t>7.2){CB.ev=4;G.state='fight';G.snapCam=true;CB.S=null;CB.bt=0;banner('');const P=A.P;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;P.inv=.5}}
 // extra steering for the CPU: round fallen slabs, pylons and wrecks instead of against them; called after aiThink
-function cbThink(dt){if(CB.mov&&G.state==='fight')aiThink(FIGHTERS[0],dt);if(CB.mov)FIGHTERS[0].inp.carCtl=false;if(G.state!=='fight'){if(CB.mov||G.state!=='end'){const i=FIGHTERS[0].inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0}return}
+function cbThink(dt){if(CB.mov&&G.state==='fight')aiThink(FIGHTERS[0],dt);if(CB.mov)FIGHTERS[0].inp.carCtl=false;if(G.state!=='fight'){if(CB.mov||G.state!=='end'){const i=FIGHTERS[0].inp;i.x=i.z=i.mag=0;i.a=i.b=i.j=i.t=i.s=0;i.ah=i.bh=i.boost=false;i.gas=i.steer=0}return}if(CB.tr)return tbThink();
   for(const F of FIGHTERS){if((F.isPlayer&&!CB.mov)||F.P.hp<=0)continue;const i=F.inp,P=F.P;if(!(i.mag>.1))continue;P.avT=(P.avT||0)-dt;if(P.avT<=0){P.avT=.15;const o=_cbV.set(P.pos.x,P.pos.y+3,P.pos.z),a0=Math.atan2(i.x,i.z),R=P.mode==='car'?26:13,fr=a=>rayDist(o,_cbW.set(Math.sin(a),0,Math.cos(a)),R);
       P.av=0;if(fr(a0)<R-.5){const s=P.avS||1;let b=0,bd=0;for(const d of[.6,1.1,1.6])for(const g of[s,-s]){const f=fr(a0+d*g);if(f>bd+1){bd=f;b=d*g}if(bd>=R-.5)break}P.av=b;if(b)P.avS=Math.sign(b)}}
     if(P.av){const a=Math.atan2(i.x,i.z)+P.av;i.x=Math.sin(a);i.z=Math.cos(a)}}}
-function cbGame(dt){const rt=dt/Math.max(slowmo,.01),A=FIGHTERS[0],E=FIGHTERS.slice(1);if(CB.sl>0){CB.sl-=rt;slowmo=CB.sl>0?CB.sv:1}cbFallTick(dt);
-  if(G.state==='intro')cbIntro();
+function cbGame(dt){const rt=dt/Math.max(slowmo,.01),A=FIGHTERS[0],E=FIGHTERS.slice(1);if(CB.sl>0){CB.sl-=rt;slowmo=CB.sl>0?CB.sv:1}if(!CB.tr)cbFallTick(dt);
+  if(G.state==='intro')CB.tr?tbIntro():cbIntro();
   else if(G.state==='fight'){CB.bt+=dt;
-    for(const F of FIGHTERS){const P=F.P;if(P.hp>0){if(P.pos.y<GAV.Y0-6||!isFinite(P.pos.y)){const [r,u]=cbR(P.pos.x,P.pos.z);cbMove(F,clamp(r,320,1580),clamp(u,-28,28));P.vy=0;P.vel.set(0,0,0)}else{const [r,u]=cbR(P.pos.x,P.pos.z);if(r<300||r>1600)cbMove(F,clamp(r,300,1600),u)}}
+    for(const F of FIGHTERS){const P=F.P;if(CB.tr){tbKeep(F,dt);continue}if(P.hp>0){if(P.pos.y<GAV.Y0-6||!isFinite(P.pos.y)){const [r,u]=cbR(P.pos.x,P.pos.z);cbMove(F,clamp(r,320,1580),clamp(u,-28,28));P.vy=0;P.vel.set(0,0,0)}else{const [r,u]=cbR(P.pos.x,P.pos.z);if(r<300||r>1600)cbMove(F,clamp(r,300,1600),u)}}
       // a robot thrown against a pylon breaks something out of it
       P.pyT=(P.pyT||0)-dt;if(P.pyT<=0&&(P.state==='down'||P.kb)&&Math.hypot(P.vel.x,P.vel.z)>7&&cbHit(P.pos.x,P.pos.y+3,P.pos.z,2.5,0,0,46,F.isPlayer?E[0]:A))P.pyT=1}
     // the scene to watch: now and then a stray shell takes a pylon beside the fight
-    if(CB.mov&&CB.bt>CB.nx&&!CBK.used.some(q=>q.f<3)){CB.nx=CB.bt+12;const T=opp(A),[r,u]=cbR(T.P.pos.x,T.P.pos.z),i=clamp(Math.round((r-GAV.R0)/GAV.L-.5),3,30),e=u>0?1:-1,k=i*2+(e<0?1:0),q=CBK.py.get(k)||{hp:1,i,e};CBK.py.set(k,q);
+    if(CB.mov&&!CB.tr&&CB.bt>CB.nx&&!CBK.used.some(q=>q.f<3)){CB.nx=CB.bt+12;const T=opp(A),[r,u]=cbR(T.P.pos.x,T.P.pos.z),i=clamp(Math.round((r-GAV.R0)/GAV.L-.5),3,30),e=u>0?1:-1,k=i*2+(e<0?1:0),q=CBK.py.get(k)||{hp:1,i,e};CBK.py.set(k,q);
       if(!q.f&&cbFall(k,q,A)){deathBoom(q.x,GAV.Y0+10,q.z,3.2);sfx.big()}}
     const n=E.filter(F=>F.P.hp<=0).length;if(n>CB.kills){CB.kills=n;const D=E.filter(F=>F.P.hp<=0).sort((a,b)=>b.P.deathT-a.P.deathT)[0];CB.dead=D;if(n<E.length){cbSlow(CB.mov?1.1:.45,.35);if(CB.mov)cbShot('kill')}}
     if(A.P.hp<=0||n===E.length){CB.won=A.P.hp>0;CB.dead=CB.won?CB.dead:A;G.state='fin';G.t=0;cbSlow(2.1,.25);cbShot('kill');CB.S.L=9;try{sfx.ko()}catch(e){}}}
@@ -120,7 +120,7 @@ const CBC={p:new V3(),l:new V3()};
 function cbShot(k){CB.S={k,t:0,L:k==='fall'?4.2:k==='kill'?2.2:2.4+Math.random()*1.8,cut:true,a:Math.random()*6.283};CB.shots=(CB.shots||0)+1}
 // a robot right in front of the lens
 function cbClose(p){for(const F of FIGHTERS)if(F.H.root.visible&&Math.hypot(F.P.pos.x-p.x,F.P.pos.y+4-p.y,F.P.pos.z-p.z)<9.5)return true;return false}
-function cbCam(dt){const A=FIGHTERS[0],st=G.state,run=st==='intro'||st==='fin'||(CB.mov&&(st==='fight'||st==='end'));document.body.classList.toggle('cbcut',run&&st!=='end');if(!run)return false;
+function cbCam(dt){const A=FIGHTERS[0],st=G.state,run=st==='intro'||st==='fin'||(CB.mov&&(st==='fight'||st==='end'));document.body.classList.toggle('cbcut',run&&st!=='end');if(!run)return false;if(CB.tr)return tbCam(dt);
   if(!CB.S)cbShot(st==='intro'?'column':'wide');let S=CB.S;S.t+=dt;const E=opp(A),dead=CB.dead;
   if(st==='fight'&&S.t>S.L){const L=['low','shoulder','hero','wide','orbit','foe'].filter(k=>k!==S.k);if(CB.shots%4===0)CB.side*=-1;cbShot(L[Math.random()*L.length|0]);S=CB.S}
   if(st==='end'&&S.k!=='hero'&&S.k!=='kill')cbShot('hero');
@@ -149,9 +149,9 @@ function cbCam(dt){const A=FIGHTERS[0],st=G.state,run=st==='intro'||st==='fin'||
 body.cityb #ow2m,body.cityb #ow2ud,body.cityb #mini{display:none!important}body.cityb #exitBtn{display:block}
 body.cbcut #hud,body.cbcut #combo,body.cbcut #pad,body.cbcut #joy,body.cbcut #joyHint,body.cbcut #mode,body.cbcut #hint{visibility:hidden}
 body.cbcut::before,body.cbcut::after{content:'';position:fixed;left:0;right:0;height:9vh;background:#000;z-index:5;pointer-events:none}body.cbcut::before{top:0}body.cbcut::after{bottom:0}`;document.head.appendChild(st);
-  let place='city';const bs=$('battleStart');bs.insertAdjacentHTML('beforebegin','<div class="sg">전투 장소</div><div id="cbPlace"><button data-p="city" class="sel">금탑 대로</button><button data-p="arena">경기장</button></div>');bs.insertAdjacentHTML('afterend','<button class="go alt" id="cbMovie">액션씬 보기 (자동 카메라)</button>');
-  document.querySelectorAll('#cbPlace button').forEach(b=>b.addEventListener('click',()=>{place=b.dataset.p;document.querySelectorAll('#cbPlace button').forEach(c=>c.classList.toggle('sel',c===b));$('cbMovie').style.display=place==='city'?'':'none'}));CB.city=()=>place==='city';
+  let place='city';const bs=$('battleStart');bs.insertAdjacentHTML('beforebegin','<div class="sg">전투 장소</div><div id="cbPlace"><button data-p="city" class="sel">금탑 대로</button><button data-p="train">공중열차 위</button><button data-p="arena">경기장</button></div>');bs.insertAdjacentHTML('afterend','<button class="go alt" id="cbMovie">액션씬 보기 (자동 카메라)</button>');
+  document.querySelectorAll('#cbPlace button').forEach(b=>b.addEventListener('click',()=>{place=b.dataset.p;document.querySelectorAll('#cbPlace button').forEach(c=>c.classList.toggle('sel',c===b));$('cbMovie').style.display=place==='arena'?'none':''}));CB.city=()=>place!=='arena';CB.place=()=>place;
   $('cbMovie').addEventListener('click',()=>cbPlay(true));
   document.addEventListener('pointerdown',e=>{if(CB.on&&G.state==='intro'&&G.t>.6&&!(e.target.closest&&e.target.closest('button')))CB.skip=true})}
 async function cbPlay(mov){initAudio();goFull();if(BOOT.want)return;if(!BOOT.done.fight){ldSet(.02,'전투 준비 중');$('ld').classList.remove('hide');BOOT.want='fight';try{await bootRun('fight',p=>ldSet(p*.3))}finally{BOOT.want=null}}
-  if(!await bootNeed('free2'))return;PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');cbStart(mov)}
+  if(!await bootNeed('free2'))return;PREV=null;assignSquad(battleEnemyCount);started=true;$('start').classList.add('hide');CB.tr=CB.place()==='train';cbStart(mov)}
