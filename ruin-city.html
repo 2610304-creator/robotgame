@@ -9192,7 +9192,7 @@ function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.explod
     steps.push(()=>{strike(c.x,c.y,c.z,5*s,0,0,26,14);chips(T,c.x,c.y,c.z,rnd(),14)});
     steps.push(()=>{const DM=dmgInit(T);let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=3)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}});
     steps.push(()=>{const DM=dmgInit(T);let k=0;for(const e of DM.P){if(e.p.lost||!e.det||k>=3)continue;if(Math.random()<.7){tearOff(T,e,rnd());k++}}});
-    if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<.6)steps.push(()=>sever(T,kk,ss,rnd(),false,true));
+    if(canSeverDead(T))for(const[kk,ss]of LIMBS)if(Math.random()<(kk==='leg'?.1:.4))steps.push(()=>sever(T,kk,ss,rnd(),false,true));
     steps.push(()=>{try{pushCarsNear(c.x,c.y,c.z,5*s,0,0,34);breakNear(c.x,c.y,c.z,3.5*s,0,0,34)}catch(e){}});
     steps.push(()=>scorchRobot(T));steps.push(()=>wreck(T));
     const run=()=>{const f=steps.shift();if(!f||!P.exploded)return;try{f()}catch(e){}if(steps.length)requestAnimationFrame(run)};requestAnimationFrame(run)}}
@@ -9231,19 +9231,18 @@ function charReset(F){const H=F.H;if(H.CHAR){for(const o of H.CHAR){if(o.userDat
 // blade sounds: 1 = out, 0 = in, 2 = slash
 function bladeSfx(k){try{if(k===2){clank(520+Math.random()*120,0,.06);bnoise(.09,.2,5200,3)}else if(k){clank(780,0,.09);clank(1180,.07,.07);bnoise(.12,.15,6000,2)}else{clank(500,0,.06);bnoise(.08,.12,3000,2)}}catch(e){}}
 await ldStep(0.50);
-// ---------- dismemberment: forearms and shins come off under enough punishment ----------
+// ---------- dismemberment: whole arms (now and then) and whole legs (hardly ever, one at most) come off at the shoulder and the hip ----------
+const LIMB_P={arm:.3,leg:.04};// chance for a blow that could cut
 const LIMBS=[['arm',1],['arm',-1],['leg',1],['leg',-1]],_lv=new V3(),_lv2=new V3(),_lI=new THREE.Matrix4(),_lMx=new THREE.Matrix4();
-function limbBone(T,k,s){const b=T.H.bn;return k==='arm'?b.el[s]:b.kn[s]}
+function limbBone(T,k,s){const b=T.H.bn;return k==='arm'?b.sh[s]:b.th[s]}
 function limbState(T){return T.H.LB||(T.H.LB={arm1:{d:0,cut:0},'arm-1':{d:0,cut:0},leg1:{d:0,cut:0},'leg-1':{d:0,cut:0}})}
 function canSever(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.P.K>.9&&T.H.bn&&T.H.bn.el&&T.H.bn.kn}
 function nearestLimb(T,hit,o){const LB=limbState(T),sc=T.H.HSC;let best=null,bd=1e9;for(const[k,s] of LIMBS){const L=LB[k+s];if(L.cut||(o.arm&&k!=='arm'))continue;
-    const b=limbBone(T,k,s);b.getWorldPosition(_lv);const c=(k==='arm'?T.H.bn.hand[s]:T.H.bn.ft[s]);c.getWorldPosition(_lv2);_lv.add(_lv2).multiplyScalar(.5);
+    const b=k==='arm'?T.H.bn.el[s]:T.H.bn.kn[s];b.getWorldPosition(_lv);const c=(k==='arm'?T.H.bn.hand[s]:T.H.bn.ft[s]);c.getWorldPosition(_lv2);_lv.add(_lv2).multiplyScalar(.5);
     const d=_lv.distanceTo(hit)-(o.low&&k==='leg'?2*sc:0)-(o.arm&&L.d>0?1:0);if(d<bd){bd=d;best=[k,s]}}
   return best&&(bd<3.4*sc||o.force)?best:null}
 function limbHit(A,T,hit,dir,amt,o){if(!canSever(T))return;const lm=nearestLimb(T,hit,o);if(!lm)return;const[k,s]=lm,L=limbState(T)[k+s],hx=T.S.hpx||1;if(!balLimb(T)){L.d+=amt<900?amt*(k==='leg'?.5:1):0;return}L.d+=amt*(k==='leg'?.5:1);
-  /* legs are tough: they take far more blade damage to cut and a cleave only sometimes takes one */
-  if(k==='leg'){if((o.force&&Math.random()<.3)||(o.blade&&L.d>300*hx))sever(T,k,s,dir,o.blade);return}
-  if(o.force||(o.blade&&L.d>120*hx))sever(T,k,s,dir,o.blade)}
+  if(k==='leg'&&T.P.legLost)return;if((o.force||o.blade&&L.d>(k==='leg'?300:120)*hx)&&Math.random()<LIMB_P[k])sever(T,k,s,dir,o.blade)}
 function sever(T,k,s,dir,clean,dead){const L=limbState(T)[k+s];if(L.cut)return;L.cut=1;const B=limbBone(T,k,s),H=T.H;H.root.updateMatrixWorld(true);
   const G0=new THREE.Group();B.matrixWorld.decompose(G0.position,G0.quaternion,G0.scale);_lI.copy(B.matrixWorld).invert();
   const add=o=>o.traverse(m=>{if(!m.isMesh||!m.visible)return;let v=m;while(v&&v!==o){if(!v.visible)return;v=v.parent}const c=meshCopy(m);_lMx.copy(_lI).multiply(m.matrixWorld);_lMx.decompose(c.position,c.quaternion,c.scale);G0.add(c)});
@@ -9251,7 +9250,7 @@ function sever(T,k,s,dir,clean,dead){const L=limbState(T)[k+s];if(L.cut)return;L
   let hidden=H.parts.filter(p=>!p.lost&&p.g.visible&&((p.rig&&p.rig.bone&&bones.has(p.rig.bone))||(!p.rig&&p.bone&&bones.has(p.bone)))),more=true;
   while(more){more=false;for(const p of H.parts)if(p.rig&&p.rig.part&&hidden.includes(p.rig.part)&&!hidden.includes(p)&&!p.lost&&p.g.visible){hidden.push(p);more=true}}
   for(const p of hidden){add(p.g);p.g.visible=false;p.lost=true;H.SEV.push(p)}
-  B.visible=false;H.SEV.push(B);scene.add(G0);stumpAdd(T,B,k);try{stumpDecor(G0,new V3(0,.001,0),k==='leg').rotation.x=PI}catch(e){}
+  B.visible=false;H.SEV.push(B);scene.add(G0);stumpAdd(T,B,k);try{stumpDecor(G0,new V3(0,.001,0),k==='leg')}catch(e){}
   const v=new V3(dir.x*(9+Math.random()*6)+(Math.random()-.5)*5,7+Math.random()*7,dir.z*(9+Math.random()*6)+(Math.random()-.5)*5);
   dropPart(G0,v,new V3((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14));
   if(k==='leg'){T.P.legLost=(T.P.legLost||0)+1;T.P.legSide=T.P.legSide||s}else T.P.armLost=(T.P.armLost||0)+1;
@@ -9267,8 +9266,8 @@ function stumpKit(big){const b=big?1:0;if(STKIT[b])return STKIT[b];const sc=big?
       pts=[new V3(ox,0,oz),new V3(ox+bend*.3,L*.35,oz+.08),new V3(ox+bend*.7,L*.7,oz-.05),new V3(ox+bend,L,oz+(Math.random()-.5)*.2)];
     K.w.push({g:new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts),10,.028*sc,5,false),tip:pts[3]})}
   return K}
-function stumpDecor(par,pos,big){const K=stumpKit(big);if(!_wireMats)_wireMats=WIRE_COL.map(c=>std(c,.2,.6));const g=new THREE.Group();g.position.copy(pos);par.add(g);
-  const d=pos.clone().normalize(),q=new Q4().setFromUnitVectors(new V3(0,1,0),d);g.quaternion.copy(q);const sc=big?1.25:1;
+function stumpDecor(par,pos,big,dir){const K=stumpKit(big);if(!_wireMats)_wireMats=WIRE_COL.map(c=>std(c,.2,.6));const g=new THREE.Group();g.position.copy(pos);par.add(g);
+  const d=dir||pos.clone().normalize(),q=new Q4().setFromUnitVectors(new V3(0,1,0),d);g.quaternion.copy(q);const sc=big?1.25:1;
   // ragged torn collar: jagged shards around the cut
   for(let i=0;i<9;i++){const a=i/9*6.283,m=mk(K.sh[Math.random()*K.sh.length|0],mGun,g,Math.cos(a)*.2*sc,-.02,Math.sin(a)*.2*sc,(Math.random()-.5)*.6,-a,(Math.random()-.5)*.8)}
   mk(K.cap,mDark,g,0,-.04,0);
@@ -9278,7 +9277,7 @@ function stumpDecor(par,pos,big){const K=stumpKit(big);if(!_wireMats)_wireMats=W
   g.userData.wires=[];const nW=Math.random()<.3?0:1+(Math.random()*8|0);let o=Math.random()*K.w.length|0;for(let i=0;i<nW;i++){o=(o+1+(Math.random()*4|0))%K.w.length;const q=K.w[o],w=new THREE.Mesh(q.g,_wireMats[i%_wireMats.length]);w.castShadow=true;g.add(w);
     g.userData.wires.push({w,ph:Math.random()*6,tip:q.tip.clone()})}
   return g}
-function stumpAdd(T,B,k){const H=T.H,par=B.parent;if(!par)return;const g=stumpDecor(par,B.position,k==='leg');(H.STUMPS=H.STUMPS||[]).push({g,t:0,next:.1})}
+function stumpAdd(T,B,k){const H=T.H,par=B.parent;if(!par)return;const g=stumpDecor(par,B.position,k==='leg',k==='leg'?new V3(0,-1,0):new V3(Math.sign(B.position.x)*.94,-.34,0));(H.STUMPS=H.STUMPS||[]).push({g,t:0,next:.1})}
 function stumpTick(F,dt){const H=F.H;if(!H.STUMPS||!H.STUMPS.length||!H.root.visible)return;
   for(const st of H.STUMPS){st.t+=dt;const g=st.g;for(const w of g.userData.wires){w.ph+=dt*(2+Math.random());w.w.rotation.set(Math.sin(w.ph)*.12,0,Math.cos(w.ph*.8)*.12)}
     st.next-=dt;if(st.next<=0){st.next=.08+Math.random()*(F.P.hp>0?.45:.9);const ws=g.userData.wires,ww=ws.length?ws[Math.random()*ws.length|0]:null;g.updateMatrixWorld(true);if(ww)_stV.copy(ww.tip);else _stV.set((Math.random()-.5)*.2,0,(Math.random()-.5)*.2);g.localToWorld(_stV);
@@ -10373,7 +10372,7 @@ function balPick(A,n){const L=Object.keys(ALL).filter(k=>ALL[k]!==A);for(let i=L
 // a set piece (hold, transform attack, falling pylon) keeps its weight against a strong enemy
 const balBig=T=>Math.sqrt(T.S.hpx||1);
 // how weak he has to be for the sword to finish him in one stroke, and to lose his next limb
-const balExec=T=>G.squadBattle&&T.isPlayer?0:T.S.hp*.5/Math.max(1,T.S.hpx||1),balLimb=T=>{const n=(T.P.armLost||0)+(T.P.legLost||0),q=T.P.hp/T.S.hp;return T.isPlayer?!G.squadBattle||!n&&q<.35:!T.S.hpx||q<.72-.24*n};// the player's robot loses one at most, late
+const balExec=T=>G.squadBattle&&T.isPlayer?0:T.S.hp*.5/Math.max(1,T.S.hpx||1),balLimb=T=>{const n=(T.P.armLost||0)+(T.P.legLost||0),q=T.P.hp/T.S.hp;return T.isPlayer?!G.squadBattle||!n&&q<.35:!T.S.hpx||q<.6-.3*n};// the player's robot loses one at most, late
 function balHit(A,T,kind){const P=T.P;P.stN=0;if(!G.squadBattle||!A.isPlayer||T.isPlayer||P.held||P.psT>time||!(kind==='light'||kind==='heavy'||kind==='down')||P.mode!=='robot'||P.K<.95||P.conc>0||P.armLost>1||P.hp<=0)return;
   P.cnN=time-(P.cnT||-9)<4.5?(P.cnN||0)+1:1;P.cnT=time;const[c,g]=BAL.cnt[BAL.n];if(kind==='down'||P.cnN<2||time-(P.cnL||-99)<g||T.ai.ranged||Math.random()>c)return;
   P.kb=0;if(P.state==='hurt'){P.state='move';P.st=0}balUp(T,1.7)}
