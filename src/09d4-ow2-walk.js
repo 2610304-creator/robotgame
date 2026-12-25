@@ -33,7 +33,7 @@ function ow2Bld(i,x,z,fn,seen){const p=OW2BL.P[i],L=ow2Local(OW2BL.T[p[0]].bl);i
     if(!q){const o=L.B[k],ux=(o.x0+o.x1)/2,uz=(o.z0+o.z1)/2;q=R[k]={rb:true,cx:p[1]+ux*c+uz*s,cz:p[3]-ux*s+uz*c,hx:(o.x1-o.x0)/2,hz:(o.z1-o.z0)/2,c,s,y0:o.y0+p[2],h:o.h+p[2]}}
     if(!seen.has(q)){seen.add(q);fn(q)}}}}
 function ow2Cols(x,z,fn){const g=OW2W.grid;if(!g)return;ow2SolidNear(x,z);const CS=OW2W.CS,i=Math.floor((x-OW2X+OW2H+600)/CS),j=Math.floor((z-OW2Z+OW2H+600)/CS),seen=new Set();
-  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=g.get(a*4096+b);if(L)for(const c of L)if(!seen.has(c)){seen.add(c);if(c.pl!==undefined)ow2Bld(c.pl,x,z,fn,seen);else if(c.tw!==undefined)twNear(c.tw,x,z,fn,seen);else fn(c)}}pwCols(OW2.pw,x,z,fn);stCols(x,z,fn);if(TR.A.length)trCols(x,z,fn)}
+  for(let a=i-1;a<=i+1;a++)for(let b=j-1;b<=j+1;b++){const L=g.get(a*4096+b);if(L)for(const c of L)if(!seen.has(c)){seen.add(c);if(c.pl!==undefined)ow2Bld(c.pl,x,z,fn,seen);else if(c.tw!==undefined)twNear(c.tw,x,z,fn,seen);else fn(c)}}pwCols(OW2.pw,x,z,fn);stCols(x,z,fn);if(TR.A.length)trCols(x,z,fn);if(EL.A.length)elCols(x,z,fn)}
 // the plaza and its stands: distance out from the plateau octagon picks the height (steps as their nosing line, or the treads themselves with flat; floors flat)
 function ow2Plaza(x,z,flat){const O=OW2.oct,SB=OW2.stSB;if(!O||!SB)return 0;const a=O.AP[2],dx=x-O.cx,dz=z-O.cz;let si=-1e9,qm=1e9;
   const R=a/Math.cos(Math.PI/8);for(let i=0;i<8;i++){const p0=Math.PI/8+i*Math.PI/4,p1=p0+Math.PI/4,ax=Math.sin(p0)*R,az=Math.cos(p0)*R,bx=Math.sin(p1)*R,bz=Math.cos(p1)*R;

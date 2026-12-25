@@ -59,7 +59,7 @@ function climbCol(p,r,hx,hz,sk,cos=.35,hl=-1e9){let best=null,lh=-1e9,ld=1e9,td=
   else{ox=p.x-clamp(p.x,c.x0,c.x1);oz=p.z-clamp(p.z,c.z0,c.z1);d=l=Math.hypot(ox,oz)}
   if(l>1e-4&&ox*hx+oz*hz>-cos*l)return;if(h>hl&&d<td)td=d;if(d>=r+.15)return;if(h<=hl){if(h>lh)lh=h;if(d<ld)ld=d}if(!best||h>best.h)best={h,c}});
   if(best)best.low=lh>-1e8&&td>ld+1.2?lh:null;return best}
-function rayDist(o0,d0,max){let t=max;nearCols(o0.x,o0.z,c=>{if(c.r)return;let t0=0,t1=max,o=o0,d=d0,X0=c.x0,X1=c.x1,Z0=c.z0,Z1=c.z1;
+function rayDist(o0,d0,max){let t=max;nearCols(o0.x,o0.z,c=>{if(c.r||c.nv)return;let t0=0,t1=max,o=o0,d=d0,X0=c.x0,X1=c.x1,Z0=c.z0,Z1=c.z1;
   if(c.rb){const ox=o0.x-c.cx,oz=o0.z-c.cz;o={x:ox*c.c-oz*c.s,y:o0.y,z:ox*c.s+oz*c.c};d={x:d0.x*c.c-d0.z*c.s,y:d0.y,z:d0.x*c.s+d0.z*c.c};X0=-c.hx;X1=c.hx;Z0=-c.hz;Z1=c.hz}
   for(const [a,lo,hi] of[['x',X0,X1],['y',c.y0||0,c.h],['z',Z0,Z1]]){const v=d[a];if(Math.abs(v)<1e-6){if(o[a]<lo||o[a]>hi)return}else{let ta=(lo-o[a])/v,tb=(hi-o[a])/v;if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return}}
   if(t0<t)t=t0},Math.ceil(max/SHCS)+1);return t}
