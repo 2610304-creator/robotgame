@@ -22,7 +22,7 @@ function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE
     for(const b of[0,1]){const K=stumpKit(b);for(const g of[...K.sh,K.cap,K.rod,K.slv,...K.w.map(w=>w.g)]){const o=new THREE.Mesh(g,mGun);o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}}
     return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
-  fxBlast(x,y,z,4.7*sc);
+  fxBlast(x,y,z,6.3*sc);
   const PL=FIGHTERS[0];if(PL)shake=Math.max(shake,Math.max(.1,.45-PL.P.pos.distanceTo(_exV.set(x,y,z))/60))}
 // a destroyed robot blows apart: fireball, scorched hull, panels and limbs thrown off, burns for a while
 function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=5;

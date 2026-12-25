@@ -29,7 +29,7 @@ function fire(F,s,big,dmg){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cu
   // muzzle: bright flash, a short cone of sparks, a wisp of smoke, and a casing kicked out to the side
   try{fxMuzzle(m.x,m.y,m.z,dir,big?3:2,1);sparks2(m.x,m.y,m.z,dir.x,dir.y,dir.z,big?16:8,18,.3);ejectCase(F,s,m,dir,big)}catch(e){}
   shots.push({g,tr,v:dir.clone().multiplyScalar(spd),life:dist/spd,age:0,big,F,dmg});
-  if(H.FLASH[s])H.FLASH[s].material.opacity=1;F.P.rec[s]=1;(F.P.kick||(F.P.kick={1:9,'-1':9}))[s]=0;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
+  if(H.FLASH[s])H.FLASH[s].material.opacity=.65;F.P.rec[s]=1;(F.P.kick||(F.P.kick={1:9,'-1':9}))[s]=0;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
 function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,.3,z,5,6,1.2);fxHit(x,y,z,2);if(Math.random()<.3)fxWave(x,groundAt(x,z,y+1)+.05,z,3)}}
 function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;s.age+=dt;if(s.tr)s.tr.scale.y=Math.min(s.big?7:5.5,s.age*90);let hit=false;
     const h=Math.hypot(s.v.x,s.v.z)||1,dx=s.v.x/h,dz=s.v.z/h;let target=null,blocked=false;

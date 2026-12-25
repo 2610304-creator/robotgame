@@ -9103,10 +9103,10 @@ function fxDust(x,y,z,w,a=1,L){fxAdd('dust',x,y,z,w,L||.75+.16*w,{a:.8*a,c:fxTin
 function fxWave(x,y,z,r,a=1){const n=fxQ(Math.min(16,7+r));for(let k=0;k<n;k++){const q=(k+Math.random()*.6)/n*6.283,c=Math.cos(q),s=Math.sin(q);fxAdd('puff',x+c*r*.25,y+r*.06,z+s*r*.25,r*fxR(.2,.32),fxR(.8,1.3),{v:[c*r*3.6,fxR(.1,.7),s*r*3.6],drag:4.2,a:.5*a,c:fxTint(),gy:y})}}
 function fxSmoke(x,y,z,s,L,o={}){return fxAdd('puff',x,y,z,s,L,{a:.62,c:[.16,.155,.15],up:1.6,...o})}
 // a flame out of a barrel: d its direction, s its length
-function fxMuzzle(x,y,z,d,s,sm=1){const D=[d.x,d.y,d.z];fxAdd('jet',x+d.x*s*.5,y+d.y*s*.5,z+d.z*s*.5,s*.5,.10+.03*s,{dir:D,e:1.25,a:1});fxAdd('boom',x+d.x*s*.1,y+d.y*s*.1,z+d.z*s*.1,s*.26,.16+.02*s,{f:[2,16],e:1.3});fxFlash(x+d.x*.2,y+d.y*.2,z+d.z*.2,s*.75,.75,.07);
-  if(sm)for(let k=0;k<fxQ(sm);k++)fxAdd('puff',x+d.x*s*(.25+.3*k),y+d.y*s*(.25+.3*k),z+d.z*s*(.25+.3*k),s*fxR(.26,.4),fxR(.7,1.2),{v:[d.x*(5-1.5*k),d.y*(5-1.5*k)+.6,d.z*(5-1.5*k)],drag:3,a:.34,c:[.42,.41,.40],up:1.1});fxLight(x+d.x*1.5,y+d.y*1.5+.5,z+d.z*1.5,4+5*s,.1,20+6*s)}
+function fxMuzzle(x,y,z,d,s,sm=1){const D=[d.x,d.y,d.z];fxAdd('jet',x+d.x*s*.5,y+d.y*s*.5,z+d.z*s*.5,s*.5,.10+.03*s,{dir:D,e:1.25,a:1});fxAdd('boom',x+d.x*s*.1,y+d.y*s*.1,z+d.z*s*.1,s*.26,.16+.02*s,{f:[2,16],e:1.3});fxFlash(x+d.x*.2,y+d.y*.2,z+d.z*.2,s*.7,.4,.08);
+  if(sm)for(let k=0;k<fxQ(sm);k++)fxAdd('puff',x+d.x*s*(.25+.3*k),y+d.y*s*(.25+.3*k),z+d.z*s*(.25+.3*k),s*fxR(.26,.4),fxR(.7,1.2),{v:[d.x*(5-1.5*k),d.y*(5-1.5*k)+.6,d.z*(5-1.5*k)],drag:3,a:.34,c:[.42,.41,.40],up:1.1});fxLight(x+d.x*1.5,y+d.y*1.5+.5,z+d.z*1.5,1.8+2.2*s,.12,20+6*s)}
 // a real explosion, s: half width of the fireball. The first charge, further ones a blink later, flames with trails of smoke thrown out, sparks, embers, a wave of dust, black smoke that stays
-function fxBlast(x,y,z,s,o={}){const gy=groundAt(x,z,y+1),near=y-gy<s*1.6;fxFlash(x,y,z,s*2.1,1.5,.16);fxLight(x,y+2+s*.5,z,18+24*s,.6,24+s*14);
+function fxBlast(x,y,z,s,o={}){const gy=groundAt(x,z,y+1),near=y-gy<s*1.6;fxFlash(x,y,z,s*1.5,.7,.2);/* soft on the eyes */fxLight(x,y+2+s*.5,z,5+4.6*s,.6,24+s*14);
   fxAdd('boom',x,y+s*.15,z,s*1.15,1.5+.14*s,{e:1.25,gy,v:[0,.6,0],f:[2,35]});
   for(let k=0;k<fxQ(4);k++){const a=k*1.6+fxR(0,1),d=s*fxR(.35,.8);fxAdd('boom',x+Math.cos(a)*d,y+fxR(-.2,.75)*s,z+Math.sin(a)*d,s*fxR(.5,.8),fxR(1.2,1.8),{e:1.2,wait:.03+.055*k,gy,f:[3,35],v:[Math.cos(a)*s*.9,fxR(.4,1.6),Math.sin(a)*s*.9]})}
   if(!o.small)for(let k=0;k<fxQ(6);k++){const a=k*1.05+fxR(0,.8),q=s*fxR(3.5,6),u=fxR(.35,1)*s*3.2;for(let j=0;j<3;j++)fxAdd('boom',x,y,z,s*(.2-.045*j),fxR(.6,.8),{e:1.1,wait:.02+.045*j,v:[Math.cos(a)*q,u,Math.sin(a)*q],drag:2.2,up:-9,gy,f:[3,30]})}
@@ -9178,7 +9178,7 @@ function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE
     for(const b of[0,1]){const K=stumpKit(b);for(const g of[...K.sh,K.cap,K.rod,K.slv,...K.w.map(w=>w.g)]){const o=new THREE.Mesh(g,mGun);o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}}
     return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
-  fxBlast(x,y,z,4.7*sc);
+  fxBlast(x,y,z,6.3*sc);
   const PL=FIGHTERS[0];if(PL)shake=Math.max(shake,Math.max(.1,.45-PL.P.pos.distanceTo(_exV.set(x,y,z))/60))}
 // a destroyed robot blows apart: fireball, scorched hull, panels and limbs thrown off, burns for a while
 function explodeRobot(T){const P=T.P,H=T.H,s=H.HSC;if(P.exploded)return;P.exploded=true;P.burnT=5;
@@ -9559,7 +9559,7 @@ function fire(F,s,big,dmg){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cu
   // muzzle: bright flash, a short cone of sparks, a wisp of smoke, and a casing kicked out to the side
   try{fxMuzzle(m.x,m.y,m.z,dir,big?3:2,1);sparks2(m.x,m.y,m.z,dir.x,dir.y,dir.z,big?16:8,18,.3);ejectCase(F,s,m,dir,big)}catch(e){}
   shots.push({g,tr,v:dir.clone().multiplyScalar(spd),life:dist/spd,age:0,big,F,dmg});
-  if(H.FLASH[s])H.FLASH[s].material.opacity=1;F.P.rec[s]=1;(F.P.kick||(F.P.kick={1:9,'-1':9}))[s]=0;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
+  if(H.FLASH[s])H.FLASH[s].material.opacity=.65;F.P.rec[s]=1;(F.P.kick||(F.P.kick={1:9,'-1':9}))[s]=0;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
 function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,.3,z,5,6,1.2);fxHit(x,y,z,2);if(Math.random()<.3)fxWave(x,groundAt(x,z,y+1)+.05,z,3)}}
 function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;s.age+=dt;if(s.tr)s.tr.scale.y=Math.min(s.big?7:5.5,s.age*90);let hit=false;
     const h=Math.hypot(s.v.x,s.v.z)||1,dx=s.v.x/h,dz=s.v.z/h;let target=null,blocked=false;
@@ -9734,7 +9734,7 @@ function roundTrail(b){const q=b.m.position;if(Math.random()<.7)exSprite(q.x-_rn
 const FXC=[.60,.61,.62];
 // (ux,uz): the side of the target that was hit; everything stays on that side, nothing comes out of the back
 function concBlast(x,y,z,r,ux,uz){const on=ux!==undefined,a0=on?Math.atan2(uz,ux):0,gy=groundAt(x,z,y+1);if(!on){ux=uz=0}
-  fxFlash(x+ux*r*.4,y,z+uz*r*.4,r*1.5,1.1,.13);fxLight(x+ux*r*1.4,y+1.5,z+uz*r*1.4,55,.22,50);fxAdd('boom',x+ux*r*.5,y,z+uz*r*.5,r*.8,.26,{f:[1,14],e:1.1});
+  fxFlash(x+ux*r*.4,y,z+uz*r*.4,r*1.5,.75,.14);fxLight(x+ux*r*1.4,y+1.5,z+uz*r*1.4,36,.24,50);fxAdd('boom',x+ux*r*.5,y,z+uz*r*.5,r*.8,.26,{f:[1,14],e:1.1});
   fxAdd('boom',x+ux*r*.75,y,z+uz*r*.75,r*1.35,1.05,{e:0,a:.8,c:FXC,f:[4,35],gy,v:[ux*4,.3,uz*4]});
   for(let k=0;k<fxQ(7);k++){const a=on?a0+(k-3)*.42+fxR(-.15,.15):k*.9,c=Math.cos(a),s=Math.sin(a),d=r*fxR(.5,.95);fxAdd('boom',x+c*d,y+r*fxR(-.6,.75),z+s*d,r*fxR(.45,.8),fxR(.8,1.2),{e:0,a:.8,c:FXC,f:[5,35],gy,wait:.015*k,v:[c*r*fxR(3,5.5),fxR(-1,3),s*r*fxR(3,5.5)],drag:2.8})}
   for(let k=0;k<fxQ(9);k++){const a=on?a0+(k-4)*.33:k*.7,c=Math.cos(a),s=Math.sin(a);fxAdd('puff',x+c*r*.7,y+r*fxR(-.3,.7),z+s*r*.7,r*fxR(.7,1.2),fxR(1.4,2.2),{v:[c*6.5,fxR(.3,2),s*6.5],a:.42,c:FXC,gy,wait:.04})}
@@ -9743,7 +9743,7 @@ function concBlast(x,y,z,r,ux,uz){const on=ux!==undefined,a0=on?Math.atan2(uz,ux
 // the shot: flame out of the muzzle and to both sides of its brake, smoke, sparks along the bore
 function roundMuzzle(F,m,v){const d=_rnD.copy(v).normalize(),s=F.H.HSC,l=Math.hypot(d.x,d.z)||1,sx=d.z/l,sz=-d.x/l,gy=groundAt(m.x,m.z,m.y);fxMuzzle(m.x,m.y,m.z,d,4.6*s,4);
   for(const q of[1,-1]){fxMuzzle(m.x+sx*q*.3*s,m.y,m.z+sz*q*.3*s,{x:sx*q*.93-d.x*.25,y:.15,z:sz*q*.93-d.z*.25},2.3*s,1)}
-  fxSparks(m.x,m.y,m.z,d.x,d.y,d.z,46,30,.28,.036);fxDust(m.x+d.x*2,gy+.05,m.z+d.z*2,3.6,.6);fxLight(m.x+d.x*3.5,m.y+.5,m.z+d.z*3.5,26,.16,60)}
+  fxSparks(m.x,m.y,m.z,d.x,d.y,d.z,46,30,.28,.036);fxDust(m.x+d.x*2,gy+.05,m.z+d.z*2,3.6,.6);fxLight(m.x+d.x*3.5,m.y+.5,m.z+d.z*3.5,17,.18,60)}
 function throwSlab(x,y,z,sc,v,t){const c=slabMesh();sc*=fxR(.25,1);c.scale.set(sc*fxR(.4,.55),sc*fxR(.25,.5),sc*fxR(.4,.55));c.position.set(x,y,z);c.rotation.set(Math.random()*6,Math.random()*6,0);scene.add(c);shards.push({m:c,v,w:new V3(Math.random()*10,Math.random()*10,0),t})}
 // the cannon runs forward on its bed into the hand, back with every shot and returns: all three pieces of the barrel by the same amount
 // and it tilts on its bed (pivot pv, chest space) so that the barrel stands level or a little up however far his chest leans forward

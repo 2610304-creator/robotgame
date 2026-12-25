@@ -124,7 +124,7 @@ function roundTrail(b){const q=b.m.position;if(Math.random()<.7)exSprite(q.x-_rn
 const FXC=[.60,.61,.62];
 // (ux,uz): the side of the target that was hit; everything stays on that side, nothing comes out of the back
 function concBlast(x,y,z,r,ux,uz){const on=ux!==undefined,a0=on?Math.atan2(uz,ux):0,gy=groundAt(x,z,y+1);if(!on){ux=uz=0}
-  fxFlash(x+ux*r*.4,y,z+uz*r*.4,r*1.5,1.1,.13);fxLight(x+ux*r*1.4,y+1.5,z+uz*r*1.4,55,.22,50);fxAdd('boom',x+ux*r*.5,y,z+uz*r*.5,r*.8,.26,{f:[1,14],e:1.1});
+  fxFlash(x+ux*r*.4,y,z+uz*r*.4,r*1.5,.75,.14);fxLight(x+ux*r*1.4,y+1.5,z+uz*r*1.4,36,.24,50);fxAdd('boom',x+ux*r*.5,y,z+uz*r*.5,r*.8,.26,{f:[1,14],e:1.1});
   fxAdd('boom',x+ux*r*.75,y,z+uz*r*.75,r*1.35,1.05,{e:0,a:.8,c:FXC,f:[4,35],gy,v:[ux*4,.3,uz*4]});
   for(let k=0;k<fxQ(7);k++){const a=on?a0+(k-3)*.42+fxR(-.15,.15):k*.9,c=Math.cos(a),s=Math.sin(a),d=r*fxR(.5,.95);fxAdd('boom',x+c*d,y+r*fxR(-.6,.75),z+s*d,r*fxR(.45,.8),fxR(.8,1.2),{e:0,a:.8,c:FXC,f:[5,35],gy,wait:.015*k,v:[c*r*fxR(3,5.5),fxR(-1,3),s*r*fxR(3,5.5)],drag:2.8})}
   for(let k=0;k<fxQ(9);k++){const a=on?a0+(k-4)*.33:k*.7,c=Math.cos(a),s=Math.sin(a);fxAdd('puff',x+c*r*.7,y+r*fxR(-.3,.7),z+s*r*.7,r*fxR(.7,1.2),fxR(1.4,2.2),{v:[c*6.5,fxR(.3,2),s*6.5],a:.42,c:FXC,gy,wait:.04})}
@@ -133,7 +133,7 @@ function concBlast(x,y,z,r,ux,uz){const on=ux!==undefined,a0=on?Math.atan2(uz,ux
 // the shot: flame out of the muzzle and to both sides of its brake, smoke, sparks along the bore
 function roundMuzzle(F,m,v){const d=_rnD.copy(v).normalize(),s=F.H.HSC,l=Math.hypot(d.x,d.z)||1,sx=d.z/l,sz=-d.x/l,gy=groundAt(m.x,m.z,m.y);fxMuzzle(m.x,m.y,m.z,d,4.6*s,4);
   for(const q of[1,-1]){fxMuzzle(m.x+sx*q*.3*s,m.y,m.z+sz*q*.3*s,{x:sx*q*.93-d.x*.25,y:.15,z:sz*q*.93-d.z*.25},2.3*s,1)}
-  fxSparks(m.x,m.y,m.z,d.x,d.y,d.z,46,30,.28,.036);fxDust(m.x+d.x*2,gy+.05,m.z+d.z*2,3.6,.6);fxLight(m.x+d.x*3.5,m.y+.5,m.z+d.z*3.5,26,.16,60)}
+  fxSparks(m.x,m.y,m.z,d.x,d.y,d.z,46,30,.28,.036);fxDust(m.x+d.x*2,gy+.05,m.z+d.z*2,3.6,.6);fxLight(m.x+d.x*3.5,m.y+.5,m.z+d.z*3.5,17,.18,60)}
 function throwSlab(x,y,z,sc,v,t){const c=slabMesh();sc*=fxR(.25,1);c.scale.set(sc*fxR(.4,.55),sc*fxR(.25,.5),sc*fxR(.4,.55));c.position.set(x,y,z);c.rotation.set(Math.random()*6,Math.random()*6,0);scene.add(c);shards.push({m:c,v,w:new V3(Math.random()*10,Math.random()*10,0),t})}
 // the cannon runs forward on its bed into the hand, back with every shot and returns: all three pieces of the barrel by the same amount
 // and it tilts on its bed (pivot pv, chest space) so that the barrel stands level or a little up however far his chest leans forward
