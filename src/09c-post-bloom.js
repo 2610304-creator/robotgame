@@ -17,12 +17,12 @@ function bloomSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2()),
   BLOOM.lv=[2,4,8].map(d=>{const a=Math.max(2,Math.round(w/d)),b=Math.max(2,Math.round(h/d));return[mk(a,b),mk(a,b),a,b]})}
 function bloomPass(m,src,dst,dx,dy){BLOOM.quad.material=m;if(m===BLOOM.blur){m.uniforms.tD.value=src;m.uniforms.dir.value.set(dx,dy)}renderer.setRenderTarget(dst);renderer.render(BLOOM.scn,BLOOM.cam)}
 function renderFrame(){if(RZ.on)RZ.fit();rbStep();frameDraw();RZ.show()}
-function frameDraw(){robEnvTick();reflRender();
+function frameDraw(){fxDraw();robEnvTick();reflRender();
   if(!BLOOM.on||!GOV.bloom()){renderer.render(scene,camera);return}
   renderer.render(scene,camera);scene.autoUpdate=false;MECH_LO.v=true;
   bloomSize();const bg=scene.background,fog=scene.fog,ov=scene.overrideMaterial,au=renderer.shadowMap.autoUpdate,ac=renderer.autoClear,lm=camera.layers.mask,cc=renderer.getClearColor(new THREE.Color()),ca=renderer.getClearAlpha();
   renderer.shadowMap.autoUpdate=false;scene.background=null;scene.fog=null;renderer.setClearColor(0,1);
-  renderer.setRenderTarget(BLOOM.rt);renderer.clear();scene.overrideMaterial=BLOOM.blk;RB.G.visible=false;renderer.render(scene,camera);RB.G.visible=true;rbBlack();
+  renderer.setRenderTarget(BLOOM.rt);renderer.clear();scene.overrideMaterial=BLOOM.blk;RB.G.visible=false;const fa=FX.m&&FX.m.visible,fb=FX.m&&FX.sp.visible;if(FX.m)FX.m.visible=FX.sp.visible=false;renderer.render(scene,camera);RB.G.visible=true;if(FX.m){FX.m.visible=fa;FX.sp.visible=fb}rbBlack();
   scene.overrideMaterial=ov;renderer.autoClear=false;camera.layers.set(1);renderer.render(scene,camera);camera.layers.mask=lm;renderer.autoClear=ac;
   scene.background=bg;scene.fog=fog;scene.autoUpdate=true;MECH_LO.v=false;
   // blur chain: each level downsamples the previous one and blurs it horizontally then vertically

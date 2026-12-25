@@ -355,7 +355,7 @@ if(VR){// mass-production head: rounded helmet, visor band with a single sliding
 // arm cannons: stowed inside the forearms, the hands tuck up and the barrels slide out
 root.userData.gunAdd=[];const CAN={c:0},CN={},FLASH={},BLD={c:0},BL={};
 if(!MIX)for(const s of[1,-1]){const add=(k,p,m)=>root.userData.gunAdd.push([k,p,m]),g=CN[s]=VR?armCannon(bn.el[s],s,add,add):chugoCannon(bn.el[s],s,add);// 19d, 19f; the car files hang the pieces in
-  if(glowTex){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0x9fe8ff,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));f.position.set(0,g.userData.muz||CNG.muz,0);f.scale.setScalar(VR?.9:1.25);g.add(f);FLASH[s]=f}}
+  if(glowTex){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffa860,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending}));f.position.set(0,g.userData.muz||CNG.muz,0);f.scale.setScalar(VR?.9:1.25);g.add(f);FLASH[s]=f}}
 const ALLB=[bn.hips,bn.waist,bn.chest,bn.neck,bn.head];for(const s of[1,-1])ALLB.push(bn.sh[s],bn.el[s],bn.th[s],bn.kn[s],bn.ft[s]);
 const AN=new Map();ALLB.forEach(o=>AN.set(o,{x:0,y:0,z:0}));for(const s of[1,-1])AN.set(bn.hand[s],{x:0,y:0,z:0});/* wrists are articulated too */
 const POSB=[...ALLB,bn.hand[1],bn.hand[-1]];POSB.forEach(o=>o.userData.rp=o.position.clone());

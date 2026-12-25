@@ -28,8 +28,8 @@ function trMove(dt){if(!TN.G)return;TN.clk+=dt;TR.A.length=TR.T.length=0;if(!OW2
   if(lead)trFx(lead)}
 // what flies about a fight on the roof goes with the train; light and smoke a little less, so that the wind draws them out
 function trFx(C){const near=v=>v.y>50&&Math.abs(v.x-C.x)<110&&Math.abs(v.z-C.z)<110,go=(v,k)=>{if(near(v))trTake(C,v,k)};
-  for(const s of shots){go(s.g.position,1);trTurn(C,s.v)}for(const b of blobs){go(b.m.position,1);trTurn(C,b.v)}for(const r of rings)go(r.m.position,1);
-  for(const P of[sparks,dust])for(const p of P.ps)go(p.p,.93);for(const f of FIREFX)if(f.t>0)go(f.s.position,.95);for(const f of EXF)if(f.t>0)go(f.s.position,.93);for(const s of shards)go(s.m.position,.9);if(SPK.items)for(const i of SPK.items)if(i.t>0)go(i.p,.95)}
+  for(const s of shots){go(s.g.position,1);trTurn(C,s.v)}for(const b of blobs){go(b.m.position,1);trTurn(C,b.v)}
+  for(const p of FX.P)go(p,.93);for(const s of shards)go(s.m.position,.9);for(const i of FX.I)if(i.t>0)go(i.p,.95)}
 function trCols(x,z,fn){for(const C of TR.A)if(Math.abs(C.x-x)<60&&Math.abs(C.z-z)<60)for(const b of C.B)if(!b.off)fn(b)}
 // the floor or roof under a place, for everything that asks for the ground
 function trTop(x,z,y){let g=-1;for(const C of TR.A){if(Math.abs(C.x-x)>25||Math.abs(C.z-z)>25)continue;for(const b of C.B){if(b.off||b.h>y+.8||b.h<=g)continue;const dx=x-b.cx,dz=z-b.cz;if(Math.abs(dx*b.c-dz*b.s)<b.hx&&Math.abs(dx*b.s+dz*b.c)<b.hz)g=b.h}}return g}

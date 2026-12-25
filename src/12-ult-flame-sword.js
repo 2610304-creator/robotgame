@@ -1,6 +1,6 @@
 // ---------- ultimate: summoned flame sword ----------
 // 0-.95 s summon (light pillar, sword spins down from the sky into the hand) · .95 grip, sword ignites · 1.45 wind-up · 1.62-1.9 lunging downward slash + fire wave · 2.9 sword fades
-const _swQ=new Q4(),_swQ2=new Q4(),_swZ=new V3(0,0,1),SW_GRIP=[.12,-.3,0],SW_SCALE=.7,SW_T={grip:.95,wind:1.45,swing:1.62,hit:1.78,end:2.9},FIREFX=[],FWAVES=[];
+const _swQ=new Q4(),_swQ2=new Q4(),_swZ=new V3(0,0,1),SW_GRIP=[.12,-.3,0],SW_SCALE=.7,SW_T={grip:.95,wind:1.45,swing:1.62,hit:1.78,end:2.9},FWAVES=[];
 const PHYS_MAT=THREE.MeshPhysicalMaterial||THREE.MeshStandardMaterial;
 const mSwBlade=new PHYS_MAT({color:0x9a1022,metalness:.55,roughness:.28,clearcoat:1,clearcoatRoughness:.12,emissive:0xff3a00,emissiveIntensity:0}),// crimson core
   mSwEdge=new THREE.MeshStandardMaterial({color:0xffb347,metalness:.3,roughness:.3,emissive:0xff7a10,emissiveIntensity:.25}),// glowing inlay
@@ -44,20 +44,9 @@ function buildSword(){const g=new THREE.Group(),piv=new THREE.Group(),b=new THRE
 function swordOf(F){if(!F.SW){const g=buildSword();scene.add(g);const pil=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.2,70,24,1,true),new THREE.MeshBasicMaterial({color:0xffc35a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));
     const ring=new THREE.Mesh(new THREE.RingGeometry(2.2,3.4,40),new THREE.MeshBasicMaterial({color:0xffd27a,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));ring.rotation.x=-PI/2;
     pil.visible=ring.visible=false;scene.add(pil);scene.add(ring);F.SW={g,pil,ring,held:false,E:-1.5}}return F.SW}
-// flame particles (own texture: hot white core, orange body, red rim - reads on bright backgrounds too)
-/* flame tongue texture painted with the same colour ramp as the flying flame waves (white core, gold, orange, deep red edge) */
-const fireTex=HAS_DOM&&THREE.Sprite?(()=>{const c=document.createElement('canvas');c.width=64;c.height=128;const x=c.getContext('2d');
-  const fl=(sc,a)=>{x.save();x.translate(32,104);x.scale(sc,sc);x.beginPath();x.moveTo(0,-100);x.bezierCurveTo(14,-62,30,-30,22,-6);x.bezierCurveTo(16,14,-16,14,-22,-6);x.bezierCurveTo(-30,-30,-14,-62,0,-100);x.closePath();x.globalAlpha=a;x.fill();x.restore()};
-  x.filter='blur(7px)';x.fillStyle='rgb(115,8,0)';fl(.85,.35);x.fillStyle='rgb(255,71,5)';fl(.7,.55);x.filter='blur(5px)';x.fillStyle='rgb(255,168,31)';fl(.5,.7);x.fillStyle='rgb(255,247,204)';fl(.28,.85);
-  /* break the silhouette up so it reads as flickering fire, not a clean cartoon drop */
-  x.filter='none';x.globalCompositeOperation='destination-out';for(let k=0;k<26;k++){x.globalAlpha=.25+Math.random()*.35;x.beginPath();x.arc(Math.random()*64,Math.random()*80,3+Math.random()*7,0,7);x.fill()}x.globalCompositeOperation='source-over';x.globalAlpha=1;
-  const t=new THREE.CanvasTexture(c);return t})():null;
-function fireFx(x,y,z,sz,vy=3){if(!fireTex)return;let f=FIREFX.find(o=>o.t<=0);if(!f){if(FIREFX.length>220)return;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:fireTex,transparent:true,depthWrite:false}));scene.add(s);f={s,t:0,v:new V3()};FIREFX.push(f)}
-f.s.material.rotation=(Math.random()-.5)*.5;f.rot=(Math.random()-.5)*.6;
-  f.t=f.L=.35+Math.random()*.3;f.sz=sz*1.15;f.s.visible=true;f.s.position.set(x,y,z);f.v.set((Math.random()-.5)*1.5,vy+Math.random()*2,(Math.random()-.5)*1.5)}
-function updFireFx(dt){for(const f of FIREFX){if(f.t<=0)continue;f.t-=dt;if(f.t<=0){f.s.visible=false;continue}const u=1-f.t/f.L;f.s.position.addScaledVector(f.v,dt);
-  f.s.material.rotation+=(f.rot||0)*dt;{const k=f.sz*(.6+u*.9)*(1-u*.4);f.s.scale.set(k*.7,k*(1.4-.3*u),1)}/* tongue-shaped, not round */f.s.material.color.setRGB(1,1-.35*u,1-.6*u);f.s.material.opacity=Math.min(.85,1.3*(1-u))}
-  updFWaves(dt)}
+// a tongue of flame (vy: how fast it rises; 0: a flash that stays where it is)
+function fireFx(x,y,z,sz,vy=3){if(vy<=0){fxHit(x,y,z,sz*.8);return}fxAdd('lick',x,y+sz*.2,z,sz*.5,fxR(.42,.75),{v:[fxR(-.6,.6),vy*.45+fxR(0,.9),fxR(-.6,.6)]})}
+function updFireFx(dt){updFWaves(dt)}
 // ---- flame waves: continuous shader flames on ribbon meshes (no round particle blobs, no gaps between frames) ----
 const FW_VS=`#include <common>
 #include <logdepthbuf_pars_vertex>

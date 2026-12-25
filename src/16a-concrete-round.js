@@ -6,13 +6,13 @@ function rndInit(){if(RND_M)return RND_M;const z=txU8(SHELL_D.d),keep=MECH_U;SHE
   MECH_U=SH_INFL(z,new Uint8Array(SHELL_D.n));for(const k in SHELL_T){MECH_T[k]=SHELL_T[k];mechGeo(k,false)}MECH_U=keep;
   return RND_M={m:mechMat(0xffffff,0,0xff2f66)}}
 // set concrete: matt and grey, with the sand in it, damp streaks along the fall line; `wet` 1 = just hit (dark, shining), 0 = set
-let CRT_M=null;function crustMat(){rndInit();const m=new THREE.MeshStandardMaterial({color:0xffffff,map:RND_M.m.map,roughness:.9,metalness:0,envMapIntensity:.55}),u=m.userData.wet={value:0};
+let CRT_M=null;function crustMat(o){rndInit();const m=new THREE.MeshStandardMaterial({color:0xffffff,map:RND_M.m.map,roughness:.9,metalness:0,envMapIntensity:.55,...o}),u=m.userData.wet={value:0};
   m.onBeforeCompile=s=>{s.uniforms.uWet=u;s.vertexShader='varying vec3 vCp;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvCp=position;');
     s.fragmentShader=('varying vec3 vCp;uniform float uWet;\nfloat ch(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\nfloat cn(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(ch(i),ch(i+vec3(1,0,0)),f.x),mix(ch(i+vec3(0,1,0)),ch(i+vec3(1,1,0)),f.x),f.y),mix(mix(ch(i+vec3(0,0,1)),ch(i+vec3(1,0,1)),f.x),mix(ch(i+vec3(0,1,1)),ch(i+vec3(1,1,1)),f.x),f.y),f.z);}\n'+s.fragmentShader)
      .replace('#include <map_fragment>','#include <map_fragment>\nfloat cW=cn(vec3(vCp.x*7.,vCp.y*.8,vCp.z*7.)+7.),cG=cn(vCp*44.),cH=smoothstep(.86,.93,cn(vCp*15.+3.));diffuseColor.rgb*=mix((1.0+.30*cW)*(.88+.24*cG)*(1.-.45*cH),.62+.2*cW,uWet)*vec3(.69,.75,.78);')
      .replace('#include <roughnessmap_fragment>','float roughnessFactor=mix(.93,.22,uWet);')};m.customProgramCacheKey=()=>'crust1';return m}
 const crustPart=(k,m)=>{const g=new THREE.Group();mechMesh(k,false,m,g);const o=g.children[0];g.remove(o);return o};
-const slabMesh=k=>crustPart('m_r'+k%3,CRT_M||(CRT_M=crustMat()));
+let SLB_M=null;const slabMesh=()=>{if(!SLB_M)SLB_M=crustMat({map:null,color:0x4e4d49,vertexColors:true});const m=new THREE.Mesh(STN.im.geometry,SLB_M);m.castShadow=true;return m};
 // ---- the splash on the target. It lies on the skin of the side that was hit, spreads there and runs down; nothing goes round to the back or through him ----
 // the skin: how far every point round the body is from its surface (cells of c, chest space for a robot in the pose he is cast in (clip concA), without head, hands
 // and feet; root space for a car), built once for each robot and form, a little in every frame of a fight with Slabshot
@@ -98,7 +98,7 @@ const CBR={t:1.2,out:.4};
 const crustStrain=P=>P.conc>0?ss(CBR.t,.05,P.conc)*.85+.15*(P.conc<CBR.t?1:0):0;
 // the concrete bursts off him: the splash itself comes apart into big curved pieces, they fly out from the body, with lumps, dust and a ring over the ground
 function crustBurst(F){const P=F.P,s=F.H.HSC,car=P.K<.5;shatterCrust(F);const x=P.pos.x,y=P.pos.y,z=P.pos.z;burst(x,y+(car?1:3)*s,z,18,13,1.3);puff(x,y+(car?.8:2.6)*s,z,14,9,1.5);puff(x,y+.3,z,8,8,1.1);
-  const r=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:0xd9d2c4,transparent:true,opacity:.6,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-PI/2;r.position.set(x,y+.15,z);scene.add(r);rings.push({m:r,t:0});shake=Math.max(shake,F.isPlayer?.45:.3);sfx.crack();sfx.slam()}
+  fxWave(x,y+.05,z,5);fxAdd("boom",x,y+(car?1:2.8)*s,z,3.4*s,1.5,{e:0,c:FXC,f:[3,35],v:[0,.6,0]});shake=Math.max(shake,F.isPlayer?.45:.3);sfx.crack();sfx.slam()}
 // cut the splash (as it lies on him now) into n pieces round scattered points; every piece gets a back and an edge, so it is a slab and not a skin
 function crustPieces(L,n){const I=L.g.index.array,O=L.g.attributes.position.array,Nn=L.g.attributes.normal.array,UV=L.g.attributes.uv.array,P=L.T.attributes.position.array,S=[],B=[];for(let k=0;k<n;k++){const a=k*2.4+Math.random()*.7,d=.95*Math.sqrt((k+.4)/n);S.push([Math.cos(a)*d,Math.sin(a)*d*1.05-.12]);B.push([])}
   for(let f=0;f<L.ni;f+=3){const a=I[f]*3,b=I[f+1]*3,c=I[f+2]*3,x=(P[a]+P[b]+P[c])/3,y=(P[a+1]+P[b+1]+P[c+1])/3,wx=x+.05*Math.sin(y*17+x*5),wy=y+.05*Math.sin(x*19-y*4);let m=9,g=0;for(let k=0;k<n;k++){const e=(S[k][0]-wx)**2+(S[k][1]-wy)**2;if(e<m){m=e;g=k}}B[g].push(I[f],I[f+1],I[f+2])}
@@ -120,18 +120,21 @@ const _rnZ=new V3(0,0,1),_rnD=new V3();
 function roundPose(b,dt){const o=ss(RND.open[0],RND.open[1],b.age),U=b.m.userData;b.m.quaternion.setFromUnitVectors(_rnZ,_rnD.copy(b.v).normalize());b.m.scale.setScalar(b.sc*(.28+.72*o));
   if(U.glow){const k=Math.min(1,b.age*9);U.glow.forEach((s,i)=>{s.position.z=-1.15-i*.6*k})}U.r.rotation.z+=dt*14}// point first, spinning about its own axis
 function roundTrail(b){const q=b.m.position;if(Math.random()<.7)exSprite(q.x-_rnD.x,q.y-_rnD.y,q.z-_rnD.z,(Math.random()-.5),.4,(Math.random()-.5),.9,.45,true)}
-// the hit: a dense blue-white cloud that covers the body (r: its radius), a white flash in the middle, dark smoke rising out of it, slabs flying
-const iceSet=(f,k)=>{if(f){f.ice=k;f.s.material.map=EXT.ice[Math.random()*3|0]}};
+// the hit: the shell bursts into a dense pale cloud of concrete powder that covers the body (r: its radius), a flash in the middle, slabs flying
+const FXC=[.60,.61,.62];
 // (ux,uz): the side of the target that was hit; everything stays on that side, nothing comes out of the back
-function concBlast(x,y,z,r,ux,uz){const on=ux!==undefined,N=22;for(let k=0;k<N;k++){const a=k*2.4,h=1-2*(k+.5)/N,c=Math.sqrt(1-h*h),d=r*(.3+.45*Math.random());let X=Math.cos(a)*c,Z=Math.sin(a)*c;if(on){const q=X*ux+Z*uz;if(q<0){X-=2*q*ux;Z-=2*q*uz}}const f=exSprite(x+X*d,y+h*d,z+Z*d,X*r*2.2,h*r*2,Z*r*2.2,r*(.85+Math.random()*.45),.55+Math.random()*.4,true);iceSet(f,1)}
-  for(let k=0;k<3;k++){const f=exSprite(x,y,z,0,0,0,r*(1.5+k*.3),.22+k*.05,true);iceSet(f,2)}
-  for(let k=0;k<9;k++){const a=on?Math.atan2(uz,ux)+(k-4)*.33:k*.7;exSprite(x+Math.cos(a)*r*.7,y+r*(.3+.6*Math.random()),z+Math.sin(a)*r*.7,Math.cos(a)*2.5,3+Math.random()*3,Math.sin(a)*2.5,r*(.7+Math.random()*.5),1.1+Math.random()*.6,true)}
-  sparks2(x,y,z,0,1,0,16,16,1);for(let k=0;k<9;k++){const a=on?Math.atan2(uz,ux)+(k-4)*.3+Math.random()*.2:k*.7+Math.random()*.5,q=5+Math.random()*7;throwSlab(x+Math.cos(a)*r*.5,y+(Math.random()-.4)*r,z+Math.sin(a)*r*.5,.5+Math.random()*.6,new V3(Math.cos(a)*q,3+Math.random()*7,Math.sin(a)*q),.9+Math.random()*.5)}}
+function concBlast(x,y,z,r,ux,uz){const on=ux!==undefined,a0=on?Math.atan2(uz,ux):0,gy=groundAt(x,z,y+1);if(!on){ux=uz=0}
+  fxFlash(x+ux*r*.4,y,z+uz*r*.4,r*1.5,1.1,.13);fxLight(x+ux*r*1.4,y+1.5,z+uz*r*1.4,55,.22,50);fxAdd('boom',x+ux*r*.5,y,z+uz*r*.5,r*.8,.26,{f:[1,14],e:1.1});
+  fxAdd('boom',x+ux*r*.75,y,z+uz*r*.75,r*1.35,1.05,{e:0,a:.8,c:FXC,f:[4,35],gy,v:[ux*4,.3,uz*4]});
+  for(let k=0;k<fxQ(7);k++){const a=on?a0+(k-3)*.42+fxR(-.15,.15):k*.9,c=Math.cos(a),s=Math.sin(a),d=r*fxR(.5,.95);fxAdd('boom',x+c*d,y+r*fxR(-.6,.75),z+s*d,r*fxR(.45,.8),fxR(.8,1.2),{e:0,a:.8,c:FXC,f:[5,35],gy,wait:.015*k,v:[c*r*fxR(3,5.5),fxR(-1,3),s*r*fxR(3,5.5)],drag:2.8})}
+  for(let k=0;k<fxQ(9);k++){const a=on?a0+(k-4)*.33:k*.7,c=Math.cos(a),s=Math.sin(a);fxAdd('puff',x+c*r*.7,y+r*fxR(-.3,.7),z+s*r*.7,r*fxR(.7,1.2),fxR(1.4,2.2),{v:[c*6.5,fxR(.3,2),s*6.5],a:.42,c:FXC,gy,wait:.04})}
+  fxSparks(x+ux*r*.4,y,z+uz*r*.4,ux,.6,uz,34,14,.9);
+  fxStones(x+ux*r,y,z+uz*r,14,9,.2);for(let k=0;k<9;k++){const a=on?a0+(k-4)*.3+Math.random()*.2:k*.7+Math.random()*.5,q=5+Math.random()*7;throwSlab(x+Math.cos(a)*r*.5,y+(Math.random()-.4)*r,z+Math.sin(a)*r*.5,.5+Math.random()*.6,new V3(Math.cos(a)*q,3+Math.random()*7,Math.sin(a)*q),.9+Math.random()*.5)}}
 // the shot: flame out of the muzzle and to both sides of its brake, smoke, sparks along the bore
-function roundMuzzle(F,m,v){const d=_rnD.copy(v).normalize(),s=F.H.HSC;for(let k=0;k<4;k++)fireFx(m.x+d.x*k*.55,m.y+d.y*k*.55,m.z+d.z*k*.55,3.4-k*.5,0);
-  for(const q of[1,-1]){fireFx(m.x+d.z*q*.7*s,m.y,m.z-d.x*q*.7*s,1.9,0);for(let k=0;k<2;k++)exSprite(m.x+d.z*q*.5,m.y,m.z-d.x*q*.5,d.z*q*(5+3*k)+d.x*2,.6,-d.x*q*(5+3*k)+d.z*2,1.5,.8+.2*k,true)}
-  exSprite(m.x,m.y,m.z,d.x*6,1,d.z*6,1.9,.9,true);sparks2(m.x,m.y,m.z,d.x,d.y,d.z,22,20,.3)}
-function throwSlab(x,y,z,sc,v,t){const c=slabMesh(Math.random()*3|0);c.scale.setScalar(sc);c.position.set(x,y,z);c.rotation.set(Math.random()*6,Math.random()*6,0);scene.add(c);shards.push({m:c,v,w:new V3(Math.random()*10,Math.random()*10,0),t})}
+function roundMuzzle(F,m,v){const d=_rnD.copy(v).normalize(),s=F.H.HSC,l=Math.hypot(d.x,d.z)||1,sx=d.z/l,sz=-d.x/l,gy=groundAt(m.x,m.z,m.y);fxMuzzle(m.x,m.y,m.z,d,4.6*s,4);
+  for(const q of[1,-1]){fxMuzzle(m.x+sx*q*.3*s,m.y,m.z+sz*q*.3*s,{x:sx*q*.93-d.x*.25,y:.15,z:sz*q*.93-d.z*.25},2.3*s,1)}
+  fxSparks(m.x,m.y,m.z,d.x,d.y,d.z,46,30,.28,.036);fxDust(m.x+d.x*2,gy+.05,m.z+d.z*2,3.6,.6);fxLight(m.x+d.x*3.5,m.y+.5,m.z+d.z*3.5,26,.16,60)}
+function throwSlab(x,y,z,sc,v,t){const c=slabMesh();sc*=fxR(.25,1);c.scale.set(sc*fxR(.4,.55),sc*fxR(.25,.5),sc*fxR(.4,.55));c.position.set(x,y,z);c.rotation.set(Math.random()*6,Math.random()*6,0);scene.add(c);shards.push({m:c,v,w:new V3(Math.random()*10,Math.random()*10,0),t})}
 // the cannon runs forward on its bed into the hand, back with every shot and returns: all three pieces of the barrel by the same amount
 // and it tilts on its bed (pivot pv, chest space) so that the barrel stands level or a little up however far his chest leans forward
 const CNR={run:.31,back:.05,out:.05,hold:.1,home:.55,pv:[1.6,-.6],up:.05,max:.3},_cnX1=new V3(1,0,0),_cnP=new Q4();

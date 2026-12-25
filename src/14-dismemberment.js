@@ -22,7 +22,7 @@ function sever(T,k,s,dir,clean,dead){const L=limbState(T)[k+s];if(L.cut)return;L
   const v=new V3(dir.x*(9+Math.random()*6)+(Math.random()-.5)*5,7+Math.random()*7,dir.z*(9+Math.random()*6)+(Math.random()-.5)*5);
   dropPart(G0,v,new V3((Math.random()-.5)*14,(Math.random()-.5)*14,(Math.random()-.5)*14));
   if(k==='leg'){T.P.legLost=(T.P.legLost||0)+1;T.P.legSide=T.P.legSide||s}else T.P.armLost=(T.P.armLost||0)+1;
-  _lv.copy(G0.position);burst(_lv.x,_lv.y,_lv.z,40,16,1.6);puff(_lv.x,_lv.y,_lv.z,14,6,1.4);for(let i=0;i<6;i++)fireFx(_lv.x,_lv.y,_lv.z,1.2+Math.random(),2);
+  _lv.copy(G0.position);burst(_lv.x,_lv.y,_lv.z,40,16,1.6);puff(_lv.x,_lv.y,_lv.z,14,6,1.4);for(let i=0;i<4;i++)fireFx(_lv.x,_lv.y,_lv.z,1.4+Math.random(),2);fxHit(_lv.x,_lv.y,_lv.z,2.2);fxSmoke(_lv.x,_lv.y,_lv.z,1.8,1.6,{v:[0,1.4,0]});fxLight(_lv.x,_lv.y,_lv.z,3.5,.25,34);
   if(!dead)hitstop=Math.max(hitstop,.1);/* the blast of a dead robot does not stop the clock */shake=Math.max(shake,.55);try{clank(clean?900:140,0,.22);clank(clean?1400:90,.05,.2);sfx.crash()}catch(e){}}
 // torn stump: ragged collar, sheared piston, bundle of hanging wires; keeps spitting sparks
 const WIRE_COL=[0xd92b2b,0xf2c230,0x1d1d20,0x2d6fd6,0x3cae4a],_stV=new V3();let _wireMats=null;
@@ -64,13 +64,13 @@ function updDrops(dt){for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i],g=d.g;
 // small hull chips: cheap ballistic pieces (no physics bodies) that land, bounce once and shrink away
 // hull chips: one pooled instanced mesh (a cheap effect), each chip flies, bounces once and shrinks away
 const CHIP_N=160,CHIPS=[],_chM=new THREE.Matrix4(),_chQ=new Q4(),_chS=new V3(),_chE=new THREE.Euler(),_chC=new THREE.Color();let CHIPIM=null,chipI=0;
-function chipInit(){if(CHIPIM)return;CHIPIM=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),std(0xffffff,.7,.45),CHIP_N);CHIPIM.frustumCulled=false;CHIPIM.castShadow=false;
+function chipInit(){if(CHIPIM)return;CHIPIM=new THREE.InstancedMesh(fxdGeo('shard',true),(()=>{const m=std(0xffffff,.7,.45);m.vertexColors=true;m.side=THREE.DoubleSide;return m})(),CHIP_N);CHIPIM.frustumCulled=false;CHIPIM.castShadow=false;
   _chM.makeScale(0,0,0);for(let k=0;k<CHIP_N;k++){CHIPIM.setMatrixAt(k,_chM);CHIPIM.setColorAt(k,_chC.set(0x888888));CHIPS.push({on:0,p:new V3(),v:new V3(),r:new V3(),w:new V3(),sc:new V3(),gy:0,land:-1})}
   CHIPIM.instanceMatrix.needsUpdate=true;if(CHIPIM.instanceColor)CHIPIM.instanceColor.needsUpdate=true;scene.add(CHIPIM)}
 function chips(T,x,y,z,dir,n){chipInit();const DM=dmgInit(T),m0=DM.P[0]&&DM.P[0].ms[0]?DM.P[0].ms[0].material:null,col=m0&&m0.color?m0.color:_chC.set(0x888888);
   for(let i=0;i<n;i++){const c=CHIPS[chipI=(chipI+1)%CHIP_N],sz=.12+Math.random()*.22;c.on=1;c.land=-1;c.b=0;c.gy=groundAt(x,z,y+1);
     c.p.set(x+(Math.random()-.5)*.6,y+(Math.random()-.5)*.6,z+(Math.random()-.5)*.6);c.v.set(dir.x*(4+Math.random()*7)+(Math.random()-.5)*5,3+Math.random()*6,dir.z*(4+Math.random()*7)+(Math.random()-.5)*5);
-    c.r.set(Math.random()*6,Math.random()*6,Math.random()*6);c.w.set((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*16);c.sc.set(sz*(1+Math.random()*2),sz*.35,sz*(1+Math.random()));
+    c.r.set(Math.random()*6,Math.random()*6,Math.random()*6);c.w.set((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*16);c.sc.set(sz*(1+Math.random()*2),sz*(1+Math.random()),sz*(1+Math.random()));
     CHIPIM.setColorAt(chipI,i%3?col:_chC.set(0x4a4f57))}if(CHIPIM.instanceColor)CHIPIM.instanceColor.needsUpdate=true}
 function updChips(dt){if(!CHIPIM)return;let any=false;for(let k=0;k<CHIP_N;k++){const c=CHIPS[k];if(!c.on)continue;any=true;let k2=1;
   if(c.land<0){c.v.y-=28*dt;c.p.addScaledVector(c.v,dt);c.r.addScaledVector(c.w,dt);if(c.p.y<c.gy+.04){c.p.y=c.gy+.04;if(c.v.y<-4&&!c.b){c.b=1;c.v.y*=-.3;c.v.x*=.5;c.v.z*=.5;c.w.multiplyScalar(.4)}else c.land=0}}

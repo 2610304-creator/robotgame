@@ -96,9 +96,9 @@ function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let liv
     if(thr>0)P.carSpd=appr(P.carSpd,max*thr,(boost?63:36)*dt);else P.carSpd=appr(P.carSpd,0,22*dt)}
   P.turn=lerp(P.turn,clamp(d,-1,1)*Math.min(1,P.carSpd/20),1-Math.exp(-6*dt));
   const f=fwd(F),rx=f.z,rz=-f.x;let lat=P.vel.x*rx+P.vel.z*rz;{const grip=(P.wet||inPuddle(F)?2:boost?3.5:6.5)+(thr>0?0:2);lat*=Math.exp(-grip*dt);
-    if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)puff(P.pos.x-f.x*1.8,P.pos.y+.2,P.pos.z-f.z*1.8,1,2,.5)}
+    if(Math.abs(lat)>3)P.carSpd=appr(P.carSpd,0,Math.abs(lat)*.35*dt);if(Math.abs(lat)>7&&Math.random()<.35)fxTrail(P.pos.x-f.x*1.8,P.pos.y+.3,P.pos.z-f.z*1.8,f,P.carSpd,1.7)}
   P.vel.set(f.x*P.carSpd+rx*lat,0,f.z*P.carSpd+rz*lat);P.slip=lat;
-  if(boost&&Math.random()<.6)puff(P.pos.x-f.x*2.4,P.pos.y+.3,P.pos.z-f.z*2.4,1,2,.5);
+  if(boost&&Math.random()<.6)fxTrail(P.pos.x-f.x*2.4,P.pos.y+.35,P.pos.z-f.z*2.4,f,P.carSpd);
   if(P.carSpd>8)for(const p of props){const dx=p.pos.x-P.pos.x,dz=p.pos.z-P.pos.z;if(dx*dx+dz*dz<(2.4+p.r)**2&&dx*f.x+dz*f.z>-.5&&p.vel.x*f.x+p.vel.z*f.z<P.carSpd*.6){
     const n=strike(p.pos.x,p.pos.y,p.pos.z,.1,f.x,f.z,P.carSpd*.9,P.carSpd*.35);if(n){P.carSpd*=.85;sfx.hit();if(F.isPlayer)shake=Math.max(shake,.2)}}}
   P.ramCd=Math.max(0,P.ramCd-dt);
@@ -168,7 +168,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   if(P.mode==='car'&&P.pos.x>20000&&!P.wasAir){const fp=footprint(F);if(fp){const c=Math.cos(P.face),sn=Math.sin(P.face),y=P.pos.y+.35;for(const [lx,lz] of fp.c){const t=colTopAt(P.pos.x+lx*c+lz*sn,P.pos.z-lx*sn+lz*c,y,fp.r/.6);if(t>gy+.25)gy=t}}}
   if(P.pos.y<=gy||(!P.wasAir&&P.vy<=0&&P.pos.y-gy<(F.stair&&F.stair.w>0?1.3:go?LDG:.6))){if(P.wasAir&&P.vy<-10){sfx.land();puff(P.pos.x,gy+.2,P.pos.z,8,5)}
     if(P.wasAir&&P.mode==='robot'&&P.hp>0&&P.state==='move'&&(P.airTop??gy)-gy>5.5*s&&!(P.climbW>0)){const hv=F.kit==='mixer',hero=F.H.type==='speed';P.landD=P.landT=hero?.75:hv?.7:.55;P.vel.x*=.15;P.vel.z*=.15;
-      puff(P.pos.x,gy+.2,P.pos.z,hv?22:14,hv?11:8,hv?1.8:1.3);if(hv){sfx.slam();burst(P.pos.x,gy+.3,P.pos.z,10,7,1)}if(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30)shake=Math.max(shake,hv?.55:.35)}
+      puff(P.pos.x,gy+.2,P.pos.z,hv?22:14,hv?11:8,hv?1.8:1.3);if(hv){sfx.slam();burst(P.pos.x,gy+.3,P.pos.z,10,7,1);fxStones(P.pos.x,gy,P.pos.z,10,8,.13)}if(F.isPlayer||P.pos.distanceTo(FIGHTERS[0].P.pos)<30)shake=Math.max(shake,hv?.55:.35)}
     P.pos.y=gy;P.vy=0;P.wasAir=false;P.airTop=gy}else{P.wasAir=true;P.airTop=Math.max(P.airTop??P.pos.y,P.pos.y)}
   if(P.landT>0){P.landT=Math.max(0,P.landT-dt);const u=1-P.landT/P.landD,k=Math.pow(u<.6?.08:Math.max(1e-3,ss(.6,1,u)),dt*60);P.vel.x*=k;P.vel.z*=k}
   P.gy=gy;P.wet=inWater(P.pos.x,P.pos.z,P.pos.y);stairStep(F,dt);ledgeStep(F,dt);
@@ -245,8 +245,7 @@ function update(dt){
   if(!PHYS.ok)for(let i=0;i<props.length;i++)for(let j=i+1;j<props.length;j++){const a=props[i],b=props[j],dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,dy=b.pos.y-a.pos.y,m=a.r+b.r;
     if(Math.abs(dy)<m&&dx*dx+dz*dz<m*m){const d=Math.hypot(dx,dz)||.01,o=(m-d)/2;a.pos.x-=dx/d*o;a.pos.z-=dz/d*o;b.pos.x+=dx/d*o;b.pos.z+=dz/d*o;
       const rv=(b.vel.x-a.vel.x)*dx/d+(b.vel.z-a.vel.z)*dz/d;if(rv<0){a.vel.x+=dx/d*rv*.6;a.vel.z+=dz/d*rv*.6;b.vel.x-=dx/d*rv*.6;b.vel.z-=dz/d*rv*.6}}}
-  updShots(dt);updBlobs(dt);updLoose(dt);updShards(dt);updPool(sparks,dt);updPool(dust,dt);updFires(dt);
-  if(ringT>0){ringT-=dt;const k=1-ringT/.5;ring.scale.setScalar(1+k*8);ring.material.opacity=(1-k)*.9}else ring.material.opacity=0;
+  updShots(dt);updBlobs(dt);updLoose(dt);updShards(dt);updFires(dt);
   updGame(dt);
   for(const k in PR)PR[k]=0}
 
@@ -258,7 +257,7 @@ function resetFighter(F,x,z,face){wreckEnd(F);F.tn=null;if(F.split){F.H.root.vis
   can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
-function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
+function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;fxClear();for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   G.state='intro';G.t=0;G.timer=99;banner('ROUND '+G.round);camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;sfx.bell()}

@@ -50,5 +50,5 @@ async function bootNeed(k){if(BOOT.want)return false;BOOT.want=k;const show=p=>{
 // the start screen hides the 3D view completely (except beside the robot list), so nothing is drawn behind it and the shaders can wait
 function bootView(){return started||BOOT.done.fight&&$('start').classList.contains('prev')}
 // end of the load: the start screen comes up at once and the rest is got ready in the background
-async function bootWarm(){fxWarmup();for(const k in ALL)scorchPrep(ALL[k].H);/* the wear shaders are part of the robots' materials from the first frame */rbInit();loop();BOOT.up=true;await nextFrame();await nextFrame();ldSet(1);$('ld').classList.add('hide');dispatchEvent(new Event('resize'));
+async function bootWarm(){fxWarmup();if(FX.ready)await FX.ready;for(const k in ALL)scorchPrep(ALL[k].H);/* the wear shaders are part of the robots' materials from the first frame */rbInit();loop();BOOT.up=true;await nextFrame();await nextFrame();ldSet(1);$('ld').classList.add('hide');dispatchEvent(new Event('resize'));
   const low=navigator.deviceMemory&&navigator.deviceMemory<4;for(const k of low?['fight']:['fight','free','free2']){for(let i=0;i<20;i++)await nextFrame();while(started||BOOT.want||BOOT.busy)await new Promise(r=>setTimeout(r,1500));await bootRun(k)}}

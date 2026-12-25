@@ -22,15 +22,15 @@ function cbBuild(){if(CBK.G)return;const g=CBK.G=new THREE.Group(),n=CBK.n,C=CBK
       CBK.I[k].push(inst(G2,S.material,n,true))})}
   const mc=new THREE.MeshStandardMaterial({color:0x272421,roughness:1,metalness:0,flatShading:true});
   parts.forEach(([lo,hi],k)=>{if(k===3)return;const L=[];if(lo)cbCap(lo,-1,L);if(hi)cbCap(hi,1,L);const q=new THREE.BufferGeometry();q.setAttribute('position',new THREE.Float32BufferAttribute(L,3));q.computeVertexNormals();CBK.I[k].push(inst(q,mc,n,true))});
-  const rk=new THREE.IcosahedronGeometry(1,0),p=rk.attributes.position;for(let i=0;i<p.count;i++){const k=.75+.4*Math.abs(Math.sin(p.getX(i)*91+p.getY(i)*47+p.getZ(i)*13));p.setXYZ(i,p.getX(i)*k,p.getY(i)*k*.7,p.getZ(i)*k)}rk.computeVertexNormals();
-  CBK.rub=inst(rk,new THREE.MeshStandardMaterial({color:0x181716,roughness:1,metalness:0,flatShading:true}),260,true);for(let i=0;i<260;i++)CBK.R.push({s:0});
+  const rk=fxdGeo('lump');
+  CBK.rub=inst(rk,new THREE.MeshStandardMaterial({color:0x1b1a19,roughness:1,metalness:0,vertexColors:true}),260,true);for(let i=0;i<260;i++)CBK.R.push({s:0});
   if(PV&&PV.NEAR){CBK.cars=PV.NEAR.map(I=>inst(I.geometry,I.material,4,false));CBK.far=inst(PV.far,PV.mFar,16,false);/* the real model close by, the light one further off; one plain shape throws all the shadows */CBK.shd=inst(PV.far,new THREE.MeshBasicMaterial({colorWrite:false,depthWrite:false}),16,true)}
   g.position.set(OW2X,0,OW2Z);g.visible=false;scene.add(g);g.updateMatrixWorld(true);insOwn(g)}
 const _cbM=new THREE.Matrix4(),_cbN=new THREE.Matrix4(),_cbQ=new Q4(),_cbV=new V3(),_cbW=new V3(),_cbZ=new THREE.Matrix4().makeScale(0,0,0),_cbF=new V3(),CBPV=[-6.7,9,0];
 function cbSet(k,s,M){for(const I of CBK.I[k]){I.setMatrixAt(s,M);I.instanceMatrix.needsUpdate=true}}
 function cbRub(x,y,z,vx,vy,vz,s){const q=CBK.R[CBK.ri];CBK.ri=(CBK.ri+1)%260;Object.assign(q,{s,x,y,z,vx,vy,vz,a:Math.random()*6,w:(Math.random()-.5)*9,ax:new V3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize(),on:true,k:.6+Math.random()*.7})}
 function cbFloor(x,z){const a=x-OW2X,b=z-OW2Z,u=Math.abs(a-b)*CBS,r=(a+b)*CBS;if(r<GAV.R0||r>GAV.R1)return -900;return GAV.Y0+(u<33?0:u<50.5?.7:-900)}
-function cbSmoke(x,y,z,sz,life,v=4,lt=1){try{const a=Math.random()*6.283,f=exSprite(x,y,z,Math.cos(a)*v,.5+Math.random()*2,Math.sin(a)*v,sz,life,true);if(f)f.lt=lt}catch(e){}}
+function cbSmoke(x,y,z,sz,life,v=4,lt=1){const a=Math.random()*6.283,q=Math.random()*v;if(lt>1.5)fxAdd('puff',x,y,z,sz*.9,life*1.3,{v:[Math.cos(a)*q,fxR(.5,2.5),Math.sin(a)*q],c:fxTint(),a:.8,drag:1.3});else fxSmoke(x,y,z,sz*.9,life*1.2,{v:[Math.cos(a)*q,fxR(.6,2.4),Math.sin(a)*q]})}
 // ---- a blow on a pylon; true when it was touched ----
 function cbHit(x,y,z,rad,dx,dz,pow,by){const [r,u]=cbR(x,z),e=u>0?1:-1,i=Math.round((r-GAV.R0)/GAV.L-.5),R=rad+1.3;if(r<300||r>1600||y<GAV.Y0-1||y>GAV.Y0+61)return 0;
   if(Math.abs(r-(GAV.R0+(i+.5)*GAV.L))>5.2+R||Math.abs(Math.abs(u)-GAV.PX)>7+R)return 0;const k=i*2+(e<0?1:0),q=CBK.py.get(k)||{hp:CBK.hp,i,e};CBK.py.set(k,q);if(q.f)return y<GAV.Y0+9?1:0;
@@ -75,7 +75,7 @@ function cbCars(on){for(const p of CBK.CL){if(p.rb)physDel(p.rb);const i=props.i
 function cbCarDraw(){if(!CBK.CL.length)return;for(const I of CBK.cars)I.count=0;camera.getWorldDirection(_cbF);let far=0;for(const p of CBK.CL){_cbM.compose(_cbV.copy(p.m.position),p.m.quaternion,_cbW.set(MSCALE,MSCALE,MSCALE)).multiply(_cbN.makeTranslation(0,-.78,0));_cbM.elements[12]-=OW2X;_cbM.elements[14]-=OW2Z;CBK.shd.setMatrixAt(p.i,_cbM);
     const nr=camera.position.distanceToSquared(p.m.position)<55*55,I=nr?p.I:CBK.far;p.nr=nr;
     if(!nr||_cbV.sub(camera.position).dot(_cbF)>-9){const k=nr?I.count++:far++;I.setMatrixAt(k,_cbM);if(I.userData.of[k]!==p.i){I.userData.of[k]=p.i;I.setColorAt(k,p.col);I.instanceColor.needsUpdate=true}}
-    if(p.burn&&G.state!=='end'&&Math.random()<.12){fireFx(p.pos.x+(Math.random()-.5)*2,p.pos.y+1,p.pos.z+(Math.random()-.5)*2,1.6+Math.random(),2.5);if(Math.random()<.4)cbSmoke(p.pos.x,p.pos.y+2.5,p.pos.z,3.5+Math.random()*2.5,2.8,.8)}}
+    if(p.burn&&G.state!=='end'&&Math.random()<.3){fireFx(p.pos.x+(Math.random()-.5)*2,p.pos.y+1,p.pos.z+(Math.random()-.5)*2,2.2+Math.random()*1.4,2.2);if(Math.random()<.2)cbSmoke(p.pos.x,p.pos.y+2.5,p.pos.z,3.5+Math.random()*2.5,2.8,.8)}}
   CBK.far.count=far;for(const I of[...CBK.cars,CBK.far]){I.visible=I.count>0;if(I.visible)I.instanceMatrix.needsUpdate=true}CBK.shd.instanceMatrix.needsUpdate=true}
 // ---- the round ----
 function cbPut(F,r,u,face,car){const [x,z]=cbP(r,u);resetFighter(F,x,z,face);const P=F.P;P.pos.set(x,GAV.Y0,z);P.gy=GAV.Y0;if(car){P.mode='car';P.K=0;F.prevK=0}}

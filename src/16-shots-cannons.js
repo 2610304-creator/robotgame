@@ -27,10 +27,10 @@ function fire(F,s,big,dmg){const LB=F.H.LB;if(LB){if(LB['arm'+s]&&LB['arm'+s].cu
   const tr=new THREE.Mesh(tracerG,mTracer);tr.scale.set(big?1.8:1.3,.01,big?1.8:1.3);g.add(tr);if(glowTex){const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowTex,color:0xffb840,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));gl.scale.setScalar(big?1.3:.9);g.add(gl)}g.scale.setScalar(1.6);
   g.position.copy(m);g.quaternion.setFromUnitVectors(new V3(0,1,0),dir);scene.add(g);
   // muzzle: bright flash, a short cone of sparks, a wisp of smoke, and a casing kicked out to the side
-  try{fireFx(m.x+dir.x*.4,m.y+dir.y*.4,m.z+dir.z*.4,big?1.6:1.0,0);sparks2(m.x,m.y,m.z,dir.x,dir.y,dir.z,big?14:7,14,.35);exSprite(m.x,m.y,m.z,dir.x*2,1.2,dir.z*2,big?1.4:.9,.9+Math.random()*.4,true);ejectCase(F,s,m,dir,big)}catch(e){}
+  try{fxMuzzle(m.x,m.y,m.z,dir,big?3:2,1);sparks2(m.x,m.y,m.z,dir.x,dir.y,dir.z,big?16:8,18,.3);ejectCase(F,s,m,dir,big)}catch(e){}
   shots.push({g,tr,v:dir.clone().multiplyScalar(spd),life:dist/spd,age:0,big,F,dmg});
   if(H.FLASH[s])H.FLASH[s].material.opacity=1;F.P.rec[s]=1;(F.P.kick||(F.P.kick={1:9,'-1':9}))[s]=0;big?sfx.big():sfx.shot();if(F.isPlayer)shake=Math.max(shake,big?.16:.07)}
-function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,.3,z,5,6,1.2);if(Math.random()<.3){ringT=.5;ring.position.set(x,.08,z)}}}
+function boom(x,y,z,big,dx,dz){strike(x,y,z,big?2.6:1.1,dx,dz,big?24:12,big?10:5);burst(x,y,z,big?16:7,big?11:7,big?1.4:.8);if(big){puff(x,.3,z,5,6,1.2);fxHit(x,y,z,2);if(Math.random()<.3)fxWave(x,groundAt(x,z,y+1)+.05,z,3)}}
 function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=shots[i],q=s.g.position;s.life-=dt;s.age+=dt;if(s.tr)s.tr.scale.y=Math.min(s.big?7:5.5,s.age*90);let hit=false;
     const h=Math.hypot(s.v.x,s.v.z)||1,dx=s.v.x/h,dz=s.v.z/h;let target=null,blocked=false;
     for(let k=0;k<3&&!target;k++){q.addScaledVector(s.v,dt/3);for(const T of opponentsOf(s.F)){
@@ -39,8 +39,8 @@ function updShots(dt){updCasings(dt);for(let i=shots.length-1;i>=0;i--){const s=
     }}
     if(target){if(s.dmg&&s.big){burst(q.x,q.y,q.z,18,11,1.3);fireFx(q.x,q.y,q.z,2,1)}damage(s.F,target,s.dmg||(s.big?7:14),new V3(dx,0,dz),blocked?'block':s.dmg&&s.big?'heavy':'chip',q.x,q.y,q.z);hit=true}
     if(!hit){for(const p of props){if(p.pos.distanceToSquared(q)<(p.r+(s.big?.9:.5))**2){hit=true;break}}if(!hit&&(breakNear(q.x,q.y,q.z,s.big?.6:.35,dx,dz,s.big?24:12)||pushCarsNear(q.x,q.y,q.z,-1.3,dx,dz,s.big?24:12)))hit=true}
-    if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){sparks2(q.x,y,q.z,-dx*.6,.6,-dz*.6,s.big?22:10,8,.9);puff(q.x,y,q.z,s.big?4:2,3,.7);try{exSprite(q.x,y,q.z,0,1,0,s.big?1.6:1,1.1,true)}catch(e){}}scene.remove(s.g);shots.splice(i,1)}}}
-const blobs=[],puddles=[],rings=[],ringG=new THREE.RingGeometry(.7,1,40),mRing=new THREE.MeshBasicMaterial({color:0xd9d2c4,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false});
+    if(hit||s.life<=0){const y=Math.max(q.y,.3);strike(q.x,y,q.z,s.big?2.2:1,dx,dz,s.big?24:12,s.big?10:5);if(!target){fxImpact(q.x,y,q.z,dx,dz,s.big?1.7:1);}scene.remove(s.g);shots.splice(i,1)}}}
+const blobs=[],puddles=[];
 const puddleG=new THREE.CylinderGeometry(1,1,.08,20),mWet=std(0x6f6b66,.1,.35);
 function fireConcrete(F){const H=F.H,p=H.CHUTE.p;if(!p)return;H.root.updateMatrixWorld(true);const m=new V3(0,0,1.05+(H.CHUTE.x&&F.P.K>.95?1.3:0)).applyMatrix4(p.g.matrixWorld);
   const O=opp(F),noO=G.free||O.P.hp<=0;let T=null;if(noO){const f=fwd(F);T=worldTarget(F.P.pos.x,F.P.pos.z,f.x,f.z,70)||{x:F.P.pos.x+f.x*28,y:groundAt(F.P.pos.x+f.x*28,F.P.pos.z+f.z*28,F.P.pos.y+2),z:F.P.pos.z+f.z*28}}
@@ -53,16 +53,15 @@ function splat(F,x,z,blocked,y=.8){let at=null;
     if(blocked&&d<4.2*s+1.2)damage(F,O,55,new V3(-dx/(d||1),0,-dz/(d||1)),'block',x,2,z);
     else if(!blocked&&d<4.2*s+1.2&&O.P.pos.y-(O.P.gy||0)<6){damage(F,O,90,new V3(dx/(d||1),0,dz/(d||1)),'conc',O.P.pos.x,O.P.pos.y+1.5,O.P.pos.z);const l=d||1,ux=-dx/l,uz=-dz/l,R=(O.P.K<.5?1.1:.75)*s;if(O.P.conc>0)crustHit(O,ux,uz,x,y,z);if(!at)at=[O.P.pos.x+ux*R,clamp(y,O.P.pos.y+.8*s,O.P.pos.y+(O.P.K<.5?1.3:3.9)*s),O.P.pos.z+uz*R,1.9*s,ux,uz]}
   }
-  strike(x,.5,z,4,0,0,14,8);puff(x,.3,z,16,11,1.6);{const r=new THREE.Mesh(ringG,new THREE.MeshBasicMaterial({color:0xd9d2c4,transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));r.rotation.x=-PI/2;r.position.set(x,.15,z);scene.add(r);rings.push({m:r,t:0})}
+  strike(x,.5,z,4,0,0,14,8);puff(x,.3,z,16,11,1.6);fxWave(x,groundAt(x,z,y+1)+.05,z,6)
   if(at)concBlast(...at);else concBlast(x,Math.max(y,1),z,2.2);
-  shake=Math.max(shake,.45);for(let k=0;k<8;k++){const a=Math.random()*2*PI;emit(dust,x,.4,z,Math.cos(a)*9,4+Math.random()*5,Math.sin(a)*9,.6,.7)}
+  shake=Math.max(shake,.45);
   const m=new THREE.Mesh(puddleG,mWet);const r=2.4+Math.random()*.8;m.scale.set(r,1,r);m.position.set(x,.04,z);m.receiveShadow=true;scene.add(m);puddles.push({m,x,z,r,t:10,F});sfx.splat()}
 function updBlobs(dt){for(let i=blobs.length-1;i>=0;i--){const b=blobs[i],q=b.m.position;b.v.y-=b.g*dt;let hitO=false;
     let blk=false;for(let k=0;k<6&&!hitO&&!blk;k++){q.addScaledVector(b.v,dt/6);for(const O of opponentsOf(b.F)){if(shieldHit(O,q.x,q.y,q.z)){blk=true;break}if(hitTest(O,q.x,q.y,q.z,1.9*b.F.H.HSC/1.4)){hitO=true;break}}}
     b.age=(b.age||0)+dt;roundPose(b,dt);roundTrail(b);
     if(blk){splat(b.F,q.x,q.z,true,q.y);scene.remove(b.m);blobs.splice(i,1);continue}
     if(hitO||q.y<=groundAt(q.x,q.z,q.y)+.35||rayDist(q,new V3(b.v.x,0,b.v.z).normalize(),.6)<.5||breakNear(q.x,q.y,q.z,.9,b.v.x/(Math.hypot(b.v.x,b.v.z)||1),b.v.z/(Math.hypot(b.v.x,b.v.z)||1),30)){splat(b.F,q.x,q.z,false,q.y);scene.remove(b.m);blobs.splice(i,1)}}
-  for(let i=rings.length-1;i>=0;i--){const r=rings[i];r.t+=dt;const k=r.t/.45;r.m.scale.setScalar(1+k*6);r.m.material.opacity=.7*(1-k);if(k>=1){scene.remove(r.m);r.m.material.dispose&&r.m.material.dispose();rings.splice(i,1)}}
   for(let i=puddles.length-1;i>=0;i--){const p=puddles[i];p.t-=dt;if(p.t<1)p.m.scale.set(p.r*Math.max(.01,p.t),1,p.r*Math.max(.01,p.t));if(p.t<=0){scene.remove(p.m);puddles.splice(i,1)}}}
 const shards=[];
 function breakCrust(F){F.P.conc=0;crustBurst(F)}

@@ -2,7 +2,7 @@
 // The city stops at an octagon 115 m outside its last street: a quay with a parapet, and the sea. Every avenue ends in a small square with steps up
 // to the parapet; the four skyways end at a closed gate, behind which the bridge runs on into the haze. Cranes stand by the factories only.
 // Whoever gets over the parapet falls into the water and is put back on the quay after a moment (seaMove).
-const SEA={E:OW2E,OUT:OW2E+2.2,Y:-4,BED:-8,PH:4.6,C:[],u:null,drops:null,foam:[],crane:[]};
+const SEA={E:OW2E,OUT:OW2E+2.2,Y:-4,BED:-8,PH:4.6,C:[],u:null,foam:[],crane:[]};
 function seaO(x,z){const a=Math.abs(x-OW2X),b=Math.abs(z-OW2Z);return Math.max(a,b,(a+b)*Math.SQRT1_2)}
 // to the nearest place at least m inside the edge
 function seaIn(p,m){for(let i=0;i<3;i++){const R=SEA.E-m,o=seaO(p.x,p.z);if(o<=R+.01)return;const dx=p.x-OW2X,dz=p.z-OW2Z,a=Math.round(Math.atan2(dx,dz)/(PI/4))*PI/4,s=Math.sin(a),c=Math.cos(a),d=dx*s+dz*c-R;p.x-=s*d;p.z-=c*d}}
@@ -84,12 +84,14 @@ void main(){
 // ---- the steps of the squares, on foot ----
 function seaCols(rb){for(const [x,z,w,d,a,h] of SEA.C)rb(x,z,w,d,a,0,h)}
 // ---- splash ----
-{const D=SEA.drops=pool(110,new THREE.OctahedronGeometry(.5,0),new THREE.MeshBasicMaterial({color:0x5d7680}));D.im.visible=false;
-  for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.RingGeometry(.78,1,40),new THREE.MeshBasicMaterial({color:0x7d959c,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-PI/2;m.visible=false;scene.add(m);SEA.foam.push({m,t:9})}}
-function seaSplash(x,z,s,v){const y=SEA.Y+.2,n=26+Math.min(20,v|0);for(let i=0;i<n;i++){const a=Math.random()*2*PI,q=(2+Math.random()*5)*Math.sqrt(s);emit(SEA.drops,x+Math.cos(a)*s,y,z+Math.sin(a)*s,Math.cos(a)*q,9+Math.random()*(8+Math.min(14,v*.4)),Math.sin(a)*q,1+Math.random()*.7,s*(.35+Math.random()*.6),24)}
+// torn foam: strands of noise that lie in two uneven rings and a churned middle
+function seaFoam(){const n=256,A=shNoise(n,[6,12,24,48],[1,.8,.6,.4],7),B=shNoise(n,[3,5,9],[1,.7,.4],21),d=new Uint8Array(n*n*4);for(let j=0;j<n;j++)for(let i=0;i<n;i++){const k=j*n+i,x=(i+.5)/n*2-1,y=(j+.5)/n*2-1,r=Math.hypot(x,y)+(B[k]-.5)*.34,g=(c,w)=>Math.exp(-(((r-c)/w)**2)),q=.95*g(.74,.09)+.62*g(.45,.10)+.5*g(.05,.24),v=1-Math.abs(A[k]*2-1)*3.2;
+    d[k*4]=d[k*4+1]=d[k*4+2]=255;d[k*4+3]=255*clamp(q*(.35+v*.95)-.12,0,1)*clamp((1-Math.hypot(x,y))*8,0,1)}const t=new THREE.DataTexture(d,n,n,THREE.RGBAFormat);t.magFilter=THREE.LinearFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.generateMipmaps=true;t.needsUpdate=true;return t}
+{const T=seaFoam();for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(2,2),new THREE.MeshBasicMaterial({color:0x8fa3a8,map:T,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false}));m.rotation.x=-PI/2;m.rotation.z=i*2.1;m.renderOrder=3;m.visible=false;scene.add(m);SEA.foam.push({m,t:9})}}
+function seaSplash(x,z,s,v){fxSplash(x,SEA.Y+.2,z,s,v);
   const f=SEA.foam.reduce((a,b)=>a.t>b.t?a:b);f.t=0;f.s=s;f.m.position.set(x,SEA.Y+.12,z);noise(.55,.4,700);noise(.9,.22,2400,.05)}
-function seaFx(dt){const D=SEA.drops;D.ps=D.ps.filter(p=>(p.l-=dt)>0&&!(p.v.y<0&&p.p.y<SEA.Y));let i=0;for(const p of D.ps){p.v.y-=p.g*dt;p.p.addScaledVector(p.v,dt);const s=p.s*Math.min(1,p.l*3);_s.set(s,s*1.7,s);_m.compose(p.p,_one,_s);D.im.setMatrixAt(i++,_m)}D.im.count=i;D.im.visible=i>0;if(i)D.im.instanceMatrix.needsUpdate=true;
-  for(const f of SEA.foam){if(f.t>1.6){f.m.visible=false;continue}f.t+=dt;const k=f.t/1.6;f.m.visible=k<1;f.m.scale.setScalar(f.s*(1.4+k*6));f.m.material.opacity=Math.max(0,.4*(1-k))}}
+function seaFx(dt){
+  for(const f of SEA.foam){if(f.t>3.4){f.m.visible=false;continue}f.t+=dt;const k=f.t/3.4;f.m.visible=k<1;f.m.scale.setScalar(f.s*(1.6+7*Math.sqrt(k)));f.m.material.opacity=.85*(1-k)*(1-k*.5)}}
 // ---- over the edge: a splash, then back on the quay ----
 function seaMove(dt){seaFx(dt);if(!OW2.on||!OW2W.on)return;for(const F of FIGHTERS){const P=F.P;if(G.free&&!F.isPlayer||F.tn||P.pos.x<20000||!F.H.root.visible){F.sea=0;continue}const o=seaO(P.pos.x,P.pos.z);if(o<SEA.OUT){F.sea=0;continue}
     if(P.pos.y<SEA.Y+.5){if(!F.sea){F.sea=.001;const s=F.H.HSC*1.3;seaSplash(P.pos.x,P.pos.z,s,Math.abs(F.seaV||0));if(F.isPlayer)shake=Math.max(shake,.3)}F.sea+=dt;const k=Math.exp(-4*dt);P.vel.x*=k;P.vel.z*=k;P.carSpd=(P.carSpd||0)*k;P.vy=Math.max(P.vy,-3)}
