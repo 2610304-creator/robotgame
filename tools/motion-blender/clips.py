@@ -387,6 +387,29 @@ def hero_moves(hv):
         (.3, dict(chest=(.26, -.74, 0), hp=(-.03, -.36, .34), thR=(.35, 0, .1), knR=.9), 'IO'),
         (.42, dict(chest=(.18, -.35, 0), hips=(0, -.05, 0), shR=(-1.2, 0, .1), elR=-.6, hp=(0, -.34, .14), ikR=1, thR=0, knR=.3, ftR=0, fR=foot(.26, -.5, .2, .4)), 'B'),
         (.62, P(hs), 'B')], lag={'el': .015, 'chest': -.008, 'hp': -.015, 'hips': -.015})
+    # out of the car into the blow (V373, src/18b-transform-attack.js): only the part after the change of shape shows, so the first pose is the tuck
+    if not hv:   # over the front in a somersault, tucked up, opens into the straight and slides on in a deep lunge
+        tk = P(arm('R', .35, .3, -1.95), arm('L', -1.0, .3, -1.7), ikR=0, ikL=0, thR=(-1.35, 0, .1), knR=1.8, ftR=.2, thL=(-1.2, 0, .1), knL=1.75, ftL=.2,
+               chest=(.42, .2, 0), waist=(.18, .05, 0), hp=(0, 0, 0))
+        C['tfHit'] = clip(1.3, [
+            (0, tk, 'L'), (.5, tk, 'B'),
+            (.67, P(arm('R', .5, .3, -1.8), arm('L', -1.4, .15, -.9), hips=(-.1, .3, 0), chest=(-.05, .5, 0), waist=(.02, .2, 0), hp=(0, .1, .1),
+                    thR=(.35, 0, .12), knR=1.25, ftR=.35, thL=(-1.15, 0, .1), knL=1.0, ftL=-.1), 'I'),
+            (.8, P(arm('R', -1.86, .02, -.04), arm('L', -.35, .5, -1.5), hips=(.08, -.32, 0), waist=(.1, -.3, 0), chest=(.42, -.66, 0), hp=(0, -.5, .34),
+                   ikL=1, fL=foot(.2, .82, yaw=.1), thR=(.55, 0, .12), knR=.85, ftR=.35), 'O'),
+            (.9, P(chest=(.5, -.74, 0), hp=(-.02, -.62, .38), shR=(-1.8, 0, .0), elR=-.12, ikR=1, fR=foot(.26, -.92, .55, .3)), 'IO'),
+            (1.02, P(chest=(.4, -.5, 0), hp=(-.02, -.52, .3), shR=(-1.2, 0, .12), elR=-.5), 'B'),
+            (1.3, P(hs), 'B')], lag={'el': .012, 'chest': -.008, 'hips': -.015})
+    else:        # rears up, both fists over the head at the top, the whole weight comes down with them
+        tk = P(both(-1.5, .34, -1.3), ikR=0, ikL=0, thR=(-.9, 0, .2), knR=1.5, ftR=.1, thL=(-.9, 0, .2), knL=1.5, ftL=.1, chest=(.2, 0, 0), hp=(0, 0, 0))
+        C['tfHit'] = clip(1.75, [
+            (0, tk, 'L'), (.6, tk, 'B'),
+            (.84, P(both(-2.95, .28, -.75), chest=(-.42, 0, 0), waist=(.12, 0, 0), hips=(-.14, 0, 0), thR=(-.38, 0, .06), knR=1.25, thL=(-.38, 0, .06), knL=1.25, hp=(0, .1, 0)), 'I'),
+            (1.05, P(both(-1.1, .12, -.2), chest=(.6, 0, 0), waist=(.24, 0, 0), neck=(-.1, 0, 0), hips=(.05, 0, 0), hp=(0, -.42, .16), ikR=1, ikL=1,
+                     fR=foot(.42, .55, yaw=.25), fL=foot(.46, -.3, .1, .4)), 'O'),
+            (1.15, P(both(-.62, .14, -.12), chest=(.95, 0, 0), waist=(.42, 0, 0), neck=(-.05, 0, 0), hips=(.12, 0, 0), hp=(0, -.56, .16)), 'IO'),
+            (1.36, P(both(-.8, .2, -.35), chest=(.72, 0, 0), waist=(.25, 0, 0), neck=(-.05, 0, 0), hips=(.03, 0, 0), hp=(0, -.46, .12)), 'B'),
+            (1.75, P(hl), 'B')], lag={'el': .02, 'chest': -.012, 'hp': -.018})
     C['front'] = clip(.52, [
         (0, P(hs), 'O'),
         (.1, dict(ikR=0, thR=(-1.4, 0, 0), knR=2.0, ftR=0, chest=(.14, 0, 0), hips=(.02, .05, 0), hp=(-.08, -.2, -.02), fL=foot(.08, .25, yaw=.3)), 'I'),

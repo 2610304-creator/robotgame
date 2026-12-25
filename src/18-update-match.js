@@ -18,6 +18,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   else if(P.state==='getup'){P.st+=dt;P.fall=Math.max(0,P.fall-dt*(F.isPlayer?3.6:2.2));P.vel.set(0,0,0);if(P.fall<=0){P.state='move';P.inv=.7}}
   else if(P.state==='stun'){P.st+=dt;P.vel.set(0,0,0);if(P.conc>0){P.conc-=dt;if(P.conc<=0){P.conc=0;P.brk=0;P.inv=CBR.out+.3;crustBurst(F)}}else if((P.brk=(P.brk||0)+dt)>=CBR.out)P.state='move'}
   else if(P.state==='ultAtk')ultAtk(F,dt);
+  else if(P.state==='atkT')tfaUpd(F,dt);
   else if(P.state==='atkH')updHero(F,dt);
   else if(P.state==='atkS')updSword(F,dt);
   else if(P.state==='atkA'&&P.armLost>1){P.state='move';P.step=0}
@@ -149,7 +150,7 @@ function carLevel(F,dt){const P=F.P,H=F.H;let tp=0,tr=0,tl=0;
     const a=at(hx,zb),b=at(-hx,zb),c=at(hx,za),d=at(-hx,za),L=zb-za,sl=(a+b-c-d)/2/L;tp=Math.atan(sl);tr=Math.atan((a+c-b-d)/4/hx*Math.cos(tp));tl=Math.max((a+b)/2-sl*zb,carGround(x,z,P.pos.y)-.1*s)-P.pos.y}
   const k=1-Math.exp(-20*dt);P.pitch=lerp(P.pitch||0,tp,k);P.roll=lerp(P.roll||0,tr,k);P.lift=lerp(P.lift||0,tl,k)}
 function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
-  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3))toggleTf(F);
+  if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3)){if(!(F.isPlayer&&P.mode==='car'&&tfaTry(F)))toggleTf(F)}
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
   const ox=P.pos.x,oz=P.pos.z,oy=P.pos.y;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
   // steep terrain (mountain, hill, cut walls) stops you like a wall
@@ -255,7 +256,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){wreckEnd(F);F.tn=null;if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
+  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,tfa:null,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
 function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;fxClear();for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
@@ -278,7 +279,7 @@ function updGame(dt){G.t+=dt/Math.max(slowmo,.01);if(CB.on){cbGame(dt);hud(dt);r
         $('resT').textContent=w?'승리!':'패배…';$('resS').textContent=`${FIGHTERS[0].S.name} ${G.wins[0]} : ${G.wins[1]} ${FIGHTERS[1].S.name}`;$('result').classList.remove('hide')}
       else{G.round++;startRound()}}}
   hud(dt)}
-function hud(dt=.016){const PL=FIGHTERS[0];
+function hud(dt=.016){const PL=FIGHTERS[0];tfaButton(dt);
   if(G.squadBattle){const alive=FIGHTERS.slice(1).filter(F=>F.P.hp>0),T=opp(PL);$('cur0').style.width=(PL.P.hp/PL.S.hp*100)+'%';$('lag0').style.width=(PL.P.lag/PL.S.hp*100)+'%';
     $('cur1').style.width=T&&T.P.hp>0?(T.P.hp/T.S.hp*100)+'%':'0%';$('lag1').style.width=T&&T.P.hp>0?(T.P.lag/T.S.hp*100)+'%':'0%';$('nm1').textContent=`적 부대 ${alive.length}/${G.squadCount}`;$('timer').textContent=alive.length+'대';
   }else{for(let i=0;i<2;i++){const P=FIGHTERS[i].P;const mh=FIGHTERS[i].S.hp;$('cur'+i).style.width=(P.hp/mh*100)+'%';$('lag'+i).style.width=(P.lag/mh*100)+'%'}$('timer').textContent=Math.ceil(G.timer)}

@@ -12,10 +12,10 @@ const AFP={jab:{r:'L',k:'step',f:.62},cross:{r:'R',k:'push',f:.62,pv:[-.05,.6]},
   knee:{r:'R',k:'kick',f:.3,sy:.35,sp:.3,fk:[.03,.25,.37]},lowkick:{r:'R',k:'kick',f:.45,sy:.75,sp:.2,fk:[.02,.27,.38]},front:{r:'R',k:'kick',fw:1,f:.12,sy:.45,sp:.25,fk:[.02,.3,.41]},round:{r:'R',k:'kick',f:.35,sy:1,sp:.3,fk:[.04,.36,.5]},
   smash:{r:'R',k:'pass',f:.72,x:.3,h:1.15,t0:.28,st:1},stomp:{r:'R',k:'pass',f:.55,h:1.45,t0:.06,st:1},rip:{r:'R',k:'push',f:.5},drive:{r:'R',k:'fly',f:.62,fk:[.05,.25,.4],fo:[.08,.15]},
   slashL:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashR:{r:'A',k:'cut',f:.62,pv:[-.05,.5]},slashDown:{r:'R',k:'leap',f:.7,b:.62},cleave:{r:'R',k:'leap',f:.68,b:.62},heart:{r:'R',k:'pass',f:.85,b:.95,t0:.2},limb:{r:'A',k:'cut',f:.75,b:1.05,pv:[.1,.7]},
-  ultS:{r:-1,k:'pass',f:.8,b:.75,t0:.2},ultD:{r:-1,k:'pass',f:.8,x:.3,b:.75,h:.9,t0:.1,st:1},brace:{r:1,k:'brace',f:1.4,b:1.74},gun:{r:1,k:'brace',f:.36,b:.46}};
-const AFM={ultS:{a:.3,d:.6,s:-1,lunge:7,reach:0},ultD:{a:.3,d:.6,s:-1,lunge:7,reach:0},brace:{a:.3,d:9,s:1,lunge:0,reach:0},gun:{a:.3,d:9,s:1,lunge:0,reach:0}};
+  ultS:{r:-1,k:'pass',f:.8,b:.75,t0:.2},ultD:{r:-1,k:'pass',f:.8,x:.3,b:.75,h:.9,t0:.1,st:1},brace:{r:1,k:'brace',f:1.4,b:1.74},gun:{r:1,k:'brace',f:.36,b:.46},tfHit:{r:1,k:'leap',f:.8,b:.95}};
+const AFM={ultS:{a:.3,d:.6,s:-1,lunge:7,reach:0},ultD:{a:.3,d:.6,s:-1,lunge:7,reach:0},brace:{a:.3,d:9,s:1,lunge:0,reach:0},gun:{a:.3,d:9,s:1,lunge:0,reach:0},tfHit:{a:.8,d:1.3,s:1,lunge:0,reach:0}};
 // name of the footwork this robot is in (null: none), and the numbers of the move behind it
-const aftN=F=>{const P=F.P;return P.state==='atkH'||P.state==='atkS'?AFP[P.mv]?P.mv:null:P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&(F.H.MIX?Math.hypot(P.vel.x,P.vel.z)<3:F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6)?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];
+const aftN=F=>{const P=F.P;return P.state==='atkH'||P.state==='atkS'?AFP[P.mv]?P.mv:null:P.state==='atkT'?'tfHit':P.state==='ultAtk'?P.uv==='side'?'ultS':'ultD':P.state==='ult'&&(F.H.MIX?Math.hypot(P.vel.x,P.vel.z)<3:F.inp.mag<.1&&Math.hypot(P.vel.x,P.vel.z)<.6)?'brace':P.state==='move'&&F.gunStand?'gun':null},aftM=(P,n)=>AFM[n]||(P.state==='atkS'?SMV:HMV)[n];
 const _afV=new V3(),_afW=new V3(),_afT={1:new V3(),'-1':new V3()},_afI=new THREE.Matrix4(),_afQ=new Q4(),_afQ2=new Q4(),_afE=new THREE.Euler(),_afO={x:0,z:0},_afY=new V3(0,1,0);
 function aftOf(F){return F.aft||(F.aft={w:0,on:0,e:0,mv:null,n:0,f:{1:{ev:[]},'-1':{ev:[]}}})}
 // size of one unit in the world, for this robot
@@ -37,7 +37,7 @@ function atkSide(F){const P=F.P,n=aftN(F),D=AFP[n],M=aftM(P,n||P.mv);if(!D||!F.H
   if(D.r===1||D.r===-1){P.cutS=0;return P.ms=D.r}
   if(D.r==='A'){P.ms=P.step>0&&P.cutS?-P.cutS:l?-l:1;P.cutS=P.ms}else{P.ms=D.r==='L'?l||1:l?-l:1;P.cutS=D.k==='leap'||D.k==='pass'?P.ms:0}return P.ms}
 // the steps of this attack
-function aftPlan(F){const P=F.P,A=aftOf(F),U=aftU(F),nm=aftN(F),D=AFP[nm],sw=P.state==='atkS',M=aftM(P,nm),S=P.ms||1,O=-S,a=M.a,E=aftE(F,M,sw),rS={...aftRel(F,S,_afO)},rO={...aftRel(F,O,_afO)},hv=F.H.MIX,f=D.f*(hv?.85:1),b=-(D.b||.6)*(hv?.8:1),fx=D.x||.1,bx=.14;
+function aftPlan(F){const P=F.P,A=aftOf(F),U=aftU(F),nm=aftN(F),D=AFP[nm],sw=P.state==='atkS',M=aftM(P,nm),S=P.ms||1,O=-S,a=M.a,E=aftE(F,M,sw),rS={...aftRel(F,S,_afO)},rO={...aftRel(F,O,_afO)},hv=F.H.MIX,f=D.f*(hv?.85:1),b=-(D.b||.6)*(hv?nm==='tfHit'?.35:.8:1),fx=D.x||.1,bx=.14;
   const eS=[],eO=[],late=(t,z,x,yw)=>({t0:t,t1:t+.15,z,x,yw,h:.14,c:.34});let k=D.k;
   if(P.stride)k='pass';if(k==='cut')k=E>.75?'pass':rS.z>rO.z+.1?'step':'push';
   if(k==='step'){eS.push({t0:0,t1:a-.005,z:f,x:fx,yw:.08,h:.1});eO.push(late(a+.05,b,bx,.42))}
@@ -72,7 +72,7 @@ function aftFoot(F,s,u,dt){const P=F.P,A=aftOf(F),U=A.U,H=F.H,r=H.root,f=A.f[s],
     let d=yaw+s*e.yw-f.yw0;d=Math.atan2(Math.sin(d),Math.cos(d));f.yw=f.yw0+d*ss(.1,.9,t);
     const push=Math.min(.55,.2+D*.2);f.p=f.p0*(1-ss(0,.3,t))+push*ss(0,.25,t)*(1-ss(.25,.7,t))-(e.h>.5?0:.16)*ss(.5,.85,t)*(1-ss(.92,1,t));
     if(t>=1){f.sw=null;f.ev.shift();f.y=0;f.p=0;f.hit=e.st||.01}}
-  else{f.y=Math.max(0,f.y-dt*8*U);// planted: fixed to the ground; past what the leg can reach it is dragged along
+  else{f.y=Math.max(0,f.y-dt*8*U);if(P.state==='atkT'){f.x+=P.vel.x*dt;f.z+=P.vel.z*dt}/* skids on with the body */// planted: fixed to the ground; past what the leg can reach it is dragged along
     const o=aftRel(F,s,_afO),wd=A.on&&A.mv&&A.mv.startsWith('brace'),zl=hv?wd?-1.7:-.8:-1.35,zh=hv?wd?1.35:.9:1.15,z=clamp(o.z,zl,zh),x=clamp(o.x,-.06,wd?.95:.75);if(z!==o.z||x!==o.x){const sl=Math.abs(z-o.z);at(x,z);f.x=_afO.x;f.z=_afO.z;if(sl*U>dt*2.5&&Math.random()<.35)puff(f.x,r.position.y+.1,f.z,1,2.5,.45)}
     // turning on the ball of the foot, heel off the ground
     let tp=0,ty=null;if(A.on&&A.D){if(s===A.S&&A.pv){const w=ss(A.a*.45,A.a,u)*(1-ss(A.a+.12,A.a+.26,u));tp=A.pv[1]*w;if(w>.01){if(f.pv0===null)f.pv0=f.yw;ty=f.pv0+angD(f.pv0,yaw+s*A.pv[0])*w}}
@@ -89,7 +89,7 @@ function braceFeet(F,u){const A=F.aft,yaw=F.H.root.rotation.y;let b=0,m=.35;for(
 // per frame, after the pose: feet, then the legs onto them. returns how much of the legs is solved here
 function aftStep(F,dt){const P=F.P,H=F.H,A=F.aft,nm=P.mode==='robot'&&P.K>.95&&!P.legLost&&!F.wreck&&P.hp>0&&H.bn.ft[1]?aftN(F):null,atk=nm&&(P.ms||nm==='brace'||nm==='gun');
   if(!atk&&!(A&&A.w>0))return 0;const st=aftOf(F);aftU(F);const air=P.pos.y>(P.gy||0)+.05;
-  if(atk){const key=nm+P.step+P.state,br=nm==='brace'||nm==='gun';if(!st.on||st.mv!==key||!br&&P.st<st.u){if(br)P.ms=nm==='gun'?aftLead(F)||1:-1;/* the leg under the cannon is the rear one */st.bt=0;if(!(st.w>.5))aftGrab(F);st.mv=key;st.on=1;st.w=1;st.gt=0;aftPlan(F)}st.u=P.st;st.w=1;st.bt+=dt;const u=br?st.bt:P.st;if(!air)aftCatch(F,u);if(nm==='gun'&&u>.4)gunFeet(F,u);else if(nm==='brace'&&H.MIX&&u>.4)braceFeet(F,u);for(const s of[1,-1])aftFoot(F,s,u,dt)}
+  if(atk){const key=nm+P.step+P.state,br=nm==='brace'||nm==='gun';if(!st.on||st.mv!==key||!br&&P.st<st.u){if(br)P.ms=nm==='gun'?aftLead(F)||1:-1;/* the leg under the cannon is the rear one */st.bt=0;if(!(st.w>.5))aftGrab(F);st.mv=key;st.on=1;st.w=1;st.gt=0;aftPlan(F)}st.u=P.st;st.w=1;st.bt+=dt;const u=br?st.bt:P.st;if(!air&&nm!=='tfHit')aftCatch(F,u);if(nm==='gun'&&u>.4)gunFeet(F,u);else if(nm==='brace'&&H.MIX&&u>.4)braceFeet(F,u);for(const s of[1,-1])aftFoot(F,s,u,dt)}
   else{// over: standing still, the feet walk back under him one after the other; anything else takes the legs over quickly
     if(st.on){st.on=0;st.gt=0;st.mv=null;for(const s of[1,-1]){const f=st.f[s];f.ev=[];if(f.sw&&f.sw.fk)f.sw=null}if(P.state==='move'&&F.inp.mag>.1)P.cyc=aftRel(F,1,_afO).z>=aftRel(F,-1,_afO).z?0:.5;
       if(P.state==='move'){const a=Math.abs(aftRel(F,1,_afO).z),b=Math.abs(aftRel(F,-1,_afO).z),q=a>b?1:-1;const i=x=>({z:0,x:H.MIX?.16:.12,yw:.17,h:.1,c:.05});st.f[q].ev=[{...i(),t0:.02,t1:.2}];st.f[-q].ev=[{...i(),t0:.2,t1:.38}]}}

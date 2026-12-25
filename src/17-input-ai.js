@@ -40,7 +40,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   a.wait=false;a.ranged=F.kit==='speed'&&F.type!=='speed'&&F.S.fight==='ranged';
   if(a.ranged&&P.mode==='car'){i.x=ux;i.z=uz;i.mag=d>30?1:0;if(P.K<.05&&d<36)i.t=1;return}
   if(P.mode==='car'){i.x=ux;i.z=uz;i.mag=1;i.boost=d>25;if(d<18&&P.K<.05)i.t=1;return}
-  if(d>50&&P.state==='move'&&Math.random()<dt*.6){i.t=1;return}
+  if(d>(F.isPlayer?22:50)&&P.state==='move'&&Math.random()<dt*(F.isPlayer?1:.6)){i.t=1;return}/* the CPU hero of the film scene drives at them (18b) */
   const reach=(F.kit==='mixer'?4.4:3.9)*s;let mx=0,mz=0;
   if(a.mode==='approach'){if(d>reach*.8){mx=ux;mz=uz}}
   else if(a.mode==='kite'){const r=d<11?-1:d>19?1:0;mx=ux*r;mz=uz*r}
