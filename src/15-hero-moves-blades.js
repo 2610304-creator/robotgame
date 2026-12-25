@@ -24,9 +24,9 @@ function startHero(F){F.tgtForce=true;const P=F.P;if(P.K<.9)return;if(P.blade)re
   if(ch[ch.length-1]!=='drive'&&ch.length>2&&canRip(O)&&Math.random()<.65)ch[ch.length-1]='rip';
   P.state='atkH';P.chain=ch;P.step=0;P.mv=ch[0];P.st=0;P.hitDone=false;P.queued=false;P.grab=null;steerFace(F);atkSide(F);heroWhoosh(P.mv);if(air){P.vy=Math.min(P.vy,-14)}}
 function heroWhoosh(mv){try{const M=HMV[mv];if(M.arm)sfx.swing();else{bnoise(.14,.16,1800,2);tone(150,.12,'sine',.05,90)}}catch(e){}}
-function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F);P.st+=dt;const u=P.st;
+function updHero(F,dt){const P=F.P,inp=F.inp,s=F.H.HSC,M=HMV[P.mv],O=opp(F),f=fwd(F),/* an enemy's first blow is drawn back long enough to be seen (.3 s); the clip runs on the same clock */tell=CB.on&&!F.isPlayer&&P.step===0&&P.st<M.a&&M.a<.3?M.a/.3:1;P.st+=dt*tell;const u=P.st;
   if(M.air){if(u<.45){P.vel.x=f.x*15*s;P.vel.z=f.z*15*s;P.vy=Math.min(P.vy,-12)}else P.vel.multiplyScalar(Math.pow(.02,dt))}
-  else if(u<(M.grab||M.a)+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=10){P.vel.x=f.x*M.lunge*s;P.vel.z=f.z*M.lunge*s}else{P.vel.x*=.6;P.vel.z*=.6}}
+  else if(u<(M.grab||M.a)+.03&&M.lunge){const dd=O?O.P.pos.distanceTo(P.pos):99;if(dd>(M.reach+.3)*s||M.lunge>=10){P.vel.x=f.x*M.lunge*s*tell;P.vel.z=f.z*M.lunge*s*tell}else{P.vel.x*=.6;P.vel.z*=.6}}
   else P.vel.multiplyScalar(Math.pow(.02,dt));
   // grab: seize the enemy and hold it in front of you until the yank
   if(M.grab&&!P.grab&&u>=M.grab&&u<M.grab+.1){for(const T of opponentsOf(F)){const dx=T.P.pos.x-P.pos.x,dz=T.P.pos.z-P.pos.z;if(Math.hypot(dx,dz)<(M.reach+1.6)*s&&T.P.hp>0&&T.P.state!=='down'&&T.P.state!=='getup'&&!(T.P.state==='ult'&&T.P.hp>0)){P.grab=T;try{clank(260,0,.14);clank(180,.04,.12)}catch(e){}break}}
@@ -122,7 +122,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       if(M.limb&&canSever(T)){const LB=limbState(T),armOk=!LB.arm1.cut||!LB['arm-1'].cut,arm=armOk&&Math.random()<.5;limbHit(F,T,new V3(tp.pos.x,tp.pos.y+(arm?2.8:.9)*ts,tp.pos.z),f,999,{force:1,arm,low:!arm,blade:1})}
       let dmg=M.dmg;if(M.exec&&tp.hp<=T.S.hp*.5)dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
       const bl=M.blk&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:tp.pos.x,y:cy,z:tp.pos.z});
-      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6)))bisect(T,dir,!M.exec||Math.random()<.35);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
+      if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,P.mv==='slashDown'&&(tp.state==='down'||tp.state==='getup')&&!tp.thr?'stomp':M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6)))bisect(T,dir,!M.exec||Math.random()<.35);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
     if(!P.swFx&&u>=M.a){P.swFx=true;strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);burst(cx,cy,cz,10,12,.9);bladeSfx(2);if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}
     if(any){burst(cx,cy,cz,18,12,.9);hitstop=Math.max(hitstop,M.kind==='down'||M.pin?.09:.05);shake=Math.max(shake,M.kind==='down'?.55:.28);try{sfx.hit()}catch(e){}}}
   // impaled: the enemy hangs on the blade, gets lifted, then the blades are ripped out

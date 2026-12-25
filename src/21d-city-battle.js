@@ -108,13 +108,13 @@ function cbGame(dt){const rt=dt/Math.max(slowmo,.01),A=FIGHTERS[0],E=FIGHTERS.sl
   else if(G.state==='fight'){CB.bt+=dt;
     for(const F of FIGHTERS){const P=F.P;if(CB.tr){tbKeep(F,dt);continue}if(P.hp>0){if(P.pos.y<GAV.Y0-6||!isFinite(P.pos.y)){const [r,u]=cbR(P.pos.x,P.pos.z);cbMove(F,clamp(r,320,1580),clamp(u,-28,28));P.vy=0;P.vel.set(0,0,0)}else{const [r,u]=cbR(P.pos.x,P.pos.z);if(r<300||r>1600)cbMove(F,clamp(r,300,1600),u)}}
       // a robot thrown against a pylon breaks something out of it
-      P.pyT=(P.pyT||0)-dt;if(P.pyT<=0&&(P.state==='down'||P.kb)&&Math.hypot(P.vel.x,P.vel.z)>7&&cbHit(P.pos.x,P.pos.y+3,P.pos.z,2.5,0,0,46,F.isPlayer?E[0]:A))P.pyT=1}
+      P.pyT=(P.pyT||0)-dt;if(P.pyT<=0&&!P.thr&&(P.state==='down'||P.kb)&&Math.hypot(P.vel.x,P.vel.z)>7&&cbHit(P.pos.x,P.pos.y+3,P.pos.z,2.5,0,0,46,F.isPlayer?E[0]:A))P.pyT=1}
     // the scene to watch: now and then a stray shell takes a pylon beside the fight
     if(CB.mov&&!CB.tr&&CB.bt>CB.nx&&!CBK.used.some(q=>q.f<3)){CB.nx=CB.bt+12;const T=opp(A),[r,u]=cbR(T.P.pos.x,T.P.pos.z),i=clamp(Math.round((r-GAV.R0)/GAV.L-.5),3,30),e=u>0?1:-1,k=i*2+(e<0?1:0),q=CBK.py.get(k)||{hp:1,i,e};CBK.py.set(k,q);
       if(!q.f&&cbFall(k,q,A)){deathBoom(q.x,GAV.Y0+10,q.z,3.2);sfx.big()}}
     const n=E.filter(F=>F.P.hp<=0).length;if(n>CB.kills){CB.kills=n;const D=E.filter(F=>F.P.hp<=0).sort((a,b)=>b.P.deathT-a.P.deathT)[0];CB.dead=D;if(n<E.length){cbSlow(CB.mov?1.1:.45,.35);if(CB.mov)cbShot('kill')}}
     if(A.P.hp<=0||n===E.length){CB.won=A.P.hp>0;CB.dead=CB.won?CB.dead:A;G.state='fin';G.t=0;cbSlow(2.1,.25);cbShot('kill');CB.S.L=9;try{sfx.ko()}catch(e){}}}
-  else if(G.state==='fin'){if(G.t>2.4&&CB.won&&A.P.mode==='robot'&&A.P.state!=='win'&&A.P.state!=='down'){A.P.state='win';A.P.st=0;cbShot('hero')}if(G.t>5){G.state='fight';finishSquadBattle(CB.won);if(CB.mov){$('resT').textContent='장면 끝';$('resS').textContent='다시 누르면 새 장면이 시작돼.'}}}}
+  else if(G.state==='fin'){{const D=CB.won&&CB.dead;if(D&&D.P.deathT>0&&!D.P.exploded&&!D.split&&G.t>1.6)G.t=1.6}/* the last body lands and bursts before the camera leaves it */if(G.t>2.4&&CB.won&&A.P.mode==='robot'&&A.P.state!=='win'&&A.P.state!=='down'){A.P.state='win';A.P.st=0;cbShot('hero')}if(G.t>5){G.state='fight';finishSquadBattle(CB.won);if(CB.mov){$('resT').textContent='장면 끝';$('resS').textContent='다시 누르면 새 장면이 시작돼.'}}}}
 // ---- the film camera ----
 const CBC={p:new V3(),l:new V3()};
 function cbShot(k){CB.S={k,t:0,L:k==='fall'?4.2:k==='kill'?2.2:2.4+Math.random()*1.8,cut:true,a:Math.random()*6.283};CB.shots=(CB.shots||0)+1}

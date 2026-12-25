@@ -91,7 +91,7 @@ function fxSmoke(x,y,z,s,L,o={}){return fxAdd('puff',x,y,z,s,L,{a:.62,c:[.16,.15
 function fxMuzzle(x,y,z,d,s,sm=1){const D=[d.x,d.y,d.z];fxAdd('jet',x+d.x*s*.5,y+d.y*s*.5,z+d.z*s*.5,s*.5,.10+.03*s,{dir:D,e:1.25,a:1});fxAdd('boom',x+d.x*s*.1,y+d.y*s*.1,z+d.z*s*.1,s*.26,.16+.02*s,{f:[2,16],e:1.3});fxFlash(x+d.x*.2,y+d.y*.2,z+d.z*.2,s*.7,.4,.08);
   if(sm)for(let k=0;k<fxQ(sm);k++)fxAdd('puff',x+d.x*s*(.25+.3*k),y+d.y*s*(.25+.3*k),z+d.z*s*(.25+.3*k),s*fxR(.26,.4),fxR(.7,1.2),{v:[d.x*(5-1.5*k),d.y*(5-1.5*k)+.6,d.z*(5-1.5*k)],drag:3,a:.34,c:[.42,.41,.40],up:1.1});fxLight(x+d.x*1.5,y+d.y*1.5+.5,z+d.z*1.5,1.8+2.2*s,.12,20+6*s)}
 // a real explosion, s: half width of the fireball. The first charge, further ones a blink later, flames with trails of smoke thrown out, sparks, embers, a wave of dust, black smoke that stays
-function fxBlast(x,y,z,s,o={}){const gy=groundAt(x,z,y+1),near=y-gy<s*1.6;fxFlash(x,y,z,s*1.5,.7,.2);/* soft on the eyes */fxLight(x,y+2+s*.5,z,5+4.6*s,.6,24+s*14);
+function fxBlast(x,y,z,s,o={}){const gy=groundAt(x,z,y+1),near=y-gy<s*1.6;fxFlash(x,y,z,s*1.5,.7,.2);/* soft on the eyes */fxLight(x,y+2+s*.5,z,5+2*s,.6,Math.min(24+s*14,70));
   fxAdd('boom',x,y+s*.15,z,s*1.15,1.5+.14*s,{e:1.25,gy,v:[0,.6,0],f:[2,35]});
   for(let k=0;k<fxQ(4);k++){const a=k*1.6+fxR(0,1),d=s*fxR(.35,.8);fxAdd('boom',x+Math.cos(a)*d,y+fxR(-.2,.75)*s,z+Math.sin(a)*d,s*fxR(.5,.8),fxR(1.2,1.8),{e:1.2,wait:.03+.055*k,gy,f:[3,35],v:[Math.cos(a)*s*.9,fxR(.4,1.6),Math.sin(a)*s*.9]})}
   if(!o.small)for(let k=0;k<fxQ(6);k++){const a=k*1.05+fxR(0,.8),q=s*fxR(3.5,6),u=fxR(.35,1)*s*3.2;for(let j=0;j<3;j++)fxAdd('boom',x,y,z,s*(.2-.045*j),fxR(.6,.8),{e:1.1,wait:.02+.045*j,v:[Math.cos(a)*q,u,Math.sin(a)*q],drag:2.2,up:-9,gy,f:[3,30]})}

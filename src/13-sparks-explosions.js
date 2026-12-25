@@ -52,7 +52,7 @@ const SOOT=new THREE.Color(0x0e0a08);
 // the wreck becomes one rigid body: it is thrown by the blast, tumbles and settles (removed with the round's debris)
 // corpse: no physics body any more - it is knocked off its feet, topples over like the torn-off parts, lands, then sinks and shrinks away
 function wreck(T){try{const H=T.H,P=T.P;if(T.split||T.wreck)return;H.root.updateMatrixWorld(true);
-  const a=Math.random()*PI*2,k=new V3(Math.cos(a),0,Math.sin(a));
+  const v=P.vel?Math.hypot(P.vel.x,P.vel.z):0,a=v>1.5?Math.atan2(P.vel.z,P.vel.x):Math.random()*PI*2,k=new V3(Math.cos(a),0,Math.sin(a));/* it topples the way it was going, off a wall away from it */
   T.wreck={v:new V3(k.x*3.5,5.5,k.z*3.5),ax:new V3(k.z,0,-k.x),tilt:0,tmax:Math.max(0,1.45-Math.max(0,P.fall||0)),tv:2.2+Math.random()*1.2,spin:(Math.random()-.5)*1.5,yaw:0,q0:H.root.quaternion.clone(),land:-1,b:0,t:0,sc:H.root.scale.x,hid:false}}catch(e){}}
 const _wq=new Q4();
 function updWreck(F,dt){const W=F.wreck,H=F.H,r=H.root,P=F.P;W.t+=dt;

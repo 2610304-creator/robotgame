@@ -45,7 +45,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   if(a.mode==='approach'){if(d>reach*.8){mx=ux;mz=uz}}
   else if(a.mode==='kite'){const r=d<11?-1:d>19?1:0;mx=ux*r;mz=uz*r}
   else{mx=-uz*a.strafe+ux*.25;mz=ux*a.strafe+uz*.25}
-  if(a.ranged){const want=(20+rank*1.5)*s,r=d<want-4*s?-1:d>want+4*s?1:0;mx=ux*r;mz=uz*r}
+  if(a.ranged){const want=((SQT.cov?14:20)+rank*1.5)*s,r=d<want-4*s?-1:d>want+4*s?1:0;mx=ux*r;mz=uz*r}
   if(foes)for(const E of foes)if(E!==F){const ex=P.pos.x-E.P.pos.x,ez=P.pos.z-E.P.pos.z,ed=Math.hypot(ex,ez),R0=(a.ranged?7:5)*s;if(ed<R0&&ed>.01){const k=(1-ed/R0)*1.6;mx+=ex/ed*k;mz+=ez/ed*k}}
   const m=Math.hypot(mx,mz);i.x=m?mx/m:0;i.z=m?mz/m:0;i.mag=m?(a.ranged?Math.min(1,m):1):0;
   a.think-=dt;
@@ -59,9 +59,10 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
     if(Math.random()<.06)i.j=1}
   if(a.wasAtk&&P.state!=='atkH')a.cd=.55+Math.random()*.6;a.wasAtk=P.state==='atkH';a.cd=Math.max(0,(a.cd||0)-dt);
+  if(SQT.F===F){a.cd=0;if(a.mode==='circle'&&O.P.state!=='ult')a.mode='approach';if(d<reach&&P.state==='move')i.a=1}/* his turn */
   if(!a.wait&&a.cd<=0&&d<reach&&Math.random()<dt*(F.S.fight==='melee'?2:1.2))i.a=1;
   if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:2.6))i.a=1;
   if(P.state==='atkS'&&Math.random()<dt*7)i.a=1;
   if(P.gun&&d<50)i.ah=(time%1.9)<1.35;
-  if(F.kit==='speed'&&F.type!=='speed'&&F.S.fight!=='melee'&&P.can&&d>5&&d<50)i.ah=((time+rank*.9)%2.6)<1.1}
+  if(F.kit==='speed'&&F.type!=='speed'&&F.S.fight!=='melee'&&P.can&&d>5&&d<50)i.ah=((time+rank*.9)%(SQT.cov?1.6:2.6))<1.1}
 

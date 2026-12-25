@@ -32,8 +32,10 @@ function opponentsOf(F){
   }
   const O=FIGHTERS[0]===F?FIGHTERS[1]:FIGHTERS[0];return O?[O]:[];
 }
+// on the floor and out of reach of a stomp: nothing can hit him, so somebody standing comes first
+const flr=(T,F)=>(T.P.state==='down'||T.P.state==='getup')&&T.P.pos.distanceToSquared(F.P.pos)>(3.6*F.H.HSC)**2;
 function nearestOpponent(F){const L=opponentsOf(F);if(!L.length)return F===FIGHTERS[0]?(FIGHTERS[1]||F):(FIGHTERS[0]||F);
-  let best=L[0],bd=best.P.pos.distanceToSquared(F.P.pos);for(let i=1;i<L.length;i++){const d=L[i].P.pos.distanceToSquared(F.P.pos);if(d<bd){bd=d;best=L[i]}}return best}
+  const D=T=>T.P.pos.distanceToSquared(F.P.pos)+(flr(T,F)?1600:0);let best=L[0],bd=D(best);for(let i=1;i<L.length;i++){const d=D(L[i]);if(d<bd){bd=d;best=L[i]}}return best}
 // the player only locks onto enemies that are on screen; the lock sticks while that enemy stays in view
 const NOTGT={type:'none',isPlayer:false,P:{pos:new V3(1e6,0,1e6),vel:new V3(),hp:0,state:'move',mode:'robot',K:1,fireT:0},H:{HSC:1,root:{visible:false}},S:{hp:1,def:1,atk:1}};
 const _frus=new THREE.Frustum(),_frM=new THREE.Matrix4(),_frS=new THREE.Sphere(),_frV=new V3();let _frT=-1;
@@ -48,6 +50,7 @@ function playerTarget(F){const L=opponentsOf(F).filter(T=>T.P.hp>0&&T.H.root.vis
     const Q=T.P,hitMe=now-(Q.atkPlT||-9)<2.2,winding=/^atk|^dash/.test(Q.state||'')&&d<9;
     if(hitMe)sc-=22;else if(winding)sc-=12;                     /* enemies attacking me come first */
     const hb=Q.hitByPl||0,age=now-(Q.hitByPlT||-9);if(age<3)sc+=Math.min(4,hb)*2.5*(1-age/3); /* spread hits: recently-beaten enemy loses priority */
+    if(flr(T,F))sc+=18;
     if(T===F.tgt)sc-=3;                                          /* small hysteresis vs jitter */
     if(sc<bs){bs=sc;best=T}}
   F.tgt=best;return best||NOTGT}
@@ -176,12 +179,12 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   else if(P.mode==='car'){P.carSpd*=.3;P.vel.addScaledVector(dir,6)}
   else if(P.K<.95&&P.hp>0){P.vel.addScaledVector(dir,4)}
   else if(armor){}
-  else if(P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.faceTo=Math.atan2(-dir.x,-dir.z);P.spinV=0;P.conc=0}
+  else if(P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.faceTo=Math.atan2(-dir.x,-dir.z);P.spinV=0;P.conc=0;if(thrWanted(A,T,kind,react))thrStart(A,T,dir)}
   else if(kind==='chip'){P.vel.addScaledVector(dir,1.5)}
   else if(kind==='conc'&&P.state==='stun'){}
   else if(kind==='conc'){P.state='stun';P.st=0;P.conc=(toPl?1.3:3)-CBR.out;P.vel.set(0,0,0);P.can=false;P.blade=false;P.gun=false;if(T.isPlayer)$('bB').classList.remove('on2')}
   else if(kind==='down'||P.hp<=0){P.state='down';P.st=0;P.vy=8;P.vel.copy(dir).multiplyScalar(14);P.faceTo=Math.atan2(-dir.x,-dir.z);P.react=react||null;P.spinV=0;
-    if(react==='launch'){P.vy=17;P.vel.multiplyScalar(.4)}else if(react==='crush'){P.vy=2;P.vel.multiplyScalar(.25)}else if(react==='sweep'){P.vy=6;P.vel.multiplyScalar(.3)}else if(react==='push'){P.vy=6;P.vel.multiplyScalar(1.5)}if(toPl){P.vel.multiplyScalar(.35);P.vy=Math.min(P.vy,4.5)}if(A.isPlayer&&!T.isPlayer)P.vel.multiplyScalar(1.3);if(P.legLost>1){P.vy=Math.min(P.vy,2.5);P.vel.multiplyScalar(.6)}}
+    if(react==='launch'){P.vy=17;P.vel.multiplyScalar(.4)}else if(react==='crush'){P.vy=2;P.vel.multiplyScalar(.25)}else if(react==='sweep'){P.vy=6;P.vel.multiplyScalar(.3)}else if(react==='push'){P.vy=6;P.vel.multiplyScalar(1.5)}if(toPl){P.vel.multiplyScalar(.35);P.vy=Math.min(P.vy,4.5)}if(A.isPlayer&&!T.isPlayer)P.vel.multiplyScalar(1.3);if(P.legLost>1){P.vy=Math.min(P.vy,2.5);P.vel.multiplyScalar(.6)}if(thrWanted(A,T,kind,react))thrStart(A,T,dir)}
   else{const wasH=P.state==='hurt'&&P.st<P.hurtT,hT=(react==='body'?.5:react==='side'?.42:kind==='heavy'?.45:.3)*(toPl?.3:1);P.state='hurt';
     // repeated hits (gunfire) while already reeling: keep the same reaction going instead of restarting it and flipping sides every shot
     if(wasH){P.hurtT=Math.max(P.hurtT,P.st+hT*.6)}else{P.st=0;P.react=react||null;P.reactS=Math.random()<.5?-1:1;P.hurtT=hT}P.vel.copy(dir).multiplyScalar(kind==='heavy'?11:6);if(toPl){P.vel.multiplyScalar(.35)}if(A.isPlayer&&!T.isPlayer){P.vel.multiplyScalar(P.legLost>1?.8:2.1);P.kb=1}}
