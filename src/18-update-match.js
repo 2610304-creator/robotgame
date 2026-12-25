@@ -178,7 +178,7 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   const pushed=bodyPush(P.pos.x,P.pos.z,P.vel.x,P.vel.z,(P.mode==='car'?1.5:1.1)*s,P.mode==='car'?1.05:.8);
   if(pushed&&P.mode==='car'&&Math.abs(P.carSpd)>9){P.carSpd*=.85;sfx.crash();if(F.isPlayer)shake=Math.max(shake,.3)}
   // the robot's real standing height (measured once; in the showroom re-measured twice a second and the tallest kept), so nothing hanging can pass through its head
-  if(P.mode==='robot'&&P.K>.99&&(!F.H._bh||F.H._bhS!==F.H.HSC||(P.pos.x>20000&&time-(F.H._bhT||0)>.5))&&P.state!=='down'&&P.state!=='getup'){F.H._bhT=time;const B=new THREE.Box3().setFromObject(F.H.root),h=clamp(B.max.y-P.pos.y,2,20);F.H._bh=F.H._bhS===F.H.HSC?Math.max(F.H._bh||0,h):h;F.H._bhS=F.H.HSC}
+  if(P.mode==='robot'&&P.K>.99&&(!F.H._bh||F.H._bhS!==F.H.HSC||(P.pos.x>20000&&time-(F.H._bhT||0)>.5))&&P.state==='move'&&!P.wasAir&&!(P.climbW>0)&&!(P.mant>0)){/* standing or walking only, against the place the model was drawn at: P.pos may already have moved on */F.H._bhT=time;const B=new THREE.Box3().setFromObject(F.H.root),h=clamp(B.max.y-F.H.root.position.y,2,20);F.H._bh=F.H._bhS===F.H.HSC?Math.max(F.H._bh||0,h):h;F.H._bhS=F.H.HSC}
   // showroom: the body's real footprint (measured unturned, per mode) instead of a thin core, so arms, cannons and bumpers stay out of the buildings
   const FP=P.pos.x>20000?footprint(F):null,sk=FP?stairSkip(F):null;// the steps of a flight he walks on do not stop him
   const hit=(()=>{const r=(P.mode==='car'?1.5:1.1)*s,st=P.wasAir?0:P.mode==='car'&&FP?1.15:ledgeGo(P)?LDG:.65,bh=(P.mode==='car'?1.6*s:(F.H._bh||3.6*s))*(FP?(P.climbW>0?1.25:1.08):1);let h1,h2;

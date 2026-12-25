@@ -55,10 +55,6 @@ function*prPlan(q){const t0=performance.now(),D=bcData(),T=RLF.T,P=RLF.P,K={};le
       const r=Math.hypot(w,d)/2;return !(q.inShaft(x,z,r+3)||q.nearEX(x,z,r)||q.octR(x,z)<OW2.stair[2]+10+r)},
     // a corner point on the pavement of a block at street level, m inside its edge
     onBlk=(x,z,m)=>(OW2.bh.get(key(x,z))||[]).some(i=>{const b=OW2.blk[i],c=Math.cos(b[2]),s=Math.sin(b[2]),dx=x-b[0],dz=z-b[1];return b[5]<1&&Math.abs(dx*c-dz*s)<b[3]/2-m&&Math.abs(dx*s+dz*c)<b[4]/2-m});
-  // ---- a turning ring beside the stairs of a station: at the nearest free place on the pavement ----
-  if(K.b280!==undefined){const C=[];for(let u=-33;u<=33;u+=3)for(let v=-33;v<=33;v+=3){const d=Math.hypot(u,v);if(d>12&&d<34)C.push([u,v,d])}C.sort((a,b)=>a[2]-b[2]);
-    for(const {x,z,yaw} of OW2.tst||[]){const O=about(x,z,50,1),c=Math.cos(yaw),s=Math.sin(yaw);for(const [u,v] of C){const X=x+u*c+v*s,Z=z-u*s+v*c;
-      if(![[-7.7,-7.7],[7.7,-7.7],[7.7,7.7],[-7.7,7.7]].every(([a,b])=>onBlk(X+a*c+b*s,Z-a*s+b*c,.4))||!free(O,X,Z,yaw,15.2,15.2,1,2))continue;set('b280',X,Z,yaw);keep(box(X,Z,yaw,15.2,15.2),X,Z);break}}}yield;
   // ---- traffic lights: at crossings of two streets, on the far right corner of two opposite ways, the arm over the lanes ----
   if(K.b285!==undefined){const CR=[],CH=new Map(),nearC=(x,z,r)=>{for(let i=Math.floor((x-r)/HS);i<=Math.floor((x+r)/HS);i++)for(let j=Math.floor((z-r)/HS);j<=Math.floor((z+r)/HS);j++)for(const o of CH.get(i*100000+j)||[])if(Math.hypot(o[0]-x,o[1]-z)<r)return true;return false};
     const wd=r=>r[7]||r[4];let n=0;for(let i=0;i<OW2.rd.length;i++){const A=OW2.rd[i],wa=wd(A);if(++n%300===0)yield;if(A[5]>1||wa<25)continue;const La=Math.hypot(A[2]-A[0],A[3]-A[1]);if(La<20)continue;const ax=(A[2]-A[0])/La,az=(A[3]-A[1])/La,S=new Set();

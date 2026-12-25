@@ -1,7 +1,7 @@
 # The aerial train of map 2 (V366: bigger and 60 m up): src/09d6k-train.js sets it over the ring boulevard and four avenues.
 #   python3 b290_train.py [names]   then   PAT='^b2' DEST=09d6a-city-data.js NAME=CT_DATA node pack.mjs
 #   b290 pier   b296 pier with the wide crosshead a station rests on   b291 head car (nose to -z), its shell   b293 middle car, its shell
-#   b295 / b294 what is inside them, with the leaves of the doors   b292 one side of a station: platform, deck at the height of the trains' roofs, lift tower
+#   b295 / b294 what is inside them, with the leaves of the doors   b292 one side of a station: platform with its roof, lift tower
 #   b297 lift cabin   b298 landing gate   b299 a quarter of the main station (+x, +z); the page adds the other three
 # The two girders (tops at 60 m, 7.2 m left and right of the middle) are drawn by the page along the curve. y = 0 is the ground, z runs along the line.
 # What lies at x > 30 in b292 (the lift tower) is moved out by the page where the road is wider. meta.box = colliders [x, z, half x, half z, y0, y1].
@@ -233,7 +233,7 @@ def inner(b,z0,z1,doors,cab=False):
 def b294(b):inner(b,-HL,HL,(-10.,10.))
 def b295(b):inner(b,ZB+.2,HL,(10.,),True)
 # ---- parts of stations ----
-P0=FY;PX0=12.9;PX1=25.;PZ=62.;OY=RF;DS=(-50.,-30.,-10.,10.,30.,50.)      # platform, deck at the height of the roofs, where the doors stop
+P0=FY;PX0=12.9;PX1=25.;PZ=62.;DS=(-50.,-30.,-10.,10.,30.,50.)      # platform, where the doors stop
 def para(b,x0,z0,x1,z1,y,h=2.2,lit=0,m='panel',bars=True):
     # parapet between two points along x or z: sill, sheet, cap, line of light towards the inside (lit: side of the light)
     ax=abs(x1-x0)>abs(z1-z0);L=abs(x1-x0) if ax else abs(z1-z0);cx,cz=(x0+x1)/2,(z0+z1)/2;w=lambda a,c:(a,c) if ax else (c,a)
@@ -290,8 +290,8 @@ def flight(b,x0,x1,z0,dz,y0,rise,n,run=1.,th=1.3):
         if not LO:quad4(b,'glowW',[(x-s*.215,y0+1.5,z0),(x-s*.215,ya+1.5,ze),(x-s*.215,ya+1.6,ze),(x-s*.215,y0+1.6,z0)],(-s,0,0))
         for i in range(0,n,2):
             z=z0+dz*run*(i+min(2,n-i)/2);y=y0+rise*(i+1.);k=min(2,n-i);col(x-.2,x+.2,z-k*run/2,z+k*run/2,max(y-th-.4,y0-.8),y+rise+1.3)
-# ---- lift tower: shaft 15 x 15 m, ground door to -z, doors of the two upper stops to -x ----
-TOP=91.2      # (drawn for 12 x 12 m and made 1.25 times as wide)
+# ---- lift tower: shaft 15 x 15 m, ground doors to -z and +z, the platform's door to -x ----
+TOP=77.7      # (drawn for 12 x 12 m and made 1.25 times as wide)
 def lift(b,cx,cz):
     with b.at((cx,0,cz),sc=(1.25,1,1.25)):
         for sx_ in(-1,1):
@@ -302,40 +302,46 @@ def lift(b,cx,cz):
                     loft_=[(-.3,.95,.95,.2),(3.,.95,.95,.2),(3.6,.65,.65,.16),(TOP-4.,.65,.65,.16)]
                     with b.at((x,0,z)):loft(b,'gun',loft_)
                     for a,c in((4.,TOP-5.),):bx(b,'glowC',.16,c-a,.05,x,a,z+sz*.675,('k' if sz>0 else 'f')+'lr')
-        rings=(14.4,24.,33.4,42.8,52.,60.9,72.45,86.8) if not LO else(14.4,33.4,60.9,86.8)
+        rings=(14.4,24.,33.4,42.8,52.,60.9,72.45) if not LO else(14.4,33.4,60.9,72.45)
         for y in rings:
             h=1.05 if y in(60.9,72.45) else .7
             for s in(-1,1):
-                bx(b,'steel',9.4,h if s>0 or y<60 or y>86 else .7,.6,0,y,s*5.5,'fktu')
+                bx(b,'steel',9.4,h if s>0 or y<60 else .7,.6,0,y,s*5.5,'fktu')
                 if s>0 or y not in(72.45,):bx(b,'steel',.6,h,9.4,s*5.5,y,0,'lrtu')
                 else:bx(b,'steel',.6,.75,9.4,s*5.5,y,0,'lrtu')
         if not LO:
             # panes, bracing at the back, guide rails
             Y=[3.]+[y for y in rings]
             for y0,y1 in zip(Y,Y[1:]):
-                y0+=.7;glassq(b,[(5.5,y0,-4.7),(5.5,y0,4.7),(5.5,y1,4.7),(5.5,y1,-4.7)],(1,0,0));glassq(b,[(-4.7,y0,5.5),(4.7,y0,5.5),(4.7,y1,5.5),(-4.7,y1,5.5)],(0,0,1))
+                y0+=.7;glassq(b,[(5.5,y0,-4.7),(5.5,y0,4.7),(5.5,y1,4.7),(5.5,y1,-4.7)],(1,0,0));glassq(b,[(-4.7,y0,5.5),(4.7,y0,5.5),(4.7,y1,5.5),(-4.7,y1,5.5)],(0,0,1)) if y0>12 else None
                 if y0>12:glassq(b,[(-4.7,y0,-5.5),(4.7,y0,-5.5),(4.7,y1,-5.5),(-4.7,y1,-5.5)],(0,0,-1))
                 if y1<61.5:glassq(b,[(-5.5,y0,-4.7),(-5.5,y0,4.7),(-5.5,y1,4.7),(-5.5,y1,-4.7)],(-1,0,0))
-                if y1<61.5:b.beam('steel',(5.45,y0,-4.7),(5.45,y1,4.7),.3,.3);b.beam('steel',(-4.7,y0,5.45),(4.7,y1,5.45),.3,.3)
+                if y1<61.5:b.beam('steel',(5.45,y0,-4.7),(5.45,y1,4.7),.3,.3);y0>12 and b.beam('steel',(-4.7,y0,5.45),(4.7,y1,5.45),.3,.3)
             for z in(-3.,3.):bx(b,'brass',.3,TOP-6.,.3,5.05,.8,z,'fkl')
-        bx(b,'gun',11.,3.3,.9,0,-.3,5.45,'fkt');bx(b,'gun',.9,3.3,11.,5.45,-.3,0,'lrt');bx(b,'gun',.9,3.3,11.,-5.45,-.3,0,'lrt')
+        bx(b,'gun',.9,3.3,11.,5.45,-.3,0,'lrt');bx(b,'gun',.9,3.3,11.,-5.45,-.3,0,'lrt')
         # machine room, landing light
-        b.hull('gun',[(s*6.2,87.5,t*6.2) for s in(-1,1) for t in(-1,1)]+[(s*6.2,89.8,t*6.2) for s in(-1,1) for t in(-1,1)]+[(s*4.9,TOP,t*4.9) for s in(-1,1) for t in(-1,1)])
+        b.hull('gun',[(s*6.2,74.,t*6.2) for s in(-1,1) for t in(-1,1)]+[(s*6.2,76.4,t*6.2) for s in(-1,1) for t in(-1,1)]+[(s*4.9,TOP,t*4.9) for s in(-1,1) for t in(-1,1)])
         if not LO:
-            for s in(-1,1):bx(b,'glowA',12.46,.14,.04,0,88.5,s*6.22,'k' if s>0 else 'f');bx(b,'glowA',.04,.14,12.46,s*6.22,88.5,0,'r' if s>0 else 'l')
-            bx(b,'glowW',7.,.06,7.,0,87.44,0,'u')
+            for s in(-1,1):bx(b,'glowA',12.46,.14,.04,0,75.2,s*6.22,'k' if s>0 else 'f');bx(b,'glowA',.04,.14,12.46,s*6.22,75.2,0,'r' if s>0 else 'l')
+            bx(b,'glowW',7.,.06,7.,0,73.94,0,'u')
         # ground door: frame, a roof over it, the sign with the train
-        for s in(-1,1):bx(b,'brass',.5,13.7,1.,s*4.85,.3,-6.1,'flrt')
+        for s in(-1,1):
+            for z in(-6.1,6.1):bx(b,'brass',.5,13.7,1.,s*4.85,.3,z,'fklrt')
         bx(b,'gun',13.4,.9,4.6,0,14.1,-8.2,'fklrt');fl(b,'steel',-6.7,6.7,-10.5,-5.9,14.1,4.,-1);bx(b,'glowW',10.,.05,.5,0,14.06,-8.6,'fklru')
         if not LO:bx(b,'glowA',13.44,.12,4.64,0,14.4,-8.2,'fklr')
     with b.at((cx,15.,cz),sc=(1.25,1.25,1.25)):
         bx(b,'dark',7.4,4.,.5,0,0,-9.9,'fklrt')
         if not LO:itrain(b,'glowC',-1.6,.35,-10.16,3.1);flat(b,'glowW',[(1.,1.6),(2.6,1.6),(1.8,3.3)],-10.17);flat(b,'glowW',[(1.55,.5),(2.05,.5),(2.05,1.65),(1.55,1.65)],-10.17)
         else:bx(b,'glowC',3.,2.4,.02,-1.6,.8,-10.17,'f')
+    # the way in at the back has the same sign, flat on the tower
+    with b.at((cx,15.2,cz),ry=PI,sc=(1.25,1.25,1.25)):
+        bx(b,'dark',7.4,4.,.5,0,0,-6.05,'fklrtu')
+        if not LO:itrain(b,'glowC',-1.6,.35,-6.31,3.1);flat(b,'glowW',[(1.,1.6),(2.6,1.6),(1.8,3.3)],-6.32);flat(b,'glowW',[(1.55,.5),(2.05,.5),(2.05,1.65),(1.55,1.65)],-6.32)
+        else:bx(b,'glowC',3.,2.4,.02,-1.6,.8,-6.32,'f')
     C=lambda x0,x1,z0,z1,y0,y1:col(cx+x0*1.25,cx+x1*1.25,cz+z0*1.25,cz+z1*1.25,y0,y1,1)
     for s in(-1,1):
         for t in(-1,1):C(s*5.35-.75,s*5.35+.75,t*5.35-.75,t*5.35+.75,-.3,TOP-3.)
-    C(5.1,6.,-6.,6.,-.3,TOP-3.);C(-6.,6.,5.1,6.,-.3,TOP-3.);C(-6.,6.,-6.,-5.1,14.1,TOP-3.);C(-6.,-5.1,-6.,6.,-.3,60.9);C(-6.,-5.1,-4.6,4.6,72.45,RF);C(-6.,-5.1,-6.,6.,86.8,TOP-3.);C(-6.2,6.2,-6.2,6.2,87.5,TOP);C(-6.7,6.7,-10.5,-6.,14.1,15.);C(-3.7,3.7,-10.2,-9.6,15.,20.)
+    C(5.1,6.,-6.,6.,-.3,TOP-3.);C(-6.,6.,5.1,6.,14.1,TOP-3.);C(-6.,6.,-6.,-5.1,14.1,TOP-3.);C(-6.,-5.1,-6.,6.,-.3,60.9);C(-6.,-5.1,-6.,6.,72.45,TOP-3.);C(-6.2,6.2,-6.2,6.2,74.,TOP);C(-6.7,6.7,-10.5,-6.,14.1,15.);C(-3.7,3.7,-10.2,-9.6,15.,20.)
 def b297(b):
     with b.at((0,0,0),sc=(1.25,1,1.25)):cabin(b)
 def cabin(b):
@@ -348,10 +354,10 @@ def cabin(b):
         for t in(-1,1):bx(b,'steel',.42,H,.42,s*(G-.21),0,t*(G-.21),'fklr')
     bx(b,'gun',2*G,.65,2*G,0,H,0,'fklrt');fl(b,'steel',-G,G,-G,G,H,3.,-1)
     for a in(-1,1):bx(b,'glowW',7.6,.05,.5,0,H-.05,a*3.,'ufklr')
-    for w in(0,1):
-        # closed sides: sheet, handrail, pane
+    for w in(0,):
+        # closed side: sheet, handrail, pane
         with b.at((0,0,0),ry=0 if w else PI/2):bx(b,'panel',2*G-.9,2.,.2,0,.05,G-.15,'fkt');bx(b,'brass',2*G-.9,.22,.3,0,2.9,G-.5,'fktu');glassq(b,[(-G+.45,2.05,G-.15),(G-.45,2.05,G-.15),(G-.45,H,G-.15),(-G+.45,H,G-.15)],(0,0,1));bx(b,'glowC',2*G-1.,.1,.03,0,1.6,G-.27,'ftu')
-    gatel(b,-G+.1,'z',H);gatel(b,-G+.1,'x',H)
+    gatel(b,-G+.1,'z',H);gatel(b,G-.1,'z',H);gatel(b,-G+.1,'x',H)
 def gatel(b,p,ax,H,W=4.6):
     # two folding leaves of slats in the plane z = p (or x = p); the page folds them towards the jambs
     V=lambda u,y,o:(u,y,p+o) if ax=='z' else (p+o,y,u);nn=(0,0,-1) if ax=='z' else(-1,0,0);nb=tuple(-v for v in nn)
@@ -382,7 +388,7 @@ def b292(b):
     for x0,x1,m in((PX0,17.2,'gun'),(17.2,17.6,'glowW'),(17.6,20.,'gun'),(20.,20.4,'glowW'),(20.4,PX1,'gun')):fl(b,m,x0,x1,-PZ,PZ,61.2,8.,-1)
     edge(b,-PZ,PZ,P0,scr=1);tiles(b,PX0+2.2,PX1,-PZ,PZ,P0);col(PX0,PX1,-PZ,PZ,U,P0)
     for s in(-1,1):para(b,PX0+.6,s*(PZ-.25),PX1,s*(PZ-.25),P0,lit=-s,bars=False)
-    # back: parapet, posts that carry the upper deck, panes between them
+    # back: parapet, posts that carry the roof, panes between them
     for a,c in((-PZ,BZ0),(BZ1,PZ)):para(b,PX1-.25,a,PX1-.25,c,P0,lit=-1)
     Z=[-45.,BZ0-.5,BZ1+.5,-12.5,0.,12.5,23.5,34.5,45.]
     for z in Z:
@@ -401,29 +407,15 @@ def b292(b):
     for z in(-54.,18.,29.,52.):
         cb(b,'gun',2.,2.3,6.5,20.5,P0,z,.2);col(19.5,21.5,z-3.25,z+3.25,P0,P0+2.3)
         if not LO:bx(b,'glowA',.03,.14,5.8,19.485,P0+1.5,z,'ltu')
-    # the upper deck, as high as the trains' roofs
-    bx(b,'gun',PX1-PX0+.1,.6,2*DZ,(PX0+PX1)/2-.05,RF-.6,0,'fklr')
+    # the roof over the platform: a shallow arch, panes between plates
+    bx(b,'gun',PX1-PX0+.1,.35,2*DZ,(PX0+PX1)/2-.05,RF-.6,0,'fklr')
     for x0,x1,m in((12.8,15.4,'steel'),(15.4,16.,'glowW'),(16.,21.,'steel'),(21.,21.6,'glowW'),(21.6,PX1,'steel')):fl(b,m,x0,x1,-DZ,DZ,RF-.6,6.,-1)
-    edge(b,-DZ,DZ,OY,x=12.8);tiles(b,15.,PX1,-DZ,DZ,OY);col(12.8,PX1,-DZ,DZ,RF-.6,OY)
-    for a,c in((-DZ,BZ0),(BZ1,DZ)):para(b,PX1-.25,a,PX1-.25,c,OY,lit=-1)
-    for s in(-1,1):para(b,13.6,s*(DZ-.25),PX1,s*(DZ-.25),OY,lit=-s,bars=False)
-    # a wing of ribs and panes curves over it, clear of whoever stands on a train
-    C=[(25.3,RF-.4),(26.5,77.5),(26.6,81.8),(25.1,85.4),(21.2,87.5),(15.2,88.1)];R=[-45.5,BZ0-.6,BZ1+.6,-12.5,0.,12.5,23.5,34.5,45.5]
-    for i,z in enumerate(R):
-        for (x0,y0),(x1,y1) in (zip(C,C[1:]) if not LO else zip(C[::2]+C[-1:],C[2::2]+C[-1:])):
-            if abs(x0-x1)+abs(y0-y1)>.1:b.beam('steel' if not LO else 'gun',(x0,y0,z),(x1,y1,z),.45,.7)
-        col(25.,26.9,z-.3,z+.3,RF,85.)
-    for a,c in zip(R,R[1:]):
-        gap=a<BZ0 and c>BZ1
-        for k,((x0,y0),(x1,y1)) in enumerate(zip(C,C[1:])):
-            if gap and k<3:continue
-            nx,ny=(y1-y0),-(x1-x0);h=math.hypot(nx,ny);nx/=h;ny/=h;P=lambda o:[(x0+nx*o,y0+ny*o,a),(x1+nx*o,y1+ny*o,a),(x1+nx*o,y1+ny*o,c),(x0+nx*o,y0+ny*o,c)]
-            if k==3:quad4(b,'panel',P(.3),(nx,ny,0));quad4(b,'steel',P(.1),(-nx,-ny,0));not LO and quad4(b,'glowW',[(x0-.3+(x1-x0)*.4,y0-.25+(y1-y0)*.4,a+.4),(x0-.3+(x1-x0)*.55,y0-.25+(y1-y0)*.55,a+.4),(x0-.3+(x1-x0)*.55,y0-.25+(y1-y0)*.55,c-.4),(x0-.3+(x1-x0)*.4,y0-.25+(y1-y0)*.4,c-.4)],(-nx,-ny,0))
-            else:glassq(b,P(.1),(nx,ny,0))
-    b.beam('gun',(15.2,88.1,-45.5),(15.2,88.1,45.5),.5,.6);b.beam('panel',(25.3,85.4,-45.5),(25.3,85.4,45.5),.5,.6)
-    if not LO:bx(b,'glowC',.03,.16,90.4,14.93,88.02,0,'l')
-    col(15.,25.4,-45.5,45.5,85.2,88.4)
-    for y in(P0,OY):bridge(b,y,PX1,EC[0]-7.35,BZ0,BZ1)
+    AR=[(12.8,72.95),(16.8,73.75),(21.,73.75),(PX1,72.95)]
+    for (x0,y0),(x1,y1) in zip(AR,AR[1:]):quad4(b,'panel' if y0!=y1 else 'steel',[(x0,y0,-DZ),(x1,y1,-DZ),(x1,y1,DZ),(x0,y0,DZ)],((y0-y1)*.2,1,0))
+    for s in(-1,1):quad4(b,'panel',[(x,y,s*DZ) for x,y in AR],(0,0,s))
+    if not LO:bx(b,'glowC',.03,.14,2*DZ-.4,12.79,72.68,0,'l')
+    col(12.8,PX1,-DZ,DZ,RF-.6,73.7)
+    bridge(b,P0,PX1,EC[0]-7.35,BZ0,BZ1)
     lift(b,*EC)
 # ---- the main station: a hall over the crossing on four lift towers. The quarter at +x, +z ----
 BX=53.6;BZ=67.5;EB=(44.,57.5);RX=57.6;RZ=72.
@@ -455,27 +447,10 @@ def b299(b):
     if not LO:bx(b,'glowA',.03,.18,BZ-.3,BX+.615,61.5,BZ/2,'r');bx(b,'glowA',BX-PX0,.18,.03,(BX+PX0)/2,61.5,BZ+.615,'k')
     # floor
     edge(b,0,BZ,P0,scr=1);tiles(b,PX0+2.2,36.5,0,BZ,P0,7.4);tiles(b,36.5,BX,0,50.,P0,7.4);tiles(b,51.5,BX,50.,BZ,P0);tiles(b,36.5,51.5,65.,BZ,P0,9)
-    # the gallery beside the trains, as high as their roofs, with its way to the lift and stairs down to the hall
-    GX=22.
-    bx(b,'gun',GX-12.8,.6,63.7,(GX+12.8)/2,RF-.6,31.85,'klr');bx(b,'gun',36.5-GX,.6,12.4,(GX+36.5)/2,RF-.6,57.5,'fk')
-    for x0,x1,m in((12.8,15.,'steel'),(15.,15.6,'glowW'),(15.6,18.6,'steel'),(18.6,19.2,'glowW'),(19.2,GX,'steel')):fl(b,m,x0,x1,0,63.7,RF-.6,6.,-1)
-    for z0,z1,m in((51.3,54.,'steel'),(54.,54.6,'glowW'),(54.6,60.4,'steel'),(60.4,61.,'glowW'),(61.,63.7,'steel')):fl(b,m,GX,36.5,z0,z1,RF-.6,6.,-1)
-    edge(b,0,63.7,OY,x=12.8);tiles(b,15.,GX,0,63.7,OY);tiles(b,GX,36.5,51.3,63.7,OY);col(12.8,GX,0,63.7,RF-.6,OY);col(GX,36.5,51.3,63.7,RF-.6,OY)
-    para(b,GX-.25,0,GX-.25,51.3,OY,lit=-1);para(b,GX-.25,51.55,25.8,51.55,OY,lit=1,bars=False);para(b,32.2,51.55,36.5,51.55,OY,lit=1,bars=False);para(b,13.6,63.45,36.5,63.45,OY,lit=-1)
-    for x,z in((20.6,6.5),(20.6,20.),(20.6,33.5),(20.6,47.),(20.6,62.4)):
-        if LO:bx(b,'gun',1.1,RF-.6-P0,1.1,x,P0,z,'fklr')
-        else:
-            with b.at((x,0,z)):loft(b,'gun',[(P0,.75,.75,.2),(P0+1.2,.75,.75,.2),(P0+1.7,.5,.5,.15),(RF-2.4,.5,.5,.15),(RF-.6,1.3,1.3,.3)])
-        col(x-.7,x+.7,z-.7,z+.7,P0,RF-.6)
-    n=24;b.bm.verts.ensure_lookup_table();n0=len(b.bm.verts);n1=len(BOX);flight(b,26.,32.,51.3-1.*n,1,P0,(RF-P0)/n,n,1.);b.bm.verts.ensure_lookup_table()
-    # (the steps come out even after the stretch)
-    def back(y):
-        if y<=P0:return y
-        y=P0+(y-P0)*(RF+2.4-P0)/(RF-P0);return y if y<=64 else 64+(y-64)*4.5/6.9 if y<70.9 else y-2.4
-    for v in b.bm.verts[n0:]:v.co.y=back(v.co.y)
-    for q in BOX[n1:]:q[4]=back(q[4]);q[5]=back(q[5])
-    # departures: a dark board with rows of light on the edge of the gallery, no letters
-    bx(b,'gun',.5,5.2,11.5,22.3,72.6,5.75,'lrtuk');col(22.05,22.55,0,11.5,72.6,77.8)
+    # departures: a dark board with rows of light, hung from the roof, no letters
+    bx(b,'gun',.5,5.2,11.5,22.3,72.6,5.75,'fklrtu');col(22.05,22.55,0,11.5,72.6,77.8)
+    if not LO:
+        for z in(2.,9.5):bx(b,'steel',.2,ry_(22.3,z)-78.6,.2,22.3,77.8,z,'fklr')
     if not LO:
         bx(b,'dark',.02,4.7,11.2,22.56,72.85,5.6,'r')
         for i in range(5):
@@ -526,9 +501,9 @@ def b299(b):
         if not LO:bx(b,'gun',2.4,1.1,2.4,37.6,P0,z,'fklrt')
     # lights hung over the hall
     for z in(5.5,22.,38.5):
-        bx(b,'gun',26.,.5,1.3,37.,79.5,z,'fklrt');bx(b,'glowW',25.8,.1,1.1,37.,79.4,z,'ufklr');col(24.,50.,z-.65,z+.65,79.4,80.)
+        bx(b,'gun',34.,.5,1.3,33.,79.5,z,'fklrt');bx(b,'glowW',33.8,.1,1.1,33.,79.4,z,'ufklr');col(16.,50.,z-.65,z+.65,79.4,80.)
         if not LO:
-            for x in(25.5,48.5):bx(b,'steel',.16,ry_(x,z)-80.6,.16,x,80.,z,'fklr')
+            for x in(17.5,33.,48.5):bx(b,'steel',.16,ry_(x,z)-80.6,.16,x,80.,z,'fklr')
     # the clock over the avenue: ten past ten, so that both halves are alike
     cy=98.;R=6.2;cx=BX+.75;S=12 if not LO else 6
     def half(m,r0,r1,x,o=1):
