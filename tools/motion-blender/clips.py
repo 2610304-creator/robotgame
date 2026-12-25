@@ -758,6 +758,8 @@ def make(skel, ty='speed'):
     C.update(hero_moves(hv))
     if not hv: C.update(sword_moves())
     C.update(misc(hv, ty, k))
+    import climb as cl     # walls (V365)
+    C['climb'] = cl.climb(ty, k, clip); C['mantle'] = cl.mantle(ty, k, clip)
     if not hv and ty == 'speed':
         pass
     return C, k

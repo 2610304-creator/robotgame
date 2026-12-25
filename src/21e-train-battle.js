@@ -27,7 +27,7 @@ function tbKeep(F,dt){const P=F.P;if(P.hp<=0)return;const L=tbT(F);
     const g=C.k===0?w-2.6:C.k===3?-w-2.6:-1;if(g>0){const s=C.k===0?-1:1,va=P.vel.x*C.fx+P.vel.z*C.fz;P.pos.x+=C.fx*s*g;P.pos.z+=C.fz*s*g;if(va*s<0){P.vel.x-=C.fx*va;P.vel.z-=C.fz*va}}return}
   F.offT=(F.offT||0)+dt;if(P.pos.y>16.5&&isFinite(P.pos.y)&&(P.wasAir||F.offT<.3))return;
   const D=.2*F.S.hp,A=opp(F),dead=!F.isPlayer&&P.hp<=D*F.S.def*1.02;P.state='move';P.inv=0;P.conc=0;
-  if(!dead){const [x,z,C]=tbAt(clamp(F.lastT||0,-24,24),0);P.pos.set(x,TB.Y+8,z);P.vel.set(0,0,0);P.vy=-6;P.wasAir=true;P.airTop=TB.Y+1;P.climb=P.arm=false;P.climbW=0;F.tn=C;F.offT=0;if(F.isPlayer)G.snapCam=true}else F.tn=null;
+  if(!dead){const [x,z,C]=tbAt(clamp(F.lastT||0,-24,24),0);P.pos.set(x,TB.Y+8,z);P.vel.set(0,0,0);P.vy=-6;P.wasAir=true;P.airTop=TB.Y+1;P.climb=P.arm=false;P.climbW=P.mant=0;F.tn=C;F.offT=0;if(F.isPlayer)G.snapCam=true}else F.tn=null;
   damage(A&&A!==F?A:FIGHTERS[0],F,D*(dead?3:1),_cbV.set(0,0,1).clone(),'down',P.pos.x,P.pos.y+3,P.pos.z);P.vel.set(0,0,0);P.vy=Math.min(P.vy,0);P.conc=0;P.inv=dead?0:.9;if(F.isPlayer)shake=Math.max(shake,.4)}
 // ---- film camera: always beside, behind or in front of the train, moving with it ----
 const TBS=['shoulder','foe','side','rear','front','orbit'];

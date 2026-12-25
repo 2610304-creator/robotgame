@@ -40,3 +40,7 @@ The joint covers (`chest|waist`) are measured against the standing pose; after a
 - Stairs down: longer, fewer steps; the front foot lands ahead of the body, the rear foot follows at once (`f.a`), arms swing with bent elbows.
 - Joint limits on stairs are measured with the present panels (`STK` knee, `STH` / `thMax` thigh; the mixer truck's knee depends on the thigh); the hips rise when a leg would need more. `stairArms` keeps a hanging hand clear of a raised knee.
 - Check: `tools/overlap/fd.js page out.json type stair down_1_170` (case_speed_frames; up, down, side, diagd) records a robot on the plaza flight.
+
+## Climbing (V365)
+
+`climb.py` (called from `clips.py`) makes `climb` and `mantle`. Its table `ST` holds per body: metres gained in a cycle, how strongly the speed surges, wall distance, width of the grip, roll, turn, sink and the phases at which hands and feet strike. After a change: `bake.py climb mantle`, then `mkjs.py climb mantle`. Extra fields of the clips: `stride` (metres per cycle, for `mantle` the edge height at which it begins), `v` (speed curve), `wall` (distance of the wall), `grab` (phase, side, x, y of each strike).
