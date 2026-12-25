@@ -31,13 +31,13 @@ function stairStep(F,dt){const P=F.P,H=F.H,S=F.stair||(F.stair={w:0,n:0,off:0,sl
       // highest tread within reach, by distance: the steps of this flight may be walked onto, walls and rails still stop him
       if(S.near){let e=-1e9;for(let i=0;i<=N;i++)S.E[i]=e=Math.max(e,S.H[ST_B+i],S.H[ST_B-i],S.Q[ST_B+i],S.Q[ST_B-i])}}
     on=S.on}
-  S.live=ok&&S.near;
+  S.live=ok&&S.near;S.act=on;
   S.w=appr(S.w,on?1:0,dt*(on?6:ok?5:12));if(!(S.w>0)){S.slope=S.pace=0;if(S.off){S.off*=Math.exp(-14*dt);if(Math.abs(S.off)<.004)S.off=0}return S}
-  if(!was){for(const s of[1,-1]){const f=S.f[s];H.bn.ft[s].getWorldPosition(_srV);f.x=_srV.x;f.z=_srV.z;f.sw=false;f.t=1;f.p=0;f.set=f.ok=false;const y=stairSurf(f.x,f.z,P.pos.y+.9);f.y=y<P.pos.y-1.2?P.pos.y:y}S.y=P.pos.y+S.off;S.vy=0}
+  if(!was){for(const s of[1,-1]){const f=S.f[s];H.bn.ft[s].getWorldPosition(_srV);f.x=_srV.x;f.z=_srV.z;f.sw=false;f.t=1;f.p=0;f.set=f.ok=false;const y=stairSurf(f.x,f.z,P.pos.y+.9);f.y=y<P.pos.y-1.2?P.pos.y:y}{const L=F.ledge;S.y=(L&&Math.abs(L.y-P.pos.y)<1.3?L.y:P.pos.y)+S.off;if(L)L.off=0}/* from the height he was seen at (19b2) */S.vy=0}
   S.slope+=((on?S.sl:0)-S.slope)*(1-Math.exp(-10*dt));
   S.pace+=(S.slope-S.pace)*(1-Math.exp(-(Math.abs(S.slope)>Math.abs(S.pace)?5:1.5)*dt));// slow: the pace does not change at every landing
   // ride height: the mean of the treads 2 m round the body (nearest ones count most), so it is a smooth line along the way, without lag
-  if(on){S.y+=S.sl*v*dt;S.y+=(S.base-S.y)*(1-Math.exp(-20*dt));S.off=S.y-P.pos.y}else{S.off*=Math.exp(-12*dt);S.y=P.pos.y+S.off}
+  if(on){const y=S.y+S.sl*v*dt,m=(5+Math.abs(S.sl)*v*1.3)*dt;/* never faster than the flight itself */S.y+=clamp(y+(S.base-y)*(1-Math.exp(-20*dt))-S.y,-m,m);S.off=S.y-P.pos.y}else{S.off*=Math.exp(-12*dt);S.y=P.pos.y+S.off}
   return S}
 // colliders that do not stop a robot on a flight: its steps, and for the wide one also the low walls beside it (his arms and drums pass
 // above them; his legs are held off them separately, stairSkip(F,1))
