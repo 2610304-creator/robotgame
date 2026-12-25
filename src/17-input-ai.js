@@ -37,7 +37,7 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,s=F.H.HSC;
   let rank=0,foes=null;if(O.isPlayer){foes=FIGHTERS.filter(E=>E!==O&&E.P.hp>0&&E.H.root.visible&&E.P.pos.z<50000);if(foes.length>1){foes.sort((p,q)=>p.P.pos.distanceTo(O.P.pos)-q.P.pos.distanceTo(O.P.pos));rank=foes.indexOf(F)}}
   // squad roles: cannon units hold back and shoot, melee units close in
-  a.wait=false;const gun=F.S.fight==='ranged'&&!(G.squadBattle&&foes&&foes.length<2);a.ranged=F.kit==='speed'&&F.type!=='speed'&&gun;/* the last one left does not run from him but fights */
+  a.wait=false;const gun=F.S.fight==='ranged'&&!legArm(F)&&!(G.squadBattle&&foes&&foes.length<2);a.ranged=F.kit==='speed'&&F.type!=='speed'&&gun;/* the last one left does not run from him but fights */
   if(a.ranged&&P.mode==='car'){i.x=ux;i.z=uz;i.mag=d>30?1:0;if(P.K<.05&&d<36)i.t=1;return}
   if(P.mode==='car'){i.x=ux;i.z=uz;i.mag=1;i.boost=d>25;if(d<18&&P.K<.05)i.t=1;return}
   if(d>(F.isPlayer?22:50)&&P.state==='move'&&Math.random()<dt*(F.isPlayer?1:.6)){i.t=1;return}/* the CPU hero of the film scene drives at them (18b) */

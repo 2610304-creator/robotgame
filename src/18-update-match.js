@@ -1,7 +1,7 @@
 // ---------- update ----------
 function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy||0)+.001,O=opp(F);
   if(P.hold&&P.state!=='atkG')P.hold=null;if(P.pin&&P.state!=='atkS'){P.pin=null}// interrupted while impaling: drop the enemy
-  if(F.type==='speed')cgunTick(F);
+  if(F.type==='speed')cgunTick(F);legTick(F,dt);if(P.can&&P.legLost===1&&legArm(F))P.can=false;// the arm cannons need both arms (19a2)
   if(P.swT>0){P.swT=Math.max(0,P.swT-dt);if(P.armLost>1||P.hp<=0)P.swT=0}
   const helpless=P.armLost>1&&P.legLost>1;if(helpless&&P.hp>0&&P.state!=='down'){P.state='down';P.st=.5;P.react=null}
   if(helpless&&P.hp>0&&G.state==='fight'){const t0=P.sdT||0;P.sdT=t0+dt;const per=P.sdT<3?.5:P.sdT<4.3?.25:.1;if(Math.floor(t0/per)!==Math.floor(P.sdT/per)){const s2=F.H.HSC;
@@ -69,7 +69,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
       if(F.kit==='speed'){
         if(F.type!=='speed'){// mass-production units keep the arm cannons
           if(P.can&&P.armLost>1){P.can=false;if(F.isPlayer)$('bB').classList.remove('on2')}
-          if(inp.b&&P.K>.9&&!(P.armLost>1)){P.can=!P.can;if(F.isPlayer)$('bB').classList.toggle('on2',P.can);sfx.cannon()}
+          if(inp.b&&P.K>.9&&!(P.armLost>1)&&!legArm(F)){P.can=!P.can;if(F.isPlayer)$('bB').classList.toggle('on2',P.can);sfx.cannon()}
           if(P.can&&(inp.a||inp.ah)&&nearPunch(F)){P.can=false;if(F.isPlayer)$('bB').classList.toggle('on2',false);sfx.cannon();startA(F)}
           else if(P.can){if(P.trig>0&&P.fcd<=0&&gunReady(F)){P.trig=0;if(!gunFoe(F))faceOpp(F,.6);P.side=-P.side;fire(F,P.side,false);P.fcd=.17;P.fireT=.45}}
           else if(inp.a&&!(P.armLost>1))startA(F)}
@@ -223,7 +223,7 @@ function update(dt){
   trMove(dt);
   for(const F of FIGHTERS)if(!(G.free&&!F.isPlayer))stepFighter(F,dt);
   trStand(dt);seaMove(dt);
-  for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}
+  for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}cutTick(dt);
   // all active robots gently push one another apart
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
     const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held)continue;
@@ -261,7 +261,7 @@ function resetFighter(F,x,z,face){wreckEnd(F);F.tn=null;if(F.split){F.H.root.vis
   can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,tfa:null,hold:null,held:null,hldT:-99,tfW:0,psT:0,cnN:0,cnT:-9,cnL:-99,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
-function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;fxClear();for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
+function clearFx(){fwClear();for(const d of DROPS)dropFree(d);DROPS.length=0;CUTS.length=0;for(const B of BITS)for(const q of B.L)q.t=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;fxClear();for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}
 function startRound(){const [A,B]=FIGHTERS;setArena(true);resetFighter(A,FC.x,FC.z+13*MSCALE,PI);resetFighter(B,FC.x,FC.z-13*MSCALE,0);clearFx();
   document.body.classList.remove('car');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
   G.state='intro';G.t=0;G.timer=99;banner('ROUND '+G.round);camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;sfx.bell()}

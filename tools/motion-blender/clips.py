@@ -785,4 +785,6 @@ def make(skel, ty='speed'):
     C['climb'] = cl.climb(ty, k, clip); C['mantle'] = cl.mantle(ty, k, clip)
     import holds as ho, sys as _s     # paired moves (V374)
     C.update(ho.attack(hv, _s.modules[__name__])); C.update({} if hv else ho.victim(_s.modules[__name__]))   # nobody holds Slabshot
+    import legless as ll     # one leg lost (V378)
+    C.update(ll.clips(hv, _s.modules[__name__]))
     return C, k

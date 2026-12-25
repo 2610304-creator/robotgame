@@ -19,7 +19,7 @@ function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE
     for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);
       const vc=dentMat(m);add(vc);
       for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;add(redetail(c))}}});
-    for(const b of[0,1]){const K=stumpKit(b);for(const g of[...K.sh,K.cap,K.rod,K.slv,...K.w.map(w=>w.g)]){const o=new THREE.Mesh(g,mGun);o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}}
+    for(const k of['body','limb']){const o=new THREE.Mesh(stdGeo(k),stMat());o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}bitInit();for(const B of BITS)B.o.visible=true;/* torn joints and machine parts (14a) */
     return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
   fxBlast(x,y,z,6.3*sc);

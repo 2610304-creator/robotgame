@@ -49,7 +49,7 @@
   first. The result is bit for bit what doing it at once gives. Only the touched stretch of each vertex buffer is uploaded (`upRange`).
 - `meshCopy` makes the flying copies of torn-off parts, so a dent still on its way reaches the copy too. `dentFlush` finishes waiting dents
   before the scorch swap and before a panel is bent.
-- Torn stumps take their shards and wires from `stumpKit` (made and drawn once in the warm-up). The blast of a dead robot no longer sets `hitstop`.
+- The blast of a dead robot no longer sets `hitstop`.
 
 ## Gun mode of the mass-production units (V342)
 
@@ -155,3 +155,12 @@ skyways, bridges, canals and shafts. (3) Buildings stand on the pavement again (
 **V376, the transform attack made easy.** An enemy within 45 m (Slabshot 50) is enough: no minimum speed or distance, any direction, also one lying on the ground. Pressed while he is still turning into the car the button waits (`P.tfW`), so two taps from the robot do it. 159 of 160 random attempts hit.
 
 **V377, whole arms and legs come off** (`src/14-dismemberment.js`). The cut is at the shoulder or the hip instead of the elbow or the knee. `LIMB_P` is the chance for a blow that could cut: arms .3, legs .04, one leg at most; a dead robot that bursts loses an arm at .4, a leg at .1. In 24 test fights 5 arms and 1 leg came off 48 enemies. No part is left floating (gap of every part to the rest measured before and after a cut, mass robots and Slabshot).
+
+**V378, the cut, the torn joint and the robot on one leg.**
+- `LIMB_P.arm` is .42 (was .3); legs stay at .04.
+- Torn joints are Blender models (`tools/fx-blender/stump.py` -> `src/12a3-stump-data.js`): sleeve, broken shaft, gear, folded plates, pistons, cables. `src/14a-torn-limbs.js` sets one on the body
+  and one on the limb (`STP`), lets the torn edges glow and cool, hangs swinging cables from them and runs the moment of the cut: sparks, small arcs, oil, machine parts, the fall of the limb.
+- One leg gone (`src/19a2-one-leg.js`, clips `leg*` from `tools/motion-blender/legless.py`): `legOff` he topples and catches himself on the fist of the empty side, `legIdle` knee and fist on the ground, `legMove`
+  throws himself forward at the same speed as before, `legHit` a blow with the free arm, `legHurt`. The clips have the right leg gone, the left is mirrored. `legPlant` brings the knuckles to the ground.
+  Knocked down he gets up no further than that (`legRise`). Without the arm of that side he hops as before. On one leg he does not use the arm cannons. Overlap check: `tools/overlap/fd.js page out.json g1|mixer leg 1|-1`, then `fchk.py`.
+- `tools/motion-blender/mkjs.py` packs the clips (a channel that never moves is stored once); the values are bit for bit the same.
