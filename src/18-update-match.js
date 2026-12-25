@@ -120,7 +120,8 @@ function footprint(F){const P=F.P,H=F.H,md=P.mode==='car'?(P.K<.02?'car':null):(
   return H._fp[k]||H._fp[(P.mode==='car'?'car':'robot')+H.HSC]||null}
 function collideFP(P,FP,st,bh,sk){let hit=null;const c=Math.cos(P.face),s=Math.sin(P.face);for(const [lx,lz] of FP.c){const ox=lx*c+lz*s,oz=-lx*s+lz*c;_fpW9.set(P.pos.x+ox,P.pos.y,P.pos.z+oz);
     const h=collide(_fpW9,FP.r,st,bh,sk);if(h){P.pos.x=_fpW9.x-ox;P.pos.z=_fpW9.z-oz;hit=h}}return hit}
-function climbFP(P,FP,sk){const c=Math.cos(P.face),s=Math.sin(P.face),[lx,lz]=FP.c[0];_fpW9.set(P.pos.x+lx*c+lz*s,P.pos.y,P.pos.z-lx*s+lz*c);return climbCol(_fpW9,FP.r,undefined,undefined,sk)}
+const CLH={hop:1.6,start:.7,touch:.12,cpu:8};
+function climbFP(P,FP,hx,hz,sk,cos,hl){const c=Math.cos(P.face),s=Math.sin(P.face),[lx,lz]=FP.c[0];_fpW9.set(P.pos.x+lx*c+lz*s,P.pos.y,P.pos.z-lx*s+lz*c);return climbCol(_fpW9,FP.r,hx,hz,sk,cos,hl)}
 // a car stands on its own wheels: the ground under each wheel gives the nose-up angle, the sideways lean and the height of the body, on
 // ramps, decks, plaza stands, terrain and kerbs alike (the same surfaces it drives on). P.pitch nose up, P.roll left (+x) side up, P.lift height
 function carWheels(H){if(H._cw)return H._cw;let x=0,z0=0,z1=0;for(const w of H.wheels){const q=H.parts.find(p=>p.g===w.w.g),v=q&&q.carM.elements;if(v){x=Math.max(x,Math.abs(v[12]));z0=Math.min(z0,v[14]);z1=Math.max(z1,v[14])}}
@@ -168,10 +169,20 @@ function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
   const hit=(()=>{const r=(P.mode==='car'?1.5:1.1)*s,st=P.wasAir?0:P.mode==='car'&&FP?1.15:ledgeGo(P)?LDG:.65,bh=(P.mode==='car'?1.6*s:(F.H._bh||3.6*s))*(FP?(P.climbW>0?1.25:1.08):1);let h1,h2;
     if(FP){h1=collideFP(P,FP,st,bh,sk);h2=collideFP(P,FP,st,bh,sk);if(sk&&F.H.MIX)h2=collide(P.pos,1.75,st,bh,stairSkip(F,1))||h2}else{h1=collide(P.pos,r,st,bh);h2=collide(P.pos,r,st,bh)}
     for(const h of[h1,h2])if(h){const vn=P.vel.x*h.x+P.vel.z*h.z;if(vn<0){P.vel.x-=vn*h.x;P.vel.z-=vn*h.z}}return h1||h2})();
-  // robot pushing into anything climbs up it (low ledges in a hop, walls and buildings hand over hand); over the top it walks on
-  {const inp=F.inp,m=inp.mag||0;P.climb=false;if(P.mode==='robot'&&P.hp>0&&m>.3&&!pushed&&(P.state==='move'||P.state==='air'||P.state==='jump'||P.state===undefined)){
-    const C=FP?climbFP(P,FP,sk):climbCol(P.pos,1.1*s,inp.x/m,inp.z/m);if(C&&(!hit||(inp.x*hit.x+inp.z*hit.z)/m<-.35)){const up=C.h-P.pos.y;if(up>LDG+.03||P.wasAir){P.hop=.6;
-      if(up<3.2*s)P.vy=Math.max(P.vy,Math.sqrt(2*-GRAV*(up+.6)));else{P.vy=Math.max(P.vy,9*s);P.climbW=.25;P.landT=0}P.climb=true;P.wasAir=true;P.airTop=P.pos.y}}}
+  // walls: pushing against one only stops him (he slides along it). Up to CLH.hop above the ground he hops on by himself; anything higher takes a
+  // press of the jump button: that arms the climb until he lands, and while he then pushes squarely at a wall he pulls himself over its edge or
+  // goes up it hand over hand. Letting go of the stick drops him, pushing again takes hold again. The side of a train is caught without it.
+  {const inp=F.inp,m=inp.mag||0,okc=P.mode==='robot'&&P.hp>0&&(P.state==='move'||P.state==='air'||P.state==='jump'||P.state===undefined),cpu=!F.isPlayer||CB.on&&CB.mov;P.climb=false;if(m<=.3)P.hopN=0;/* a hop that got him nowhere is not tried again before he lets go of the stick or walks on */
+    if(!okc)P.climbW=0;if(!okc||!P.wasAir){P.arm=false;P.wc=0}else if(inp.j)P.arm=true;let blk=false;
+    if(okc&&m>.3&&!pushed){const hx=inp.x/m,hz=inp.z/m,g0=P.gy||0,cs=P.wasAir&&!(P.climbW>0)?CLH.start:P.climbW>0?.35:CLH.start,C=FP?climbFP(P,FP,hx,hz,sk,cs,g0+CLH.hop):climbCol(P.pos,1.1*s,hx,hz,sk,cs,g0+CLH.hop);
+      if(C){const up=C.h-P.pos.y,hold=P.pos.y>15.5&&TR.A.some(q=>q.B.includes(C.c)),arm=P.wasAir&&(P.arm&&!(cpu&&C.h-g0>CLH.cpu)||hold);
+        if(!P.wasAir){if(C.low!==null&&!(P.hopN>0&&Math.hypot(P.pos.x-P.hopX,P.pos.z-P.hopZ)<1.5)){const u=C.low-P.pos.y;if(u>LDG+.03){P.hopX=P.pos.x;P.hopZ=P.pos.z;P.hopN=1;P.vy=Math.max(P.vy,Math.sqrt(2*-GRAV*(u+.6)));P.hop=.6;P.climb=P.wasAir=true;P.airTop=P.pos.y}}else blk=up>LDG+.03}
+        else if(arm&&up>0){P.wc=(P.wc||0)+dt;
+          if(up<3.2*s){P.vy=Math.max(P.vy,Math.sqrt(2*-GRAV*(up+.6)));P.hop=.6;P.climb=true;P.airTop=P.pos.y}
+          else if((P.wc>CLH.touch||hold)&&P.vy<=9*s+.1){P.vy=9*s;P.climbW=.25;P.landT=0;P.hop=.6;P.climb=true;P.airTop=P.pos.y}}
+        // a CPU robot held up by something low enough jumps it; round higher things it looks for a way on the other side
+        if(blk&&cpu){P.wt=(P.wt||0)+dt;if(P.wt>.8){P.wt=0;if(C.h-g0<=CLH.cpu){P.vy=F.S.jump;P.arm=P.wasAir=true;P.airTop=P.pos.y;sfx.jump()}else P.avS=-(P.avS||1)}}}}
+    if(!blk)P.wt=0;
     // over the edge of what he hopped onto: far enough in to stand on it, however slowly he walked
     if(P.hop>0){P.hop-=dt;if(!P.wasAir)P.hop=0;else if(!hit&&m>.1&&P.mode==='robot'&&P.state==='move'){const v=(P.vel.x*inp.x+P.vel.z*inp.z)/m,q=Math.max(0,7*s-v)*(1-Math.exp(-25*dt));P.vel.x+=inp.x/m*q;P.vel.z+=inp.z/m*q}}}
   if(hit&&P.mode==='car'&&P.carSpd>9){const f=fwd(F),imp=-(f.x*hit.x+f.z*hit.z);
@@ -230,7 +241,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){wreckEnd(F);F.tn=null;if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
+  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
 function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;for(const r of rings)scene.remove(r.m);rings.length=0;for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}

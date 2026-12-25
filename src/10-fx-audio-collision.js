@@ -51,10 +51,14 @@ function colTopAt(x,z,y,r){let g=-1e9;nearCols(x,z,c=>{if(c.cam)return;const h=c
 // does a collider's footprint reach within r of (x,z)
 function colOver(c,x,z,r){if(c.r)return Math.hypot(x-c.cx,z-c.cz)<c.r+r;if(c.rb){const dx=x-c.cx,dz=z-c.cz,lx=dx*c.c-dz*c.s,lz=dx*c.s+dz*c.c;return Math.hypot(Math.max(0,Math.abs(lx)-c.hx),Math.max(0,Math.abs(lz)-c.hz))<r}
   return Math.hypot(x-clamp(x,c.x0,c.x1),z-clamp(z,c.z0,c.z1))<r}
-// the obstacle you are pushing into (for climbing): thin poles don't count
-function climbCol(p,r,hx,hz,sk){let best=null;nearCols(p.x,p.z,c=>{if(c.cam||c.nc||(c.r&&c.r<.6)||(sk&&sk(c)))return;const h=c.h??1.8;if(p.y>=h-.03||p.y+3<(c.y0||0))return;
-  let d;if(c.r)d=Math.hypot(p.x-c.cx,p.z-c.cz)-c.r;else if(c.rb){const dx=p.x-c.cx,dz=p.z-c.cz,lx=dx*c.c-dz*c.s,lz=dx*c.s+dz*c.c;d=Math.hypot(Math.max(0,Math.abs(lx)-c.hx),Math.max(0,Math.abs(lz)-c.hz))}
-  else d=Math.hypot(p.x-clamp(p.x,c.x0,c.x1),p.z-clamp(p.z,c.z0,c.z1));if(d<r+.15&&(!best||h>best.h))best={h}});return best}
+// the obstacle you are pushing into (for hopping and climbing): thin poles don't count. (hx,hz) = way of the push, cos = how squarely he has
+// to face it (a wall he only brushes along is none), hl = highest top he hops onto by himself. -> {h,c: highest one, low: top to hop onto}
+function climbCol(p,r,hx,hz,sk,cos=.35,hl=-1e9){let best=null,lh=-1e9,ld=1e9,td=1e9;nearCols(p.x,p.z,c=>{if(c.cam||c.nc||(c.r&&c.r<.6)||(sk&&sk(c)))return;const h=c.h??1.8;if(p.y>=h-.03||p.y+3<(c.y0||0))return;
+  let d,ox,oz,l;if(c.r){ox=p.x-c.cx;oz=p.z-c.cz;l=Math.hypot(ox,oz);d=l-c.r}
+  else if(c.rb){const dx=p.x-c.cx,dz=p.z-c.cz,lx=dx*c.c-dz*c.s,lz=dx*c.s+dz*c.c,ex=lx-clamp(lx,-c.hx,c.hx),ez=lz-clamp(lz,-c.hz,c.hz);ox=ex*c.c+ez*c.s;oz=-ex*c.s+ez*c.c;d=l=Math.hypot(ex,ez)}
+  else{ox=p.x-clamp(p.x,c.x0,c.x1);oz=p.z-clamp(p.z,c.z0,c.z1);d=l=Math.hypot(ox,oz)}
+  if(l>1e-4&&ox*hx+oz*hz>-cos*l)return;if(h>hl&&d<td)td=d;if(d>=r+.15)return;if(h<=hl){if(h>lh)lh=h;if(d<ld)ld=d}if(!best||h>best.h)best={h,c}});
+  if(best)best.low=lh>-1e8&&td>ld+1.2?lh:null;return best}
 function rayDist(o0,d0,max){let t=max;nearCols(o0.x,o0.z,c=>{if(c.r)return;let t0=0,t1=max,o=o0,d=d0,X0=c.x0,X1=c.x1,Z0=c.z0,Z1=c.z1;
   if(c.rb){const ox=o0.x-c.cx,oz=o0.z-c.cz;o={x:ox*c.c-oz*c.s,y:o0.y,z:ox*c.s+oz*c.c};d={x:d0.x*c.c-d0.z*c.s,y:d0.y,z:d0.x*c.s+d0.z*c.c};X0=-c.hx;X1=c.hx;Z0=-c.hz;Z1=c.hz}
   for(const [a,lo,hi] of[['x',X0,X1],['y',c.y0||0,c.h],['z',Z0,Z1]]){const v=d[a];if(Math.abs(v)<1e-6){if(o[a]<lo||o[a]>hi)return}else{let ta=(lo-o[a])/v,tb=(hi-o[a])/v;if(ta>tb){const q=ta;ta=tb;tb=q}t0=Math.max(t0,ta);t1=Math.min(t1,tb);if(t0>t1)return}}

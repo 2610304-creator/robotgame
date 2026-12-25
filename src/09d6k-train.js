@@ -55,7 +55,7 @@ function*tnPlan(q){const t0=performance.now(),X=OW2X,Z=OW2Z,box=TW_OB,HS=300,st=
     const want=l.ring?l.c.Q.filter(e=>!e.r).flatMap((e,k)=>k%2?[e.s+e.l/2]:[e.s+e.l/2-TN.LO,e.s+e.l/2+TN.LO]):TN.RS.map(r=>r-TN.RAD[0]);
     for(const w0 of want){let done=false;const g=GP.reduce((a,b)=>Math.abs((a[0]+a[1])/2-w0)<Math.abs((b[0]+b[1])/2-w0)?a:b);
       // e: which way the crossing lies from the station along the line
-      for(let i=0;i<60&&!done;i++){const e=i%2?1:-1,o=39+(i>>1)*4,s=e<0?g[1]+o:g[0]-o;if(s<60||s>l.c.len-60||!tnMed(l,s-39,s+39))continue;if(i%6===5)yield;const [x,z,fx,fz]=tnAt(l.c,s),ya=Math.atan2(-fx,-fz),c=Math.cos(ya),sn=Math.sin(ya),at=(u,v,h)=>[x+X+h*u*c-e*v*sn,z+Z-h*u*sn-e*v*c];
+      for(let i=0;i<60&&!done;i++){const e=i%2?1:-1,o=39+(i>>1)*4,s=e<0?g[1]+o:g[0]-o;if(s<60||s>l.c.len-60||!tnMed(l,s-39,s+39))continue;if(i%6===5)yield;const [x,z,fx,fz]=tnAt(l.c,s),ya=Math.atan2(-fx,-fz),c=Math.cos(ya),sn=Math.sin(ya),at=(u,v,h)=>[x+X+h*u*c+e*v*sn,z+Z-h*u*sn+e*v*c];
         let ok=!road(l,box(x+X,z+Z,ya,4.4,80),60);
         for(const h of[1,-1]){if(!ok)break;const p=at(W+9,-29.5,h),q=at(W+5.2,-26,h),B=box(p[0],p[1],ya,17,47);/* 17 m of pavement: the stairs, a way past them and 11 m before their foot */if([-12,-27,-43,-51].some(v=>!pave(...at(39.3+wide,v,h),2))||road(l,B,60)||OW2.CAN.some(e=>TW_LAP(B,box((e[0]+e[2])/2,(e[1]+e[3])/2,Math.atan2(e[2]-e[0],e[3]-e[1]),76,Math.hypot(e[2]-e[0],e[3]-e[1]))))||solid(box(q[0],q[1],ya,11,38),40,1.4,15.8))ok=false}
         if(!ok||solid(box(x+X,z+Z,ya,46,92),60,8.5,29))continue;done=true;l.st.push(s);st.shift.push(o);
@@ -72,7 +72,7 @@ function*tnPlan(q){const t0=performance.now(),X=OW2X,Z=OW2Z,box=TW_OB,HS=300,st=
     for(const [s,o] of K)if(!o){const [x,z,fx,fz]=tnAt(l.c,s),m=tnAxis(l,x,z),ya=Math.atan2(-fx,-fz),B=box(m[0]+X,m[1]+Z,ya,3.4,4.4);if(solid(B,4,1.4,11)){(st.blocked=st.blocked||[]).push(l.n+'@'+Math.round(s));continue}TN.P.push({x:m[0],z:m[1],c:Math.cos(ya),s:Math.sin(ya),ya});OW2.tob.push(B)}}
   yield;st.piers=TN.P.length;st.stations=TN.S.length/2;
   // lamps that stand where stairs, piers or bridges come down make way
-  const g=new Map(),L=[...OW2.tob];for(const p of TN.S){const u=26+p.w/2;L.push(box(p.x+X+u*p.c-12*p.m*p.s,p.z+Z-u*p.s-12*p.m*p.c,p.ya,24+p.w,11))}
+  const g=new Map(),L=[...OW2.tob];for(const p of TN.S){const u=26+p.w/2;L.push(box(p.x+X+u*p.c-12*p.m*p.s,p.z+Z-u*p.s-12*p.m*p.c,p.ya,24+p.w,11),box(p.x+X+(39.3+p.w)*p.c-45*p.m*p.s,p.z+Z-(39.3+p.w)*p.s-45*p.m*p.c,p.ya,9,15)/* free ground before the stairs */)}
   for(const o of L)for(let i=Math.floor((o[0]-40)/100);i<=Math.floor((o[0]+40)/100);i++)for(let j=Math.floor((o[1]-40)/100);j<=Math.floor((o[1]+40)/100);j++){const k=i*1e5+j;if(!g.has(k))g.set(k,[]);g.get(k).push(o)}
   const n0=ST.R.length;ST.R=ST.R.filter(r=>{if(!r.m)return true;const N=g.get(Math.floor(r.x/100)*1e5+Math.floor(r.z/100));if(!N)return true;const b=box(r.x+r.dx*1.6,r.z+r.dz*1.6,Math.atan2(-r.dz,r.dx),6.4,2.6);return!N.some(o=>TW_LAP(o,b))});st.lampsOff=n0-ST.R.length;st.plan=Math.round(performance.now()-t0)}
 // ---- light on the ground: under the stations (street light picture and wet streaks, see prLights) ----
