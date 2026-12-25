@@ -52,12 +52,12 @@ function*stPlan(q){let sd=60607;const rnd=()=>{sd=(sd*16807)%2147483647;return(s
     return true};
   let n=0;const row=(ax,az,bx,bz,half,gap,col,both,r0=0)=>{const L=Math.hypot(bx-ax,bz-az),k=Math.max(1,Math.round(L/gap)),ux=(bx-ax)/L,uz=(bz-az)/L,s0=rnd()<.5?1:-1;
     for(let i=0;i<k;i++)for(const e of both?[1,-1]:[i%2?s0:-s0]){const t=(i+(both&&e<0?.75:both?.25:.5))/k*L,x=ax+ux*t+uz*e*half,z=az+uz*t-ux*e*half;if(free(x,z))R.push({x,z,dx:-uz*e,dz:ux*e,h:15.6,fl:0,c:col,w:.75,hh:.4,m:true})}};
-  for(const r of OW2.rd){if(++n%400===0)yield;const y=r[5],w=r[4];if(y>1)continue;const o=q.octR((r[0]+r[2])/2,(r[1]+r[3])/2);
+  for(const r of OW2.rd){if(++n%400===0)yield;const y=r[5],w=r[4];if(y>1)continue;const o=q.octR((r[0]+r[2])/2,(r[1]+r[3])/2),nw=OW2.shC.some(([x,z])=>Math.min(r[0],r[2])<x+250&&Math.max(r[0],r[2])>x-250&&Math.min(r[1],r[3])<z+250&&Math.max(r[1],r[3])>z-250&&w<100),sk=sd;/* streets where a shaft was closed (09d) draw for themselves: no other lamp moves */
     if(w===110){if(o<8700)for(let k=0;k<20;k++){if(k%5===4)yield;row(lerp(r[0],r[2],k/20),lerp(r[1],r[3],k/20),lerp(r[0],r[2],(k+1)/20),lerp(r[1],r[3],(k+1)/20),38.4,84,ST_COL.ring,true)}}
     else if(w===140){const L=Math.hypot(r[2]-r[0],r[3]-r[1]),m=Math.ceil(L/500);for(let k=0;k<m;k++){yield;row(lerp(r[0],r[2],k/m),lerp(r[1],r[3],k/m),lerp(r[0],r[2],(k+1)/m),lerp(r[1],r[3],(k+1)/m),48.4,84,ST_COL.av,true)}}
-    else if(r[8]&&o<8600)row(r[0],r[1],r[2],r[3],w/2+3,92,ST_COL[r[8]]||ST_COL.core,false)}
+    else if(r[8]&&o<8600)row(r[0],r[1],r[2],r[3],w/2+3,92,ST_COL[r[8]]||ST_COL.core,false);if(nw)sd=sk}
   // the lamps of the ring expressways were there already: their light only
-  for(const [x,z,y,fl,dx,dz] of OW2.xl||[])R.push({x,z,dx,dz,h:y-fl,fl,c:ST_COL.av,w:.8,hh:.3,m:false})}
+  seaLamps(R);for(const [x,z,y,fl,dx,dz] of OW2.xl||[])R.push({x,z,dx,dz,h:y-fl,fl,c:ST_COL.av,w:.8,hh:.3,m:false})}
 // ---- the light picture ----
 // Q: x, z, reach, half (0 ground, 1 decks), colour, core
 function stLights(){const Q=ST.Q,add=(x,z,r,e,c,k,s=.12)=>Q.push(x,z,r,e,(c[0]*(1-s)+s)*k,(c[1]*(1-s)+s)*k,(c[2]*(1-s)+s)*k,0);
@@ -95,7 +95,7 @@ function*stAtlas(){const N=Math.min(2048,TW.P.length),W=2048,A=new Uint8Array(W*
     const X=i%64*32,Y=Math.floor(i/64)*32;for(let q=0;q<32;q++)for(let a=0;a<32;a++){const o=(q*32+a)*3,d=((Y+q)*W+X+a)*4;for(let j=0;j<3;j++)A[d+j]=Math.min(255,Math.sqrt(Math.min(1,T[o+j]))*255);A[d+3]=255}}
   const x=new THREE.DataTexture(A,W,1024,THREE.RGBAFormat);x.minFilter=x.magFilter=THREE.LinearFilter;x.generateMipmaps=false;x.needsUpdate=true;ST.u.stA.value=x}
 // ---- lamps, points of light, streaks ----
-function*stBuild(G,q){const t0=performance.now();yield*stPlan(q);yield;yield*tnPlan(q);tnBuild(G);/* aerial train (09d6k) */yield;yield*prPlan(q);prBuild(G);/* the robots' structures (09d6j) */yield;stLights();yield;yield*stAtlas();yield;stMap();
+function*stBuild(G,q){const t0=performance.now();yield*stPlan(q);yield;yield*tnPlan(q);tnBuild(G);/* aerial train (09d6k) */yield;yield*prPlan(q);seaLife();prBuild(G);/* the robots' structures (09d6j) */yield;stLights();yield;yield*stAtlas();yield;stMap();
   const D=bcData(),g=ST.G=new THREE.Group(),R=ST.R;G.add(g);
   R.forEach((l,i)=>{const k=Math.floor((l.x-OW2X)/200)*1000+Math.floor((l.z-OW2Z)/200);if(!ST.H.has(k))ST.H.set(k,[]);ST.H.get(k).push(i)});
   const pl=c=>stMat(new THREE.MeshStandardMaterial({color:c,vertexColors:true,metalness:.45,roughness:.5,envMapIntensity:.6}),{g:.22}),mt={gun:pl(0x161a1f),steel:pl(0x2c3238),dark:pl(0x0b0d10),glowA:new THREE.MeshBasicMaterial({color:0xffffff,toneMapped:false})},at=(n,c)=>{const a=new THREE.InstancedBufferAttribute(new Float32Array(n*c),c);a.setUsage(THREE.DynamicDrawUsage);return a};

@@ -320,8 +320,8 @@ def b261(b):
         gate(b,gx,gw,G0,GH,.9,acc='glowA',LO=LO);windowh(b,wx,ww,G0,GH,.9,n=4,LO=LO)
         canopy(b,wx,ww+.8,acc='glowC');canopy(b,gx,gw+1.1,acc='glowA');board(b,'hab_h1',1.4,wx+.6,11.4,-.3);icon(b,'whl',gx-2.2,11.42,-.3,1.7,acc='glowA')
         for i in range(3):bx(b,'glowA',1.1,.4,.1,gx+1.2+i*1.7,11.2,-.35,'flrtu')
-        for x,w in((-11.05,1.5),(.17,1.5),(11.,1.6)):
-            bx(b,'steel',w,Y0-.9-G0,.85,x,G0,-.425,'flr')
+        for x,w in((-11.105,1.61),(.17,1.5),(11.055,1.71)):   # the outer ones clasp the edge of the side wall
+            bx(b,'steel',w,Y0-.9-G0,.95,x,G0,-.375,'flrk')
             if not LO:bx(b,'dark',w-.3,.3,.18,x,3.2,-.92,'fut');bx(b,'glowA',.16,3.2,.1,x,4.6,-.9,'flrtu')
         slab(b,'gun',rect(-12,12,-.95,.3),Y0-.9,Y0,'t' if LO else 'tu')
         # upper floors: windows in a steel frame that stands out, a stair with a lit slit beside them
@@ -419,8 +419,8 @@ def b262(b):
     sides(b,15.7,26.65,G0,15.4,z0=.325,m='panel',ny=1)
     with b.at((0,0,-13)):
         gate(b,gx,gw,G0,GH,.9,acc='glowA',post='brass',LO=LO);windowh(b,wx,ww,G0,GH,.9,n=2,LO=LO)
-        for x,w in((-7.3,1.05),(2.88,1.2),(7.2,1.25)):
-            bx(b,'gun',w,YB-G0,.8,x,G0,-.4,'flr')
+        for x,w in((-7.345,1.14),(2.88,1.2),(7.245,1.34)):
+            bx(b,'gun',w,YB-G0,.9,x,G0,-.35,'flrk')
             if not LO:bx(b,'brass',w-.25,2.6,.12,x,G0,-.86,'flrt');bx(b,'glowA',.16,2.8,.1,x,4.4,-.85,'flrtu')
         bx(b,'gun',15.7,YB-GH-.02,.3,0,GH+.02,-.15,'fu');canopy(b,gx,10.1,acc='glowA',out=3.);board(b,'maint',1.5,gx+1.,11.5,-.3);icon(b,'tool',gx-3.7,11.5,-.3,1.7,acc='glowA')
         if not LO:bx(b,'glowA',.5,.8,.4,5.05,10.6,-.5,'fulr');bx(b,'steel',.9,.3,.6,5.05,11.4,-.6,'flrtu')

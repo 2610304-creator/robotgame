@@ -9,7 +9,7 @@
 //  - the map holds no buildings: the structures (09e) are exhibits in the showroom (map 1); the parcels stay empty for them.
 // Scale: storeys of 12 m and lanes of about 5 m: streets 12-30 m, avenues 90 m, expressway decks 28 m, bridges 24 m.
 // Fine detail (window bands, lamps, signs, roof plant) is drawn only near the camera. The player flies as a free spectator camera.
-const OW2X=100000,OW2Z=0,OW2H=12500;
+const OW2X=100000,OW2Z=0,OW2H=12500,OW2E=8690;
 const OW2={built:false,on:false,grp:null,bgrp:null,sky:null,lots:[],lod:[],blk:[],bh:null,rd:[],rh:null,sp:{x:0,y:30,z:0},upK:0,dnB:0,upB:0,R:{x0:OW2X-OW2H-60,x1:OW2X+OW2H+60,z0:OW2Z-OW2H-60,z1:OW2Z+OW2H+60}};
 function ow2Hash(i,j){let h=(i*374761393+j*668265263)^0x5bd1e995;h=Math.imul(h^(h>>>13),1274126177);return((h^(h>>>16))>>>0)/4294967296}
 function ow2Noise(x,y){const i=Math.floor(x),j=Math.floor(y),fx=x-i,fy=y-j,u=fx*fx*(3-2*fx),v=fy*fy*(3-2*fy);
@@ -115,13 +115,15 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   const RS=.6,SB=[];{let d=0;const band=(w,h,m)=>{SB.push([d,d+w,h,m]);d+=w};for(let t=1;t<600;t++){const h=TOP-TOP*t/600;band(1,h,7);if(t%15===0){band(2.4,h,13);band(1.2,h,4);band(1.2,h,13)}}}
   const SO=AP0[2]+417.6,AP=(a=>[a+120,a+60,a])(770.6);OW2.oct.AP=AP;
   // the skyway profile (the skyways are built further down; the stands follow it under their decks)
-  const skR=[[AP[2],TOP],[3300,SKY],[9700,SKY],[10800,0]],skY=r=>{for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1];if(r<=r1)return lerp(y0,y1,(r-r0)/(r1-r0))}return 0};
+  const skR=[[AP[2],TOP],[3300,SKY],[OW2E+4400,SKY],[OW2E+4401,SKY]],skY=r=>{for(let q=0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1];if(r<=r1)return lerp(y0,y1,(r-r0)/(r1-r0))}return 0};
   const octR=(x,z)=>{const a=Math.abs(x-cx),b=Math.abs(z-cz);return Math.max(a,b,(a+b)/Math.SQRT2)},octP=(R,i)=>{const a=PI/8+i*PI/4,r=R/Math.cos(PI/8);return [cx+Math.sin(a)*r,cz+Math.cos(a)*r]};
   const gy=(x,z)=>octR(x,z)<AP0[2]?TOP:0,cliff=(x,z,m=0)=>{const o=octR(x,z);return o>AP0[2]-90-m&&o<AP0[0]+110+m};
   const avLat=(x,z)=>{const dx=x-cx,dz=z-cz;let b=1e9;for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a);if(dx*ux+dz*uz>0)b=Math.min(b,Math.abs(dx*uz-dz*ux))}return b};
   const onAv=(x,z,m)=>{if(Math.hypot(x-cx,z-cz)<700+m||avLat(x,z)<70+m)return true;const o=octR(x,z);for(const R of RINGS)if(Math.abs(o-R)<55+m)return true;return false};
   const T=500,NT=2*OW2H/T,shaft=new Set();
   while(shaft.size<16){const i=Math.floor(rr(2,NT-2)),j=Math.floor(rr(2,NT-2)),x=x0+(i+.5)*T,z=z0+(j+.5)*T;if(octR(x,z)>3600&&!onAv(x,z,260))shaft.add(i*NT+j)}
+  const E8=OW2E,sOut=new Set();for(const k of shaft){/* shafts outside the sea wall or under it stay closed */const i=Math.floor(k/NT),j=k%NT,x=x0+(i+.5)*T,z=z0+(j+.5)*T;if([[-1,-1],[1,-1],[-1,1],[1,1]].some(([a,b])=>octR(x+a*T/2,z+b*T/2)>E8-20))sOut.add(k)}
+  OW2.shC=[];for(const k of sOut){shaft.delete(k);const x=x0+(Math.floor(k/NT)+.5)*T,z=z0+(k%NT+.5)*T;if(octR(x,z)<E8+T)OW2.shC.push([x,z])}
   const inShaft=(x,z,m)=>{const i=Math.floor((x-x0)/T),j=Math.floor((z-z0)/T);for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){const k=(i+a)*NT+(j+b);if(!shaft.has(k))continue;const sx=x0+(i+a+.5)*T,sz=z0+(j+b+.5)*T;if(Math.abs(x-sx)<T/2+m&&Math.abs(z-sz)<T/2+m)return true}return false};
   // landmark sites and the energon canals keep their ground clear
   const EX=[],CAN=[],nearX0=(x,z,m)=>EX.some(e=>Math.hypot(e.x-x,e.z-z)<e.r+m),nearEX=(x,z,m)=>nearX0(x,z,m)||CAN.some(([ax,az,bx,bz])=>segD(x,z,ax,az,bx,bz)<37+m);
@@ -184,9 +186,10 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
     // nodes on an avenue or a ring always lead somewhere
     const fix=n=>{const [k,i,j]=n.split('|');return k!=='S'&&(+i===WG[+k].c0||VR[+j]===1)};for(const e of SE){deg(e.n0,1);deg(e.n1,1)}
     for(let go=true;go;){go=false;for(const e of SE)if(!e.off&&[e.n0,e.n1].some(n=>ND.get(n)<2&&!fix(n))){e.off=true;deg(e.n0,-1);deg(e.n1,-1);go=true}}}
-  yield;// ---- ground plane: the deck slab, open over the shafts; stepped shaft walls and a lift tower in each shaft ----
+  OW2.edgeC=[];yield;// ---- ground plane: the deck slab, open over the shafts; stepped shaft walls and a lift tower in each shaft ----
   for(let i=0;i<NT;i++)for(let j=0;j<NT;j++){const x=x0+(i+.5)*T,z=z0+(j+.5)*T;
-    if(!shaft.has(i*NT+j)){box(8,x,-20,0,z,T,T,.42+ow2Hash(i,j)*.08);continue}
+    {const cs=[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>octR(x+a*T/2,z+b*T/2)),mn=Math.min(...cs),mx=Math.max(...cs);if(mx>E8&&(mn>E8||!shaft.has(i*NT+j)||sOut.has(i*NT+j))){if(octR(clamp(cx,x-T/2,x+T/2),clamp(cz,z-T/2,z+T/2))<E8||mn<E8)OW2.edgeC.push([x,z]);continue}}
+    if(!shaft.has(i*NT+j)||sOut.has(i*NT+j)){box(8,x,-20,0,z,T,T,.42+ow2Hash(i,j)*.08);continue}
     for(const [fx,fz,L,ry] of[[0,-1,T,0],[0,1,T,0],[-1,0,T,1],[1,0,T,1]]){
       for(let k=0;k<3;k++){const o=T/2-6-k*14,y1=-20-k*70,th=12;if(ry)box(0,x+fx*o,-240,y1,z,th,L-2*k*14,.5);else box(0,x,-240,y1,z+fz*o,L-2*k*14,th,.5);
         if(ry)box(2,x+fx*(o-6.2),y1-1.2,y1-.6,z,.6,L-2*k*14-12);else box(2,x,y1-1.2,y1-.6,z+fz*(o-6.2),L-2*k*14-12,.6)}
@@ -240,35 +243,48 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   const MD=[],RP=[];// medians and kerbs of the wide roads and the ground roads themselves: laid by 09d2a once all of them are known
   // a pier's place, moved into the row of blocks it stands in, off the crossing streets
   const clrV=(r,h)=>{for(let j=0;j<VL.length-1;j++){const a=VL[j]-SV[j]/2,b=VL[j+1]-SV[j+1]/2;if(r>=a&&r<b)return clamp(r,VL[j]+SV[j]/2+h,b-h)}return r},clrU=(g,u,h)=>{for(let i=0;i<g.U.length-1;i++){const a=g.U[i]-g.SU[i]/2,b=g.U[i+1]-g.SU[i+1]/2;if(u>=a&&u<b)return clamp(u,g.U[i]+g.SU[i]/2+h,b-h)}return u};
-  for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=OW2H*(k%2?1.35:1),R0=AP[2],R1=3300,P=r=>[cx+ux*r,cz+uz*r];
-    const lane=(ra,rb,y)=>{const kb=(x0,z0,x1,z1,h,w,t)=>y>1?strip(14,x0,z0,x1,z1,y+.3,y+h,w,t):MD.push([x0,z0,x1,z1,.3,h,w,w>2,'g'+k]);const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,bx,bz,140,y,.35,90]);if(y>1)strip(14,ax,az,bx,bz,y,y+.35,90,.9);else RP.push([ax,az,bx,bz,90,'g'+k,4,.35,0]);kb(ax,az,bx,bz,.62,3,5.9);for(const e of[-1,1]){if(y>1)kb(ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,.6,1,5.8);else if(rb>8575)/* past the city; inside it the blocks bring their own kerbs */{const [qx,qz]=P(Math.max(ra,8575));MD.push([qx+uz*e*45.5,qz-ux*e*45.5,bx+uz*e*45.5,bz-ux*e*45.5,0,.56,1.06,false,'g'+k])}}};
+  for(let k=0;k<AV;k++){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),r1=E8-50,rF=OW2H*(k%2?1.35:1),R0=AP[2],R1=3300,P=r=>[cx+ux*r,cz+uz*r];
+    const lane=(ra,rb,y)=>{const kb=(x0,z0,x1,z1,h,w,t)=>y>1?strip(14,x0,z0,x1,z1,y+.3,y+h,w,t):MD.push([x0,z0,x1,z1,.3,h,w,w>2,'g'+k]);const [ax,az]=P(ra),[bx,bz]=P(rb);OW2.rd.push([ax,az,...(y>1?[bx,bz]:P(rF)),140,y,.35,90]);/* the plan keeps the full length, so that the lamps stand where they stood; drawn it ends at the quay square */if(y>1)strip(14,ax,az,bx,bz,y,y+.35,90,.9);else RP.push([ax,az,bx,bz,90,'g'+k,4,.35,0]);kb(ax,az,bx,bz,.62,3,5.9);for(const e of[-1,1]){if(y>1)kb(ax+uz*e*44,az-ux*e*44,bx+uz*e*44,bz-ux*e*44,.6,1,5.8);}};
     lane(700,R0,TOP);if(k%2){lane(OW2.stair[2]-2,r1,0);continue}lane(R1,r1,0);OW2.sl.push([...P(R0),TOP+.35,...P(R1),.35,45]);
     const RT=TOP,HM=(TOP+.7)/2-2.07,L=Math.hypot(R1-R0,RT),tl=Math.atan2(RT,R1-R0),[mx,mz]=P((R0+R1)/2);/* its surface runs from the plateau's avenue to the one below, no lip at either end */box(14,mx,HM-2,HM+2.05,mz,90,L,.9,a+PI,-tl);
     for(const e of[-1,1]){const ex=mx+uz*e*46,ez=mz-ux*e*46;box(0,ex,HM+2,HM+5.6,ez,2,L,.6,a+PI,-tl);box(2,ex+uz*e*1.2,HM,HM+.8,ez-ux*e*1.2,.4,L,1,a+PI,-tl)}
     for(let q=R0+150;q<R1;q+=160){const r=clrV(q,14),[px,pz]=P(r),h=TOP*(R1-r)/(R1-R0)-3;prism(0,px,0,h,pz,50,12,.55,a);prism(4,px,h-1.5,h+.08,pz,54,14,1,a)}}
   for(const R of RINGS)for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);OW2.rd.push([ax,az,bx,bz,110,0,i%2?.32:.3,70]);// drawn over the streets (its shader knows what crosses it) and 14.5 m past the bend, where 09d6h turns the pattern
-    {const L=Math.hypot(bx-ax,bz-az),e=35*RN_T8,ux=(bx-ax)/L,uz=(bz-az)/L;RP.push([ax-ux*e,az-uz*e,bx+ux*e,bz+uz*e,70,'r'+R,4,i%2?.36:.355,e,true]);MD.push([ax,az,bx,bz,.28,i%2?.62:.66,2,true,'r'+R]);
-      if(R===RINGS[3])for(const s of[-1,1]){const o=35.5*s,t=o*RN_T8*(uz*((ax+bx)/2-cx)-ux*((az+bz)/2-cz)>0?1:-1);MD.push([ax+uz*o-ux*t,az-ux*o-uz*t,bx+uz*o+ux*t,bz-ux*o+uz*t,0,i%2?.56:.6,1.06,false,'r'+R])}}}
+    if(R<OW2E){/* the outermost ring is only in the plan */const L=Math.hypot(bx-ax,bz-az),e=35*RN_T8,ux=(bx-ax)/L,uz=(bz-az)/L;RP.push([ax-ux*e,az-uz*e,bx+ux*e,bz+uz*e,70,'r'+R,4,i%2?.36:.355,e,true]);MD.push([ax,az,bx,bz,.28,i%2?.62:.66,2,true,'r'+R]);}}
   yield;// ---- skyways: from the plateau edge down to 64 m, level across the city, down to the ground past it; piers clear of the expressways
   // (over the stands they rise through the rows, as the avenue ramps' do) ----
   for(let k=1;k<AV;k+=2){const a=k*PI/4,ux=Math.sin(a),uz=Math.cos(a),P=r=>[cx+ux*r,cz+uz*r],W=34;
-    /* k=1: the grand avenue (09d6d) takes the first stretch */for(let q=k===1?1:0;q<3;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(14,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);OW2.sl.push([ax,az,y0+.2,bx,bz,y1+.2,W/2-2]);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,0]);
+    /* k=1: the grand avenue (09d6d) takes the first stretch */for(let q=k===1?1:0;q<2;q++){const [r0,y0]=skR[q],[r1,y1]=skR[q+1],[ax,az]=P(r0),[bx,bz]=P(r1);ramp(0,ax,az,y0,bx,bz,y1,W,5,.55);ramp(14,ax,az,y0+.2,bx,bz,y1+.2,W-4,.2,.9);OW2.sl.push([ax,az,y0+.2,bx,bz,y1+.2,W/2-2]);if(y0===y1)OW2.rd.push([ax,az,bx,bz,W-4,y0+.2,0]);
       const GP=y0===y1?BR.filter(B=>B.k===k):[];for(const e of[-1,1]){const ox=uz*e,oz=-ux*e,cutS=[r0];for(const B of GP.filter(B=>B.s===e).sort((p,q)=>p.t-q.t))cutS.push(B.t-12,B.t+12);cutS.push(r1);for(let m=0;m<cutS.length;m+=2){const Y=r=>lerp(y0,y1,(r-r0)/(r1-r0)),[ax,az]=P(cutS[m]),[bx,bz]=P(cutS[m+1]),y0_=Y(cutS[m]),y1_=Y(cutS[m+1]);ramp(7,ax+ox*(W/2-.6),az+oz*(W/2-.6),y0_+3.6,bx+ox*(W/2-.6),bz+oz*(W/2-.6),y1_+3.6,1.2,3.6,.6);fine(()=>ramp(1,ax+ox*(W/2-1.25),az+oz*(W/2-1.25),y0_+2.32,bx+ox*(W/2-1.25),bz+oz*(W/2-1.25),y1_+2.32,.1,.14));fine(()=>ramp(1,ax+ox*(W/2+.2),az+oz*(W/2+.2),y0_-2.2,bx+ox*(W/2+.2),bz+oz*(W/2+.2),y1_-2.2,.5,.8))}}}
-    for(let q=940;q<10700;q+=240){let r=clrV(q,12);/* clear of the main stations over the ring crossing (09d6k) */if(Math.abs(r-2200)<84)r=r<2200?2116:2284;const y=skY(r);if(y<12||(k===1&&r<3320)||Math.abs(r-RINGS[1])<50||Math.abs(r-RINGS[2])<50)continue;const [px,pz]=P(r);if(nearEX(px,pz,10))continue;
+    for(let q=940;q<OW2E+4300;q+=240){let r=clrV(q,12);/* clear of the main stations over the ring crossing (09d6k) */if(Math.abs(r-2200)<84)r=r<2200?2116:2284;const y=skY(r);if(y<12||Math.abs(r-OW2E)<51||(k===1&&r<3320)||Math.abs(r-RINGS[1])<50||Math.abs(r-RINGS[2])<50)continue;const [px,pz]=P(r);if(nearEX(px,pz,10))continue;
       box(0,px,0,y-12,pz,2.9,14,.5,a);box(0,px,0,1.3,pz,3.6,17,.42,a);prism(0,px,y-12,y-5,pz,W*.85,14,.55,a);prism(4,px,y-13,y-12,pz,5,16,1,a)}}
   yield;// ---- ring expressways over the second (double deck, 34 m and 50 m: a robot on the roof of the air train passes below) and third ring (36 m): portal bents outside the decks, an off-ramp per side;
   // barriers and parapets 3.6 m high and sign gantries 18 m (under an upper deck as high as it leaves room): a person's 1.1 m and 5.5 m at the robot's scale ----
+  const SL2=[];// raised roads added after the plan: nothing is planned round them, a walker stands on them
   const xway=(R,decks)=>{const yt=decks[decks.length-1],y1=decks[0],Lr=y1/.08;for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1),L=Math.hypot(bx-ax,bz-az),ux=(bx-ax)/L,uz=(bz-az)/L,yaw=Math.atan2(ux,uz);
       let nx=uz,nz=-ux;if(nx*((ax+bx)/2-cx)+nz*((az+bz)/2-cz)<0){nx=-nx;nz=-nz}const g=WG[(i+1)%8],Ur=g.U.map((u,q)=>u-g.SU[q]/2-16+L/2).filter(t=>t-Lr>60&&t<L/2-70).sort((p,q)=>Math.abs(p-Lr-L*.15)-Math.abs(q-Lr-L*.15)),t0=(Ur[0]||L*.15+Lr)-Lr,P=(t,l)=>[ax+ux*t+nx*l,az+uz*t+nz*l];
-      OW2.ob.push([ax,az,bx,bz,40,0,yt+2]);for(const y of decks){strip(0,ax,az,bx,bz,y-4,y,28,.5);strip(14,ax,az,bx,bz,y,y+(i%2?.22:.2),26,.9);OW2.rd.push([ax,az,bx,bz,25,y,i%2?.22:.2]);
-        for(const e of[-1,1]){const seg=(ta,tb)=>{const [px,pz]=P(ta,e*13.4),[qx,qz]=P(tb,e*13.4);strip(7,px,pz,qx,qz,y,y+3.6,1.2,.6);fine(()=>{const [lx,lz]=P(ta,e*12.76),[mx,mz]=P(tb,e*12.76);strip(1,lx,lz,mx,mz,y+2.25,y+2.39,.1)})};
-          fine(()=>{for(let t=30;t<L-10;t+=60){const [lx,lz]=P(t,e*13.4),[hx,hz]=P(t,e*11.4);const g=y+Math.min(18,(decks.find(v=>v>y)||(i%2===0&&Math.abs(t-L/2)<48?58:1e9))-4.5-y);/* under a skyway they stay low */box(0,lx,y+3.6,g,lz,.5,.5,.6,yaw);box(0,hx,g-.4,g,hz,4.4,.6,.6,yaw);box(9,hx-nx*e*1.4,g-.55,g-.4,hz-nz*e*1.4,1.6,.8,1,yaw);(OW2.xl=OW2.xl||[]).push([hx-nx*e*1.4,hz-nz*e*1.4,g-.5,y+.22,-nx*e,-nz*e])}});if(e>0&&y===y1){seg(0,t0-16);seg(t0+2,L)}else seg(0,L);
-          fine(()=>{const [px,pz]=P(0,e*14.2),[qx,qz]=P(L,e*14.2);strip(1,px,pz,qx,qz,y-2.6,y-2,.4)})}}
-      for(let q=70;q<L-30;q+=140){const t=clrU(g,q-L/2,9)+L/2;if(Math.abs(t-t0)<40)continue;const [px,pz]=P(t,0);if(avLat(px,pz)<95||nearEX(px,pz,30))continue;
-        for(const e of[-1,1]){const [qx,qz]=P(t,e*17);box(0,qx,0,yt,qz,3,6,.5,yaw);box(0,qx,0,1.3,qz,4.2,8.4,.42,yaw)}for(const y of decks)box(0,px,y-7,y-4,pz,38,4,.55,yaw)}
-      const [qx,qz]=P(t0-7,23.6);box(0,qx,y1-4,y1,qz,19.2,14,.5,yaw);{const [ox,oz]=P(t0-7,12),[px,pz]=P(t0-7,34),[rx,rz]=P(t0,27),[sx,sz]=P(t0+Lr,27);OW2.ob.push([ox,oz,px,pz,16,0,y1+2],[rx,rz,sx,sz,18,0,y1+3])}box(14,qx,y1,y1+.25,qz,19.2,14,1.9,yaw);
-      const [rax,raz]=P(t0,27),[rbx,rbz]=P(t0+Lr,27),[pax,paz]=P(t0,33.2),[pbx,pbz]=P(t0+Lr-24,33.2),[pcx,pcz]=P(t0,20.8),[pdx,pdz]=P(t0+Lr-24,20.8),pe=y1*24/Lr;ramp(0,rax,raz,y1,rbx,rbz,0,12,3,.5);ramp(14,rax,raz,y1+.2,rbx,rbz,.36,11,.2,2.9);ramp(7,pax,paz,y1+3.6,pbx,pbz,pe+3.6,1,3.6,.6);ramp(7,pcx,pcz,y1+3.6,pdx,pdz,pe+3.6,1,3.6,.6);
-      for(let t=60;t<Lr-60;t+=110){const q=clrU(g,t0+t-L/2,5)+L/2,[px,pz]=P(q,27),h=y1*(1-(q-t0)/Lr)-3;if(h>3)box(0,px,0,h,pz,4,4,.5,yaw)}}};
+      // V368: every line of a deck runs to its own mitre at the bends (E: how far past the corner, at the distance l outside the middle), the pattern
+      // of the road bends with it (09d6h); an exit lane leaves the lower deck over XL metres, sheds it at the nose (tn) and goes on as the ramp
+      const E=l=>l*T8,XL=90,W2=6.7,l0=7.15,k0=(27-l0)/XL,sw=Math.hypot(1,k0),tn=t0-XL+(13.4-l0+6.2*sw)/k0,lx_=t=>l0+(t-t0+XL)*k0,PP=(m,ta,la,tb,lb,y0,y1,w,tone)=>{const [px,pz]=P(ta,la),[qx,qz]=P(tb,lb);strip(m,px,pz,qx,qz,y0,y1,w,tone)};
+      OW2.ob.push([ax,az,bx,bz,40,0,yt+2]);{const [px,pz]=P(-5.6,6.6),[qx,qz]=P(.5,6.6);for(const y of decks)SL2.push([px,pz,y+.2,qx,qz,y+.2,6.8])}
+      const Q=[];
+      // portals: every 140 m, one on each corner, one on either side of the avenue and of the exit
+      {const by=(y,low)=>y===y1?[y-7,y-4]:[y-3.9,y-.3]/* over a lower road the beam lies within the slab: full headroom for Slabshot */,beam=(t,l,yw,low)=>{const [px,pz]=P(t,0);for(const y of decks){const [b0,b1]=by(y,low);box(0,px,b0,b1,pz,l,4,.55,yw)}},leg=(t,l,yw)=>{const [qx,qz]=P(t,l);box(0,qx,0,yt,qz,3,6,.5,yw);box(0,qx,0,1.3,qz,4.2,8.4,.42,yw)};
+        const ox=(ax-cx)/Math.hypot(ax-cx,az-cz),oz=(az-cz)/Math.hypot(ax-cx,az-cz),yc=Math.atan2(-oz,ox),lc=17/Math.cos(PI/8);for(const y of decks){const [b0,b1]=by(y);box(0,ax,b0,b1,az,2*lc+4,4,.55,yc)}for(const e of[-1,1]){const qx=ax+ox*lc*e,qz=az+oz*lc*e;box(0,qx,0,yt,qz,3,6,.5,yc);box(0,qx,0,1.3,qz,4.2,8.4,.42,yc)}
+        const add=(q,m,low)=>{const t=clrU(g,q-L/2,9)+L/2;if(t>t0-XL+1&&t<t0+5||t<45||t>L-45||Q.some(v=>Math.abs(v-t)<m))return;const [px,pz]=P(t,0);if(avLat(px,pz)<75||nearEX(px,pz,30))return;Q.push(t);beam(t,38,yaw,low);for(const e of[-1,1])leg(t,e*17,yaw)};
+        for(const q of[L/2-80,L/2+80,t0-XL-6,t0+16])add(q,40);for(let q=70;q<L-30;q+=140)add(q,62,1)}
+      for(const y of decks){PP(0,-E(14),0,L+E(14),0,y-4,y,28,.5);{const h=y+(i%2?.22:.2),n=Math.ceil(L/500),a0=-E(13),l=(L+2*E(13))/n;for(let q=0;q<n;q++)PP(14,a0+q*l,0,a0+(q+1)*l,0,y,h,26,.9+32*((q===n-1?1:0)+(q===0?2:0)))}OW2.rd.push([ax,az,bx,bz,25,y,i%2?.22:.2]);
+        for(const e of[-1,1]){const ex=e>0&&y===y1,seg=(ta,tb)=>{const f=l=>[ta===0?-E(l):ta,tb===L?L+E(l):tb],[a,b]=f(e*13.4+.6);PP(7,a,e*13.4,b,e*13.4,y,y+3.6,1.2,.6);fine(()=>{const [a,b]=f(e*12.76+.05);PP(1,a,e*12.76,b,e*12.76,y+2.25,y+2.39,.1)})};
+          fine(()=>{for(let t=30;t<L-10;t+=60){const [lx,lz]=P(t,e*13.4),[hx,hz]=P(t,e*11.4),top=(decks.find(v=>v>y)||(i%2===0&&Math.abs(t-L/2)<48?58:1e9))-4.05-y;if(top<6||y<yt&&Q.some(v=>Math.abs(v-t)<4)||ex&&t>t0-XL-2&&t<tn+2)continue;/* none under a skyway, none where the exit opens, none through a beam of the deck above */const g=y+Math.min(18,top);box(0,lx,y+3.6,g,lz,.5,.5,.6,yaw);box(0,hx,g-.4,g,hz,4.4,.6,.6,yaw);box(9,hx-nx*e*1.4,g-.55,g-.4,hz-nz*e*1.4,1.6,.8,1,yaw);(OW2.xl=OW2.xl||[]).push([hx-nx*e*1.4,hz-nz*e*1.4,g-.5,y+.22,-nx*e,-nz*e])}});if(ex){seg(0,t0-XL);seg(tn,L)}else seg(0,L);
+          fine(()=>{const l=e*14.2+.2;PP(1,-E(l),e*14.2,L+E(l),e*14.2,y-2.6,y-2,.4)})}}
+      // the exit: slab, road, parapets (none on the side of the lane it leaves until the nose), columns under its middle line in the parking strip
+      const lb=lx_(tn),yx=y1-3;PP(0,t0-XL,l0,t0+.7,27.15,yx,y1,2*W2,.5);PP(14,t0-XL,l0,t0+.5,27.1,y1-.1,y1+.17,9.9,.9);PP(14,t0-XL,13.5,tn,13.5,y1-.1,y1+.15,1.2,1.9);
+      PP(7,t0-XL,l0+6.2*sw,t0+.6,27+6.2*sw+.13,y1,y1+3.6,1,.6);PP(7,tn,13.4,t0+.6,27-6.2*sw+.13,y1,y1+3.6,1,.6);
+      {const [ox,oz]=P(t0-7,12),[px,pz]=P(t0-7,34),[rx,rz]=P(t0,27),[sx,sz]=P(t0+Lr,27);OW2.ob.push([ox,oz,px,pz,16,0,y1+2],[rx,rz,sx,sz,18,0,y1+3]);const [ux_,uz_]=P(t0-XL,l0);SL2.push([ux_,uz_,y1+.17,rx,rz,y1+.17,5.7],[rx,rz,y1+.2,sx,sz,.36,5.7])}
+      const [rax,raz]=P(t0,27),[rbx,rbz]=P(t0+Lr,27),pe=y1*24/Lr;ramp(0,rax,raz,y1,rbx,rbz,0,2*W2,3,.5);ramp(14,rax,raz,y1+.2,rbx,rbz,.36,9.9,.2,.9);
+      for(const l of[33.2,20.8]){const [pax,paz]=P(t0,l),[pbx,pbz]=P(t0+Lr-24,l),[pcx,pcz]=P(t0+Lr,l);ramp(7,pax,paz,y1+3.6,pbx,pbz,pe+3.6,1,3.6,.6);ramp(7,pbx,pbz,pe+3.6,pcx,pcz,1.2,1,3.6,.6)}
+      const pil=(t,l,h)=>{if(h>3){const [px,pz]=P(t,l);box(0,px,0,h+.2,pz,2.8,5,.5,yaw)}};{const t=clrU(g,t0-8-L/2,5)+L/2;if(t<t0-1&&t>t0-40)pil(t,lx_(t),yx)}
+      for(let t=60;t<Lr-60;t+=110){const q=clrU(g,t0+t-L/2,5)+L/2;pil(q,28,y1*(1-(q-t0)/Lr)-3)}}};
   xway(RINGS[1],[34,50]);xway(RINGS[2],[36]);
   yield;// ---- the canal: water between low quay walls with a line of light; it passes under the streets, whose parapets are the walls at its ends ----
   {const jc=VR.indexOf(2),v=VL[jc];for(const g of WG){const e=seam(v),on=new Set(SE.filter(q=>!q.off&&q.g===g&&q.l==='u'&&q.j===jc).map(q=>q.i)),X=g.U.map((u,i)=>[u,g.SU[i]/2+3,i]).filter(([,,i])=>i===g.c0||on.has(i));X.unshift([-e-14,0]);X.push([e+14,0]);
@@ -323,10 +339,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   for(let n=0;n<900;n++){const r=rr(CITY+300,OW2H*1.35),a=rnd()*2*PI,x=cx+Math.sin(a)*r,z=cz+Math.cos(a)*r,u=rnd(),k=u<.5?'ruin':u<.68?'plant':u<.8?'reactor':u<.9?'mast':'free';
     const w=k==='ruin'?rr(60,160):k==='plant'?rr(60,140):k==='reactor'?rr(40,80):k==='mast'?24:150,d=k==='plant'?rr(40,90):w,R=Math.hypot(w,d)/2+(k==='plant'?40:k==='reactor'?w*.6:0);
     if(Math.abs(x-cx)>OW2H-150-R||Math.abs(z-cz)>OW2H-150-R||onAv(x,z,R+20)||inShaft(x,z,R)||nearEX(x,z,R)||BR.some(B=>segD(x,z,B.ax,B.az,B.bx,B.bz)<R+20)||!fok(x,z,R))continue;
-    lot({kind:k,zone:'fr',x,z,w,d,yaw:k==='plant'?rnd()*PI:0,base:0,hMin:k==='mast'?80:10,hMax:k==='mast'?rr(80,200):120})}
-  // the open ground past the city: 192 m platforms on the world's 24 m grid
-  for(let x=x0+96;x<x0+2*OW2H-96;x+=192)for(let z=z0+96;z<z0+2*OW2H-96;z+=192){if(octR(x,z)<CITY+150)continue;let ok=true;
-    for(let a=-2;a<=2&&ok;a++)for(let b=-2;b<=2&&ok;b++){const px=x+a*45,pz=z+b*45;if(onAv(px,pz,6)||inShaft(px,pz,0)||nearEX(px,pz,0))ok=false}if(ok)OW2.blk.push([x,z,0,192,192,0])}
+    if(k==='plant'||k==='mast')rnd()/* nothing stands there any more: the sea (09d6l); the draws stay */}
   // a dark shoulder over the plateau top, seen only in the narrow strips the platforms leave beside the avenue lanes
   ogon(8,cx,TOP,TOP+.2,cz,2*AP[2]-1,.9);
   // the plaza floor itself: 48 m platforms of the same ground modules, clear of the avenue lanes
@@ -341,28 +354,28 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
     mark=(x,z,r,f)=>{for(let i=Math.max(0,ci(x-r));i<=Math.min(NG-1,ci(x+r));i++)for(let j=Math.max(0,cj(z-r));j<=Math.min(NG-1,cj(z+r));j++)if(!M[i*NG+j]&&f(x0+12+i*24,z0+12+j*24))M[i*NG+j]=1};
     for(const [bx,bz,a,w,d,y] of OW2.blk){if(y>1)continue;const c=Math.cos(a),s=Math.sin(a);mark(bx,bz,Math.hypot(w,d)/2,(x,z)=>{const dx=x-bx,dz=z-bz;const m=a?17:11.9;return Math.abs(dx*c-dz*s)<w/2-m&&Math.abs(dx*s+dz*c)<d/2-m})}
     for(const [ax,az,bx,bz,w,y] of OW2.rd){if(y>1)continue;const L=Math.hypot(bx-ax,bz-az),n=Math.ceil(L/200),r=w/2-17;if(r<=0)continue;for(let k=0;k<n;k++){const sx=lerp(ax,bx,k/n),sz=lerp(az,bz,k/n),ex=lerp(ax,bx,(k+1)/n),ez=lerp(az,bz,(k+1)/n);mark((sx+ex)/2,(sz+ez)/2,L/n/2+r,(x,z)=>segD(x,z,sx,sz,ex,ez)<r)}}
-    for(let i=0;i<NG;i++)for(let j=0;j<NG;j++){if(M[i*NG+j])continue;const x=x0+12+i*24,z=z0+12+j*24;if(octR(x,z)<OW2.stair[2]-12||inShaft(x,z,12)||nearEX(x,z,0))continue;M[i*NG+j]=2}
+    for(let i=0;i<NG;i++)for(let j=0;j<NG;j++){if(M[i*NG+j])continue;const x=x0+12+i*24,z=z0+12+j*24;if(octR(x,z)<OW2.stair[2]-12||inShaft(x,z,12)||nearEX(x,z,0))continue;if(octR(x,z)>8555)continue;/* the quay */M[i*NG+j]=2}
     // kept as the mask itself (2 = a sunk tile): 09d2 walks the cells around the camera
     OW2.gm=M;OW2.gN=NG;let g=0;for(const v of M)g+=v===2;OW2.gapStat=[g,Math.round(performance.now()-t0)]}
   OW2.bh=new Map();OW2.blk.forEach(([x,z,a,w,d],k)=>{const r=Math.hypot(w,d)/2;for(let i=Math.floor((x-r)/300);i<=Math.floor((x+r)/300);i++)for(let j=Math.floor((z-r)/300);j<=Math.floor((z+r)/300);j++){const q=i*100000+j;if(!OW2.bh.has(q))OW2.bh.set(q,[]);OW2.bh.get(q).push(k)}});
   yield;// ---- sub-level: the energon mine cavern under the whole deck ----
-  for(let i=0;i<10;i++)for(let j=0;j<10;j++)box(13,x0+(i+.5)*2500,-260,-240,z0+(j+.5)*2500,2500,2500,.3);
-  for(let i=0;i<NT;i++)for(let j=0;j<NT;j++){const x=x0+(i+rr(.3,.7))*T,z=z0+(j+rr(.3,.7))*T;if(inShaft(x,z,10))continue;
+  for(let i=0;i<10;i++)for(let j=0;j<10;j++)if(octR(clamp(cx,x0+i*2500,x0+(i+1)*2500),clamp(cz,z0+j*2500,z0+(j+1)*2500))<E8)box(13,x0+(i+.5)*2500,-260,-240,z0+(j+.5)*2500,2500,2500,.3);
+  for(let i=0;i<NT;i++)for(let j=0;j<NT;j++){const x=x0+(i+rr(.3,.7))*T,z=z0+(j+rr(.3,.7))*T;if(inShaft(x,z,10)||octR(x,z)>E8-20)continue;
     prism(0,x,-240,-20,z,16,16,.5);prism(4,x,-34,-28,z,24,24,1);prism(0,x,-240,-232,z,24,24,.45);
     if(rnd()<.35)fine(()=>{for(let q=0;q<5;q++){const s=rr(3,9);box(rnd()<.8?1:2,x+rr(-60,60),-240,-240+s,z+rr(-60,60),s*.6,s*.6,1,rnd()*PI,rr(-.4,.4))}})}
-  fine(()=>{for(let k=1;k<25;k+=2){const o=x0+k*1000;for(const e of[-1.5,1.5]){strip(0,o+e,z0,o+e,z0+2*OW2H,-240,-239,.5,.4);strip(0,x0,o+e,x0+2*OW2H,o+e,-240,-239,.5,.4)}strip(1,o,z0,o,z0+2*OW2H,-239.9,-239.7,.6)}});
+  fine(()=>{for(let k=1;k<25;k+=2){const o=x0+k*1000,D=Math.abs(o-cx),h=Math.min(E8,E8*Math.SQRT2-D)-6;if(D>E8)continue;for(const e of[-1.5,1.5]){strip(0,o+e,cz-h,o+e,cz+h,-240,-239,.5,.4);strip(0,cx-h,o-cx+cz+e,cx+h,o-cx+cz+e,-240,-239,.5,.4)}strip(1,o,cz-h,o,cz+h,-239.9,-239.7,.6)}});
   yield;// ---- central plaza on the acropolis: sunburst inlay and gilded octagon lines ----
   for(let k=0;k<16;k++){const a=k*PI/8;strip(4,cx+Math.sin(a)*40,cz+Math.cos(a)*40,cx+Math.sin(a)*640,cz+Math.cos(a)*640,TOP+.7,TOP+.95,k%2?2:4)}
   for(const R of[200,420,640])for(let i=0;i<8;i++){const [ax,az]=octP(R,i),[bx,bz]=octP(R,i+1);strip(R===640?4:2,ax,az,bx,bz,TOP+.7,TOP+.95,R===640?6:1.6)}
   yield;// ---- landmark parcels ----
   for(const [x,z,r] of ARN)lot({kind:'arena',zone:'core',x,z,r,w:2*r+260,d:2*r+260,yaw:0,base:0,hMin:64,hMax:72});
   for(const [x,z,a] of GATES)lot({kind:'gate',zone:'core',x,z,w:190,d:26,yaw:a,base:0,hMin:188,hMax:190});
-  lot({kind:'tether',zone:'core',x:TX,z:TZ,w:300,d:300,yaw:0,base:0,hMin:1500,hMax:1510});
   for(const sx of[-1,1])for(const sz of[-1,1]){const e=sx>0&&sz>0?84:0;/* beside the grand avenue, not in it */lot({kind:'obelisk',zone:'core',x:cx+sx*470+e,z:cz+sz*470-e,w:30,d:30,yaw:0,base:TOP,hMin:150,hMax:150})}
   OW2.BR=BR;yield*ow2BldPlan({octR,avLat,inShaft,nearEX,DIS,wedge,VL,SV,VR,WG});yield;
   // the plaza wall: four petals over the four ramp avenues, which pass through their gates
   OW2.pw=pwAdd(G,[0,1,2,3].map(k=>({x:cx,y:TOP+1.1,z:cz,a:k*PI/2})));
-  yield;bcBuild(G);gavBuild(G);yield*twBuild(G);yield;yield*sgBuild(G);yield;yield*stBuild(G,{octR,inShaft,nearEX});yield;airBuild(G);
+  yield;bcBuild(G);gavBuild(G);yield*twBuild(G);yield;yield*sgBuild(G);yield;yield*stBuild(G,{octR,inShaft,nearEX});yield;airBuild(G);seaBuild(G,K,WG,seam);/* where the city ends (09d6l) */
+  OW2.sl.push(...SL2);
   OW2.stat={map:K.flush(),lots:OW2.lots.length,blocks:nb,bridges:BR.length,decks:DIS.filter(D=>D.E).length};G.visible=false;
   // the bloom pass draws everything with one override material: in three r128 an instanced mesh without per-instance colour then reuses
   // a program built for one with it and throws; a white instance colour on every instanced mesh keeps them all on the same program
@@ -384,7 +397,7 @@ function ow2Cam(dt,S=OW2.sp,B=null){let jx=joy.x,jy=joy.y;if(KB.l)jx-=1;if(KB.r)
   const ky=1-Math.exp(-16*dt);camYawV=lerpAng(camYawV,camYaw,ky);camPitchV=lerp(camPitchV,camPitch,ky);
   const fx=-Math.sin(camYawV),fz=-Math.cos(camYawV),rx=-fz,rz=fx,v=300;
   S.x+=(rx*jx-fx*jy)*v*dt;S.z+=(rz*jx-fz*jy)*v*dt;S.y+=((OW2.upK||OW2.upB?1:0)-(KB.boost||OW2.dnB?1:0))*200*dt;
-  if(B){S.x=clamp(S.x,B[0],B[1]);S.z=clamp(S.z,B[2],B[3]);S.y=clamp(S.y,1,1800)}else{const E=OW2H+400;S.x=clamp(S.x,OW2X-E,OW2X+E);S.z=clamp(S.z,OW2Z-E,OW2Z+E);S.y=clamp(S.y,-236,1800)}
+  if(B){S.x=clamp(S.x,B[0],B[1]);S.z=clamp(S.z,B[2],B[3]);S.y=clamp(S.y,1,1800)}else{seaCam(S);S.y=clamp(S.y,-236,1800)}
   const cp=Math.cos(camPitchV);camera.position.set(S.x,S.y,S.z);camera.lookAt(S.x-Math.sin(camYawV)*cp,S.y-Math.sin(camPitchV),S.z-Math.cos(camYawV)*cp);
   if(Math.abs(camera.fov-60)>.05){camera.fov=60;camera.updateProjectionMatrix()}if(OW2.sky){OW2.sky.position.copy(camera.position);OW2.sky.scale.setScalar(camera.far*.9/4000)}if(B)skyDome.position.copy(camera.position)/* map 1 */}
 addEventListener('keydown',e=>{if(e.code==='Space')OW2.upK=1});addEventListener('keyup',e=>{if(e.code==='Space')OW2.upK=0});

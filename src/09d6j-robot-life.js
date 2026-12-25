@@ -70,13 +70,15 @@ function*prPlan(q){const t0=performance.now(),D=bcData(),T=RLF.T,P=RLF.P,K={};le
       if(m){made+=m;const k=key(x,z);if(!CH.has(k))CH.set(k,[]);CH.get(k).push([x,z])}}}
   // ---- yards of industrial blocks: rows of containers, tanks, cover; parks: the gears in the middle ----
   let nb=0;for(const C of OW2.cells){const zn=C.t,X=C.x,Z=C.z,A=C.a,W=C.w,H=C.d,o=q.octR(X,Z);if(zn!=='ind'&&zn!=='park'||C.y>1||W<60||H<60||C.seam||C.lift||C.E>0||o>8600||o<OW2.stair[2])continue;if(++nb%10===0)yield;
-    const c=Math.cos(A),s=Math.sin(A),IW=(u,v)=>[X+u*c+v*s,Z-u*s+v*c],O=about(X,Z,Math.hypot(W,H)/2,9.9),
+    sd=(Math.abs(Math.round(X-OW2X)*7919+Math.round(Z)*104729)%2147483600)+1;/* every yard draws from its own place: changes elsewhere do not move it */const c=Math.cos(A),s=Math.sin(A),IW=(u,v)=>[X+u*c+v*s,Z-u*s+v*c],O=about(X,Z,Math.hypot(W,H)/2,9.9),
       lay1=(n,x,z,a,g=0)=>{const t=T[K[n]],b=box(x,z,a,t.w+g,t.d+g),C=Math.cos(a),S=Math.sin(a);set(n,x-(t.ox*C+t.oz*S),z-(-t.ox*S+t.oz*C),a);keep(b,x,z);O.push(b)};
     if(zn==='park'){if(K.b288!==undefined&&rnd()<.6&&free(O,X,Z,A,26,26,8,8))lay1('b288',X,Z,A,8);continue}
     // a group of n like pieces in a row (pitch p, piece w x d), its long side along the block; nearest to the middle of the yard first
-    const group=(n,k,p,gap)=>{const t=T[K[n]];if(!t)return false;for(const m of k)for(const tu of[0,1]){const w=t.w,d=p*(m-1)+t.d,hu=(tu?d:w)/2,hv=(tu?w:d)/2,a=A+tu*PI/2,mu=W/2-21-hu,mv=H/2-21-hv;if(mu<0||mv<0)continue;const C=[];
-        for(let u=-Math.floor(mu/8);u*8<=mu;u++)for(let v=-Math.floor(mv/8);v*8<=mv;v++)C.push([u*8,v*8]);C.sort((e,f)=>Math.hypot(...e)-Math.hypot(...f));
+    const group=(n,k,p,gap,au=0,av=0)=>{const t=T[K[n]];if(!t)return false;for(const m of k)for(const tu of[0,1]){const w=t.w,d=p*(m-1)+t.d,hu=(tu?d:w)/2,hv=(tu?w:d)/2,a=A+tu*PI/2,mu=W/2-21-hu,mv=H/2-21-hv;if(mu<0||mv<0)continue;const C=[];
+        for(let u=-Math.floor(mu/8);u*8<=mu;u++)for(let v=-Math.floor(mv/8);v*8<=mv;v++)C.push([u*8,v*8]);C.sort((e,f)=>Math.hypot(e[0]-au,e[1]-av)-Math.hypot(f[0]-au,f[1]-av));
         for(const [u,v] of C){const [x,z]=IW(u,v);if(!free(O,x,z,a,w,d,gap,9))continue;const ca=Math.cos(a),sa=Math.sin(a);for(let i=0;i<m;i++){const o=(i-(m-1)/2)*p;lay1(n,x+o*sa,z+o*ca,a)}return true}}return false};
+    // a plant: two to four groups, the first in the middle of the yard, the others about
+    if(C.big){const L=[['b287',[4,3,2],10.7],['b284',[1],0],['b287',[3,2],10.7],['b289',[1],0]],n=2+Math.floor(rnd()*3);if(rnd()<.4)L.unshift(...L.splice(1,1));L.push(['b287',[2,1],10.7],['b284',[1],0]);let m=0;for(const e of L)if(m<n&&group(...e,14,m?(rnd()-.5)*W*.6:0,m?(rnd()-.5)*H*.6:0))m++;continue}
     const r=rnd();if(r<.75)group('b287',r<.35?[4,3,2]:[3,2],10.7,14);if(r<.3||r>.75)group('b284',[1],0,14);if(rnd()<.3)group('b289',[1],0,14)}
   P.forEach((p,i)=>{const k=Math.floor(p.x/300)*100000+Math.floor(p.z/300);if(!RLF.H.has(k))RLF.H.set(k,[]);RLF.H.get(k).push(i)});
   RLF.stat={all:P.length,by:T.map(t=>t.bl+':'+t.n).join(' '),lampsOff:RLF.off||0,ms:Math.round(performance.now()-t0)}}

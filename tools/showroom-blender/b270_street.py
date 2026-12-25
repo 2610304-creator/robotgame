@@ -256,7 +256,7 @@ def b271(b):
         with b.at((0,0,-17)):
             for i,(a,c) in enumerate(PX):
                 bx(b,'conc',c-a,12.2-F,1.4,(a+c)/2,F,-.7,'flr')
-                if not LO:e=0 if i in(0,4) else .12;bx(b,'steel',c-a+2*e,1.5,1.6,(a+c)/2,F,-.75,'flrt')
+                if not LO:e=.07 if i in(0,4) else .12;bx(b,'steel',c-a+2*e,1.5,1.6,(a+c)/2,F,-.75,'flrt')
             if LO:
                 for a,c,p in((-22.3,-11.8,1.9),(-10.2,1.8,.7),(14.4,22.3,3.2)):room(b,a,c,p,9.8,0,4,1,R);quad4(b,'dark',[(a,F,.1),(c,F,.1),(c,12.2,.1),(a,12.2,.1)],(0,0,-1))
                 bx(b,'glowA',11,.9,.1,-4.2,8.6,-.1,'f');bx(b,'glowA',8,.5,.1,-17,9,-.1,'f');bx(b,'dark',47,2.4,.5,0,9.9,-.25,'fu')
@@ -325,7 +325,7 @@ def b271(b):
                 wallg(b,'panel',-17,17,F,35.6,H,st=7.,dp=.7,R=R)
                 for x in(-15.9,-5.2,5.2,15.9):
                     bx(b,'conc',1.4 if abs(x)<9 else 2.2,35.6-F,.9,x,F,-.45,'flr')
-                for y in Y[:2]:bx(b,'steel',34,.5,.55,0,y-.5,-.27,'futlr')
+                for y in Y[:2]:bx(b,'steel',33.1,.5,.55,0,y-.5,-.27,'futlr')
                 if LO:continue
                 if s>0:
                     bx(b,'steel',7.6,9.3,.3,10.4,F,-.15,'flrt');bx(b,'red',6.6,8.6,.12,10.4,F,-.36,'flrt')

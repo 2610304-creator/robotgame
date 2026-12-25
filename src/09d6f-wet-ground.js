@@ -45,6 +45,7 @@ function wetMat(src,o){const m=src.clone(),f=src.onBeforeCompile,ck=src.customPr
     #endif
     vWG=vec3(modelMatrix[3].x-${OW2X}.,modelMatrix[3].y,modelMatrix[3].z)+mat3(modelMatrix)*wq.xyz;vWU=wn;vWL=position.y;vWY=vec3(position.xz,wq.y+modelMatrix[3].y-position.y);}`);
     stUse(s);if(o.yard)flUse(s);s.fragmentShader=WET_FN+ST_FN+(o.yard?FL_FN+FL_YARD:'')+s.fragmentShader.replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
+    ${o.yard===1?'diffuseColor.rgb*=mix(1.,mix(.3,1.,smoothstep(.2,2.4,vWL)),1.-smoothstep(.3,.6,abs(normalize(vWU).y)));/* a wall and the edge of the slab darken towards the ground */':''}
     float wetK=smoothstep(.75,.95,normalize(vWU).y)*step(dot(vWG.xz,vWG.xz),2.5e8)${o.low?`*(1.-smoothstep(${o.low.toFixed(1)},${(o.low+.5).toFixed(1)},vWL))`:''};
     ${o.yard?`float yfp=max(fwidth(vWG.x),fwidth(vWG.z));${o.yard===1?'wetK*=smoothstep(.96,.985,normalize(vWU).y)*(abs(vWY.z)<3.||abs(vWY.z-64.)<3.||abs(vWY.z-96.)<3.?1.:0.);':''}if(wetK>0.)flYard(${o.yard===2?'vWG.xz':'vWY.xy'},vWG.xz,max(yfp,.004));`:''}
     ${o.fl?`{vec3 wv=vWG-(cameraPosition-vec3(${OW2X}.,0.,0.));float wd=length(wv);wv/=wd;vec3 wu=normalize(vWU);

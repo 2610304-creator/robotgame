@@ -218,7 +218,7 @@ function update(dt){
   if(CB.on)cbThink(dt);
   trMove(dt);
   for(const F of FIGHTERS)if(!(G.free&&!F.isPlayer))stepFighter(F,dt);
-  trStand(dt);
+  trStand(dt);seaMove(dt);
   for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}
   // all active robots gently push one another apart
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
