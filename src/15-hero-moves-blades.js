@@ -85,15 +85,15 @@ const SMV={
   limb: {d:.6, a:.24,b:.42,s:-1,reach:3.0,hy:1.1,r:1.9,pow:18,dmg:52,kind:'heavy',react:'side',lunge:10,limb:1},
   airSlam:{d:.7,a:99,b:.6,s:-1,reach:2.6,hy:.6,r:5.2,pow:40,dmg:120,kind:'down',react:'push',lunge:0,aoe:1,air:1},
   cleave:{d:1.1,a:.5, b:.86,s:-1,reach:2.7,hy:2.5,r:2.5,pow:42,dmg:170,kind:'down',react:'cleave',lunge:6,exec:1,leap:9}};
-function resolveSM(mv,O){if(mv==='cleave'&&!(O&&O.P.hp<=O.S.hp*.5))return 'slashDown';return mv}
+function resolveSM(mv,O){if(mv==='cleave'&&!(O&&O.P.hp<=balExec(O)))return 'slashDown';return mv}
 function startSword(F){F.tgtForce=true;const P=F.P;if(P.K<.9||P.mode!=='robot')return;if(!enUse(F,1.5))return;const O=opp(F),s=F.H.HSC,d=O?Math.hypot(O.P.pos.x-P.pos.x,O.P.pos.z-P.pos.z)/s:99;
   if(P.pos.y>(P.gy||0)+1.2){if(!P.blade){P.blade=true;bladeSfx(1)}P.state='atkS';P.chain=['airSlam'];P.step=0;P.mv='airSlam';P.st=0;P.hitDone=false;P.queued=false;P.pin=null;P.slamT=0;P.vy=Math.max(P.vy,6);steerFace(F);P.ms=1;try{sfx.swing()}catch(e){}return}
   const around=opponentsOf(F).filter(T=>T.P.hp>0&&Math.hypot(T.P.pos.x-P.pos.x,T.P.pos.z-P.pos.z)<5.4*s).length;let ch;
   if(around>=2)ch=['sweep','slashDown'];
-  else if(O&&O.P.hp<=O.S.hp*.5&&d<5)ch=['slashR','cleave'];
+  else if(O&&O.P.hp<=balExec(O)&&d<5)ch=['slashR','cleave'];
   else if(O&&(O.P.state==='down'||O.P.state==='getup'))ch=['slashDown'];
   else if(d>4.6)ch=Math.random()<.6?['heart']:['slashDown','slashR'];
-  else{const C=[['slashR','slashL','heart'],['slashR','limb','slashDown'],['slashL','slashR','limb','cleave'],['limb','slashL','heart']];ch=C[Math.random()*C.length|0].slice()}
+  else{const C=[['slashR','slashL','heart'],['slashR','limb','slashDown'],['slashL','slashR','limb','cleave'],['limb','slashL','heart']];ch=C[hldTry(F,'skew',null,1)?Math.random()<.5?0:3:Math.random()*C.length|0].slice()}/* the hold is ready again: a chain that ends in the thrust */
   if(!P.blade){P.blade=true;bladeSfx(1)}P.bladeT=3.2;
   P.state='atkS';P.chain=ch;P.step=0;P.mv=resolveSM(ch[0],O);P.st=0;P.hitDone=false;P.queued=false;P.leapt=false;P.pin=null;steerFace(F);atkSide(F);try{sfx.swing()}catch(e){}}
 const _bt=new V3();
@@ -121,7 +121,7 @@ function updSword(F,dt){const P=F.P,s=F.H.HSC,M=SMV[P.mv],O=opp(F),f=fwd(F),inp=
       else hitIt=swordReach(F,M,T,f);
       if(!hitIt)continue;P.hitSet.add(T);
       if(M.limb&&canSever(T)){const LB=limbState(T),armOk=!LB.arm1.cut||!LB['arm-1'].cut,arm=armOk&&Math.random()<.5;limbHit(F,T,new V3(tp.pos.x,tp.pos.y+(arm?2.8:.9)*ts,tp.pos.z),f,999,{force:1,arm,low:!arm,blade:1})}
-      let dmg=M.dmg;if(M.exec&&tp.hp<=T.S.hp*.5)dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
+      let dmg=M.dmg;if(M.exec&&tp.hp<=balExec(T))dmg=tp.hp/(T.S.def*(F.S.atk||1))+3;
       const bl=M.blk&&segBlocked(T,{x:P.pos.x,y:cy,z:P.pos.z},{x:tp.pos.x,y:cy,z:tp.pos.z});
       if(damage(F,T,dmg,dir,bl?'block':M.kind,cx,cy,cz,P.mv==='slashDown'&&(tp.state==='down'||tp.state==='getup')&&!tp.thr?'stomp':M.react)){any=true;if(tp.hp<=0&&(M.exec||((P.mv==='slashR'||P.mv==='slashL'||P.mv==='sweep')&&Math.random()<.6)))bisect(T,dir,!M.exec||Math.random()<.35);else if(M.pin&&tp.hp>0&&!P.pin){P.pin=T;P.pk=1;try{clank(700,0,.15);clank(320,.05,.15)}catch(e){}}}}
     if(!P.swFx&&u>=M.a){P.swFx=true;strike(cx,cy,cz,M.r*s,f.x,f.z,M.pow,M.kind==='down'?9:4);burst(cx,cy,cz,10,12,.9);bladeSfx(2);if(M.leap)puff(cx,P.pos.y+.3,cz,14,7,1.5)}

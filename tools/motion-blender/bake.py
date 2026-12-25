@@ -96,6 +96,8 @@ def main():
         C, k = clips.make('mixer' if skel == 'mixer' else 'base', ty)
         if skel == 'base_g': C = {n: c for n, c in C.items() if n in ('land', 'idle', 'fight', 'climb', 'mantle') or n.startswith('gun')}  # where the mass-production units differ from Chugo
         res.setdefault(skel, {})
+        for n in only:
+            if n not in C: res[skel].pop(n, None)     # named but no longer made: gone
         for name, c in C.items():
             if only and name not in only: continue
             res[skel][name] = bake_clip(ob, c, k)

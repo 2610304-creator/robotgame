@@ -61,5 +61,5 @@ const ARENA_G=(()=>{const G0=new THREE.Group();G0.visible=false;scene.add(G0);le
   return G0})();
 for(let k=0;k<18;k++){const a=k/18*PI*2+.25,d=45+(k%3)*12;addProp(k%3,FC.x+Math.cos(a)*d,FC.z+Math.sin(a)*d)}
 function setArena(on){ARENA_G.visible=on;for(const F of Object.values(ALL)){const H=F.H;if(H.HSC0===undefined){H.HSC0=H.HSC;F.S0=F.S}const k=on?MSCALE:1;H.HSC=H.HSC0*k;
-  F.S=Object.assign({},F.S0,{run:F.S0.run*k,walk:F.S0.walk*k,jump:F.S0.jump*Math.sqrt(k),carMax:F.S0.carMax*k,boost:F.S0.boost*k})}}
+  F.S=Object.assign({},F.S0,{run:F.S0.run*k,walk:F.S0.walk*k,jump:F.S0.jump*Math.sqrt(k),carMax:F.S0.carMax*k,boost:F.S0.boost*k},on?F.bal:F.bal=null)}}
 

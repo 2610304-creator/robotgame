@@ -35,9 +35,9 @@ function readPlayer(F){const i=F.inp;if((OW2.on&&!OW2W.on)||(M1S.on&&F===FIGHTER
 function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i.j=i.t=i.s=0;i.ah=false;i.boost=false;a.gT=(a.gT||0)-dt;i.bh=a.gT>0;
   if(G.state!=='fight'||P.hp<=0||(P.armLost>1&&P.legLost>1)){i.x=i.z=i.mag=0;return}
   const dx=O.P.pos.x-P.pos.x,dz=O.P.pos.z-P.pos.z,d=Math.hypot(dx,dz)||1,ux=dx/d,uz=dz/d,s=F.H.HSC;
-  let rank=0,foes=null;if(O.isPlayer){foes=FIGHTERS.filter(E=>E!==O&&E.P.hp>0&&E.H.root.visible&&E.P.pos.z<50000);if(foes.length>2){foes.sort((p,q)=>p.P.pos.distanceTo(O.P.pos)-q.P.pos.distanceTo(O.P.pos));rank=foes.indexOf(F)}}
+  let rank=0,foes=null;if(O.isPlayer){foes=FIGHTERS.filter(E=>E!==O&&E.P.hp>0&&E.H.root.visible&&E.P.pos.z<50000);if(foes.length>1){foes.sort((p,q)=>p.P.pos.distanceTo(O.P.pos)-q.P.pos.distanceTo(O.P.pos));rank=foes.indexOf(F)}}
   // squad roles: cannon units hold back and shoot, melee units close in
-  a.wait=false;a.ranged=F.kit==='speed'&&F.type!=='speed'&&F.S.fight==='ranged';
+  a.wait=false;const gun=F.S.fight==='ranged'&&!(G.squadBattle&&foes&&foes.length<2);a.ranged=F.kit==='speed'&&F.type!=='speed'&&gun;/* the last one left does not run from him but fights */
   if(a.ranged&&P.mode==='car'){i.x=ux;i.z=uz;i.mag=d>30?1:0;if(P.K<.05&&d<36)i.t=1;return}
   if(P.mode==='car'){i.x=ux;i.z=uz;i.mag=1;i.boost=d>25;if(d<18&&P.K<.05)i.t=1;return}
   if(d>(F.isPlayer?22:50)&&P.state==='move'&&Math.random()<dt*(F.isPlayer?1:.6)){i.t=1;return}/* the CPU hero of the film scene drives at them (18b) */
@@ -47,10 +47,13 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
   else{mx=-uz*a.strafe+ux*.25;mz=ux*a.strafe+uz*.25}
   if(a.ranged){const want=((SQT.cov?14:20)+rank*1.5)*s,r=d<want-4*s?-1:d>want+4*s?1:0;mx=ux*r;mz=uz*r}
   if(foes)for(const E of foes)if(E!==F){const ex=P.pos.x-E.P.pos.x,ez=P.pos.z-E.P.pos.z,ed=Math.hypot(ex,ez),R0=(a.ranged?7:5)*s;if(ed<R0&&ed>.01){const k=(1-ed/R0)*1.6;mx+=ex/ed*k;mz+=ez/ed*k}}
-  const m=Math.hypot(mx,mz);i.x=m?mx/m:0;i.z=m?mz/m:0;i.mag=m?(a.ranged?Math.min(1,m):1):0;
+  // not his turn: he stands off at one side of the hero, in front of him, and waits (squadTurn)
+  const fl=!a.ranged&&O.isPlayer&&a.fl&&SQT.e&&SQT.e!==F&&P.state==='move'&&!(P.psT>time)&&d<30*s;let slow=1;
+  if(fl){const e=SQT.e.P.pos,b=Math.atan2(e.x-O.P.pos.x,e.z-O.P.pos.z)+a.fl*1.2,x=O.P.pos.x+Math.sin(b)*7.6*s-P.pos.x,z=O.P.pos.z+Math.cos(b)*7.6*s-P.pos.z,l=Math.hypot(x,z);if(l<1.2*s)mx=mz=0;else{mx=x/l;mz=z/l;slow=l<5*s?.6:1}if(d<4.6*s){mx-=ux*1.2;mz-=uz*1.2}}
+  const m=Math.hypot(mx,mz);i.x=m?mx/m:0;i.z=m?mz/m:0;i.mag=m?(a.ranged?Math.min(1,m):slow):0;
   a.think-=dt;
   if(a.think<=0){a.think=.435+Math.random()*.52;if(Math.random()<.18)a.strafe=-a.strafe;
-    a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(F.type==='speed'||F.S.fight==='melee'?'approach':(d>9&&Math.random()<.55?'kite':'approach')):'approach';
+    a.mode=O.P.state==='ult'?'circle':F.kit==='speed'?(F.type==='speed'||!gun?'approach':(d>9&&Math.random()<.55?'kite':'approach')):'approach';
     if(!a.wait&&F.kit==='mixer'&&P.ucd<=0&&P.state==='move'&&d<30&&d>6&&Math.random()<.12){i.s=1;return}
     if(F.type==='speed'){// guns from afar, blades close by
       const w=d<9?'blade':d>15?'gun':'';if(w&&!P[w]&&P.state==='move'&&Math.random()<.5)i[w==='gun'?'s':'b']=1}
@@ -58,11 +61,14 @@ function aiThink(F,dt){const P=F.P,O=opp(F),a=F.ai,i=F.inp;F.isAI=true;i.a=i.b=i
     else if(F.kit==='speed'){if((a.ranged||a.mode==='kite')&&!P.can&&d>8&&P.state==='move')i.b=1;else if(P.can&&d<6&&P.state==='move')i.b=1}
     else if((O.P.state==='ult'||O.P.fireT>0||O.P.state==='dash')&&d<35&&Math.random()<.3){a.gT=.8+Math.random()*1.2;i.bh=true;if(P.state==='move')i.b=1}
     if(Math.random()<.06)i.j=1}
-  if(a.wasAtk&&P.state!=='atkH')a.cd=.55+Math.random()*.6;a.wasAtk=P.state==='atkH';a.cd=Math.max(0,(a.cd||0)-dt);
+  if(a.wasAtk&&P.state!=='atkH'){a.cd=.55+Math.random()*.6;a.lastA=time;if(SQT.e===F&&P.state==='move')SQT.e=null}a.wasAtk=P.state==='atkH';a.cd=Math.max(0,(a.cd||0)-dt);
   if(SQT.F===F){a.cd=0;if(a.mode==='circle'&&O.P.state!=='ult')a.mode='approach';if(d<reach&&P.state==='move')i.a=1}/* his turn */
-  if(!a.wait&&a.cd<=0&&d<reach&&Math.random()<dt*(F.S.fight==='melee'?2:1.2))i.a=1;
-  if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:2.6))i.a=1;
+  if(P.psT>time&&P.state==='move'&&d<reach*1.15){a.cd=0;i.a=1}/* he has shaken off the blows (18d) */
+  if(!a.wait&&a.cd<=0&&d<reach&&Math.random()<dt*(fl?.3:F.S.fight==='melee'?2:1.2))i.a=1;
+  if(P.state==='atkH'&&Math.random()<dt*(F.isPlayer?7:G.squadBattle?BAL.comb[BAL.n]:2.6))i.a=1;
   if(P.state==='atkS'&&Math.random()<dt*7)i.a=1;
   if(P.gun&&d<50)i.ah=(time%1.9)<1.35;
-  if(F.kit==='speed'&&F.type!=='speed'&&F.S.fight!=='melee'&&P.can&&d>5&&d<50)i.ah=((time+rank*.9)%(SQT.cov?1.6:2.6))<1.1}
+  if(F.kit==='speed'&&F.type!=='speed'&&F.S.fight!=='melee'&&P.can&&d>5&&d<50)i.ah=((time+rank*.9)%(SQT.cov?1.6:2.6))<1.1;
+  // he has one of them in his hands: the others hold their blows and fire until he lets go
+  if(O.isPlayer&&O.P.state==='atkG'){i.a=i.s=0;i.ah=false}}
 

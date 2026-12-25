@@ -40,8 +40,13 @@ function thrShove(F,dt){const P=F.P,s=F.H.HSC,q=Math.sin(P.fall),bx=-Math.sin(P.
 function lieFP(F,FP){const P=F.P;if(!FP||P.state!=='down'&&P.state!=='getup'||P.fall<.2)return FP;const q=Math.sin(P.fall)*F.H.HSC;return{c:[...FP.c,...THR.seg.map(z=>[0,z*q])],r:Math.min(FP.r,1.5*F.H.HSC)}}
 // ---- the squad takes turns: when nobody has attacked for a moment the nearest one able to steps in at once ----
 // While no fist fighter is on his feet the shooters cover for them: closer and with short pauses (SQT.cov).
-const SQT={idle:0,F:null,t:0,cov:false};
-function squadTurn(dt){if(!CB.on||G.state!=='fight'){SQT.F=null;SQT.cov=false;return}const H=FIGHTERS[0].P;let busy=false,best=null,bd=1e9;SQT.t-=dt;
+const SQT={idle:0,F:null,t:0,cov:false,e:null,et:0};
+// Of several fist fighters one is on (SQT.e) until he has had his attack or is knocked down; the others stand off at the hero's sides (ai.fl = 1, -1).
+function squadTurn(dt){if(!G.squadBattle||G.state!=='fight'){SQT.F=SQT.e=null;SQT.cov=false;return}{const h=FIGHTERS[0].P.pos,M=[];for(const F of FIGHTERS){if(F.isPlayer)continue;const P=F.P;F.ai.fl=F.ai.fl||0;if(P.hp>0&&F.H.root.visible&&P.mode==='robot'&&!F.ai.ranged&&!/^down|^getup|^held|^stun/.test(P.state))M.push(F);else if(SQT.e===F)SQT.e=null}
+    SQT.et-=dt;if(SQT.e&&SQT.et<0&&SQT.e.P.state==='move')SQT.e=null;
+    if(!SQT.e&&M.length){SQT.e=M.reduce((a,b)=>(b.ai.lastA||0)+b.P.pos.distanceTo(h)*.05<(a.ai.lastA||0)+a.P.pos.distanceTo(h)*.05?b:a);SQT.et=5}
+    const e=SQT.e;if(M.length<2||CB.tr)for(const F of M)F.ai.fl=0;else{const b=Math.atan2(e.P.pos.x-h.x,e.P.pos.z-h.z),R=M.filter(F=>F!==e);e.ai.fl=0;for(const F of R)if(!F.ai.fl)F.ai.fl=angD(b,Math.atan2(F.P.pos.x-h.x,F.P.pos.z-h.z))<0?-1:1;if(R.length>1&&R[0].ai.fl===R[1].ai.fl)R[1].ai.fl*=-1}}
+  const H=FIGHTERS[0].P;let busy=false,best=null,bd=1e9;SQT.t-=dt;
   for(const F of FIGHTERS){if(F.isPlayer||F.P.hp<=0||!F.H.root.visible)continue;const P=F.P;if(/^atk|^dash/.test(P.state)||P.fireT>0)busy=true;
     if(P.state==='move'&&P.mode==='robot'&&P.K>.95&&!(P.conc>0)&&!F.ai.ranged){const d=P.pos.distanceToSquared(H.pos);if(d<bd){bd=d;best=F}}}
-  SQT.cov=!best;SQT.idle=busy?0:SQT.idle+dt;if(SQT.F&&(SQT.t<=0||SQT.F.P.hp<=0||SQT.F.P.state!=='move'))SQT.F=null;if(!SQT.F&&SQT.idle>.35&&best){SQT.F=best;SQT.t=2.5}}
+  SQT.cov=!best;SQT.idle=busy?0:SQT.idle+dt;if(SQT.F&&(SQT.t<=0||SQT.F.P.hp<=0||SQT.F.P.state!=='move'))SQT.F=null;if(!SQT.F&&SQT.idle>.35&&best){SQT.F=SQT.e&&SQT.e.P.state==='move'?SQT.e:best;SQT.t=2.5}}

@@ -152,9 +152,9 @@ function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
   T.H.DM.lost++;const q=e.p.g.getWorldPosition(new V3());burst(q.x,q.y,q.z,22,12,1.2);puff(q.x,q.y,q.z,6,4,.8);try{clank(150,0,.2);clank(95,.04,.18)}catch(_){}}
 function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const DM=dmgInit(T),s=T.H.HSC;T.H.root.updateMatrixWorld(true);const hit=new V3(hx,hy,hz);
   const C=[];for(const e of DM.P){if(e.p.lost)continue;const w=e.c.clone().applyMatrix4(e.p.g.matrixWorld),d=w.distanceTo(hit);if(d<2.6*s)C.push([d,e])}C.sort((a,b)=>a[0]-b[0]);
-  C.slice(0,3).forEach(([d,e],k)=>{const amt=dmg*(k?.5:1);e.dmg+=amt;
+  const pq=Math.pow(T.S.hpx||1,-.7);C.slice(0,3).forEach(([d,e],k)=>{const amt=dmg*(k?.5:1);e.dmg+=amt*pq;
     if(e.dents<16){e.dents++;const dep=Math.min(.45,.06+amt*.006)*s;for(const m of e.ms)dentMesh(T,m,hit,dir,dep,Math.random())}
-    if(e.det&&DM.lost<60&&e.dmg>135&&(e.dmg>270||Math.random()<(e.dmg-135)/190+(amt>=60?.2:0)))tearOff(T,e,dir)})}
+    if(e.det&&DM.lost<60&&e.dmg>135&&(e.dmg>270||Math.random()<(e.dmg-135)/190+(amt*pq>=60?.2:0)))tearOff(T,e,dir)})}
 function resetDamage(F){if(DENTQ.length)DENTQ=DENTQ.filter(J=>J.T!==F);limbReset(F);const DM=F.H.DM;if(!DM)return;for(const e of DM.P){e.dmg=0;e.dents=0;for(const m of e.ms){if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}if(m.userData.origMat){const c=m.material;m.material=m.userData.origMat;m.userData.origMat=null;if(!c.userData.shared)c.dispose&&c.dispose()}}
   for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0}
 function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.position;L.t+=dt;
@@ -166,14 +166,15 @@ function damage(A,T,dmg,dir,kind,hx,hy,hz,react){const P=T.P;if(G.free||P.hp<=0|
   if(kind==='block'){dmg*=.1;kind='chip';clank(260,0,.12);clank(180,.05,.08);burst(hx,hy,hz,10,9,.9)}
   // the player is the wrecking ball: enemy hits hurt less and rarely floor or stun you
   const toPl=T.isPlayer&&!A.isPlayer,_nw=performance.now()/1000;if(A.isPlayer&&!T.isPlayer){const Q=T.P,a=_nw-(Q.hitByPlT||-9);Q.hitByPl=(a<3?(Q.hitByPl||0)*(1-a/3):0)+1;Q.hitByPlT=_nw}if(toPl){A.P.atkPlT=_nw;dmg*=.4;if(kind==='down'&&react!=='cleave')kind=Math.random()<.08?"down":"heavy"}
-  dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
+  if(P.psT>time)dmg*=.5;dmg=Math.round(dmg*T.S.def*(A.S?A.S.atk:1));P.hp=Math.max(0,P.hp-dmg);
   // super charges from damage dealt (not from the super itself)
   if(kind!=='chip')try{panelHit(T,dmg,dir,hx,hy,hz);const sc=T.H.HSC,hp=new V3(hx,hy,hz);limbHit(A,T,hp,dir,dmg,{low:hy<P.pos.y+1.4*sc,blade:!!(A.H&&A.H.BLD&&A.H.BLD.c>.8),force:react==='cleave'});if(kind!=='light'&&T.P.mode==='robot')chips(T,hx,hy,hz,dir,kind==='down'?4:2)}catch(e){}A.P.combo=A.P.comboT>0?A.P.combo+1:1;A.P.comboT=1.3;
   try{const amt=kind==='chip'?14:dmg;sparkHit(hx??P.pos.x,hy??P.pos.y+2*T.H.HSC,hz??P.pos.z,dir,amt)}catch(e){}
   if(P.hp<=0&&!P.exploded&&!(P.deathT>0))P.deathT=.5;
-  if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);return true}
+  if(react==='stomp'&&(P.state==='down'||P.state==='getup')){P.state='down';P.st=Math.min(P.st,.4);P.vy=Math.min(P.vy,0);balStomp(A,T);return true}
   if(kind==='conc'&&P.state!=='stun'&&!(P.conc>0)){if(time<(P.concT||0))kind='heavy';else P.concT=time+(toPl?3:7)}// just freed from the concrete: the next rounds only stagger, nobody is frozen for good
-  const armor=(P.state==='atkT'||P.state==='atkG'||P.state==='ult'||P.state==='ultAtk'||(toPl&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
+  balHit(A,T,kind);
+  const armor=(P.psT>time&&kind!=='conc'||P.state==='atkT'||P.state==='atkG'||P.state==='ult'||P.state==='ultAtk'||(toPl&&(P.state==='atkH'||P.state==='atkS'||P.state==='atkA'||P.state==='dash')))&&P.hp>0;
   if(P.conc>0&&P.mode==='robot'&&kind!=='conc'&&kind!=='chip')breakCrust(T);
   if(P.mode==='car'&&kind==='conc'){P.conc=toPl?.9:3;P.carSpd=0;P.vel.set(0,0,0)}
   else if(P.mode==='car'){P.carSpd*=.3;P.vel.addScaledVector(dir,6)}

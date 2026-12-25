@@ -60,16 +60,16 @@ function assign(reroll){const A=ALL[pick];let o=OPP;if(o==='random'||o===pick||!
   $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=B.S.name+' (CPU)';document.body.dataset.hero=pick}
 let battleEnemyCount=3;
 function syncBattleCount(){document.querySelectorAll('#battleCount button').forEach(b=>b.classList.toggle('sel',+b.dataset.enemies===battleEnemyCount));$('battleInfo').textContent=`${ALL[pick].S.name} 1대 vs 적 로봇 ${battleEnemyCount}대`}
-function assignSquad(count){const A=ALL[pick],keys=Object.keys(ALL).filter(k=>k!==pick);for(let i=keys.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[keys[i],keys[j]]=[keys[j],keys[i]]}const chosen=keys.slice(0,Math.max(2,Math.min(6,count)));
+function assignSquad(count){const A=ALL[pick],chosen=balPick(A,clamp(count,1,3));
   FIGHTERS.length=0;FIGHTERS.push(A);A.isPlayer=true;A.H.root.visible=true;
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F===A)continue;F.isPlayer=false;F.H.root.visible=chosen.includes(k);if(chosen.includes(k))FIGHTERS.push(F);else resetFighter(F,90000,90000,0)}
-  G.squadCount=chosen.length;G.squadBattle=true;document.body.dataset.hero=pick;}
+  G.squadCount=chosen.length;G.squadBattle=true;balSet(A,FIGHTERS.slice(1));document.body.dataset.hero=pick;}
 function startSquadBattle(){const A=FIGHTERS[0],enemies=FIGHTERS.slice(1);dmgWarm(FIGHTERS);setArena(true);$('result').classList.add('hide');clearFx();
   resetFighter(A,FC.x,FC.z+9*MSCALE,PI);
   const gap=9*MSCALE,zr=FC.z-16*MSCALE;enemies.forEach((F,i)=>{const x=FC.x+(i-(enemies.length-1)/2)*gap;resetFighter(F,x,zr,Math.atan2(A.P.pos.x-x,A.P.pos.z-zr))});
   G.free=false;G.squadBattle=true;G.squadCount=enemies.length;G.timer=0;G.state='intro';G.t=0;G.winner=-1;G.scored=false;slowmo=1;
-  document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');$('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=`적 부대 ${enemies.length}/${enemies.length}`;
-  camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;banner('적 부대 접근!');}
+  document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing');$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');$('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=enemies[0].S.name;
+  camYaw=camYawV=0;camPitch=camPitchV=.24;G.snapCam=true;banner(enemies.length>1?'적 부대 접근!':'적 로봇 접근!');}
 function restoreMenuRoster(){cbStop();clearFx();G.squadBattle=false;G.free=false;setArena(false);FIGHTERS.length=0;FIGHTERS.push(ALL.speed,ALL.mixer);ALL.speed.isPlayer=true;ALL.mixer.isPlayer=false;
   for(const k of Object.keys(ALL)){const F=ALL[k];if(F!==ALL.speed&&F!==ALL.mixer){F.H.root.visible=false;resetFighter(F,90000,90000,0)}}
   ALL.speed.H.root.visible=true;ALL.mixer.H.root.visible=true;resetFighter(ALL.speed,ARENA.x+5,ARENA.z,-PI/2);resetFighter(ALL.mixer,ARENA.x-5,ARENA.z,PI/2);document.body.classList.remove('squadBattle','free','car');}

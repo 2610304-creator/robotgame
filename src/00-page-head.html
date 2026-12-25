@@ -49,13 +49,14 @@ body.playing #hud{opacity:1}
 .mm{justify-self:start;margin-left:calc(var(--sal) + calc(var(--vw) * 6));width:min(440px,calc(var(--vw) * 86));max-height:calc(calc(var(--vh) * 100) - 16px);overflow-y:auto;padding:6px 4px 10px;box-sizing:border-box;-webkit-overflow-scrolling:touch}
 .mm.side{width:min(400px,calc(var(--vw) * 44))}
 .mm.hide{display:none}
-.battleCount{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:12px 0 16px}
+.battleCount{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0 16px}
 .battleCount button{min-height:54px;border:2px solid #ffffff55;border-radius:12px;background:#ffffff12;color:#fff;font:900 17px 'Noto Sans KR',sans-serif}
 .battleCount button.sel{border-color:#ffcf3f;background:#ffcf3f24;color:#ffcf3f;box-shadow:0 0 0 1px #ffcf3f55}
 .battleInfo{margin:6px 0 16px;padding:12px 14px;border:1px solid #ffffff30;border-radius:10px;background:#0005;font-size:14px;font-weight:800;color:#ffe19a}
 .battleStart{width:100%;margin-top:4px}
 body.squadBattle #hp1 .nm{justify-content:flex-end}
 body.squadBattle #hp1 .pips{display:none}
+#foes{display:flex;flex-direction:row-reverse;gap:5px;margin-top:4px}#foes i{flex:1;height:6px;background:#000b;border:1px solid #fff8;border-radius:3px;overflow:hidden;position:relative}#foes b{position:absolute;right:0;top:0;bottom:0;background:#f5a400}#foes i.on{border-color:#ffcf3f}#foes i.out{opacity:.35}body:not(.squadBattle) #foes{display:none}
 #oppBtn,.vs,#mRobot .opick{display:none!important}
 .curb{font-size:14px;opacity:.85;margin:-6px 0 14px}.curb b{color:#ffcf3f;margin-left:6px}
 .playrow{display:flex;gap:8px;flex-wrap:wrap}.playrow .go{min-width:150px;margin:0}
@@ -170,14 +171,12 @@ h1{font:400 clamp(34px,calc(var(--vw) * 6.5),64px)/1.05 'Black Han Sans',sans-se
 </div>
 <div class="mm hide" id="mBattle">
   <div class="mhead"><button class="back">‹ 뒤로</button><h2>전투 설정</h2></div>
-  <p class="sub">선택한 로봇 한 대로 적 부대를 상대하세요.</p>
+  <p class="sub">선택한 로봇 한 대로 적 로봇 1~3대를 상대하세요.</p>
   <div class="sg">적 로봇 수</div>
   <div class="battleCount" id="battleCount">
+    <button data-enemies="1">1대</button>
     <button data-enemies="2">2대</button>
     <button data-enemies="3" class="sel">3대</button>
-    <button data-enemies="4">4대</button>
-    <button data-enemies="5">5대</button>
-    <button data-enemies="6">6대</button>
   </div>
   <div class="battleInfo" id="battleInfo">추고 1대 vs 적 로봇 3대</div>
   <button class="go battleStart" id="battleStart">전투 시작</button>

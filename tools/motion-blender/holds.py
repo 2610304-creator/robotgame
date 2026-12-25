@@ -1,8 +1,8 @@
 # Paired moves (V374, src/18c-holds.js): he seizes the enemy, and from then on the enemy's body follows his hands or blades in the game.
 # The arms are solved here so that both hands go where the enemy is (points in metres from the spot under his hips, game space: y up, z ahead).
 #   hSwing Chugo: strikes the chest, catches the legs that whip up, one turn on the spot, lets go      hSkew: lifts the enemy on the blades over his head
-#   hSlam  Slabshot: the same catch, then the enemy is his hammer, twice                              hBlast: by the shoulders up to the cannon
-#   vLegs / vGrip / vSkew: the enemy in it (time from the start of the hold)
+#   hSlam  Slabshot: the same catch, then the enemy is his hammer, twice
+#   vLegs / vSkew: the enemy in it (time from the start of the hold)
 import math
 import numpy as np
 
@@ -121,18 +121,6 @@ def attack(hv, C):
             key(1.84, T(-.36, .08, .34), (x + .06, 3.95, 2.7), 'O', b=.2, **st(.16, -.5)),                           # second blow
             key(1.96, T(-.35, .08, .32), (2.0, 3.6, 2.6), 'B', b=.2, **st(.16, -.5)),
             (2.35, P(C.HL), 'B')], gaze=False, mirror=False)
-        x = 1.8
-        out['hBlast'] = clip(1.75, [
-            (0, P(C.HL), 'O'),
-            key(.16, T(-.3, .0, .2), (1.95, 5.0, 2.5), 'IO', b=.05, **st(.4, -.4)),
-            key(.28, T(-.36, .15, .3), (x, 4.6, 3.05), 'O', b=.1, **st(.4, -.4)),                              # takes him by both arms
-            key(.36, T(-.38, .12, .3), (x, 4.6, 3.05), 'I', b=.1, **st(.4, -.4)),
-            key(.62, T(-.16, -.05, -.08, -.06), (x, 7.9, 2.5), 'O', b=.1, **st(.4, -.4)),
-            key(.82, T(-.18, .02, .02, .1), (x + .06, 7.95, 3.0), 'IO', b=.05, **st(.4, -.4)),                        # the muzzle against his chest
-            key(1.0, T(-.2, .04, .05, .14), (x + .06, 7.9, 3.02), 'L', b=.05, **st(.4, -.4)),                          # fires
-            key(1.06, T(-.3, -.2, -.16, -.08), (2.1, 7.6, 2.0), 'O', b=.15, **st(.4, -.4)),
-            key(1.25, T(-.34, -.12, -.1, 0), (2.4, 6.2, 2.4), 'B', b=0, **st(.4, -.4)),
-            (1.75, P(C.HL), 'B')], gaze=False, mirror=False)
     for c in out.values():
         for _, d, _e in c['keys']:
             if 'fR' in d and 'fL' in d and 'hp' in d: roll(hv, C, d)
@@ -153,14 +141,6 @@ def victim(C):
             (1.3, P(both(-2.75, .45, -.2), leg(0, .04), chest=(-.16, 0, 0)), 'B'),
             (1.8, P(both(-2.55, .6, -.35), leg(0, .04), chest=(-.08, 0, 0)), 'B'),
             (2.4, P(both(-2.6, .55, -.3), leg(0, .04)), 'B')], **kw),
-        'vGrip': clip(1.5, [                                                                                   # caught by the arms he throws up, then hangs from them
-            (0, P(both(-.5, .1, -.7), leg(0, .15), fk, _nog=1), 'O'),
-            (.2, P(both(-1.2, .06, -.35), leg(-.05, .25), chest=(.08, 0, 0)), 'O'),
-            (.34, P(both(-1.45, .06, -.12), leg(-.1, .3), chest=(.05, 0, 0)), 'B'),
-            (.55, P(both(-1.3, .06, -.1), dict(thR=(.3, 0, .1), thL=(.1, 0, .1), knR=.7, knL=.9, ftR=.3, ftL=.3), chest=(.12, 0, 0), neck=(.1, 0, 0)), 'B'),
-            (.75, P(both(-1.2, .06, -.1), dict(thR=(-.35, 0, .1), thL=(.25, 0, .1), knR=.8, knL=.6), chest=(-.05, 0, 0), neck=(-.1, 0, 0)), 'B'),
-            (.95, P(both(-1.2, .06, -.1), dict(thR=(.2, 0, .1), thL=(-.3, 0, .1), knR=.6, knL=.8), chest=(.02, 0, 0)), 'B'),
-            (1.5, P(both(-.7, .2, -.4), dict(thR=(0, 0, .1), thL=(0, 0, .1), knR=.5, knL=.5)), 'B')], **kw),
         'vSkew': clip(.9, [                                                                                    # run through, folds round the blades, trails behind them
             (0, P(both(-.35, .95, -.5), leg(-.2, .4), fk, chest=(.3, 0, 0), waist=(.1, 0, 0), neck=(.2, 0, 0), _nog=1), 'O'),
             (.14, P(both(-.6, 1.05, -.5), leg(-.45, .5), chest=(.35, 0, 0)), 'B'),

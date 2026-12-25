@@ -22,10 +22,10 @@ function tfaUpd(F,dt){const P=F.P,s=F.H.HSC,A=P.tfa;if(!A){P.state='move';return
     return}
   P.K=1;
   if(!A.hit){A.hit=true;P.vy=Math.min(P.vy,-14);const f=A.f,x=P.pos.x+f.x*D.reach*s,z=P.pos.z+f.z*D.reach*s,y=P.pos.y+(hv?1.2:2.6)*s,gy=P.gy;let n=0;P.thrT=-99;
-    if(!hv){for(const O of opponentsOf(F))if((hitTest(O,x,y,z,2.1*s)||O===A.T&&Math.hypot(O.P.pos.x-x,O.P.pos.z-z)<2.6*s&&Math.abs(O.P.pos.y-P.pos.y)<4*s)&&damage(F,O,130,f,'down',x,y,z,'push')){n++;break}
+    if(!hv){for(const O of opponentsOf(F))if((hitTest(O,x,y,z,2.1*s)||O===A.T&&Math.hypot(O.P.pos.x-x,O.P.pos.z-z)<2.6*s&&Math.abs(O.P.pos.y-P.pos.y)<4*s)&&damage(F,O,130*balBig(O),f,'down',x,y,z,'push')){n++;break}
       strike(x,y,z,2.2*s,f.x,f.z,34,9)}
     else{const L=opponentsOf(F).map(O=>[O,Math.hypot(O.P.pos.x-x,O.P.pos.z-z)]).filter(q=>q[1]<7*s&&Math.abs(q[0].P.pos.y-P.pos.y)<4*s).sort((a,b)=>a[1]-b[1]);
-      L.forEach(([O,d],i)=>{const e=O.P.pos,l=Math.hypot(e.x-P.pos.x,e.z-P.pos.z)||1,dir=new V3((e.x-P.pos.x)/l,0,(e.z-P.pos.z)/l),near=!i&&d<3.2*s;if(damage(F,O,near?150:70,dir,'down',e.x,e.y+2.4*O.H.HSC,e.z,near?'crush':'push'))n++});
+      L.forEach(([O,d],i)=>{const e=O.P.pos,l=Math.hypot(e.x-P.pos.x,e.z-P.pos.z)||1,dir=new V3((e.x-P.pos.x)/l,0,(e.z-P.pos.z)/l),near=!i&&d<3.2*s;if(damage(F,O,(near?150:70)*balBig(O),dir,'down',e.x,e.y+2.4*O.H.HSC,e.z,near?'crush':'push'))n++});
       strike(x,gy+1,z,6*s,0,0,28,13);fxWave(x,gy+.05,z,8);fxStones(x,gy,z,18,12,.2);puff(x,gy+.3,z,18,11,1.6);if(CB.on&&!CB.tr)cbHit(x,gy+2,z,3,f.x,f.z,50,F)}
     fxDust(x,gy+.05,z,hv?8:5,1);fxStones(P.pos.x,gy,P.pos.z,hv?10:7,8,.13);sparks2(x,hv?gy+.4:y,z,f.x*.5,.7,f.z*.5,hv?40:28,14,.9);
     if(n){hitstop=Math.max(hitstop,.1);if(CB.on)cbSlow(.28,.45)}shake=Math.max(shake,hv?.9:.6);try{sfx.slam();if(hv)sfx.crash();else sfx.hit()}catch(e){}

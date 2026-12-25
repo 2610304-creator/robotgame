@@ -14,7 +14,7 @@ function tbStart(mov){const A=FIGHTERS[0],E=FIGHTERS.slice(1);dmgWarm(FIGHTERS);
   tbPut(A,-26,0);const n=E.length,st=Math.min(7.5,30/n);E.forEach((F,i)=>tbPut(F,30-i*st,(n>1?(i%2?1:-1):0)*1.2,true));for(const F of FIGHTERS){F.H.root.visible=true;F.ai.av=0}
   G.timer=0;G.state='intro';G.t=0;G.winner=-1;G.scored=false;slowmo=1;CB.sl=0;CB.ev=0;CB.S=null;CB.kills=0;CB.skip=false;CB.bt=0;CB.side=1;CB.won=null;
   document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing','cityb','ow2w');document.body.classList.toggle('cbmov',CB.mov);$('modeT').textContent='로봇';$('bA').textContent='공격1';$('bB').classList.remove('on2');
-  $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=`적 부대 ${n}/${n}`;tbCamBack();banner('')}
+  $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=E[0].S.name;tbCamBack();banner('')}
 function tbCamBack(){const C=FIGHTERS[0].tn||TB.q.K[3];camYaw=camYawV=Math.atan2(-C.fx,-C.fz);camPitch=camPitchV=.24}
 function tbIntro(){const t=G.t;if(CB.skip&&t<4.4)G.t=4.4;if(CB.ev===0&&t>3.6){CB.ev=1;banner('FIGHT!','go');sfx.go()}if(G.t>4.4){G.state='fight';G.snapCam=true;CB.S=null;banner('');tbCamBack();FIGHTERS[0].P.inv=.5}}
 // the CPU keeps to the middle of the roof

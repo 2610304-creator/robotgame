@@ -60,7 +60,7 @@ const cbBay=q=>GAV.R0+(q.i+.5)*GAV.L;
 function cbCrash(q){q.f=2;q.t=0;cbSet(4,q.s,_cbZ);const r=cbBay(q);
   for(let j=0;j<70;j++){const [x,z]=cbP(r+(Math.random()-.5)*12,q.e*(-3-Math.random()*22));cbRub(x,GAV.Y0+2+Math.random()*7,z,(Math.random()-.5)*26,2+Math.random()*11,(Math.random()-.5)*26,.3+Math.random()*Math.random()*1.5)}
   for(let j=0;j<26;j++){const [x,z]=cbP(r+(Math.random()-.5)*16,q.e*(34-j*2.3));cbSmoke(x,GAV.Y0+1+Math.random()*3,z,9+Math.random()*8,2.6+Math.random()*2,11,2.1)}
-  for(const F of FIGHTERS){const P=F.P;if(P.hp<=0)continue;const [a,b]=cbR(P.pos.x,P.pos.z),u=b*q.e;if(Math.abs(a-r)<9.5&&u<34&&u>-25&&P.pos.y<GAV.Y0+12){const s=a>r?1:-1;let A=q.by;if(!A||A===F||(A.isPlayer===F.isPlayer))A=opponentsOf(F)[0]||F;damage(A,F,75,new V3(CBS*s,0,CBS*s),'down',P.pos.x,P.pos.y+5,P.pos.z);const p=cbP(r+s*10,b);P.pos.x=p[0];P.pos.z=p[1]}}
+  for(const F of FIGHTERS){const P=F.P;if(P.hp<=0)continue;const [a,b]=cbR(P.pos.x,P.pos.z),u=b*q.e;if(Math.abs(a-r)<9.5&&u<34&&u>-25&&P.pos.y<GAV.Y0+12){const s=a>r?1:-1;let A=q.by;if(!A||A===F||(A.isPlayer===F.isPlayer))A=opponentsOf(F)[0]||F;damage(A,F,75*balBig(F),new V3(CBS*s,0,CBS*s),'down',P.pos.x,P.pos.y+5,P.pos.z);const p=cbP(r+s*10,b);P.pos.x=p[0];P.pos.z=p[1]}}
   const [x,z]=cbP(r,q.e*5);strike(x,GAV.Y0+1,z,16,0,0,22,9);const d=cbNear(x,z);shake=Math.max(shake,clamp(1.5-d/110,.2,1.3));if(d<90)cbSlow(.9,.4);try{bnoise(2.2,.7,90,.7);tone(36,1.2,'sawtooth',.2,22);noise(.9,.5,700)}catch(e){}}
 function cbLand(q){for(const [j,cy,x,yaw] of CBREST){const p=cbP(cbBay(q),q.e*(GAV.PX+x));q.fc=q.fc||[];const c=OW2W.rb(p[0],p[1],18.4,14.2,GAV.a+yaw,GAV.Y0-1,GAV.Y0+7.4);q.fc.push(c)}shake=Math.max(shake,.4);try{sfx.slam()}catch(e){}}
 function cbMend(){for(const q of CBK.used){for(let j=0;j<5;j++)if(j!==3)cbSet(j,q.s,_cbZ);for(const I of GAV.pm){I.setMatrixAt(q.k,q.M);I.instanceMatrix.needsUpdate=true}GAV.pc[q.k].forEach((c,j)=>{physDropCol(c);[c.y0,c.h]=q.c0[j]});for(const c of q.fc||[]){physDropCol(c);for(const L of OW2W.grid.values()){const i=L.indexOf(c);if(i>=0)L.splice(i,1)}}}
@@ -86,7 +86,7 @@ function cbStart(mov){if(CB.tr)return tbStart(mov);const A=FIGHTERS[0],E=FIGHTER
   cbPut(A,1290,0,CBIN,true);E.forEach((F,i)=>cbPut(F,800-Math.ceil(i/2)*13,(i%2?1:-1)*Math.ceil(i/2)*8,CBOUT,true));for(const F of FIGHTERS){F.H.root.visible=true;F.ai.av=0}
   G.timer=0;G.state='intro';G.t=0;G.winner=-1;G.scored=false;slowmo=1;CB.sl=0;CB.ev=0;CB.S=null;CB.kills=0;CB.skip=false;CB.bt=0;CB.side=1;CB.won=null;CB.nx=5;
   document.body.classList.remove('free','car');document.body.classList.add('squadBattle','playing','cityb','ow2w');document.body.classList.toggle('cbmov',CB.mov);$('modeT').textContent='자동차';$('bA').textContent='공격1';$('bB').classList.remove('on2');
-  $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=`적 부대 ${E.length}/${E.length}`;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;banner('')}
+  $('nm0').textContent=A.S.name+' (나)';$('nm1').textContent=E[0].S.name;camYaw=camYawV=GAV.a;camPitch=camPitchV=.2;banner('')}
 function cbStop(){if(!CB.on)return;cbMend();cbCars(false);if(CBK.G)CBK.G.visible=false;CB.on=CB.mov=CB.tr=false;slowmo=1;FIGHTERS[0].isAI=false;OW2W.on=false;document.body.classList.remove('cityb','ow2w','cbmov','cbcut');ow2Set(false);camera.fov=60;camera.updateProjectionMatrix()}
 function cbSlow(t,k){CB.sl=Math.max(CB.sl||0,t);CB.sv=k}
 function cbIntro(){const A=FIGHTERS[0],E=FIGHTERS.slice(1),t=G.t;if(CB.skip&&CB.ev<4){while(CB.ev<3)step(CB.ev++);for(const F of FIGHTERS){if(F.P.mode==='car')toggleTf(F);F.P.carSpd=0}G.t=7.2}
