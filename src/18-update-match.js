@@ -9,16 +9,17 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
     if(P.sdT>=5){P.hp=0;P.deathT=.01;if(!G.squadBattle)koEvent(F)}}else if(!helpless)P.sdT=0
   const live=G.state==='fight'&&P.hp>0;
   if(P.conc>0&&P.state!=='stun'&&P.K>.95)breakCrust(F);
-  P.ca=appr(P.ca,(P.state==='ult'&&F.kit==='mixer')?1:0,dt*2.6);
+  P.ca=appr(P.ca,F.kit==='mixer'&&(P.state==='ult'||P.state==='atkG'&&P.hold?.k==='blast'&&(P.st>.22||P.ca>.9)&&P.st<1.3)?1:0,dt*2.6);
   if(P.state!=='down'&&P.state!=='getup')P.fall=appr(P.fall,0,dt*4);
   if(P.state==='hurt'){P.st+=dt;P.vel.multiplyScalar(Math.pow(P.kb?.08:.01,dt));if(P.kb&&Math.random()<.4)puff(P.pos.x,P.pos.y+.2,P.pos.z,1,3,.7);if(P.st>P.hurtT){P.state='move';P.kb=0}}
-  else if(P.state==='down'){P.st+=dt;if(P.faceTo!=null)P.face=lerpAng(P.face,P.faceTo,1-Math.exp(-14*dt));P.fall=Math.min(1.45,P.fall+dt*6);if(onG)P.vel.multiplyScalar(Math.pow(P.thr?THR.drag:.003,dt));
+  else if(P.state==='down'){P.st+=dt;if(P.faceTo!=null)P.face=lerpAng(P.face,P.faceTo,1-Math.exp(-14*dt));P.fall=P.fall>1.46?hldLie(F,dt):Math.min(1.45,P.fall+dt*6);if(onG)P.vel.multiplyScalar(Math.pow(P.thr?THR.drag:.003,dt));
     if(P.st>.25&&onG&&P.st<.3){puff(P.pos.x,P.pos.y+.3,P.pos.z,10,7,1.2);sfx.land()}
     if(P.hp>0&&!helpless&&!P.thr&&P.st>(F.isPlayer?.4:1.25)&&G.state!=='ko'){P.state='getup';P.st=0}}
   else if(P.state==='getup'){P.st+=dt;P.fall=Math.max(0,P.fall-dt*(F.isPlayer?3.6:2.2));P.vel.set(0,0,0);if(P.fall<=0){P.state='move';P.inv=.7}}
   else if(P.state==='stun'){P.st+=dt;P.vel.set(0,0,0);if(P.conc>0){P.conc-=dt;if(P.conc<=0){P.conc=0;P.brk=0;P.inv=CBR.out+.3;crustBurst(F)}}else if((P.brk=(P.brk||0)+dt)>=CBR.out)P.state='move'}
   else if(P.state==='ultAtk')ultAtk(F,dt);
   else if(P.state==='atkT')tfaUpd(F,dt);
+  else if(P.state==='atkG')hldUpd(F,dt);
   else if(P.state==='atkH')updHero(F,dt);
   else if(P.state==='atkS')updSword(F,dt);
   else if(P.state==='atkA'&&P.armLost>1){P.state='move';P.step=0}
@@ -48,7 +49,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
   else if(P.state==='ult'){P.st+=dt;P.vel.multiplyScalar(Math.pow(.002,dt));faceOpp(F,.2);
     // the cannon stays on the shoulder as long as the button is pressed again: one round about every second
     if(P.shots&&inp.s)P.more=true;if(P.ca>.95&&P.shots<1&&P.st>.7){P.shots++;P.more=false;fireConcrete(F)}
-    if(P.shots&&P.more&&P.st>1.65){P.shots=0;P.more=false;P.st=.6}else if(P.st>1.9)P.state='move'}
+    if(P.shots&&P.more&&P.st>1.65){P.shots=0;P.more=false;if(!hldTry(F,'blast'))P.st=.6/* whoever stands right in front is seized for the next round */}else if(P.st>1.9)P.state='move'}
   else if(P.state==='guard'){const O2=opp(F),mag=inp.mag,k=1-Math.exp(-10*dt);
     F.back=false;if(F.isPlayer){if(mag>.1){const f=fwd(F);if((inp.x*f.x+inp.z*f.z)/mag<-.35)F.back=true;else P.face=lerpAng(P.face,Math.atan2(inp.x,inp.z),5*dt)}}else P.face=lerpAng(P.face,Math.atan2(O2.P.pos.x-P.pos.x,O2.P.pos.z-P.pos.z),6*dt);
     P.vel.x=lerp(P.vel.x,mag>.1?inp.x/mag*3.9:0,k);P.vel.z=lerp(P.vel.z,mag>.1?inp.z/mag*3.9:0,k);
@@ -78,7 +79,7 @@ function updRobot(F,dt){const P=F.P,inp=F.inp,S=F.S,s=F.H.HSC,onG=P.pos.y<=(P.gy
         else if(inp.a&&!(P.armLost>1))startA(F)}}
       else{
         if(inp.b&&P.K>.9&&onG){P.state='guard';P.st=0;sfx.cannon()}
-        else if(inp.s&&P.K>.9)startUlt(F);
+        else if(inp.s&&P.K>.9){if(!hldTry(F,'blast'))startUlt(F)}
         else if(inp.a&&!(P.armLost>1))startA(F)}}}
   P.fcd-=dt;P.fireT-=dt;P.ucd=Math.max(0,P.ucd-dt);P.bCd=Math.max(0,P.bCd-dt);P.inv=Math.max(0,P.inv-dt);for(const q of[1,-1])P.rec[q]=Math.max(0,P.rec[q]-dt*7)}
 function updCar(F,dt){const P=F.P,inp=F.inp,S=F.S,O=opp(F);let thr=0,d=0;let live=G.state==='fight'&&P.hp>0;
@@ -149,7 +150,7 @@ function carLevel(F,dt){const P=F.P,H=F.H;let tp=0,tr=0,tl=0;
     const at=(a,b)=>{const y=P.pos.y+Math.max(0,b*Math.tan(pk)+a*Math.tan(rl)),h=carGround(x+f.z*a+f.x*b,z-f.x*a+f.z*b,y),m=.75*Math.hypot(a,b);return h<P.pos.y-m?P.pos.y:Math.min(h,P.pos.y+m)};
     const a=at(hx,zb),b=at(-hx,zb),c=at(hx,za),d=at(-hx,za),L=zb-za,sl=(a+b-c-d)/2/L;tp=Math.atan(sl);tr=Math.atan((a+c-b-d)/4/hx*Math.cos(tp));tl=Math.max((a+b)/2-sl*zb,carGround(x,z,P.pos.y)-.1*s)-P.pos.y}
   const k=1-Math.exp(-20*dt);P.pitch=lerp(P.pitch||0,tp,k);P.roll=lerp(P.roll||0,tr,k);P.lift=lerp(P.lift||0,tl,k)}
-function stepFighter(F,dt){const P=F.P,s=F.H.HSC;
+function stepFighter(F,dt){const P=F.P,s=F.H.HSC;if(P.state==='held'){hldHeld(F,dt);return}
   if(F.inp.t&&G.state==='fight'&&P.hp>0&&(P.state==='move'||P.state==='guard')&&!(P.conc>0)&&enUse(F,3)){if(!(F.isPlayer&&P.mode==='car'&&tfaTry(F)))toggleTf(F)}
   if(P.mode==='robot')updRobot(F,dt);else updCar(F,dt);
   const ox=P.pos.x,oz=P.pos.z,oy=P.pos.y;P.pos.x+=P.vel.x*dt;P.pos.z+=P.vel.z*dt;
@@ -224,7 +225,7 @@ function update(dt){
   for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}
   // all active robots gently push one another apart
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
-    const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr)continue;
+    const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held)continue;
     const a=A.P,b=B.P,dx=b.pos.x-a.pos.x,dz=b.pos.z-a.pos.z,d=Math.hypot(dx,dz),m=(a.mode==='car'?1.6:1.05)*A.H.HSC+(b.mode==='car'?1.6:1.05)*B.H.HSC;
     if(d<m&&d>1e-4&&Math.abs(a.pos.y-b.pos.y)<3.5){const nx=dx/d,nz=dz/d,ma=massOf(A),mb=massOf(B),ia=mb/(ma+mb),ib=ma/(ma+mb),o=m-d;
       a.pos.x-=nx*o*ia;a.pos.z-=nz*o*ia;b.pos.x+=nx*o*ib;b.pos.z+=nz*o*ib;
@@ -256,7 +257,7 @@ const G={state:'menu',round:1,wins:[0,0],timer:99,t:0,squadBattle:false,squadCou
 const ARENA=new V3(7,0,7);
 function banner(t,cls=''){const b=$('banner');b.textContent=t;b.className=t?'show '+cls:''}
 function resetFighter(F,x,z,face){wreckEnd(F);F.tn=null;if(F.split){F.H.root.visible=x<50000;F.split=false}charReset(F);resetDamage(F);const P=F.P;Object.assign(P,{vy:0,face,mode:'robot',K:1,state:'move',st:0,step:0,queued:false,hitDone:false,carSpd:0,turn:0,
-  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,tfa:null,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
+  can:false,blade:false,gun:false,fcd:0,fireT:0,ucd:6,bCd:0,hp:F.S.hp,lag:F.S.hp,en:100,inv:0,fall:0,conc:0,ca:0,tfMo:0,shots:0,combo:0,comboT:0,ramCd:0,thr:null,tfa:null,hold:null,held:null,hldT:-99,thrT:-99,deathT:0,exploded:false,burnT:0,concT:0,more:false,sdT:0,swT:0,gunT:0,gunN:0,climb:false,climbW:0,mant:0,cph:0,arm:false,wc:0,wt:0,hop:0,hopN:0});charReset(F);P.gy=groundAt(x,z,.5);P.pos.set(x,P.gy,z);P.pitch=P.roll=P.lift=0;P.wet=false;P.wasAir=false;P.vel.set(0,0,0);F.H.CAN.c=0;F.H.BLD.c=0;F.prevK=1;
   F.hyCur=F.H.HIP;F.hyV=0;F.hxC=F.hzC=F.hxV=F.hzV=0;F.xfK=null;F.tw=0;F.vf=null;F.vfV=0;for(const a of F.H.AN.values()){a.x=a.y=a.z=0;a.vx=a.vy=a.vz=0}
   if(CHUGO_CAR_ONLY&&F.type==='speed'){P.mode='car';P.K=0;F.prevK=0;setTimeout(()=>{if(F.isPlayer&&P.mode==='car'){document.body.classList.add('car');$('modeT').textContent='자동차';$('bA').textContent='부스트'}},0)}}
 function clearFx(){fwClear();for(const d of DROPS)scene.remove(d.g);DROPS.length=0;for(const c of CHIPS)c.on=0;for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];if(d.kind!=='frag')continue;if(d.rb)physDel(d.rb);scene.remove(d.grp);DEBRIS.splice(k,1)}for(const L of LOOSE){scene.remove(L.g);if(L.rb)physDel(L.rb)}LOOSE.length=0;fxClear();for(const s of shots)scene.remove(s.g);shots.length=0;for(const b of blobs)scene.remove(b.m);blobs.length=0;for(const p of puddles)scene.remove(p.m);puddles.length=0}

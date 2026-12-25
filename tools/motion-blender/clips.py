@@ -783,6 +783,6 @@ def make(skel, ty='speed'):
     C.update(misc(hv, ty, k))
     import climb as cl     # walls (V365)
     C['climb'] = cl.climb(ty, k, clip); C['mantle'] = cl.mantle(ty, k, clip)
-    if not hv and ty == 'speed':
-        pass
+    import holds as ho, sys as _s     # paired moves (V374)
+    C.update(ho.attack(hv, _s.modules[__name__])); C.update({} if hv else ho.victim(_s.modules[__name__]))   # nobody holds Slabshot
     return C, k
