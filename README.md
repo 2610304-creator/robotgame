@@ -164,3 +164,5 @@ skyways, bridges, canals and shafts. (3) Buildings stand on the pavement again (
   throws himself forward at the same speed as before, `legHit` a blow with the free arm, `legHurt`. The clips have the right leg gone, the left is mirrored. `legPlant` brings the knuckles to the ground.
   Knocked down he gets up no further than that (`legRise`). Without the arm of that side he hops as before. On one leg he does not use the arm cannons. Overlap check: `tools/overlap/fd.js page out.json g1|mixer leg 1|-1`, then `fchk.py`.
 - `tools/motion-blender/mkjs.py` packs the clips (a channel that never moves is stored once); the values are bit for bit the same.
+
+**V379, field of view by speed** (`spdFov` in `src/20-camera-roster.js`). 60 degrees standing, .3 more per m/s above 4 (the map's own speed factor taken out), 25 more at most, robot and car alike; it opens faster than it closes.
