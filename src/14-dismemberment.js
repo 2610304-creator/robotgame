@@ -47,8 +47,8 @@ function chips(T,x,y,z,dir,n){chipInit();const DM=dmgInit(T),m0=DM.P[0]&&DM.P[0]
     c.p.set(x+(Math.random()-.5)*.6,y+(Math.random()-.5)*.6,z+(Math.random()-.5)*.6);c.v.set(dir.x*(4+Math.random()*7)+(Math.random()-.5)*5,3+Math.random()*6,dir.z*(4+Math.random()*7)+(Math.random()-.5)*5);
     c.r.set(Math.random()*6,Math.random()*6,Math.random()*6);c.w.set((Math.random()-.5)*16,(Math.random()-.5)*16,(Math.random()-.5)*16);c.sc.set(sz*(1+Math.random()*2),sz*(1+Math.random()),sz*(1+Math.random()));
     CHIPIM.setColorAt(chipI,i%3?col:_chC.set(0x4a4f57))}if(CHIPIM.instanceColor)CHIPIM.instanceColor.needsUpdate=true}
-function updChips(dt){if(!CHIPIM)return;let any=false;for(let k=0;k<CHIP_N;k++){const c=CHIPS[k];if(!c.on)continue;any=true;let k2=1;
+function updChips(dt){if(!CHIPIM)return;let any=false,top=0;for(let k=0;k<CHIP_N;k++){const c=CHIPS[k];if(!c.on)continue;any=true;top=k+1;let k2=1;
   if(c.land<0){c.v.y-=28*dt;c.p.addScaledVector(c.v,dt);c.r.addScaledVector(c.w,dt);if(c.p.y<c.gy+.04){c.p.y=c.gy+.04;if(c.v.y<-4&&!c.b){c.b=1;c.v.y*=-.3;c.v.x*=.5;c.v.z*=.5;c.w.multiplyScalar(.4)}else c.land=0}}
   else{c.land+=dt;k2=Math.max(0,1-c.land/.6);if(c.land>=.6)c.on=0}
   _chQ.setFromEuler(_chE.set(c.r.x,c.r.y,c.r.z));_chS.copy(c.sc).multiplyScalar(c.on?k2:0);_chM.compose(c.p,_chQ,_chS);CHIPIM.setMatrixAt(k,_chM)}
-  if(any)CHIPIM.instanceMatrix.needsUpdate=true}
+  CHIPIM.count=top;CHIPIM.visible=any;if(any)CHIPIM.instanceMatrix.needsUpdate=true}

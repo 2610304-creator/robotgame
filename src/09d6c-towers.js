@@ -112,15 +112,19 @@ function*twBuild(G){const D=bcData(),MP=shMatsP();yield;const t0=performance.now
     const fm=m=>m===MP.room?win:m===OW2BL.FM.g?fg:m===OW2BL.FM.a||m===OW2BL.FM.b?fa:m;for(const [g,m] of f)put(1,g,fm(m),false);for(const [g,m] of f1)put(3,g,m===MP.room?near.room:fm(m),false);
     t.r=Math.hypot(t.w,t.d)/2;for(const l of t.L)for(const I of l[3])I.geometry.setAttribute('twi',l[5])/* the signs' light on the walls (09d6g) */}
   TW.stat.ms=Math.round(performance.now()-t0)}
+// tower n into the lists of its model; up: into lists that are being drawn already
+function twPut(n,up){const c=camera.position,p=TW.P[n],t=TW.T[p.k],h=t.h*p.sy,d=Math.hypot(p.x-c.x,p.z-c.z)-t.r;const nr=Math.hypot(Math.max(0,d),Math.max(0,c.y-h))<TW.R0&&t.L[0][4]<t.L[0][2],ft=nr&&Math.hypot(Math.max(0,d),Math.max(0,c.y-28*p.sy))<TW_F.R&&t.L[2][4]<t.L[2][2];for(const l of nr?[t.L[0],t.L[ft?2:3]]:[t.L[1]]){const o=l[4]++,a=l[0].array,b=l[1].array,k=o*16;
+    a[k]=p.c*p.sx;a[k+1]=0;a[k+2]=-p.s*p.sx;a[k+3]=0;a[k+4]=0;a[k+5]=p.sy;a[k+6]=0;a[k+7]=0;a[k+8]=p.s*p.sx;a[k+9]=0;a[k+10]=p.c*p.sx;a[k+11]=0;a[k+12]=p.x-OW2X;a[k+13]=0;a[k+14]=p.z-OW2Z;a[k+15]=1;
+    b[o*3]=p.tone*(1+.1*p.warm);b[o*3+1]=p.tone;b[o*3+2]=p.tone*(1.12-.2*p.warm);l[5].array[o*3]=n;l[5].array[o*3+1]=t.q[0];l[5].array[o*3+2]=t.q[1];
+    if(up){occUp(l[0],o,16);occUp(l[1],o,3);occUp(l[5],o,3);for(const I of l[3]){I.count=l[4];I.visible=true}}}
+  sgPut(n,up)}
 // refill the lists when the camera has moved or turned, or every half second
 function twTick(){if(!TW.G)return;const c=camera.position,L=TW.last,now=performance.now();camera.updateMatrixWorld();const e=camera.matrixWorld.elements;
   if((c.x-L[0])**2+(c.y-L[1])**2+(c.z-L[2])**2<225&&e[8]*L[3]+e[9]*L[4]+e[10]*L[5]>.9985&&now-L[6]<500)return;TW.last=[c.x,c.y,c.z,e[8],e[9],e[10],now];
-  TW.fr.setFromProjectionMatrix(TW.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));for(const t of TW.T)if(t.L)for(const l of t.L)l[4]=0;const R=TW.R1*GOV.far(),sp=TW.sp;
+  TW.fr.setFromProjectionMatrix(TW.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));for(const t of TW.T)if(t.L)for(const l of t.L)l[4]=0;const R=TW.R1*GOV.far(),sp=TW.sp,N=TW.pend=[];for(const l of SGN.lit)l.k=0;
   for(let i=Math.floor((c.x-R)/500);i<=Math.floor((c.x+R)/500);i++)for(let j=Math.floor((c.z-R)/500);j<=Math.floor((c.z+R)/500);j++)for(const n of TW.H.get(i*100000+j)||[]){const p=TW.P[n],t=TW.T[p.k],h=t.h*p.sy,d=Math.hypot(p.x-c.x,p.z-c.z)-t.r;if(d>R)continue;
-    sp.center.set(p.x,h/2,p.z);sp.radius=Math.hypot(t.r,h/2+40)+20+.06*Math.max(0,d);if(!TW.fr.intersectsSphere(sp))continue;const nr=Math.hypot(Math.max(0,d),Math.max(0,c.y-h))<TW.R0&&t.L[0][4]<t.L[0][2],ft=nr&&Math.hypot(Math.max(0,d),Math.max(0,c.y-28*p.sy))<TW_F.R&&t.L[2][4]<t.L[2][2];for(const l of nr?[t.L[0],t.L[ft?2:3]]:[t.L[1]]){const o=l[4]++,a=l[0].array,b=l[1].array,k=o*16;
-    a[k]=p.c*p.sx;a[k+1]=0;a[k+2]=-p.s*p.sx;a[k+3]=0;a[k+4]=0;a[k+5]=p.sy;a[k+6]=0;a[k+7]=0;a[k+8]=p.s*p.sx;a[k+9]=0;a[k+10]=p.c*p.sx;a[k+11]=0;a[k+12]=p.x-OW2X;a[k+13]=0;a[k+14]=p.z-OW2Z;a[k+15]=1;
-    b[o*3]=p.tone*(1+.1*p.warm);b[o*3+1]=p.tone;b[o*3+2]=p.tone*(1.12-.2*p.warm);l[5].array[o*3]=n;l[5].array[o*3+1]=t.q[0];l[5].array[o*3+2]=t.q[1]}}
-  for(const t of TW.T)if(t.L)for(const l of t.L){if(l[4]){for(const [A,s] of[[l[0],16],[l[1],3],[l[5],3]]){A.updateRange.offset=0;A.updateRange.count=l[4]*s;A.needsUpdate=true}}for(const I of l[3]){I.count=l[4];I.visible=l[4]>0}}}
+    sp.center.set(p.x,h/2,p.z);sp.radius=Math.hypot(t.r,h/2+40)+20+.06*Math.max(0,d);if(!TW.fr.intersectsSphere(sp))continue;if(occTw(p))N.push(n);/* hidden: kept back until it shows (09d6m) */else twPut(n,0)}
+  for(const t of TW.T)if(t.L)for(const l of t.L){if(l[4]){for(const [A,s] of[[l[0],16],[l[1],3],[l[5],3]]){A.updateRange.offset=0;A.updateRange.count=l[4]*s;A.needsUpdate=true}}for(const I of l[3]){I.count=l[4];I.visible=l[4]>0}}sgShow()}
 // colliders: a tower is one entry of the walker's grid; near the robot its boxes (meta.col) are read from cells of 8 m in its own frame
 function twCols(rb){TW.P.forEach((p,i)=>{const t=TW.T[p.k],c=rb(p.x,p.z,t.w*p.sx,t.d*p.sx,p.ya,-1,0);c.tw=i})}
 const TW_LOC=new Map();

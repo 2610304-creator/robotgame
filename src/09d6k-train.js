@@ -171,12 +171,15 @@ function tnBuild(G){if(!TN.S.length)return;const t0=performance.now(),D=bcData()
 // ix: 1 = leading end of a train, 2 = the player is inside (its near side is left out); iy: how far the lift tower is moved out; y: height; iz: how far doors are open, its sign says on which side
 function tnPut(t,near,x,z,c,s,ix,iy,y=0,iz=0){let l=t[near?0:1];if(near&&l.n>=l.cap)l=t[1];if(l.n>=l.cap)return;const o=l.n++,a=l.A.array,k=o*16,b=l.C.array;a[k]=c;a[k+1]=0;a[k+2]=-s;a[k+3]=0;a[k+4]=0;a[k+5]=1;a[k+6]=0;a[k+7]=0;a[k+8]=s;a[k+9]=0;a[k+10]=c;a[k+11]=0;a[k+12]=x;a[k+13]=y;a[k+14]=z;a[k+15]=1;b[o*3]=ix;b[o*3+1]=iy;b[o*3+2]=iz}
 function tnShow(t){for(let j=0;j<2;j++){const l=t[j];if(l.n){l.A.updateRange.count=l.n*16;l.C.updateRange.count=l.n*3;l.A.needsUpdate=l.C.needsUpdate=true}l.I.count=l.n;l.I.visible=l.n>0;if(l.W){l.W.count=l.n;l.W.visible=l.n>0}}}
+// a pier or a station into its list
+function tnStill(p,d,st){const T=TN.T;if(!st)return tnPut(p.wd?T.w:T.p,d<TN.R0,p.x,p.z,p.c,p.s,0,0);tnPut(p.big?p.m<0?T.c:T.b:p.m<0?T.z:T.s,d<(p.big?430:310),p.x,p.z,p.c,p.s,0,p.w);TN.V.push(p,d)}
+const tnHid=(p,st)=>st?occHid(p.x+p.c*25+OW2X,p.z-p.s*25+OW2Z,p.big?100:86,p.big?100:86,1,0,-1,p.big?170:140):occHid(p.x+OW2X,p.z+OW2Z,40,40,1,0,-1,70);
 function tnTick(){if(!TN.G)return;camera.updateMatrixWorld();const c=camera.position,x=c.x-OW2X,z=c.z-OW2Z,y=c.y,T=TN.T,L=TN.last,now=performance.now(),R1=TN.R1*GOV.far(),e=camera.matrixWorld.elements,sp=TN.sp;
   TN.pt.uniforms.uH.value=renderer.domElement.height;TN.fr.setFromProjectionMatrix(TN.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
   // what stands still: when the camera has moved or turned, or every half second
-  if((x-L[0])**2+(y-L[1])**2+(z-L[2])**2>64||e[8]*L[3]+e[9]*L[4]+e[10]*L[5]<.9985||now-L[6]>500){L[0]=x;L[1]=y;L[2]=z;L[3]=e[8];L[4]=e[9];L[5]=e[10];L[6]=now;for(const k of'pwszbc')T[k][0].n=T[k][1].n=0;TN.V=[];
-    for(let i=0;i<TN.P.length;i++){const p=TN.P[i],d=Math.hypot(p.x-x,p.z-z,y>50?y-50:0);if(d>R1)continue;sp.center.set(p.x+OW2X,28,p.z+OW2Z);sp.radius=40+d*.05;if(TN.fr.intersectsSphere(sp))tnPut(p.wd?T.w:T.p,d<TN.R0,p.x,p.z,p.c,p.s,0,0)}
-    for(let i=0;i<TN.S.length;i++){const p=TN.S[i],qx=p.x+p.c*25,qz=p.z-p.s*25,d=Math.hypot(qx-x,qz-z,y>90?y-90:0);if(d>R1*(p.big?1.7:1.2))continue;sp.center.set(qx+OW2X,p.big?60:50,qz+OW2Z);sp.radius=(p.big?100:86)+d*.05;if(TN.fr.intersectsSphere(sp)){tnPut(p.big?p.m<0?T.c:T.b:p.m<0?T.z:T.s,d<(p.big?430:310),p.x,p.z,p.c,p.s,0,p.w);TN.V.push(p,d)}}
+  if((x-L[0])**2+(y-L[1])**2+(z-L[2])**2>64||e[8]*L[3]+e[9]*L[4]+e[10]*L[5]<.9985||now-L[6]>500){L[0]=x;L[1]=y;L[2]=z;L[3]=e[8];L[4]=e[9];L[5]=e[10];L[6]=now;for(const k of'pwszbc')T[k][0].n=T[k][1].n=0;TN.V=[];TN.pend=[];
+    for(let i=0;i<TN.P.length;i++){const p=TN.P[i],d=Math.hypot(p.x-x,p.z-z,y>50?y-50:0);if(d>R1)continue;sp.center.set(p.x+OW2X,28,p.z+OW2Z);sp.radius=40+d*.05;if(TN.fr.intersectsSphere(sp)){if(tnHid(p,0))TN.pend.push(p,d,0);/* hidden: kept back until it shows (09d6m) */else tnStill(p,d,0)}}
+    for(let i=0;i<TN.S.length;i++){const p=TN.S[i],qx=p.x+p.c*25,qz=p.z-p.s*25,d=Math.hypot(qx-x,qz-z,y>90?y-90:0);if(d>R1*(p.big?1.7:1.2))continue;sp.center.set(qx+OW2X,p.big?60:50,qz+OW2Z);sp.radius=(p.big?100:86)+d*.05;if(TN.fr.intersectsSphere(sp)){if(tnHid(p,1))TN.pend.push(p,d,1);else tnStill(p,d,1)}}
     for(const k of'pwszbc')tnShow(T[k])}
   elDraw(x,y,z);
   // trains: the middle by the timetable, each car by its two bogies

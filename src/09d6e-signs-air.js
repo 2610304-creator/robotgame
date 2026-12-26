@@ -4,7 +4,7 @@
 // and rims only near the camera. A sign's picture is drawn by its shader from its size: a lit panel or a dark one with a few plain bars.
 // Cars: every air lane is a table of points 8 m apart; a car is a place on its lane that moves with the clock. No simulation, no
 // colliders; models only in view, one point cloud for all their lamps.
-const SGN={P:null,n:0,fr:[],R0:480,last:null,u:{value:3400},c:{value:new THREE.Vector2()}},AIR={L:[],C:[],T:[],pts:null,R0:260,R1:1700,on:true,fr:new THREE.Frustum(),m:new THREE.Matrix4(),sp:new THREE.Sphere()};
+const SGN={lit:[],by:[],P:null,n:0,fr:[],R0:480,last:null,u:{value:3400},c:{value:new THREE.Vector2()}},AIR={L:[],C:[],T:[],pts:null,R0:260,R1:1700,on:true,fr:new THREE.Frustum(),m:new THREE.Matrix4(),sp:new THREE.Sphere()};
 // ---- signs ----
 const SG_COL=[[.10,.86,.95],[.10,.86,.95],[.06,.60,.82],[1.,.50,.10],[1.,.50,.10],[1.,.12,.42],[1.,.12,.08],[.30,.92,.56],[.60,.72,1.]];
 function sgFace(){const m=new THREE.MeshBasicMaterial({toneMapped:false});m.extensions={derivatives:true};
@@ -43,8 +43,12 @@ function*sgBuild(G){const D=bcData(),MP=shMatsP(),SL=D.b230.meta.slots,LI=[[],[]
   ['b230','b231'].forEach((b,q)=>{const L=LI[q],n=L.length;SGN.fr[q]=[];const A=new THREE.InstancedBufferAttribute(new Float32Array(n*16),16),B=new THREE.InstancedBufferAttribute(new Float32Array(n*3),3);L.forEach((o,i)=>{A.array.set(o[0],i*16);B.array.set(o[1],i*3)});
     const cap=Math.min(n,1200),A2=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16),W=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3);A2.setUsage(THREE.DynamicDrawUsage);
     for(const m of D[b].parts[0].mats){const lit=m.m==='glowA',mt=lit?sgFace():fm[m.m==='steel'?1:0];if(lit){if(q)mt.defines={SG_BLADE:1};mt.customProgramCacheKey=()=>'sg'+q}
-      let ge=shGeo(D[b],m);if(lit){ge=ge.clone();ge.attributes.color.array.fill(255)}const I=new THREE.InstancedMesh(ge,mt,lit?n:cap);I.instanceMatrix=lit?A:A2;I.instanceColor=lit?B:W;I.frustumCulled=false;I.position.set(OW2X,0,OW2Z);I.receiveShadow=false;g.add(I);if(!lit){I.count=0;I.visible=false;SGN.fr[q].push(I)}}
+      let ge=shGeo(D[b],m);if(lit){ge=ge.clone();ge.attributes.color.array.fill(255);A.setUsage(THREE.DynamicDrawUsage);B.setUsage(THREE.DynamicDrawUsage)}const I=new THREE.InstancedMesh(ge,mt,lit?n:cap);I.instanceMatrix=lit?A:A2;I.instanceColor=lit?B:W;I.frustumCulled=false;I.position.set(OW2X,0,OW2Z);I.receiveShadow=false;g.add(I);I.count=0;I.visible=false;if(lit)SGN.lit[q]={I,A,B,k:0};else SGN.fr[q].push(I)}
+    L.forEach(o=>{const t=SGN.by[o[2]]||(SGN.by[o[2]]=[[],[]]);t[q].push(o)});
     SGN.fr[q].cap=cap;SGN.fr[q].A=A2})}
+// the lit faces of tower n, put into the lists together with it (09d6c)
+function sgPut(n,up){const T=SGN.by[n];if(T)for(let q=0;q<2;q++){const l=SGN.lit[q];for(const o of T[q]){const k=l.k++;l.A.array.set(o[0],k*16);l.B.array.set(o[1],k*3);if(up){occUp(l.A,k,16);occUp(l.B,k,3)}}if(up){l.I.count=l.k;l.I.visible=l.k>0}}}
+function sgShow(){for(const l of SGN.lit){if(l.k)for(const [A,n] of[[l.A,16],[l.B,3]]){A.updateRange.offset=0;A.updateRange.count=l.k*n;A.needsUpdate=true}l.I.count=l.k;l.I.visible=l.k>0}}
 // bodies near the camera, refilled when the towers' lists are
 function sgTick(){if(SGN.G)SGN.c.value.set(camera.position.x-OW2X,camera.position.z-OW2Z);if(!SGN.G||SGN.last===TW.last)return;SGN.last=TW.last;SGN.u.value=TW.R1*GOV.far()-70;const c=camera.position,x=c.x-OW2X,z=c.z-OW2Z,R=SGN.R0*SGN.R0;
   for(let q=0;q<2;q++){const F=SGN.fr[q],a=F.A.array;let n=0;for(const o of SGN.LI[q]){const e=o[0],dx=e[12]-x,dy=e[13]-c.y,dz=e[14]-z;if(dx*dx+dy*dy+dz*dz<R&&n<F.cap)a.set(e,16*n++)}

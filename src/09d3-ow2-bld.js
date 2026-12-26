@@ -47,7 +47,7 @@ function*ow2BldPlan(q){const t0=performance.now(),BC=bcData(),D={...shData().B,.
   // the towers are set first (09d6c), then every block gets its rows of buildings (09d3a)
   yield*twPlan(bcData(),q);
   Object.assign(X,{P,T,ti,hit,put,q,seg:(ax,az,bx,bz,w,e=0)=>TW_OB((ax+bx)/2,(az+bz)/2,Math.atan2(bx-ax,bz-az),w,Math.hypot(bx-ax,bz-az)+e)});
-  yield*ow2RowPlan(X);hash();
+  yield*ow2RowPlan(X);hash();for(const p of P){p[7]=Math.cos(p[4]);p[8]=Math.sin(p[4])}
   // the instanced meshes: per building a near set (full model, per material) and a far set
   // the old buildings are held darker than in the showroom, their roofs most, and take the street's light
   const WM={},OM=new Map(),old=m=>{if(m.type!=='MeshStandardMaterial'||m===MP.room||m===MP.win||m===MP.sign||m===MP.glass)return m;if(!OM.has(m))OM.set(m,stMat(m,{dark:.05,top:.5}));return OM.get(m)},G=OW2BL.G=new THREE.Group();OW2.grp.add(G);const MP=shMatsP(),mk=(geo,mat,A,cap)=>{const I=new THREE.InstancedMesh(geo,mat,cap);I.instanceMatrix=A;I.count=0;I.visible=false;I.frustumCulled=false;
@@ -76,13 +76,16 @@ function ow2BoxTick(c,fx,fy,fz){const I=OW2BX.I,L=OW2BX.l;if(!I)return;const h=M
     for(const q of A){const p=OW2BL.P[q],t=T[p[0]],d=Math.hypot(p[5]-c.x,p[6]-c.z)-t.r;if(!t.bx||d<t.R-130||d>R||n>=OW2BX.cap)continue;const yc=Math.cos(p[4]),ys=Math.sin(p[4]),w=(t.w-5)*t.bx,e=(t.d-5)*t.bx,o=n++*16;
       a[o]=yc*w;a[o+1]=0;a[o+2]=-ys*w;a[o+3]=0;a[o+4]=0;a[o+5]=t.h*.94;a[o+6]=0;a[o+7]=0;a[o+8]=ys*e;a[o+9]=0;a[o+10]=yc*e;a[o+11]=0;a[o+12]=p[5]-OW2X;a[o+13]=p[2];a[o+14]=p[6]-OW2Z;a[o+15]=1}}
   I.count=n;I.visible=n>0;const M=I.instanceMatrix;M.updateRange.offset=0;M.updateRange.count=n*16;M.needsUpdate=true}
+// one building into the list of its type; up: into a list that is being drawn already
+function ow2BldPut(p,t,up){const c=camera.position,dx=p[5]-c.x,dz=p[6]-c.z,near=Math.sqrt(dx*dx+dz*dz)-t.r<t.R0&&t.k0<t.c0,A=near?t.A0:t.A1,a=A.array;if(!near&&t.k1>=t.c1)return;const k=near?t.k0++:t.k1++,o=k*16,yc=p[7],ys=p[8];
+  a[o]=yc;a[o+1]=0;a[o+2]=-ys;a[o+3]=0;a[o+4]=0;a[o+5]=1;a[o+6]=0;a[o+7]=0;a[o+8]=ys;a[o+9]=0;a[o+10]=yc;a[o+11]=0;a[o+12]=p[1]-OW2BL.ox;a[o+13]=p[2];a[o+14]=p[3]-OW2BL.oz;a[o+15]=1;
+  if(up){occUp(A,k,16);for(const I of near?t.M0:t.M1){I.count=k+1;I.visible=true;insAt(I,OW2BL.ox,OW2BL.oz)}}}
 // refill the instance lists when the camera has moved or turned (or every half second)
 function ow2BldTick(){if(!OW2BL.G)return;const c=camera.position,L=OW2BL.last,now=performance.now();camera.updateMatrixWorld();const e=camera.matrixWorld.elements,fx=-e[8],fy=-e[9],fz=-e[10];ow2BoxTick(c,fx,fy,fz);
   if((c.x-L.x)**2+(c.y-L.y)**2+(c.z-L.z)**2<400&&fx*OW2BL.f.x+fy*OW2BL.f.y+fz*OW2BL.f.z>.998&&now-L.t<500)return;L.x=c.x;L.y=c.y;L.z=c.z;L.t=now;OW2BL.f.set(fx,fy,fz);
-  OW2BL.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);OW2BL.fr.setFromProjectionMatrix(OW2BL.pm);const T=OW2BL.T,P=OW2BL.P,fr=OW2BL.fr,sp=OW2BL.sp,R1=OW2BL.R1;
-  const ox=insO(c.x),oz=insO(c.z);for(const t of T){t.k0=0;t.k1=0}
+  OW2BL.pm.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);OW2BL.fr.setFromProjectionMatrix(OW2BL.pm);const T=OW2BL.T,P=OW2BL.P,fr=OW2BL.fr,sp=OW2BL.sp,R1=OW2BL.R1,N=OW2BL.pend=[];
+  const ox=OW2BL.ox=insO(c.x),oz=OW2BL.oz=insO(c.z);for(const t of T){t.k0=0;t.k1=0}
   for(let i=Math.floor((c.x-R1)/400);i<=Math.floor((c.x+R1)/400);i++)for(let j=Math.floor((c.z-R1)/400);j<=Math.floor((c.z+R1)/400);j++){const A=OW2BL.H.get(i*100000+j);if(!A)continue;
     for(const n of A){const p=P[n],t=T[p[0]],dx=p[5]-c.x,dz=p[6]-c.z,d=Math.sqrt(dx*dx+dz*dz)-t.r;if(d>t.R)continue;sp.center.set(p[5],p[2]+t.h/2,p[6]);sp.radius=Math.hypot(t.r,t.h/2)+30+.07*Math.max(0,d);if(!fr.intersectsSphere(sp))continue;
-      const near=d<t.R0&&t.k0<t.c0,a=near?t.A0.array:t.A1.array,o=(near?t.k0++:t.k1++)*16;if(!near&&t.k1>t.c1){t.k1--;continue}
-      const yc=Math.cos(p[4]),ys=Math.sin(p[4]);a[o]=yc;a[o+1]=0;a[o+2]=-ys;a[o+3]=0;a[o+4]=0;a[o+5]=1;a[o+6]=0;a[o+7]=0;a[o+8]=ys;a[o+9]=0;a[o+10]=yc;a[o+11]=0;a[o+12]=p[1]-ox;a[o+13]=p[2];a[o+14]=p[3]-oz;a[o+15]=1}}
+      if(occBld(p))N.push(n);/* behind other buildings: kept back until it shows (09d6m) */else ow2BldPut(p,t,0)}}
   for(const t of T){if(!t.A0)continue;for(const [A,k,M] of[[t.A0,t.k0,t.M0],[t.A1,t.k1,t.M1]]){if(k){A.updateRange.offset=0;A.updateRange.count=k*16;A.needsUpdate=true}for(const I of M){I.count=k;I.visible=k>0;insAt(I,ox,oz)}}}}

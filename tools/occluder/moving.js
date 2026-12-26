@@ -1,0 +1,10 @@
+// the same while running, driving and cutting: pixels that differ in every frame
+(()=>{const out=[];GOV.lv=2;applyGfx();const B=OW2.blk.filter(b=>b[5]<1&&!b[6]);let sd=window.SEED||5;const R=()=>{sd=(sd*16807)%2147483647;return sd/2147483647};
+const gl=renderer.getContext(),W=gl.drawingBufferWidth,H=gl.drawingBufferHeight,pic=()=>{const a=new Uint8Array(W*H*4);gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,a);return a},pn=performance.now;let vt=1e6;performance.now=()=>vt;
+// three rides: running down a street with a quick look round, a car at 77 m/s round a corner, a jump cut every eighth frame
+const F=window.NF||16;for(const kind of['run','car','cut']){const b=B[R()*B.length|0],a=b[2],w=b[3]/2+9,x0=b[0]+w*Math.cos(a),z0=b[1]-w*Math.sin(a),cuts=[...Array(4)].map(()=>{const b=B[R()*B.length|0],w=b[3]/2+9;return[b[0]+w*Math.cos(b[2]),b[1]-w*Math.sin(b[2]),b[2]+(R()<.5?0:PI)]});
+ const at=i=>{let x=x0,z=z0,y=9,q=a;if(kind==='run'){const s=i*.6;x+=Math.sin(a)*s;z+=Math.cos(a)*s;q=a+PI+(i>4?Math.min(PI,(i-4)*.12):0)}else if(kind==='car'){const s=(i-8)*1.3;x+=Math.sin(a)*s;z+=Math.cos(a)*s;y=5;q=a+PI+Math.sin(i*.35)*.5}else{const c=cuts[(i>>2)%4];x=c[0];z=c[1];q=c[2]+(i&3)*.02}return[x,y,z,q]};
+ const go=on=>{OCC.on=on;OCC.ok=false;if(!on){for(const I of OCC.A)I.visible=!I.userData.lod||I.userData.lodOn;for(const q of BCN.mods)if(q.hid){q.hid=false;for(const m of q.n)m.visible=q.on;for(const m of q.f)m.visible=!q.on}for(const I of GAV.q)I.count=I.instanceMatrix.count}
+  const set=i=>{const [x,y,z,q]=at(i);OW2.sp={x,y,z};camYaw=camYawV=q;camPitch=camPitchV=.02;ow2Cam(1)};set(0);for(let k=0;k<400;k++){ow2Tick();if(!OW2G.gen)break}vt+=600;ow2Tick();const P=[];for(let i=0;i<F;i++){vt+=16.7;ow2Tick();set(i);if(!on)for(const I of OCC.A)I.visible=!I.userData.lod||I.userData.lodOn;renderFrame();P.push(pic())}return P};
+ const A=go(false),C=go(true),D=A.map((p,i)=>{const q=C[i];let d=0,m=0,g=0;for(let k=0;k<p.length;k+=4){const e=Math.max(Math.abs(p[k]-q[k]),Math.abs(p[k+1]-q[k+1]),Math.abs(p[k+2]-q[k+2]));if(e>10)d++}return d});out.push(kind+' diff px per frame '+D.join(' '))}
+performance.now=pn;return out.join('\n')+' of '+W*H})()

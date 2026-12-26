@@ -16,7 +16,7 @@ function bloomSize(){const v=renderer.getDrawingBufferSize(new THREE.Vector2()),
   BLOOM.rt=new THREE.WebGLRenderTarget(w,h,{type:THREE.HalfFloatType,minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,stencilBuffer:true});
   BLOOM.lv=[2,4,8].map(d=>{const a=Math.max(2,Math.round(w/d)),b=Math.max(2,Math.round(h/d));return[mk(a,b),mk(a,b),a,b]})}
 function bloomPass(m,src,dst,dx,dy){BLOOM.quad.material=m;if(m===BLOOM.blur){m.uniforms.tD.value=src;m.uniforms.dir.value.set(dx,dy)}renderer.setRenderTarget(dst);renderer.render(BLOOM.scn,BLOOM.cam)}
-function renderFrame(){if(RZ.on)RZ.fit();rbStep();frameDraw();RZ.show()}
+function renderFrame(){occTick();if(RZ.on)RZ.fit();rbStep();frameDraw();RZ.show()}
 function frameDraw(){fxDraw();robEnvTick();reflRender();
   if(!BLOOM.on||!GOV.bloom()){renderer.render(scene,camera);return}
   renderer.render(scene,camera);scene.autoUpdate=false;MECH_LO.v=true;

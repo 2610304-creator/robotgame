@@ -180,3 +180,11 @@ are a steel sheet pressed in with Blender's cloth solver; a pattern is laid over
 - `crBalls`: a ball round every 48 triangles, kept with the geometry, lets a dent pass over everything that is far away. The shape is the same as without.
 - Seen along the blow the metal must cover the same area before and after; check that after every change here (a sliver that left no piece once took other triangles away: holes). Small triangles are only cut
   where a fold would otherwise be missed by more than `CRU.eps`. Coarser means layers that cross (plates of one panel lie 1-5 mm apart), finer means more triangles; `CRU.max` dents on the trunk also keep the number down.
+
+**V381, only what is seen is drawn** (`src/09d6m-occlusion.js`, tools in `tools/occluder`). On map 2 whatever stands wholly behind buildings is left out: buildings, towers, signs, paving, beacon, avenue, stations, map pieces.
+- `occTick`, at the start of `renderFrame` (after the camera has moved), draws the solid cores of the 110 largest-looking buildings into a picture of 160 x 90 in memory; `occHid` asks it about an outline. The fill lists (`ow2BldTick`, `twTick`, ...)
+  put what is hidden aside (`pend`); the moment it comes into sight it is added in the same frame (`xxPut(n,up)`), so nothing pops up late.
+- `OCC_D` comes from the models: `cores.js` in two halves, then `bake.py`. Bake again whenever a building's shape changes, above all when a hall or gate is opened: a core that is too large hides things that can be seen. The foot of a tower is worked out by itself in cells of 1 m.
+- Check with `compare.js` (`OCC.on=false` draws everything) on streets, inside halls, on stations and on the avenue: a few pixels at the edge of glass at most. `moving.js` does the same in motion.
+- Plaza paving has three steps now (full to 150 m, light with lamps to 320 m, beyond that only what looks up); lit signs belong to the list of their tower, wreck chips draw only as many as there are.
+- About half the triangles (street 0.88 -> 0.45 million, avenue 1.8 -> 1.05 million), 90 calls less, .1 ms more to work out. Robots are not part of this.
