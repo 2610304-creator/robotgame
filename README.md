@@ -209,6 +209,8 @@ Checked old against new in one frozen frame, transforming, turned back, settled:
 **V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 3 to 36 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
 Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by at most 5 of 255.
 
+**V390, chest parts dent one by one** (`src/11f-chest-parts.js`, data from `tools/chest-parts.py`): on the car front that forms the chest (Chugo, g1-g5) each lamp, grille, bar, vent and plate is its own stiff field with its own depth, tilt, turn and slide; long parts fold once, and only the sheet between the parts bends. A net per car type (`CHP`) replaces the pressed sheet in `crumpleTry` (`chestNet`), `chestSlip` turns and shifts the parts, `chestFlat` limits the depth so that all layers of a part move together. At most 3 dents on the nose (`CHN.max`). Robot form only. The mixer has no car front on the chest and keeps the old dents. In car form a dented nose can show small gaps to the undented bonnet, as before V390.
+
 **V389, corners of the chest break off.** `src/11e-chest-loss.js`. Hits on the chest tear off one corner of the car front at 60 % hp (mass
 robots 50 %) and one on the other side at 25 % (20 %), one upper and one lower (Chugo: a piece of the bonnet instead of the lower one).
 `chestJob` cuts every mesh of the nose along the lines `CHB.up/dn/bn` in the frame of the chest, folds the edge inwards, gives it bare steel
