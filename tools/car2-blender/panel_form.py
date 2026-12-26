@@ -59,6 +59,7 @@ def bonnet(x,y,z,b):      # bonnet half on the chest: its front edge follows the
 grunt=lambda rear=.03,c=.62,cap=.03,shin=.74,e2=((0,0),),e3=((0,0),):[dict(R=[6],L=[16],n=(2,5,5),f=g_fender),dict(R=[10],L=[20],n=(2,5,5),f=lambda x,y,z,b:c_quarter(x,y,z,b,.045,c),seat=(0,-1,cap)),dict(R=[11],L=[21],n=(5,5,2),f=lambda x,y,z,b:g_trunk(x,y,z,b,shin),seat=(2,-1,.16)),dict(R=[8],L=[18],n=(2,5,3),f=lambda x,y,z,b:g_wing(x,y,z,b),part=1,nn=(2,3,5),seat=(2,1,.03)),
       *[dict(R=[i],bx=[2,3],n=(5,5,2),f=lambda x,y,z,b,q=q,e=e:g_back(x,y,z,b,q,e=e)) for i,q,e in((2,0,e2),(3,rear,e3))],dict(R=[0],n=(5,3,2),f=chest)]
 FORMS={
+ # speed, parts 0/25: closed front; chest_open.py writes the open one over it (V391)
  'speed':[dict(R=[8],L=[18],n=(2,5,5),f=c_door,seat=(0,-1)),dict(R=[10],L=[20],n=(2,5,5),f=c_quarter),dict(R=[2,3],n=(5,5,2),f=c_back),
   dict(R=[0],L=[25],n=(4,2,2),part=1,mk=seam,s=1),dict(R=[5],L=[15],n=(5,2,5),f=bonnet,s=1)],
  'g':grunt(),'g2':grunt(rear=-.01,cap=0,shin=.3,e2=((0,-.022),),e3=((0,-.014),(.25,-.024),(.5,-.034),(.75,-.012),(1,.018))),'g4':grunt(c=.9),

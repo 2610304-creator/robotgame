@@ -3,6 +3,7 @@
 // - cut along three long straight pieces (chest frame: x to the side, v = height from 0 to 1), never the middle, by which it hangs, and never more than about a third of a side;
 //   above, the line goes round the lamps, so that no lamp is cut in half; below, it stays under them;
 // - what stays is folded in along the line, its edge is bare steel and its inside dark; everything in the shell follows the same movement of space, so nothing crosses;
+// - Chugo's front stands open in a V: each half is worked on in its own frame (chE, 08c2), as if it were closed;
 // - Slabshot's cab carries his windscreen and stays whole;
 // - all of it runs in slices with the dents (DENTQ); the piece flies off and lies there like the plates.
 const CHB={at:{n:[.6,.25],g:[.5,.2]},up:[[1,.34],[.76,.36],[.47,.39],[.3,.8],[.18,1.3]],dn:[[0,.34],[.2,.42],[.4,.8],[.47,1.3]],bn:[[1,.26],[.82,.36],[.66,.72],[.6,1.3]],/* bn: Chugo's bonnet above the lamps */w:.2,st:[1.045,1.012,.7],/* steel: front and sides of the blocks, the sheet behind */amp:[.035,.075,.045,.07,.03],lamp:-.13};
@@ -20,7 +21,7 @@ function* chestZ(Z,stay,S1,S2,rp,E,sd,y0,y1){const dy=(y1-y0)/19,p=[new V3(),new
   for(const L of[S1,S2])for(const t of L){for(let k=0;k<3;k++)p[k].set(t[k][0],t[k][1],t[k][2]).applyMatrix4(E);tri()}yield 1;
   for(const[s,n]of[[1,20],[20,1]])for(let l=0;l<20;l++){let e=-1;for(let k=0;k<20;k++){const q=l*n+k*s;if(Z[q]<-5)continue;if(e>=0&&k-e>1){const a=Z[l*n+e*s],b=Z[q];for(let g=e+1;g<k;g++)Z[l*n+g*s]=a+(b-a)*(g-e)/(k-e)}e=k}}}
 // how far forward the frame of the chest comes behind each point of that field (and one cell around it)
-function* chestFr(T,sd,y0,y1){const F=new Float32Array(400).fill(-9),m=T.H.DM.A.find(m=>shedMk(m)==='c_chest');if(!m)return F;const g=m.userData.orig||m.geometry,A=g.attributes.position,I=g.index?g.index.array:null,[a,b]=crumpleTris(g),dy=(y1-y0)/19,M=new THREE.Matrix4().copy(T.H.bn.chest.matrixWorld).invert().multiply(m.matrixWorld),p=[new V3(),new V3(),new V3()];
+function* chestFr(T,sd,y0,y1){const F=new Float32Array(400).fill(-9),m=T.H.DM.A.find(m=>shedMk(m)==='c_chest');if(!m)return F;const g=m.userData.orig||m.geometry,A=g.attributes.position,I=g.index?g.index.array:null,[a,b]=crumpleTris(g),dy=(y1-y0)/19,M=new THREE.Matrix4().copy(chE(T.H,sd)).invert().multiply(m.matrixWorld),p=[new V3(),new V3(),new V3()];
   for(let q=a,c=0;q+2<b;q+=3){for(let k=0;k<3;k++){p[k].fromBufferAttribute(A,I?I[q+k]:q+k).applyMatrix4(M);p[k].x*=sd}const[u,v,w]=p;if(Math.max(u.x,v.x,w.x)<.14||Math.min(u.x,v.x,w.x)>.95||Math.max(u.z,v.z,w.z)<0||Math.max(u.y,v.y,w.y)<y0-dy||Math.min(u.y,v.y,w.y)>y1+dy)continue;
     const n=Math.max(1,Math.ceil(Math.max(Math.hypot(v.x-u.x,v.y-u.y),Math.hypot(w.x-u.x,w.y-u.y),Math.hypot(w.x-v.x,w.y-v.y))/.02));
     for(let e=0;e<=n;e++)for(let f=0;e+f<=n;f++){const s=e/n,t=f/n,x=u.x+(v.x-u.x)*s+(w.x-u.x)*t,y=u.y+(v.y-u.y)*s+(w.y-u.y)*t,z=u.z+(v.z-u.z)*s+(w.z-u.z)*t,i=(x-.2)/.036,j=(y-y0)/dy;for(let J=Math.max(0,Math.ceil(j-1.4));J<=Math.min(19,j+1.4);J++)for(let k=Math.max(0,Math.ceil(i-1.4));k<=Math.min(19,i+1.4);k++)if(z>F[J*20+k])F[J*20+k]=z}
@@ -43,7 +44,7 @@ function* chestAdd(J,m,L){const g=m.geometry,A=g.attributes,I=g.index?g.index.ar
     const o=k==='position'?0:k==='normal'?3:k==='color'?6:k==='uv'?7:9;let w=n*z;for(const t of L)for(const c of t)for(let e=0;e<z;e++)d[w++]=c[k==='color'?6:o+e];G.setAttribute(k,new THREE.BufferAttribute(d,z));yield 1}
   if(pd){const q=new Uint8Array(cap/3);q.set(pd.subarray(0,n/3));G.userData.pid=q}G.boundingSphere=g.boundingSphere.clone();G.boundingSphere.radius+=.5;G.userData.n=N;crBalls(G);J.up+=N*44;if(fresh){m.userData.orig=g;m.userData.origMat=m.material;m.material=dentMat(m.material)}else g.dispose();m.geometry=G;if(J.tw&&J.tw.has(m))for(const c of J.tw.get(m)){c.geometry=G;c.material=m.material}yield 1}
 function chestReset(DM){const c=DM.ch;if(!c)return;for(const[s,v]of c.sp)s.scale.copy(v);c.sp.length=0;c.n=0}
-function* chestJob(J,p,ms,sd,up){const T=J.T,bn=T.H.bn.chest,c=T.H.DM.ch;T.H.root.updateMatrixWorld(true);const Ci=new THREE.Matrix4().copy(bn.matrixWorld).invert(),W=ms.map(m=>new THREE.Matrix4().multiplyMatrices(Ci,m.matrixWorld)),v=new V3();
+function* chestJob(J,p,ms,sd,up){const T=J.T,c=T.H.DM.ch;T.H.root.updateMatrixWorld(true);let CM=chE(T.H,sd);const Ci=new THREE.Matrix4().copy(CM).invert(),W=ms.map(m=>new THREE.Matrix4().multiplyMatrices(Ci,m.matrixWorld)),v=new V3();
   let pi=-1,pa=0;ms.forEach((m,i)=>{if(m.material.userData.skin!=='c')return;const n=m.geometry.attributes.position.count;if(n>pa){pa=n;pi=i}});if(pi<0)return;
   if(!c.Y){const A=(ms[pi].userData.orig||ms[pi].geometry).attributes.position;let a=9,b=-9;for(let i=0;i<A.count;i++){const y=v.fromBufferAttribute(A,i).applyMatrix4(W[pi]).y;a=Math.min(a,y);b=Math.max(b,y)}c.Y=[a,b];yield 1}
   if(pi>0){ms.unshift(ms.splice(pi,1)[0]);W.unshift(W.splice(pi,1)[0]);pi=0}
@@ -80,12 +81,12 @@ function* chestJob(J,p,ms,sd,up){const T=J.T,bn=T.H.bn.chest,c=T.H.DM.ch;T.H.roo
     if(!S2.length||mt.transparent)continue;const F2=S2.slice();wall(F2,-1);if(paint)for(const t of S2)if(!isI(t))F2.push(inn(t));const cl=paint?0:mt.color&&mt.color.r+mt.color.g+mt.color.b>1.5?1:2;
     if(!G3[cl]||G3[cl].n<F2.length)G3[cl]={m:m.material,n:F2.length,o:m};for(const t of F2)for(const c of t){v.set(c[0],c[1],c[2]).applyMatrix4(E);cen.add(v);cn++;const u=_cnrV.set(c[3],c[4],c[5]).applyMatrix3(N3).normalize();D[cl].push([v.x,v.y,v.z,u.x,u.y,u.z,...c.slice(6)])}yield 1}
   if(!cn)return;if(rm)yield* chestAdd(J,rm,chestRibs(Z,yield* chestFr(T,sd,y0,y1),at,sd,y0,y1,_cnrM.multiplyMatrices(Ci,rm.matrixWorld),inw));cen.multiplyScalar(1/cn);p.g.traverse(o=>{if(!o.isSprite)return;v.setFromMatrixPosition(o.matrixWorld).applyMatrix4(Ci);if(at(v.x,v.y,O).e>-.04&&!c.sp.some(q=>q[0]===o)){c.sp.push([o,o.scale.clone()]);o.scale.setScalar(1e-4)}});
-  const H0=new THREE.Group();T.H.root.updateMatrixWorld(true);bn.matrixWorld.decompose(H0.position,H0.quaternion,H0.scale);H0.position.copy(cen).applyMatrix4(bn.matrixWorld);
+  const H0=new THREE.Group();T.H.root.updateMatrixWorld(true);CM=chE(T.H,sd);CM.decompose(H0.position,H0.quaternion,H0.scale);H0.position.copy(cen).applyMatrix4(CM);
   for(let k=0;k<3;k++){const L=D[k],n=L.length;if(!n)continue;const F=new THREE.BufferGeometry(),P=new Float32Array(n*3),Nn=new Float32Array(n*3),Co=new Float32Array(n*3),U=new Float32Array(n*2);L.forEach((c,i)=>{for(let j=0;j<3;j++){P[i*3+j]=c[j];Nn[i*3+j]=c[3+j];Co[i*3+j]=c[6]}U[i*2]=c[7];U[i*2+1]=c[8]});yield 1;
     for(let i=0;i<n;i++){at(P[i*3],P[i*3+1],O);if(O.d<.3){const q=O.k*1.5*(1-O.d/.3);P[i*3]+=inw.x*q;P[i*3+1]+=inw.y*q;P[i*3+2]+=inw.z*q}P[i*3]-=cen.x;P[i*3+1]-=cen.y;P[i*3+2]-=cen.z}
     F.setAttribute('position',new THREE.BufferAttribute(P,3));F.setAttribute('normal',new THREE.BufferAttribute(Nn,3));F.setAttribute('color',new THREE.BufferAttribute(Co,3));F.setAttribute('uv',new THREE.BufferAttribute(U,2));F.computeBoundingSphere();
     const o=new THREE.Mesh(F,G3[k].m);o.castShadow=true;o.userData.own=1;const q=G3[k].o.userData.wr;if(q){const E=W[ms.indexOf(G3[k].o)];o.userData.wr=wearPack({h:q.h.map(e=>{v.set(e.x,e.y,e.z).applyMatrix4(E).sub(cen);return{x:v.x,y:v.y,z:v.z,s:e.s}}),d:q.d})}H0.add(o);yield 1}
-  scene.add(H0);const r=Math.random,f=_cnrQ.setFromRotationMatrix(_cnrM.extractRotation(bn.matrixWorld)),out=new V3(sd*(3+2*r()),0,3+2*r()).applyQuaternion(f);out.y=4+3*r();
+  scene.add(H0);const r=Math.random,f=_cnrQ.setFromRotationMatrix(_cnrM.extractRotation(CM)),out=new V3(sd*(3+2*r()),0,3+2*r()).applyQuaternion(f);out.y=4+3*r();
   dropPart(H0,out,new V3((r()-.5)*8,(r()-.5)*7,(r()-.5)*8));rbAdd(DROPS[DROPS.length-1],{root:H0,wear:T.H.wear},true);
-  {const L=ms.map(m=>({m,w:m.matrixWorld}));for(const i of[1,K.length-3]){v.set(sd*(K[i][1]-.08),K[i][0],.5).applyMatrix4(bn.matrixWorld);wearHit(T,L,v,70)}}
+  {const L=ms.map(m=>({m,w:m.matrixWorld}));for(const i of[1,K.length-3]){v.set(sd*(K[i][1]-.08),K[i][0],.5).applyMatrix4(CM);wearHit(T,L,v,70)}}
   if(T.H.root.visible){const q=H0.position;fxSparks(q.x,q.y,q.z,out.x*.03,.12,out.z*.03,22,10,1,.03);puff(q.x,q.y,q.z,4,3,.6);try{clank(170+60*r(),0,.18);clank(95,.05,.15)}catch(_){}}}

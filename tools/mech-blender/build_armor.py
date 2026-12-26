@@ -143,10 +143,26 @@ def c_chest(M):
     for s in (1,-1):
         g=(lambda P:P) if s>0 else mx
         pn(M,S,g([(e+.04,.82),(e+.23,.82),(e+.325,.70),(e+.30,.42),(e+.17,.255),(e+.05,.30)]),.022,.035,PNT,.010,vents=[(sg.Polygon(g([(e+.085,.76),(e+.19,.76),(e+.25,.69),(e+.24,.56),(e+.085,.52)])),6,0)])
-    M.hull([(s*.028,y,z) for s in (1,-1) for y,z in ((.39,.340),(.55,.402),(.68,.448),(.745,.446),(.80,.396),(.875,.255),(.860,.165),(.765,.140),(.50,.270))],DRK,.004)   # strut behind the line where the bumper halves meet: no light shows through it
     # neck well with its yoke; the shoulder line with its blades is a part of its own (build_traps.py)
     well(M,.283,-.250,.050,.150,.788,.955,.85,'c')
     yoke(M,[(.205,-.255,.968),(.272,-.185,.968),(.272,.050,.968),(.160,.160,.952),(0,.178,.950)],.080,.022,.150,DRK)
+def c_keel(M):
+    # steel column in the V between the halves of the opened front (src/08c2-chest-open.js: the halves' inner edges stand at x = +-t(y)); its foot is set into the rib block, its head
+    # into the yoke. The front follows the profile of the bonnet and the bumper
+    t=lambda y:.03+.12*(y-.22)/.7;X=lambda P,*a,**k:M.hull([(s*x,y,z) for s in (1,-1) for x,y,z in P],*a,**k)
+    X([(t(y)+.034,y,z) for y,z in ((.82,.195),(.74,.330),(.66,.445),(.58,.480),(.47,.485),(.82,.140),(.47,.320))],DRK,.006)   # dark core wider than the gap: closes the hollow halves
+    X([(t(y)+.022,y,z) for y,z in ((.48,.495),(.34,.495),(.25,.470),(.215,.420),(.48,.285),(.35,.285),(.215,.250))],DRK,.005)   # lower down the halves of the number plate stand beside it
+    X([(.050,.875,.150),(.050,.875,.225),(.042,.755,.395),(.050,.800,.180),(.042,.720,.360),(.020,.878,.250),(.016,.752,.425)],GRA,.006)          # spine on the slope of the bonnet
+    X([(.118,.868,.145),(.118,.868,.200),(.112,.835,.235),(.112,.815,.150)],GUN,.006)                                                         # bearing of the two rams
+    for s in (1,-1):M.ram((s*.088,.850,.200),(s*.074,.722,.420),.0165,GUN,.55,CHR,STL)
+    X([(.090,.735,.375),(.090,.722,.440),(.060,.640,.535),(.060,.560,.545),(.082,.700,.380),(.050,.560,.480)],GUN,.006)                       # seat of the emblem
+    # emblem, whole: a faceted hexagon with a raised core
+    c=np.array((0,.664,.545));u=nrm(np.array((0,.76,-.65)));n=nrm(np.array((0,.65,.76)))
+    H=lambda r,h:[c+np.array((x*r,0,0))+u*y*r+n*h for x,y in ((.0,1.15),(.95,.62),(.80,-.50),(.0,-1.15),(-.80,-.50),(-.95,.62))]
+    M.hull(H(.078,-.020)+H(.078,-.004)+H(.064,.006),STL,.003);M.hull(H(.050,.0)+H(.050,.010)+H(.040,.016),GUN,.002);M.hull(H(.030,.010)+H(.030,.018)+H(.012,.026),CHR,.002)
+    # prow: narrows downwards between the grilles, ridge in the middle
+    X([(.056,.590,.480),(.050,.590,.560),(.012,.596,.598),(.030,.430,.480),(.028,.430,.560),(.008,.430,.592)],STL,.005)
+    X([(.026,.416,.480),(.024,.416,.545),(.007,.416,.572),(.012,.255,.440),(.011,.255,.505),(.005,.262,.530)],GRA,.004)
 def c_sh(M):
     # pauldron: a long cap that sweeps out over a metal guard, a lapped cheek in front and behind, metal shield on the upper arm
     L,c=curve([(-.185,.17),(-.13,.27),(.0,.325),(.13,.325),(.26,.275),(.345,.165),(.375,.02),(.36,-.13),(.325,-.25)])

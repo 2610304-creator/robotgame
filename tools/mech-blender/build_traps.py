@@ -80,6 +80,8 @@ def c_trap(M):
     M.M=np.eye(4)
     # under the chin: one plain dark plate
     flip(M,1,.96);M.hull([(s*x,v,z) for s in (1,-1) for x,z in ((.150,.150),(.120,.212),(.030,.262)) for v in (-.011,.007)],GUN,.004);M.M=np.eye(4)
+    # hinge lugs that carry the raised halves of the bonnet (src/08c2-chest-open.js), foot set into the shoulder line
+    for s in (1,-1):M.hull([(s*x,y,z) for x in (.415,.485) for y,z in ((1.03,-.050),(1.03,.030),(1.153,.064),(1.168,.046),(1.125,.0))],GRA,.004)
 def g_trap(M):
     A=ridge((-.62,-.38,-.24),(.29,-.60,.66),(.640,.285,-.235),(.500,.215,.010),(.330,.125,.200),(.140,.055,.335))
     B=ridge((-.42,-.50,-.52),(.62,-.46,.42),(.515,.430,-.330),(.420,.300,-.175),(.330,.165,.015))

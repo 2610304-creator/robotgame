@@ -8,12 +8,13 @@
 // - metal only goes inwards and no fold is steeper than CRU.slope, so nothing looks drawn out.
 const CRU={dep:[.12,.003,.3],wide:2.5,R:[.48,1.05],slope:.82,k:.62,limb:[.8,.14,2],body:[.85,1.2,.36],elbow:.6,see:.05,try:2,gap:.05,eps:.001,N:22,max:3,near:1,turn:.55,tone:.16};
 const _crA=new V3(),_crB=new V3(),_crC=new V3(),_crN=new V3(),_crS=new THREE.Sphere();
-const crumpleShown=(o,R)=>{for(;o;o=o.parent){if(!o.visible)return false;if(o===R)return true}return true};
+const under=(o,g)=>{while(o&&o!==g)o=o.parent;return!!o},crumpleShown=(o,R)=>{for(;o;o=o.parent){if(!o.visible)return false;if(o===R)return true}return true};
 // (lo: the light version of the mechanics is enough to measure what lies below)
 const crumpleTris=(g,lo)=>{if(g.userData.n)return[0,g.userData.n];const m=g.userData.mech;if(m)return lo&&m[1]?[m[0],m[0]+m[1]]:[0,m[0]];const n=g.index?g.index.count:g.attributes.position.count,d=g.drawRange;return[Math.min(d.start,n),Math.min(n,d.start+d.count)]};
 // what can be bent (A) and what cannot (O: wheels, head, hands, the cabin)
 function crumpleParts(H){const W=new Set(),A=[],O=[],no=new Set(),bone=new Map(),bs=new Set(),part=new Map(),free=new Map();for(const w of H.wheels||[])if(w.w&&w.w.g)W.add(w.w.g);
   for(const p of H.parts)if(W.has(p.g))p.g.traverse(o=>no.add(o));for(const w of W)w.traverse(o=>no.add(o));
+  if(H.root.userData.chk)no.add(H.root.userData.chk);/* Chugo's steel column */
   if(H.bn){const L=[H.bn.head,...Object.values(H.bn.hand||{})];for(const b of L)if(b&&b.traverse)b.traverse(o=>no.add(o))}
   for(const k in H.bn||{}){const b=H.bn[k];if(b&&b.isObject3D)bs.add(b);else if(b&&typeof b==='object')for(const q in b)if(b[q]&&b[q].isObject3D)bs.add(b[q])}
   for(const p of H.parts)if(p.g)part.set(p.g,typeof p.bone==='string'?H.bn[p.bone]:p.bone);
@@ -32,7 +33,7 @@ function crumple(T,hit,dir,amt){const s=T.H.HSC,r=T.H.root.matrixWorld.elements,
     crumpleAt(T,new V3(h.x+sx/l*w,h.y+y,h.z+sz/l*w),d,k?amt*.45:amt)}}
 function crumpleAt(T,hit,dir,amt){const J=crumpleNew(T,hit,dir,amt,1);if(J)DENTQ.push(J)}
 function crumpleNew(T,hit,dir,amt,no){const DM=T.H.DM,s=T.H.HSC,dep=Math.min(CRU.dep[2],CRU.dep[0]+amt*CRU.dep[1])*s,R=clamp(dep/s*CRU.wide,CRU.R[0],CRU.R[1])*s,reach=2*s+Math.max(R,CRU.body[0]*s)*1.2,L=[],B=[],from=hit.clone().addScaledVector(dir,-1.2*s);/* looked for from outside: the outermost metal in the way takes the blow */
-  const near=(o,l)=>{if(!crumpleShown(o,T.H.root))return;_crS.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);const d=_crS.center.distanceTo(from)-_crS.radius;if(d<reach)l.push({m:o,w:o.matrixWorld.clone(),q:d})};
+  const near=(o,l)=>{if(!crumpleShown(o,T.H.root))return;_crS.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld);const d=_crS.center.distanceTo(from)-_crS.radius;if(d<reach)l.push({m:o,w:o.chw?chvWas(o):o.matrixWorld.clone(),q:d})};
   for(const o of DM.A)near(o,L);if(!L.length)return null;L.sort((a,b)=>a.q-b.q);for(const o of DM.O)near(o,B);
   const J={T,L,B,hit:from,dir:dir.clone(),dep,R,s,seed:Math.random(),v:Math.random()*CRUMPLE.length|0,up:0,tw:null,amt,no,sub:null,has:m=>L.some(l=>l.m===m)||!!J.sub&&J.sub.has(m)};J.it=crumpleJob(J);return J}
 function dentStep(){if(!DENTQ.length)return;const t=performance.now(),ms=DENTQ.length>6?5:3.5;let up=0;while(DENTQ.length){const J=DENTQ[0];if(J.it.next().done){DENTQ.shift();up+=J.up;if(up>5e5)break}if(performance.now()-t>ms)break}}
@@ -65,7 +66,7 @@ function* crumpleTry(J){const{T,L,B,hit,dir,s}=J,DM=T.H.DM,o=crT;let n=0,R=J.R;
       const ux=o[3]-o[0],uy=o[4]-o[1],uz=o[5]-o[2],vx=o[6]-o[0],vy=o[7]-o[1],vz=o[8]-o[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(!((nx*dir.x+ny*dir.y+nz*dir.z)*(l.f=l.f||(l.w.determinant()<0?-1:1))<-.2*Math.hypot(nx,ny,nz)))continue;
       const ed=Math.sqrt(Math.max(ux*ux+uy*uy+uz*uz,vx*vx+vy*vy+vz*vz)),d0=Math.hypot(o[0]-hit.x,o[1]-hit.y,o[2]-hit.z)-ed;if(d0>0&&d0*d0>best)continue;
       tr.a.set(o[0],o[1],o[2]);tr.b.set(o[3],o[4],o[5]);tr.c.set(o[6],o[7],o[8]);tr.closestPointToPoint(hit,_crA);const d=(_crA.distanceTo(hit)+pl)**2;if(d<best){best=d;bl=l;at.copy(_crA)}}}
-  if(!bl)return false;if(J.no===1)wearHit(T,[...L,...B],at,J.amt);const pn=chestNet(T,bl.m,at,J.amt);/* the car front on the chest: part by part (11f) */
+  if(!bl)return false;if(J.no===1)wearHit(T,[...L,...B],at,J.amt);const pn=chestNet(T,bl.m,at,J.amt);/* the car front on the chest: part by part (11f) */if(pn&&pn.soft)for(const l of L)if(pn.O.some(g=>under(l.m,g)))l.w.premultiply(pn.W);
   // 2. the way in: against the mean face of the metal there, leaning a little with the blow
   const nm=new V3();if(!pn)for(const l of L){if(l!==bl&&!(_crS.copy(l.m.geometry.boundingSphere).applyMatrix4(l.w).center.distanceTo(at)<_crS.radius+R*.5))continue;const g=l.m.geometry,A=g.attributes.position.array,I=g.index?g.index.array:null,e=l.w.elements,[a,b]=crumpleTris(g,1),fl=l.w.determinant()<0?-1:1,S=crBalls(g),ms=l.w.getMaxScaleOnAxis(),dm=l===bl?3.5:1;
     for(let q=a;q+2<b;q+=3){if((q%CRN===0||q===a)&&(crNear(S,q,e,ms),Math.hypot(crC[0]-at.x,crC[1]-at.y,crC[2]-at.z)-crC[3]>dm*R*.6)){q=crNext(q);continue}crTri(A,I,q,e,o);if((++n&1023)===0)yield 1;const d=Math.hypot((o[0]+o[3]+o[6])/3-at.x,(o[1]+o[4]+o[7])/3-at.y,(o[2]+o[5]+o[8])/3-at.z)/(R*.6);if(d>dm)continue;
@@ -87,7 +88,7 @@ function* crumpleTry(J){const{T,L,B,hit,dir,s}=J,DM=T.H.DM,o=crT;let n=0,R=J.R;
     if(a>=(big?CRU.max:CRU.limb[2])||b>=CRU.near)return false;J.c={m:bl.m,p,b:bo}}for(const l of L)l.in=inn(l,1.6);
   const dp=J.dep/R,z1=Math.min(far*R>=1.05*s?.32:.42,far*.36),z2=pn?CHN.z2:Math.min(far*.95,z1+dp*1.7),hm=Math.min(dp,(z2-z1)*CRU.k),zu=z2+CRU.gap*s/R;
   // other pieces below (joints, the next limb, a wheel, what a sliding panel rides over) stay as they are: the metal stops above them
-  const gr=DM.bone.get(bl.m),fr=DM.free.get(gr),gap=CRU.gap*s/R,floor=new Float32Array(NN).fill(z2),mine=[],oth=[],ob=[];for(const l of L)if(l.in)(DM.bone.get(l.m)===gr?mine:oth).push(l);for(const l of B)if(inn(l,zu))oth.push(l);
+  const gr=DM.bone.get(bl.m),fr=DM.free.get(gr),gap=CRU.gap*s/R,floor=new Float32Array(NN).fill(z2),mine=[],oth=[],ob=[];for(const l of L)if(l.in)(DM.bone.get(l.m)===gr?mine:oth).push(l);for(const l of B)if(inn(l,zu)&&!(pn&&l.m===T.H.root.userData.chk))oth.push(l);
   const sh=[null];if(fr&&fr.b&&fr.w.lengthSq()>1e-6){_crA.copy(fr.w).transformDirection(fr.b.matrixWorld).multiplyScalar(-fr.w.length()*fr.b.matrixWorld.getMaxScaleOnAxis()/R);for(const q of[.34,.67,1])sh.push([_crA.dot(X)*q,_crA.dot(Y)*q,_crA.dot(ax)*q])}
   for(const v of sh)yield* run(oth,()=>{if(Math.min(o[2],o[5],o[8])<zu)crGrid(o,(k,z,q)=>{if(z<zu)(ob[k]||(ob[k]=[])).push(z,q)})},1.42,zu,v);
   // floor: the depth from which nothing moves, z2 or where the metal comes near another piece (a joint or a mount it touches must keep touching it). Metal above moves,
@@ -101,7 +102,7 @@ function* crumpleTry(J){const{T,L,B,hit,dir,s}=J,DM=T.H.DM,o=crT;let n=0,R=J.R;
   // gentle enough everywhere, also where the frame holds the metal up
   for(const[H1,sm]of[[H,pn?CHN.slope:CRU.slope],[Z,CRU.slope/CRU.k]])for(let q=0;q<40;q++){let c=0;for(let f=0;f<D.f.length;f+=3){const i=D.f[f],j=D.f[f+1],k=D.f[f+2],x=D.v[i*3]/1000,y=D.v[i*3+1]/1000,ax=D.v[j*3]/1000-x,ay=D.v[j*3+1]/1000-y,bx=D.v[k*3]/1000-x,by=D.v[k*3+1]/1000-y,d=ax*by-ay*bx,u=H1[j]-H1[i],v=H1[k]-H1[i],sl=Math.hypot(u*by-v*ay,v*ax-u*bx)/Math.abs(d);
       if(sl>sm*1.001){const w=sm/sl,l=Math.min(H1[i],H1[j],H1[k]);H1[i]=l+(H1[i]-l)*w;H1[j]=l+(H1[j]-l)*w;H1[k]=l+(H1[k]-l)*w;c=1}}if(!c)break}
-  if(pn)chestFlat(D,H,Z);
+  if(pn){chestFlat(D,H,Z);if(pn.soft)chestHalf(D,H,pn.on)}
   let top=0;for(let i=0;i<nv;i++)top=Math.max(top,Math.min(H[i],CRU.k*Z[i]));J.top=top*R;if(top*R<(J.no<CRU.try&&!pn?CRU.see:.012)*s)return false;DM.C.push(J.c);yield 1;
   // 5. cut and press
   const K=crSheet(D);K.H=H;K.Z=Z;K.k=CRU.k;K.z2=z2;K.S=pn&&chestHold(pn,H);for(const t of K.tris){const[a,b,c]=t.i;t.on=H[a]>1e-5||H[b]>1e-5||H[c]>1e-5;t.zm=Math.max(Z[a],Z[b],Z[c])}

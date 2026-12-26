@@ -37,7 +37,7 @@ function pfMesh(m,M,f){const g0=m.geometry,g=g0.index?g0.toNonIndexed():g0;if(!g
       const rx=e[0]*sx+e[1]*sy+e[2]*sz,ry=e[4]*sx+e[5]*sy+e[6]*sz,rz=e[8]*sx+e[9]*sy+e[10]*sz,l=Math.hypot(rx,ry,rz)||1;Nr[w]=rx/l;Nr[w+1]=ry/l;Nr[w+2]=rz/l}}
   {const b=new THREE.Box3().setFromArray(Pc).union(new THREE.Box3().setFromArray(Pr));G.boundingBox=b;G.boundingSphere=b.getBoundingSphere(new THREE.Sphere())}
   Object.assign(G.userData,g0.userData);m.geometry=G;return{m,G,n:nm1*3,Pc,Pr,Nc,Nr,f,M:M.clone(),I:_pfB.clone(),at:0}}
-function panelForms(H){const D=typeof PFORM!=='undefined'&&PFORM[H.type];if(!D)return;const co=new Set(H.root.userData.carOnly||[]);H.root.updateMatrixWorld(true);
+function panelForms(H){const D=typeof PFORM!=='undefined'&&PFORM[H.type];if(!D)return;const co=new Set([...H.root.userData.carOnly||[],...H.root.userData.noForm||[]]);H.root.updateMatrixWorld(true);
   for(const F0 of D)for(const sd of[1,-1]){const ids=sd>0?F0.r:F0.l;if(!ids)continue;const f=sd>0?F0:{...F0,b:F0.b.slice(),d:F0.d.slice()};
     if(sd<0){// mirrored lattice
       const [nx,ny,nz]=f.n;f.b[0]=-(F0.b[0]+F0.b[3]);for(let k=0;k<nz;k++)for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const a=(i+nx*(j+ny*k))*3,b=(nx-1-i+nx*(j+ny*k))*3;f.d[a]=-F0.d[b];f.d[a+1]=F0.d[b+1];f.d[a+2]=F0.d[b+2]}}
@@ -66,4 +66,4 @@ function formDent(e,w0,w1){const G=e.m.geometry,A=G.attributes&&G.attributes.pos
     const x=A[i],y=A[i+1],z=A[i+2],X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],Z=M[2]*x+M[6]*y+M[10]*z+M[14];let a=X,b=Y,c=Z;
     if(w0>0)for(let k=0;k<7;k++){pfShift(f,a,b,c,o);const p=X-o[0]*w0,q=Y-o[1]*w0,r=Z-o[2]*w0;if(p===a&&q===b&&r===c)break;a=p;b=q;c=r}
     pfShift(f,a,b,c,o);a+=o[0]*w1;b+=o[1]*w1;c+=o[2]*w1;A[i]=I[0]*a+I[4]*b+I[8]*c+I[12];A[i+1]=I[1]*a+I[5]*b+I[9]*c+I[13];A[i+2]=I[2]*a+I[6]*b+I[10]*c+I[14]}
-  upRange(G.attributes.position,0,A.length/3-1);bendNormals(G,A0);G.computeBoundingSphere()}
+  upRange(G.attributes.position,0,A.length/3-1);if(!f.s)bendNormals(G,A0);/* (as in pfMesh) */G.computeBoundingSphere()}

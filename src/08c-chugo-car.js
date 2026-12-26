@@ -343,7 +343,7 @@ function chugoCar(root,parts,wheels,bn){
     const comp=(pos,rot,scl=[1,1,1])=>new THREE.Matrix4().compose(new V3(...pos),new Q4().setFromEuler(new THREE.Euler(...rot)),new V3(...scl));
     for(const s of[1,-1]){const f=s>0?'R':'L';
       // bonnet halves lie flat on the chest top, flush with the bumper
-      {const h=P('hood'+f);E(h,[s*.44,1.05,.02],[0,0,0]);h.sR.set(1,1,.42)}
+      {const h=P('hood'+f);E(h,[s*.44,1.05,.02],[0,0,0]);h.sR.set(1,1,.42);chvLay(s>0?P('nose'):parts[NL],h,s)}
             // front wings come off the arms entirely: they stow edge-on inside the chest block
       {const p=P('fender'+f);p.bone=bn.chest;E(p,[s*.4,.6,-.1],[0,s*PI/2,0]);p.sR.set(.8,.55,.46)}
       // doors are the forearm shields: skin facing out, front edge toward the elbow; the side glass drops inside the door
@@ -426,6 +426,8 @@ function chugoCar(root,parts,wheels,bn){
       for(const s of[1,-1]){const A=new THREE.Group();bn.chest.add(A);A.visible=false;A.userData.kin=[.84,.93];root.userData.rob.push(A);const a=root.userData['arm'+s]=new THREE.Group();A.add(a);mech('warm',a,s<0)}
       // shoulder line round the neck with its blades (tools/mech-blender/build_traps.py)
       const Q=new THREE.Group();bn.chest.add(Q);Q.visible=false;Q.userData.kin=[.84,.93];root.userData.rob.push(Q);mech('trap',Q)}
+    {// steel column with the emblem between the halves of the opened front (08c2)
+      const Q=new THREE.Group(),q=new THREE.Group();bn.chest.add(Q);Q.add(q);q.visible=false;root.userData.chk=mech('keel',q);const L=[...chvParts(parts[0],1,mCarChrome,mPlate),...chvParts(parts[NL],-1,mCarChrome,mPlate)];root.userData.chv={q,L,K:-1};root.userData.noForm=L.filter(o=>o.k==='plate').map(o=>o.g)}
     // ---- neck: modelled in Blender: a faceted socket collar rises out of the chest top (fixed to the chest) around a column
     // of vertebra rings, overlapping chevron throat plates and side struts (moves with the neck); the head sits down on it with the neck tucked in ----
     const JM={graphite:mSk,dark:mSkD,silver:mJ,car:mCar},jm=(k,p,mir)=>{const m=mk(jointMeshGeo(k,mir),JM[JOINT_MESH[k].m]||mSk,p);m.userData.hard=1;return m};

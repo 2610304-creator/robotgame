@@ -307,7 +307,7 @@ function applyHero(F,dt){const P=F.P,H=F.H,{bn,AN,POSB,SDIR,parts,wheels,VIS,roo
     p.g.matrix.multiplyMatrices(_hA,r.L);p.g.matrixWorldNeedsUpdate=true}
   yieldParts(H,ss(.9,1,K),invR);// panels and wheels slide clear of the bent joints (19a)
   bladePose(H,invR);// the forearm shields open for the arm blades (19c)
-  if(H.LINK)linkUpd(H,K);
+  if(H.LINK)linkUpd(H,K);chvTick(H,K);
   // head hatch: the inner hood piece drops under the outer piece and slides out of the head's way; on the robot it stays folded away there, so the neck stands in an open well
   for(const p of parts)if(p.slide){const S=p.slide,a=ss(HT.o0,HT.o1,K),b=ss(HT.o1,HT.o2,K);S.g.visible=K<HT.c0;
     S.g.position.set(S.dn.x*a+S.out.x*b,S.dn.y*a+S.out.y*b,S.dn.z*a+S.out.z*b)}
