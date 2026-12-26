@@ -30,9 +30,9 @@ let _gChip=null;
 // parts knocked off a robot (not wheels or cut halves): no physics, they fall, bounce once and shrink away
 const DROPS=[];
 // S: a cut-off limb with its torn end (14a) instead: a real tumble, and it stays for a while
-function dropFree(d){scene.remove(d.g);stumpFree(d.S)}
-function dropPart(g,v,w,S){if(DROPS.length>40)dropFree(DROPS.shift());if(!S)g.traverse(o=>{if(o.isMesh)o.castShadow=false});const d={g,v,w,S,gy:groundAt(g.position.x,g.position.z,g.position.y+1),land:-1,sc:g.scale.clone(),t:0};if(S){d.B=limbBody(d);const L=DROPS.filter(q=>q.S&&!q.end);if(L.length>4)L[0].end=1e-3}DROPS.push(d)}
-function updDrops(dt){for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i],g=d.g;d.t+=dt;if(d.S&&d.B){if(limbTick(d,dt)){dropFree(d);DROPS.splice(i,1)}continue}
+function dropFree(d){scene.remove(d.g);stumpFree(d.S);if(!d.S)d.g.traverse(o=>{if(o.userData.own)o.geometry.dispose()})}
+function dropPart(g,v,w,S){if(DROPS.length>40)dropFree(DROPS.shift());const d={g,v,w,S,gy:groundAt(g.position.x,g.position.z,g.position.y+1),land:-1,sc:g.scale.clone(),t:0};d.B=limbBody(d);if(!S)dropCrowd();else{const L=DROPS.filter(q=>q.S&&!q.end);if(L.length>4)L[0].end=1e-3}DROPS.push(d)}
+function updDrops(dt){for(let i=DROPS.length-1;i>=0;i--){const d=DROPS[i],g=d.g;d.t+=dt;if(!d.S&&d.B){if(dropLie(d,dt)){dropFree(d);DROPS.splice(i,1)}continue}if(d.S&&d.B){if(limbTick(d,dt)){dropFree(d);DROPS.splice(i,1)}continue}
   if(d.land<0){d.v.y-=26*dt;g.position.addScaledVector(d.v,dt);const a=d.w.length();if(a>.01){_lv.copy(d.w).multiplyScalar(1/a);g.quaternion.premultiply(new Q4().setFromAxisAngle(_lv,a*dt))}
     if(g.position.y<d.gy+.15||d.t>3){g.position.y=Math.max(g.position.y,d.gy+.15);if(d.v.y<-4&&!d.b){d.b=1;d.v.y*=-.3;d.v.x*=.5;d.v.z*=.5;d.w.multiplyScalar(.4)}else d.land=0}}
   else{d.land+=dt;const k=Math.max(0,1-d.land/.7);g.scale.copy(d.sc).multiplyScalar(k);if(d.land>=.7){dropFree(d);DROPS.splice(i,1)}}}}

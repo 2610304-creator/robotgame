@@ -85,7 +85,7 @@ function* rbSame(r,names,sh){const g=r.g,A=g.attributes,n=A.position.count,e=r.f
   for(let v=0;v<n;v++){const h=H[v];let i=(h^h>>>13)&m,q;for(;;){q=T[i];if(q<0)break;if(H[O[q]]===h){let same=true;for(let k=0;k<K.length&&same;k++){const A=K[k][0],z=K[k][1];for(let c=0,x=O[q]*z,y=v*z;c<z;c++)if(A[x+c]!==A[y+c]){same=false;break}}if(same)break}i=i+1&m}
     if(q<0){q=w++;T[i]=q;O[q]=v}M[v]=q;if((v&8191)===8191)yield 1}
   const N={e,v:ver,m:M,u:new M.constructor(O.subarray(0,w))};if(!J||e||!J.e)W.set(g,N);return N}
-function* rbPrep(){for(const B of RB.F.values())if(!B.half){for(const S of B.S)for(const r of S.L){yield* rbSame(r,['position'],true);yield 1}for(const P of B.P)for(const r of P.L){yield* rbSame(r,P.A,false);yield 1}}}
+function* rbPrep(){for(const B of RB.F.values())if(!B.half){for(const S of B.S)for(const r of S.L){yield* rbSame(r,['position'],true);yield 1}for(const P of B.P)for(const r of P.L){yield* rbSame(r,P.A,false);yield 1}}yield* shedPrep()}
 // one geometry out of many: index = full version of the mechanics | plain parts | light version, so either version is one stretch
 function* rbMerge(B,Q,names,sh){let nv=0,ni=0;const D=Q.L.map(r=>{const g=r.g,dr=g.drawRange,n=g.index?g.index.count:g.attributes.position.count,m=r.mech&&g.userData.mech,co=m?null:[Math.min(dr.start,n),Math.min(n,dr.start+dr.count)],hi=m&&!sh?[0,m[0]]:null,lo=m?[m[0],m[0]+m[1]]:null,q={r,v:0,J:null,co,hi,lo};
       for(const x of[co,hi,lo])if(x)ni+=x[1]-x[0];if(!sh){r.ds=dr.start;r.dc=dr.count;r.pv=g.attributes.position.version;r.w=rbDet(r.o.matrixWorld.elements)<0;if(!g.boundingSphere)g.computeBoundingSphere()}return q});

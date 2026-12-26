@@ -82,8 +82,8 @@ function dmgInit(T){const H=T.H;if(H.DM)return H.DM;const area=new Map(),pm=[];
   const sedan=!H.MIX&&H.parts.length>=25,P=[];
   H.parts.forEach((p,i)=>{if(p.rig||riders.has(p)||p.skip)return;const ms=pm[i];if(!ms.length)return;let a=0;for(const m of ms)a+=meshArea(m);if(a<.04)return;
     const c=new V3();let n=0;for(const m of ms){const g=m.geometry;if(!g.boundingSphere&&g.computeBoundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(bs){c.add(bs.center.clone().applyMatrix4(m.matrix));n++}}if(n)c.multiplyScalar(1/n);
-    P.push({p,i,ms,c,det:true,pair:sedan&&SEDAN_PAIR[i]!=null?H.parts[SEDAN_PAIR[i]]:null,dmg:0})});
-  return H.DM={P,lost:0,C:[],...crumpleParts(H)}}
+    P.push({p,i,ms,c,det:0,pair:sedan&&SEDAN_PAIR[i]!=null?H.parts[SEDAN_PAIR[i]]:null,dmg:0})});
+  const DM={P,lost:0,C:[],...crumpleParts(H)};shedInit(H,DM);return H.DM=DM}
 // only the touched stretch of a vertex buffer goes to the graphics card (what is still waiting there is kept)
 function upRange(at,lo,hi){const r=at.updateRange,a=lo*3,b=(hi+1)*3;if(r.count>0){const e=Math.max(r.offset+r.count,b);r.offset=Math.min(r.offset,a);r.count=e-r.offset}else{r.offset=a;r.count=b-a}at.needsUpdate=true}
 // where a fold is scraped down to the steel its vertex colour goes above 1 (armour plates have their own way: rim)
@@ -104,12 +104,10 @@ function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
      dropPart(H0,v,w);rbAdd(DROPS[DROPS.length-1],{root:H0,wear:T.H.wear},true)}}
   T.H.DM.lost++;const q=e.p.g.getWorldPosition(new V3());burst(q.x,q.y,q.z,22,12,1.2);puff(q.x,q.y,q.z,6,4,.8);try{clank(150,0,.2);clank(95,.04,.18)}catch(_){}}
 function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const DM=dmgInit(T),s=T.H.HSC;T.H.root.updateMatrixWorld(true);const hit=new V3(hx,hy,hz);
-  const C=[];for(const e of DM.P){if(e.p.lost)continue;const w=e.c.clone().applyMatrix4(e.p.g.matrixWorld),d=w.distanceTo(hit);if(d<2.6*s)C.push([d,e])}C.sort((a,b)=>a[0]-b[0]);
-  const pq=Math.pow(T.S.hpx||1,-.7);crumple(T,hit,dir,dmg);C.slice(0,3).forEach(([d,e],k)=>{const amt=dmg*(k?.5:1);e.dmg+=amt*pq;
-    if(e.det&&DM.lost<60&&e.dmg>135&&(e.dmg>270||Math.random()<(e.dmg-135)/190+(amt*pq>=60?.2:0)))tearOff(T,e,dir)})}
+  crumple(T,hit,dir,dmg);if(T.P.K>.95||T.P.K<.05)shedHit(T,hit,dir,dmg)}
 function resetDamage(F){if(DENTQ.length)DENTQ=DENTQ.filter(J=>J.T!==F);wearClear(F.H);limbReset(F);const DM=F.H.DM;if(!DM)return;DM.C.length=0;
   for(const m of DM.A){if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}if(m.userData.origMat){const c=m.material;m.material=m.userData.origMat;m.userData.origMat=null;if(!c.userData.shared)c.dispose&&c.dispose()}}
-  for(const e of DM.P){e.dmg=0;for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0}
+  for(const e of DM.P){e.dmg=0;for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0;shedReset(DM)}
 function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.position;L.t+=dt;
   if(L.phys){if(L.rb&&L.t>9)physDel(L.rb);if(!L.rb){if(!dropRest(L,q,dt)&&L.t>9)q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}continue}
   if(L.t<9){L.v.y-=26*dt;q.addScaledVector(L.v,dt);const gy=groundAt(q.x,q.z,q.y+1)+L.r;if(q.y<gy){q.y=gy;if(L.v.y<-3){L.v.y*=-.32;try{clank(220+Math.random()*120,0,.06)}catch(_){}}else L.v.y=0;L.v.x*=.6;L.v.z*=.6;L.w.multiplyScalar(.55)}

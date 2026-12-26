@@ -150,9 +150,9 @@ const CR_AT=[['position',3],['normal',3],['color',3],['uv',2],['rim',1]];
 // the new pieces go where the cut triangle was, the rest behind the last one: room is kept, so a panel hit again keeps its place on the graphics card
 const crP=new Float64Array(9),crNr=new Float64Array(9),crCl=new Float64Array(9),crUv=new Float64Array(6),crRm=new Float64Array(3),crSrc=(X,z,q,o)=>{for(let i=0,k=q*z;i<z*3;i++)o[i]=X[k+i];return o};
 function* crumplePut(J,m,g,I,a,b,hitT,wx,wy,wz){const fresh=!m.userData.orig,S={},at=g.attributes;let add=0;for(let c=0;c<hitT.length;c+=3)add+=(hitT[c+2]-hitT[c+1])/5-3;const O=CRO;
-  const n0=fresh?b-a:g.userData.n,need=n0+add;let G=g,lo=1e9,hi=-1,cap=at.position.count;const grow=fresh||need>cap;
+  const n0=fresh?b-a:g.userData.n,need=n0+add;let pd=g.userData.pid;/* which plate a triangle belongs to (11d) */let G=g,lo=1e9,hi=-1,cap=at.position.count;const grow=fresh||need>cap;
   // the source as plain arrays (a fresh panel is unrolled: three points of its own for every triangle)
-  if(grow){cap=need+Math.max(1200,Math.ceil(add*2/3)*3);G=new THREE.BufferGeometry();for(const[k,z]of CR_AT){const t=at[k];if(!t&&(k==='uv'||k==='rim'))continue;const d=new Float32Array(cap*z);
+  if(grow){cap=need+Math.max(1200,Math.ceil(add*2/3)*3);G=new THREE.BufferGeometry();if(pd){const q=new Uint8Array(cap/3);q.set(pd.subarray(0,n0/3));G.userData.pid=pd=q}for(const[k,z]of CR_AT){const t=at[k];if(!t&&(k==='uv'||k==='rim'))continue;const d=new Float32Array(cap*z);
       if(!t)d.fill(1,0,n0*z);else{const s=t.array,f=t.normalized?1/(s instanceof Uint8Array?255:s instanceof Int8Array?127:s instanceof Uint16Array?65535:32767):1,zz=t.itemSize;if(fresh)for(let i=0;i<n0;i++){if((i&16383)===16383)yield 1;const v=(I?I[a+i]:a+i)*zz;for(let j=0;j<z;j++)d[i*z+j]=s[v+j]*f}else d.set(s.subarray(0,n0*z))}
       G.setAttribute(k,new THREE.BufferAttribute(d,z));yield 1}
     G.boundingSphere=g.boundingSphere.clone();if(fresh&&m.material.flatShading)bendNormals(G,null)}
@@ -160,7 +160,7 @@ function* crumplePut(J,m,g,I,a,b,hitT,wx,wy,wz){const fresh=!m.userData.orig,S={
   // (a panel that is being copied is shown only when it is done, so the work may rest in between; one changed in place is done in one go)
   for(let c=0;c<hitT.length;c+=3){if(grow&&(y+=hitT[c+2]-hitT[c+1])>9000){y=0;yield 1}const q=fresh?hitT[c]-a:hitT[c],p=crSrc(P,3,q,crP),nr=crSrc(Nn,3,q,crNr),cl=crSrc(C,3,q,crCl),uv=Uv&&crSrc(Uv,2,q,crUv),rm=Rm&&crSrc(Rm,1,q,crRm);if(hitT[c+2]===hitT[c+1])continue;
     let ax=p[3]-p[0],ay=p[4]-p[1],az=p[5]-p[2],bx=p[6]-p[0],by=p[7]-p[1],bz=p[8]-p[2],fx=ay*bz-az*by,fy=az*bx-ax*bz,fz=ax*by-ay*bx,fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;
-    for(let t=hitT[c+1];t<hitT[c+2];t+=15){const f=t===hitT[c+1],d=f?q:w;if(!f)w+=3;if(d<lo)lo=d;if(d+2>hi)hi=d+2;
+    for(let t=hitT[c+1];t<hitT[c+2];t+=15){const f=t===hitT[c+1],d=f?q:w;if(!f){w+=3;if(pd)pd[d/3]=pd[q/3]}if(d<lo)lo=d;if(d+2>hi)hi=d+2;
       for(let k=0;k<3;k++){const i=t+k*5,x=O[i],y=O[i+1],z=O[i+2],h=O[i+3],dk=O[i+4],v=(d+k)*3;for(let j=0;j<3;j++){P[v+j]=x*p[j]+y*p[3+j]+z*p[6+j]+h*(j?j>1?wz:wy:wx);Nn[v+j]=x*nr[j]+y*nr[3+j]+z*nr[6+j];const c0=x*cl[j]+y*cl[3+j]+z*cl[6+j];C[v+j]=dk>=0||Rm?c0*(1-CRU.tone*Math.abs(dk)):c0>1?c0:c0-dk*.6*(c0>.5?1:0)}
         if(Uv)for(let j=0;j<2;j++)Uv[(d+k)*2+j]=x*uv[j]+y*uv[2+j]+z*uv[4+j];if(Rm)Rm[d+k]=x*rm[0]+y*rm[1]+z*rm[2]}
       crTurn(P,Nn,d*3,fx,fy,fz,CRU.turn)/* not all the way: the folds stay but stand out less */}}
