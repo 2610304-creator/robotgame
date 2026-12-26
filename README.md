@@ -206,5 +206,5 @@ The living go round it (`corpseKeep`); whoever is held up for a second climbs ov
 In the groups (`20d`) points of a part that agree in every number are joined (`rbSame`) and triangles without area dropped: 2.0 to 1.15 million points for four robots, their shadows 1.2 to 0.4 million. What belongs together is worked out while the start screen is up (`rbPrep`, stage `join` in `21c`), so a fight is ready as soon as before.
 Checked old against new in one frozen frame, transforming, turned back, settled: no pixel differs.
 
-**V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 5 to 32 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
+**V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 3 to 36 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
 Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by at most 5 of 255.
