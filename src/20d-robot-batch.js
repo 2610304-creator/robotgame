@@ -8,7 +8,7 @@
 // a frame are copied into a second store of the robot (they keep their last picture until it is their turn), so a long fight does not bring the calls back.
 // Panels that bend between car and robot (08l): the group holds the car shape and the way to the robot shape (rbDP, rbDN) at each vertex, and the bent share
 // goes along with the matrix, so nothing has to be sent to the graphics card while a robot transforms.
-const RB={G:new THREE.Group(),F:new Map(),hold:0,st:0,fr:0,at:-1,blk:new THREE.MeshBasicMaterial({color:0,fog:false,skinning:true})};
+const RB={G:new THREE.Group(),F:new Map(),CM:new WeakMap(),hold:0,st:0,fr:0,at:-1,blk:new THREE.MeshBasicMaterial({color:0,fog:false,skinning:true})};
 RB.G.updateMatrixWorld=()=>{};scene.add(RB.G);
 // in the texture: three texels with the rows of the part's matrix, and a fourth with the bent share, read only where a vertex bends
 {const S=THREE.ShaderChunk,cut=(k,a)=>S[k]='#ifdef USE_SKINNING\n'+a+'\n#endif';
@@ -18,7 +18,7 @@ RB.G.updateMatrixWorld=()=>{};scene.add(RB.G);
   cut('skinnormal_vertex','{vec3 rN=objectNormal+rbW*2.*rbDN,rK=cross(rbB.xyz,rbC.xyz);objectNormal=vec3(dot(rK,rN),dot(cross(rbC.xyz,rbA.xyz),rN),dot(cross(rbA.xyz,rbB.xyz),rN));if(dot(rbA.xyz,rK)<0.)objectNormal=-objectNormal;objectNormal=normalize(objectNormal+vec3(1e-30));}');
   cut('skinning_vertex','{vec4 rP=vec4(transformed+rbW*rbDP,1.);transformed=vec3(dot(rbA,rP),dot(rbB,rP),dot(rbC,rP));}')}
 const RB_NOP=THREE.Object3D.prototype.onBeforeRender,RB_STUB=new Map();
-function rbSig(o){const g=o.geometry,m=o.material;if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!m||Array.isArray(m)||m.transparent||m.wireframe||!(m.isMeshStandardMaterial||m.isMeshBasicMaterial)||(m.clippingPlanes&&m.clippingPlanes.length)||(o.onBeforeRender!==RB_NOP&&o.onBeforeRender!==MECH_ON)||o.customDepthMaterial)return null;
+function rbSig(o,half){const g=o.geometry,m=o.material;if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!m||Array.isArray(m)||m.transparent||m.wireframe||!(m.isMeshStandardMaterial||m.isMeshBasicMaterial)||(!half&&m.clippingPlanes&&m.clippingPlanes.length)||(o.onBeforeRender!==RB_NOP&&o.onBeforeRender!==MECH_ON)||o.customDepthMaterial)return null;
   const A=g&&g.attributes;if(!A||!A.position||!(A.position.array instanceof Float32Array)||(g.morphAttributes&&g.morphAttributes.position))return null;
   const s=[];for(const k of Object.keys(A).sort()){const a=A[k];if(!a.isBufferAttribute||!a.array)return null;s.push(k+a.itemSize+a.array.constructor.name+(a.normalized?1:0))}
   return[m.uuid,o.layers.mask,o.receiveShadow?1:0,o.renderOrder,s.join()].join('|')}
@@ -28,15 +28,17 @@ function rbMat(m){const p=Object.create(m),t=new THREE.Material();Object.defineP
 function rbStub(A){const k=A.map(a=>a[0]+a[1].itemSize+a[1].array.constructor.name).join();let g=RB_STUB.get(k);if(!g){g=new THREE.BufferGeometry();for(const [n,a] of A)g.setAttribute(n,new THREE.BufferAttribute(new a.array.constructor(3*a.itemSize),a.itemSize,a.normalized));
   g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(3),1));g.setIndex([0,1,2]);g.boundingSphere=new THREE.Sphere();RB_STUB.set(k,g)}return g}
 function rbProxy(B,mat,geo,shadow){const p=new THREE.Mesh(geo,mat);p.isSkinnedMesh=true;p.skeleton=B.sk;p.matrixAutoUpdate=false;p.visible=false;p.castShadow=!!shadow;p.updateMatrixWorld=()=>{};RB.G.add(p);return p}
-function rbInit(){if(!renderer.capabilities.isWebGL2)return;for(const k in ALL){const F=ALL[k],H=F.H,M=new Map(),FM=new Map(),B={F,H,R:[],P:[],S:[],D:new Map(),nd:0,ok:0,gone:0,gen:null,sp:new THREE.Sphere(),lo:false};
-    for(const p of H.partList||Object.values(H.parts))if(p&&p.form)for(const e of p.form)if(e.m)FM.set(e.m,{p,e});
-    H.root.updateMatrixWorld(true);H.root.traverse(o=>{const s=rbSig(o);if(s){let L=M.get(s);if(!L)M.set(s,L=[]);L.push(o)}});
-    const n=[...M.values()].reduce((a,L)=>a+(L.length>1?L.length:0),0);if(!n)continue;B.sk={bones:[],boneMatrices:null,boneTexture:null,boneTextureSize:4,frame:-1,update(){}};rbTex(B,n);
+function rbInit(){if(renderer.capabilities.isWebGL2)for(const k in ALL)rbAdd(ALL[k],ALL[k].H)}
+// half: one half of a robot that was cut in two (15), a body of its own
+function rbAdd(F,H,half){if(!renderer.capabilities.isWebGL2)return;{const M=new Map(),FM=new Map(),B={F,H,half,R:[],P:[],S:[],D:new Map(),nd:0,ok:0,gone:0,gen:null,sp:new THREE.Sphere(),lo:false};
+    for(const p of H.partList||Object.values(H.parts||{}))if(p&&p.form)for(const e of p.form)if(e.m)FM.set(e.m,{p,e});
+    H.root.updateMatrixWorld(true);H.root.traverse(o=>{const s=rbSig(o,half);if(s){let L=M.get(s);if(!L)M.set(s,L=[]);L.push(o)}});
+    const n=[...M.values()].reduce((a,L)=>a+(L.length>1?L.length:0),0);if(!n)return;B.sk={bones:[],boneMatrices:null,boneTexture:null,boneTextureSize:4,frame:-1,update(){}};rbTex(B,n);
     // no more than 65000 points in a group: what goes to the graphics card in one frame stays small. Bending panels first
     const Q=[];for(const L of M.values()){if(L.length<2)continue;L.sort((a,b)=>FM.has(b)-FM.has(a));let c=[],s=0;for(const o of L){const n=o.geometry.attributes.position.count;if(c.length&&s+n>65000){Q.push(c);c=[];s=0}c.push(o);s+=n}Q.push(c)}
     for(const L of Q){const o=L[0],m=o.material,A=Object.keys(o.geometry.attributes).map(k=>[k,o.geometry.attributes[k]]),P={L:[],m,A:A.map(a=>a[0]),stub:rbStub(A),ok:false,r:[0,0,0,0]};
       P.o=rbProxy(B,rbMat(m),P.stub,false);P.o.receiveShadow=o.receiveShadow;P.o.renderOrder=o.renderOrder;P.o.layers.mask=o.layers.mask;
-      P.dm=VCM.get(m)||null;
+      P.dm=!half&&VCM.get(m)||null;P.mt=P.o.material;
       P.o.onBeforeRender=function(){const r=P.r,l=B.lo||MECH_LO.v?2:0;this.geometry.setDrawRange(r[l],r[l+1])};
       for(const q of L){const r={o:q,m,g:q.geometry,k:q.layers.mask,i:B.R.length,mech:q.onBeforeRender===MECH_ON,fm:FM.get(q)||null,on:0,P,d:null};B.R.push(r);P.L.push(r)}B.P.push(P)}
     // stores for the dented panels: one per side and shadow, and in it one index per material
@@ -69,18 +71,30 @@ function rbLists(B){for(const D of B.D.values()){let y=false;for(const d of D.L)
 function rbDentGeo(B,N,ix,all){const g=new THREE.BufferGeometry();for(const k in N)if(all||k==='position'||k==='skinIndex')g.setAttribute(k,N[k]);if(ix)g.setIndex(ix);g.boundingSphere=B.sp;return g}
 function rbDentFree(B){for(const r of B.R)r.d=null;for(const D of B.D.values()){for(const E of D.M.values()){if(E.o.geometry!==E.stub)E.o.geometry.dispose();E.o.geometry=E.stub;E.ix=null;E.L=[];E.o.visible=false}if(D.sh){if(D.sh.geometry!==D.stub)D.sh.geometry.dispose();D.sh.geometry=D.stub}D.at=D.ix=null;D.L=[];D.n=0;D.any=false}B.nd=0}
 const rbDet=e=>e[0]*(e[5]*e[10]-e[9]*e[6])-e[4]*(e[1]*e[10]-e[9]*e[2])+e[8]*(e[1]*e[6]-e[5]*e[2]);
+// Corners that agree in everything (place, normal, colour, bend) are one point: the graphics card works each out once. J.m: point > its number without
+// the repeats, J.u: the first point of each. It is worked out once per part and kept with its geometry, while the start screen is up (rbPrep, 21c) or when first needed
+const rbBits=a=>new(a.BYTES_PER_ELEMENT===4?Uint32Array:a.BYTES_PER_ELEMENT===2?Uint16Array:Uint8Array)(a.buffer,a.byteOffset,a.length),RB_J=[new WeakMap(),new WeakMap()];
+// what a part brings into a group: [name, numbers, numbers per point]. A bending panel: its car shape and the way to the robot shape
+function rbSrc(r,names){const A=r.g.attributes,L=names.map(k=>[k,A[k].array,A[k].itemSize]),e=r.fm&&r.fm.e;if(!e)return L;const c=A.position.count*3,n=e.n,put=(k,v)=>{const q=L.find(q=>q[0]===k);q[1]=q[1].slice(0,c);q[1].set(v)};
+  put('position',e.Pc);const d=new Float32Array(c);for(let i=0;i<n;i++)d[i]=e.Pr[i]-e.Pc[i];L.push(['rbDP',d,3]);if(e.Nr&&names.includes('normal')){put('normal',e.Nc);const d=new Int16Array(c);for(let i=0;i<n;i++)d[i]=Math.round((e.Nr[i]-e.Nc[i])*16383);L.push(['rbDN',d,3])}return L}
+function* rbSame(r,names,sh){const g=r.g,A=g.attributes,n=A.position.count,e=r.fm&&r.fm.e||null,W=RB_J[sh?1:0],J=W.get(g);let ver=0;for(const k of names)if(!e||k!=='position'&&k!=='normal')ver+=A[k].version;if(J&&J.e===e&&J.v===ver&&J.m.length===n)return J;
+  const K=rbSrc(r,names).map(q=>[rbBits(q[1]),q[2]]);let s=1024;while(s<n*2)s*=2;const H=new Uint32Array(n),T=new Int32Array(s).fill(-1),O=new Uint32Array(n),m=s-1,M=new(n<65537?Uint16Array:Uint32Array)(n);let w=0;
+  for(const [A,z] of K)for(let v=0,p=0;v<n;v++){let h=H[v];for(let c=0;c<z;c++)h=Math.imul(h^A[p++],0x9E3779B1)+0x7F4A7C15|0;H[v]=h^h>>>15;if((v&16383)===16383)yield 1}
+  for(let v=0;v<n;v++){const h=H[v];let i=(h^h>>>13)&m,q;for(;;){q=T[i];if(q<0)break;if(H[O[q]]===h){let same=true;for(let k=0;k<K.length&&same;k++){const A=K[k][0],z=K[k][1];for(let c=0,x=O[q]*z,y=v*z;c<z;c++)if(A[x+c]!==A[y+c]){same=false;break}}if(same)break}i=i+1&m}
+    if(q<0){q=w++;T[i]=q;O[q]=v}M[v]=q;if((v&8191)===8191)yield 1}
+  const N={e,v:ver,m:M,u:new M.constructor(O.subarray(0,w))};if(!J||e||!J.e)W.set(g,N);return N}
+function* rbPrep(){for(const B of RB.F.values())if(!B.half){for(const S of B.S)for(const r of S.L){yield* rbSame(r,['position'],true);yield 1}for(const P of B.P)for(const r of P.L){yield* rbSame(r,P.A,false);yield 1}}}
 // one geometry out of many: index = full version of the mechanics | plain parts | light version, so either version is one stretch
-function* rbMerge(B,Q,names,sh){let nv=0,ni=0;const D=Q.L.map(r=>{const g=r.g,dr=g.drawRange,n=g.index?g.index.count:g.attributes.position.count,m=r.mech&&g.userData.mech,co=m?null:[Math.min(dr.start,n),Math.min(n,dr.start+dr.count)],hi=m&&!sh?[0,m[0]]:null,lo=m?[m[0],m[0]+m[1]]:null,q={r,v:nv,co,hi,lo};
-      nv+=g.attributes.position.count;for(const x of[co,hi,lo])if(x)ni+=x[1]-x[0];if(!sh){r.ds=dr.start;r.dc=dr.count;r.pv=g.attributes.position.version;r.w=rbDet(r.o.matrixWorld.elements)<0;if(!g.boundingSphere)g.computeBoundingSphere()}return q});
+function* rbMerge(B,Q,names,sh){let nv=0,ni=0;const D=Q.L.map(r=>{const g=r.g,dr=g.drawRange,n=g.index?g.index.count:g.attributes.position.count,m=r.mech&&g.userData.mech,co=m?null:[Math.min(dr.start,n),Math.min(n,dr.start+dr.count)],hi=m&&!sh?[0,m[0]]:null,lo=m?[m[0],m[0]+m[1]]:null,q={r,v:0,J:null,co,hi,lo};
+      for(const x of[co,hi,lo])if(x)ni+=x[1]-x[0];if(!sh){r.ds=dr.start;r.dc=dr.count;r.pv=g.attributes.position.version;r.w=rbDet(r.o.matrixWorld.elements)<0;if(!g.boundingSphere)g.computeBoundingSphere()}return q});
+  for(const q of D){q.J=yield* rbSame(q.r,names,sh);q.v=nv;nv+=q.J.u.length;yield 1}
   const G=new THREE.BufferGeometry(),X={},I=nv<65536?new Uint16Array(ni):new Uint32Array(ni),V=new Uint16Array(nv);for(const k of names){const a=Q.L[0].g.attributes[k];X[k]=new a.array.constructor(nv*a.itemSize)}
-  for(const q of D){const g=q.r.g,c=g.attributes.position.count;for(const k of names)X[k].set(g.attributes[k].array.length===c*g.attributes[k].itemSize?g.attributes[k].array:g.attributes[k].array.subarray(0,c*g.attributes[k].itemSize),q.v*g.attributes[k].itemSize);
-    const e=q.r.fm&&q.r.fm.e;if(e){const v=q.v*3,n=e.n,at=(k,c)=>X[k]||(X[k]=new c(nv*3));X.position.set(e.Pc,v);const d=at('rbDP',Float32Array);for(let i=0;i<n;i++)d[v+i]=e.Pr[i]-e.Pc[i];if(e.Nr&&X.normal){X.normal.set(e.Nc,v);const d=at('rbDN',Int16Array);for(let i=0;i<n;i++)d[v+i]=Math.round((e.Nr[i]-e.Nc[i])*16383)}}
-    V.fill(q.r.i,q.v,q.v+c);yield 1}
-  let o=0;for(const s of['hi','co','lo'])for(const q of D){const x=q[s];if(!x)continue;const a=q.r.g.index&&q.r.g.index.array,b=o;for(let i=x[0];i+2<x[1];i+=3,o+=3){const j=q.r.w?1:0;I[o]=(a?a[i]:i)+q.v;I[o+1]=(a?a[i+1+j]:i+1+j)+q.v;I[o+2]=(a?a[i+2-j]:i+2-j)+q.v}(sh?(q.r.sx||(q.r.sx={})):(q.r.x||(q.r.x={})))[s]=[b,o];yield 1}
+  for(const q of D){const u=q.J.u,n=u.length;for(const [k,a,z] of rbSrc(q.r,names)){const x=X[k]||(X[k]=new a.constructor(nv*z));for(let i=0,p=q.v*z;i<n;i++)for(let c=0,s=u[i]*z;c<z;c++)x[p++]=a[s++]}V.fill(q.r.i,q.v,q.v+n);yield 1}
+  let o=0;for(const s of['hi','co','lo'])for(const q of D){const x=q[s];if(!x)continue;const a=q.r.g.index&&q.r.g.index.array,b=o,mp=q.J.m,v=q.v,j=q.r.w?1:0;for(let i=x[0];i+2<x[1];i+=3){const A=mp[a?a[i]:i],B=mp[a?a[i+1+j]:i+1+j],C=mp[a?a[i+2-j]:i+2-j];if(A===B||B===C||A===C)continue;/* no area in any shape */I[o]=A+v;I[o+1]=B+v;I[o+2]=C+v;o+=3}(sh?(q.r.sx||(q.r.sx={})):(q.r.x||(q.r.x={})))[s]=[b,o];yield 1}
   const drop=function(){this.array=null};// the graphics card has it: the copy in memory can go
   for(const k of names){const a=Q.L[0].g.attributes[k];G.setAttribute(k,new THREE.BufferAttribute(X[k],a.itemSize,a.normalized).onUpload(drop))}
   if(X.rbDP)G.setAttribute('rbDP',new THREE.BufferAttribute(X.rbDP,3).onUpload(drop));if(X.rbDN)G.setAttribute('rbDN',new THREE.BufferAttribute(X.rbDN,3,true).onUpload(drop));
-  G.setAttribute('skinIndex',new THREE.BufferAttribute(V,1).onUpload(drop));G.setIndex(new THREE.BufferAttribute(I,1).onUpload(drop));G.boundingSphere=B.sp;return G}
+  G.setAttribute('skinIndex',new THREE.BufferAttribute(V,1).onUpload(drop));G.setIndex(new THREE.BufferAttribute(o<ni?I.slice(0,o):I,1).onUpload(drop));G.boundingSphere=B.sp;return G}
 function* rbBuild(B){B.H.root.updateMatrixWorld(true);
   for(const S of B.S){for(const r of S.L)r.sx=null;const G=yield* rbMerge(B,S,['position'],true);S.o.geometry=G;S.ok=true;S.o.frustumCulled=false;yield 2}
   B.ok=1;for(const P of B.P){for(const r of P.L)r.x=null;const G=yield* rbMerge(B,P,P.A,false);P.o.geometry=G;P.ok=true;P.o.frustumCulled=false;for(const r of P.L)r.g.dispose();/* off the graphics card; three.js puts it back should the part ever be drawn alone */yield 2}
@@ -93,19 +107,19 @@ const rbSent=P=>{const n=!!P.o.geometry.index.array;P.o.frustumCulled=!n;return 
 function rbTick(){RB.st++;RB.at=RB.fr;let bake=3;for(const B of RB.F.values()){const R=B.H.root,vis=R.visible&&!RB.hold&&B.ok;
     if(!vis){if(B.live){B.live=false;for(const r of B.R)if(r.on)rbOff(B,r);for(const P of B.P)P.o.visible=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.o.visible=false}}continue}
     B.live=true;const w=R.matrixWorld.elements,bx=w[12],by=w[13],bz=w[14];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,nd=0;B.lo=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.on=0}
-    for(const P of B.P){if(!P.ok)continue;const nw=rbSent(P),q=P.r;q[0]=q[2]=1e9;q[1]=q[3]=0;for(const r of P.L){const o=r.o,g=r.g,e=o.matrixWorld.elements;let on=0,s=g.boundingSphere;
-        if(o.geometry===g)on=o.material===r.m&&(r.mech||g.drawRange.start===r.ds&&g.drawRange.count===r.dc)&&rbSeen(o,R)&&(rbDet(e)<0)===r.w&&(r.fm||g.attributes.position.version===r.pv)?1:0;
-        else if(r.E&&o.material===P.dm&&rbSeen(o,R)){const G=o.geometry,A=G.attributes,w=rbDet(e)<0;nd++;
+    for(const P of B.P){if(!P.ok)continue;let pm=null;const nw=rbSent(P),q=P.r;q[0]=q[2]=1e9;q[1]=q[3]=0;for(const r of P.L){const o=r.o,g=r.g,e=o.matrixWorld.elements;let on=0,s=g.boundingSphere;const mm=o.material,m0=o.userData.charOrig||mm;/* burnt out: the same group in its scorched material */
+        if(o.geometry===g)on=m0===r.m&&(!pm||pm===mm)&&(r.mech||g.drawRange.start===r.ds&&g.drawRange.count===r.dc)&&rbSeen(o,R)&&(rbDet(e)<0)===r.w&&(r.fm||g.attributes.position.version===r.pv)?1:0;
+        else if(r.E&&m0===P.dm&&rbSeen(o,R)){const G=o.geometry,A=G.attributes,w=rbDet(e)<0;nd++;
           if(A.color&&A.normal&&!G.index&&G.boundingSphere&&A.position.count<RB_CAP){let d=r.d;if(bake>0&&!(d&&d.g===G&&d.v===A.position.version)){bake--;rbDent(B,r);d=r.d}
             if(d){on=w===d.w?2:0;s=G.boundingSphere}else on=w===r.w&&(r.fm||g.attributes.position.version===r.pv)?1:0}}
         if(r.on!==on&&r.on)rbOff(B,r);if(!on)continue;const a=B.a,k=(on===2?r.d.s:r.i)*16;
         r.on=on;o.layers.mask=0;const X=e[12]-bx,Y=e[13]-by,Z=e[14]-bz;a[k]=e[0];a[k+1]=e[4];a[k+2]=e[8];a[k+3]=X;a[k+4]=e[1];a[k+5]=e[5];a[k+6]=e[9];a[k+7]=Y;a[k+8]=e[2];a[k+9]=e[6];a[k+10]=e[10];a[k+11]=Z;a[k+12]=on===1&&r.fm?r.fm.p.fw:0;
         const c=s.center,u=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10])),cx=X+e[0]*c.x+e[4]*c.y+e[8]*c.z,cy=Y+e[1]*c.x+e[5]*c.y+e[9]*c.z,cz=Z+e[2]*c.x+e[6]*c.y+e[10]*c.z;
         if(cx-u<x0)x0=cx-u;if(cx+u>x1)x1=cx+u;if(cy-u<y0)y0=cy-u;if(cy+u>y1)y1=cy+u;if(cz-u<z0)z0=cz-u;if(cz+u>z1)z1=cz+u;
-        if(on===2){r.d.E.on=1;r.d.E.D.any=true;continue}
+        if(on===2){const E=r.d.E;E.on=1;E.D.any=true;if(E.src!==mm){E.src=mm;E.o.material=mm===P.dm?E.mt||E.o.material:(E.mt=E.mt||E.o.material,rbChar(mm))}continue}if(o.geometry===g)pm=mm;
         const v=r.x;if(v.co){if(v.co[0]<q[0])q[0]=v.co[0];if(v.co[1]>q[1])q[1]=v.co[1];if(v.co[0]<q[2])q[2]=v.co[0];if(v.co[1]>q[3])q[3]=v.co[1]}
         else{if(o.userData.far===1)B.lo=true;if(v.hi[0]<q[0])q[0]=v.hi[0];if(v.hi[1]>q[1])q[1]=v.hi[1];if(v.lo[0]<q[2])q[2]=v.lo[0];if(v.lo[1]>q[3])q[3]=v.lo[1]}}
-      P.o.visible=q[1]>0||nw;q[1]=Math.max(0,q[1]-q[0]);q[3]=Math.max(0,q[3]-q[2]);rbAt(P.o,bx,by,bz)}
+      if(pm&&P.src!==pm){P.src=pm;P.o.material=pm===P.m?P.mt:rbChar(pm)}P.o.visible=q[1]>0||nw;q[1]=Math.max(0,q[1]-q[0]);q[3]=Math.max(0,q[3]-q[2]);rbAt(P.o,bx,by,bz)}
     for(const D of B.D.values()){for(const E of D.M.values()){E.o.visible=E.on>0;rbAt(E.o,bx,by,bz)}if(D.sh)rbAt(D.sh,bx,by,bz)}
     if(!nd&&B.nd)rbDentFree(B);// repaired: the store is emptied
     rbLists(B);
@@ -114,7 +128,9 @@ function rbTick(){RB.st++;RB.at=RB.fr;let bake=3;for(const B of RB.F.values()){c
 const rbAt=(o,x,y,z)=>{const m=o.matrixWorld.elements;m[12]=x;m[13]=y;m[14]=z};
 // once a frame, before anything is drawn: the geometries are put together a few milliseconds at a time after a robot has appeared, and given back
 // when it has been away for a while
-function rbStep(){RB.fr++;if(!started||RB.hold)return;const t=performance.now();for(const B of RB.F.values()){if(!B.H.root.visible){if(B.ok||B.gen){if(++B.gone>900){rbFree(B);B.gone=0}}continue}B.gone=0;if(B.all)continue;
+const rbChar=m=>{let p=RB.CM.get(m);if(!p)RB.CM.set(m,p=rbMat(m));return p};
+function rbDrop(k,B){rbFree(B);for(const o of[...B.P.map(P=>P.o),...B.S.map(S=>S.o),...[...B.D.values()].flatMap(D=>[D.sh,...[...D.M.values()].map(E=>E.o)])])if(o)RB.G.remove(o);if(B.t)B.t.dispose();RB.F.delete(k)}
+function rbStep(){RB.fr++;for(const [k,B] of RB.F)if(B.half&&!B.H.root.parent)rbDrop(k,B);if(!started||RB.hold)return;const t=performance.now();for(const B of RB.F.values()){if(!B.H.root.visible){if(B.ok||B.gen){if(++B.gone>900){rbFree(B);B.gone=0}}continue}B.gone=0;if(B.all)continue;
     if(!B.gen)B.gen=rbBuild(B);while(performance.now()-t<4){const x=B.gen.next();if(x.done){B.gen=null;break}if(x.value===2)return/* its upload is enough for one frame */}if(performance.now()-t>=4)return}}
 {const f=scene.onBeforeRender;scene.onBeforeRender=function(r,s,c){f.call(this,r,s,c);if(RB.at!==RB.fr)rbTick()};
   // the shadow shapes take part in the shadow pass only

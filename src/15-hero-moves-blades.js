@@ -146,6 +146,7 @@ function airSlamHit(F){const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f
   hitstop=Math.max(hitstop,any?.09:.05);shake=Math.max(shake,.75);try{sfx.slam();bladeSfx(2);bnoise(.4,.35,300,1)}catch(e){}}
 // cut an enemy in half down the line of the attack: two clipped copies of the robot fall apart as rigid bodies
 function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);
+  {const B=RB.F.get(T);if(B)for(const r of B.R)if(r.on)rbOff(B,r)}// parts that are drawn in groups (20d) are switched off one by one: on again, or the halves would be copied unseen
   // vertical: down the line of the cut; horizontal: across the waist
   const wy=horiz&&H.bn&&H.bn.waist?H.bn.waist.getWorldPosition(new V3()).y:pos.y+2*s,n=horiz?new V3(0,1,0):new V3(f.z,0,-f.x),d0=horiz?wy:n.dot(pos),orig=[];H.root.traverse(o=>{if(o.isMesh)orig.push(o)});
   // 1 / -1: whole mesh on that side, 2: crosses the cut -> clipped into both halves, 0: hidden
@@ -153,13 +154,13 @@ function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.sp
     const bs=g.boundingSphere,c=bs?bs.center.clone().applyMatrix4(o.matrixWorld):o.getWorldPosition(new V3()),r=bs?bs.radius*o.matrixWorld.getMaxScaleOnAxis():0,dd=n.dot(c)-d0;
     return Math.abs(dd)<r*.55?2:dd>=0?1:-1});
   renderer.localClippingEnabled=true;
-  const halves=[];for(const sg of[1,-1]){const ud=[];H.root.traverse(o=>{ud.push(o.userData);o.userData={}});/* three copies userData as JSON, textures and all: that froze the game for most of a second */let g;try{g=H.root.clone(true)}finally{let q=0;H.root.traverse(o=>{o.userData=ud[q++]})}const off=sg*.12*s,plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*(d0+off));let k=0;
-    let used=false;g.traverse(o=>{if(!o.isMesh)return;const sd=side[k++];if(sd===2){used=true;const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return redetail(c)};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
+  const halves=[];for(const sg of[1,-1]){const ud=[];H.root.traverse(o=>{ud.push(o.userData);o.userData={}});/* three copies userData as JSON, textures and all: that froze the game for most of a second */let g;try{g=H.root.clone(true)}finally{let q=0;H.root.traverse(o=>{o.userData=ud[q++]})}const off=sg*.12*s,plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*(d0+off));let k=0;const CM=new Map();
+    let used=false;g.traverse(o=>{if(!o.isMesh)return;const src=orig[k],sd=side[k++];if(src.onBeforeRender===MECH_ON){o.onBeforeRender=MECH_ON;o.onAfterRender=src.onAfterRender}if(sd===2){used=true;const cl=m=>{let c=CM.get(m);if(!c){c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;CM.set(m,redetail(c))}return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
     g.position.addScaledVector(n,off);scene.add(g);g.updateMatrixWorld(true);
     // the cut plane rides with the half (clipping planes are in world space, so re-place it every frame)
     const local=plane.clone().applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());halves.push([g,sg,used?{plane,local}:null])}
-  H.root.visible=false;T.split=true;
-  for(const[g,sg,cut]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag',cut};DEBRIS.push(nd);
+  H.root.visible=false;T.split=true;T.halves=[];
+  for(const[g,sg,cut]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag',cut,sg,keep:true};DEBRIS.push(nd);T.halves.push(nd);rbAdd(nd,{root:g},true);
     physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:horiz?{x:f.x*(sg>0?6:1),y:sg>0?4.5:0,z:f.z*(sg>0?6:1)}:{x:n.x*sg*3.6+f.x*1.5,y:2.6,z:n.z*sg*3.6+f.z*1.5},w:horiz?{x:f.z*(sg>0?6:-2.5),y:(Math.random()-.5)*2,z:-f.x*(sg>0?6:-2.5)}:{x:-f.x*sg*5,y:(Math.random()-.5)*.6,z:-f.z*sg*5},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:cut?(r=>{grpSync(g)(r);g.updateMatrixWorld(true);cut.plane.copy(cut.local).applyMatrix4(g.matrixWorld)}):grpSync(g)}).retT=7}
   // the cut line: a sheet of sparks and molten drips down the middle
   if(horiz){for(let k=0;k<8;k++){const a=k/8*6.283;burst(pos.x+Math.cos(a)*1.2*s,wy,pos.z+Math.sin(a)*1.2*s,6,9,1);fireFx(pos.x+Math.cos(a)*s,wy,pos.z+Math.sin(a)*s,1.2,1)}sparks2(pos.x,wy,pos.z,f.x,.3,f.z,60,12,1.2)}

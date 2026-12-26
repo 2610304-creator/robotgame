@@ -35,6 +35,8 @@ async function bootJob(k,onp){const ms=()=>BOOT.want?28:6,pause=()=>nextFrame();
     // draw each variant once, a few per frame, so the driver has its pipelines ready too
     scene.add(tmp);try{await drawWarm(p=>onp(.8+.2*p),tmp.children,BOOT.want?12:6)}finally{scene.remove(tmp)}
     for(const f in ALL){dmgInit(ALL[f]);await pause()}return}
+  // the points the robots' groups share (20d): only while nobody waits or plays, what is left is done when a robot first appears
+  if(k==='join'){for(const g=rbPrep();!BOOT.want&&!started;await pause())for(const t=performance.now(),e=ms();performance.now()-t<e;)if(g.next().done)return;return}
   const O=k==='free'?SHOW:OW2,set=k==='free'?shSet:ow2Set;let n=0;
   while(!genRun(O,ms())){onp(Math.min(.6,++n*(BOOT.want?.012:.003)));await pause()}
   const F=FIGHTERS[0],v=F?F.H.root.visible:true;WARMING=true;let c;try{set(true);fwWarm(()=>{c=shStart()});c=c||shStart()}finally{set(false);WARMING=false;if(F)F.H.root.visible=v}
@@ -51,4 +53,4 @@ async function bootNeed(k){if(BOOT.want)return false;BOOT.want=k;const show=p=>{
 function bootView(){return started||BOOT.done.fight&&$('start').classList.contains('prev')}
 // end of the load: the start screen comes up at once and the rest is got ready in the background
 async function bootWarm(){fxWarmup();if(FX.ready)await FX.ready;for(const k in ALL)scorchPrep(ALL[k].H);/* the wear shaders are part of the robots' materials from the first frame */rbInit();loop();BOOT.up=true;await nextFrame();await nextFrame();ldSet(1);$('ld').classList.add('hide');dispatchEvent(new Event('resize'));
-  const low=navigator.deviceMemory&&navigator.deviceMemory<4;for(const k of low?['fight']:['fight','free','free2']){for(let i=0;i<20;i++)await nextFrame();while(started||BOOT.want||BOOT.busy)await new Promise(r=>setTimeout(r,1500));await bootRun(k)}}
+  const low=navigator.deviceMemory&&navigator.deviceMemory<4;for(const k of low?['fight','join']:['fight','join','free','free2']){for(let i=0;i<20;i++)await nextFrame();while(started||BOOT.want||BOOT.busy)await new Promise(r=>setTimeout(r,1500));await bootRun(k)}}

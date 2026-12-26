@@ -223,7 +223,7 @@ function update(dt){
   trMove(dt);
   for(const F of FIGHTERS)if(!(G.free&&!F.isPlayer))stepFighter(F,dt);
   trStand(dt);seaMove(dt);
-  for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}cutTick(dt);
+  for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}cutTick(dt);corpseKeep(dt);
   // all active robots gently push one another apart
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
     const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held)continue;

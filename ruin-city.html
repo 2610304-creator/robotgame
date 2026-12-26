@@ -2012,6 +2012,7 @@ function breakIt(g,dx,dz,pow){g.broken=true;BROKEN.add(g.key);const grp=new THRE
   DEBRIS.push(physDeb({grp,ax:new V3(ax/l,0,az/l),th:0,w:Math.min(2.5,.4+pow*.04),h:g.h,t:0},g,dx,dz,pow));
   try{burst(g.x,g.y+1.2,g.z,10,7);puff(g.x,g.y+.3,g.z,6,4);sfx.crack()}catch(e){}}
 function updDebris(dt){for(let k=DEBRIS.length-1;k>=0;k--){const d=DEBRIS[k];d.t+=dt;
+  if(d.keep){halfTick(d,dt);continue}
   if(d.phys){if(d.rb&&d.t>7)physDel(d.rb);if(!d.rb&&!dropRest(d,d.grp.position,dt)&&d.t>7)d.grp.position.y-=(d.small?.4:.9)*dt;if(d.cut&&!d.rb){d.grp.updateMatrixWorld(true);d.cut.plane.copy(d.cut.local).applyMatrix4(d.grp.matrixWorld)}if(d.t>9){scene.remove(d.grp);for(const o of d.grp.children)if(o.dispose)o.dispose();DEBRIS.splice(k,1)}continue}
   if(d.small){const q=d.grp.position;if(d.t<7){d.v.y-=25*dt;q.addScaledVector(d.v,dt);if(q.y<d.y0){q.y=d.y0;d.v.y=Math.abs(d.v.y)>2?-d.v.y*.3:0;d.v.x*=.55;d.v.z*=.55;d.w*=.6}
       const sp=Math.hypot(d.v.x,d.v.z);d.v.x*=Math.pow(.4,dt);d.v.z*=Math.pow(.4,dt);if(sp>.6||q.y>d.y0+.01)d.th+=d.w*dt;else{const tg=Math.round((d.th-PI/2)/PI)*PI+PI/2;d.th+=(tg-d.th)*Math.min(1,dt*8)}
@@ -9485,6 +9486,8 @@ function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE
     for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);
       const vc=dentMat(m);add(vc);
       for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;add(redetail(c))}}});
+    // and the same for parts that are drawn in groups (20d)
+    for(const B of RB.F.values())if(!B.half)for(const P of B.P)for(const m of[P.m,P.dm]){if(!m||seen.has(P.stub.id+m.uuid))continue;seen.add(P.stub.id+m.uuid);const c=m.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;const o=rbProxy(B,rbMat(redetail(c)),P.stub,false);RB.G.remove(o);o.visible=true;o.frustumCulled=false;tmp.add(o)}
     for(const k of['body','limb']){const o=new THREE.Mesh(stdGeo(k),stumpMat());o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}bitInit();for(const B of BITS)B.o.visible=true;/* torn joints and machine parts (14a) */
     return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
@@ -9515,20 +9518,61 @@ function scorchRobot(T){const H=T.H;dentFlush(J=>J.T===T);{
       if(!d){d=H.SCM&&H.SCM.get(o.material);if(d){if(d.userData.ember!==undefined)d.emissiveIntensity=d.userData.ember}else d=scorchMat(o.material);cache.set(o.material,d);(H.CHARM=H.CHARM||[]).push(d)}
       o.userData.charOrig=o.material;o.material=d;H.CHAR.push(o)})}}
 const SOOT=new THREE.Color(0x0e0a08);
-// the wreck becomes one rigid body: it is thrown by the blast, tumbles and settles (removed with the round's debris)
-// corpse: no physics body any more - it is knocked off its feet, topples over like the torn-off parts, lands, then sinks and shrinks away
+// the wreck: no physics body any more - it is knocked off its feet, topples over like the torn-off parts, lands and stays there until the fight is over
 function wreck(T){try{const H=T.H,P=T.P;if(T.split||T.wreck)return;H.root.updateMatrixWorld(true);
   const v=P.vel?Math.hypot(P.vel.x,P.vel.z):0,a=v>1.5?Math.atan2(P.vel.z,P.vel.x):Math.random()*PI*2,k=new V3(Math.cos(a),0,Math.sin(a));/* it topples the way it was going, off a wall away from it */
-  T.wreck={v:new V3(k.x*3.5,5.5,k.z*3.5),ax:new V3(k.z,0,-k.x),tilt:0,tmax:Math.max(0,1.45-Math.max(0,P.fall||0)),tv:2.2+Math.random()*1.2,spin:(Math.random()-.5)*1.5,yaw:0,q0:H.root.quaternion.clone(),land:-1,b:0,t:0,sc:H.root.scale.x,hid:false}}catch(e){}}
-const _wq=new Q4();
-function updWreck(F,dt){const W=F.wreck,H=F.H,r=H.root,P=F.P;W.t+=dt;
-  if(W.land<0){W.v.y-=26*dt;r.position.addScaledVector(W.v,dt);W.tilt=Math.min(W.tmax,W.tilt+W.tv*dt);W.yaw+=W.spin*dt;
-    const gy=groundAt(r.position.x,r.position.z,r.position.y+1);
-    if(r.position.y<=gy&&W.v.y<0){r.position.y=gy;if(W.v.y<-4&&!W.b){W.b=1;W.v.y*=-.28;W.v.x*=.45;W.v.z*=.45;W.spin*=.4;puff(r.position.x,gy+.3,r.position.z,8,5,1.2)}else{W.land=0;try{sfx.land()}catch(e){}}}
-    else if(W.t>4){W.land=0}}
-  else{W.land+=dt;W.tilt=Math.min(W.tmax,W.tilt+dt*3);const u=Math.max(0,W.land-1.1)/.8;r.position.y-=dt*1.2*u;r.scale.setScalar(W.sc*Math.max(0,1-u));if(u>=1&&!W.hid){W.hid=true;r.visible=false}}
-  _wq.setFromAxisAngle(W.ax,W.tilt);r.quaternion.setFromAxisAngle(_UP,W.yaw).multiply(W.q0).premultiply(_wq);P.pos.set(r.position.x,P.pos.y,r.position.z);r.updateMatrixWorld(true)}
-function wreckEnd(F){if(F.wreck){if(F.wreck.hid)F.H.root.visible=true;F.wreck=null}}
+  T.wreck={v:new V3(k.x*3.5,5.5,k.z*3.5),ax:new V3(k.z,0,-k.x),tilt:0,tmax:Math.max(0,1.45-Math.max(0,P.fall||0)),tv:2.2+Math.random()*1.2,spin:(Math.random()-.5)*1.5,yaw:0,q0:H.root.quaternion.clone(),land:-1,b:0,t:0,pts:hullPts(H.root),rest:false,fp:null}}catch(e){}}
+// the shape of a body in its own space: P its outermost points seen from 42 sides (the room it takes), C a cloud of points all over it (how it lies)
+const HULL_D=(()=>{const D=[];for(let i=0;i<42;i++){const y=1-(i+.5)/21,r=Math.sqrt(1-y*y),a=i*2.39996;D.push(Math.cos(a)*r,y,Math.sin(a)*r)}return D})();
+function hullPts(g){g.updateMatrixWorld(true);const I=new THREE.Matrix4().copy(g.matrixWorld).invert(),M=new THREE.Matrix4(),B=new Float64Array(42).fill(-1e9),P=new Float64Array(126),D=HULL_D,C=[],w=new V3();
+  g.traverseVisible(o=>{const G=o.isMesh&&o.geometry,t=G&&G.attributes&&G.attributes.position;if(!t||!o.material||o.material.transparent)return;const e=M.multiplyMatrices(I,o.matrixWorld).elements,cp=o.material.clippingPlanes&&o.material.clippingPlanes[0],A=t.array,n=G.userData.n||t.count,st=Math.max(1,Math.ceil(n/60));
+    for(let i=0,j=0;i<n;i+=st,j++){const a=A[i*3],b=A[i*3+1],c=A[i*3+2],x=e[0]*a+e[4]*b+e[8]*c+e[12],y=e[1]*a+e[5]*b+e[9]*c+e[13],z=e[2]*a+e[6]*b+e[10]*c+e[14];if(cp&&cp.distanceToPoint(w.set(x,y,z).applyMatrix4(g.matrixWorld))<0)continue;if(j%3===1)C.push(x,y,z);for(let d=0;d<42;d++){const k=d*3,w=D[k]*x+D[k+1]*y+D[k+2]*z;if(w>B[d]){B[d]=w;P[k]=x;P[k+1]=y;P[k+2]=z}}}});
+  const m=new V3(),n=C.length/3||1;let r2=0;for(let i=0;i<C.length;i+=3){m.x+=C[i]/n;m.y+=C[i+1]/n;m.z+=C[i+2]/n}for(let i=0;i<C.length;i+=3)r2+=((C[i]-m.x)**2+(C[i+1]-m.y)**2+(C[i+2]-m.z)**2)/n;return{P,C:new Float32Array(C),m,r2}}
+// how far below its origin it touches the ground as it is turned now. Single tips may dig in: the body itself has to lie on the road, not a panel's corner
+const _hlM=new THREE.Matrix4(),_ZR=new V3();
+function hullLow(S,g,q=g.quaternion){const e=_hlM.compose(_ZR,q,g.scale).elements,P=S.C,n=P.length/3,Y=new Float32Array(n);if(!n)return 0;for(let k=0;k<n;k++)Y[k]=e[1]*P[k*3]+e[5]*P[k*3+1]+e[9]*P[k*3+2];Y.sort();return Y[Math.floor(n*.09)]}
+// the room it takes on the ground: a strip with round ends (centre, direction, half length, half width)
+function hullFoot(S,g,y=g.position.y){const P=S.P,e=_hlM.compose(g.position,g.quaternion,g.scale).elements,X=[],Z=[];let mx=0,mz=0;for(let k=0;k<126;k+=3){const x=e[0]*P[k]+e[4]*P[k+1]+e[8]*P[k+2]+e[12],z=e[2]*P[k]+e[6]*P[k+1]+e[10]*P[k+2]+e[14];X.push(x);Z.push(z);mx+=x/42;mz+=z/42}
+  let a=0,b=0,c=0;for(let i=0;i<42;i++){const x=X[i]-mx,z=Z[i]-mz;a+=x*x;b+=x*z;c+=z*z}const t=.5*Math.atan2(2*b,a-c),ux=Math.cos(t),uz=Math.sin(t);let u0=1e9,u1=-1e9,w0=1e9,w1=-1e9;for(let i=0;i<42;i++){const u=X[i]*ux+Z[i]*uz,w=-X[i]*uz+Z[i]*ux;u0=Math.min(u0,u);u1=Math.max(u1,u);w0=Math.min(w0,w);w1=Math.max(w1,w)}
+  const r=(w1-w0)*.36,u=(u0+u1)/2,w=(w0+w1)/2;return{x:u*ux-w*uz,z:u*uz+w*ux,ux,uz,r,l:Math.max(0,(u1-u0)/2-r),y}}
+const _wq=new Q4(),_lieQ=new Q4(),_lieV=new V3(),_lieP=new V3(),_lieX=new V3(1,0,0),_lieZ=new V3(0,0,1);
+// its middle in the world: what lies under that is its ground (its origin, between the feet, may well be below it)
+const lieMid=(S,g)=>_lieV.copy(S.m).multiplyScalar(g.scale.x).applyQuaternion(g.quaternion).add(g.position);
+// a body on the ground rolls over, by its own weight, until it lies: X its state, S its shape. It rolls about its middle and slides clear of walls and of other fallen robots. True: it lies still
+function lieRoll(X,S,g,dt){const L=X.ly||(X.ly={x:0,z:0,t:0,gy:-1e9}),q=g.quaternion,p=g.position,k=g.scale.x,up=(a,e)=>{_lieQ.copy(q);if(a)_lieQ.premultiply(_wq.setFromAxisAngle(a,e));return _lieV.copy(S.m).multiplyScalar(k).applyQuaternion(_lieQ).y-hullLow(S,g,_lieQ)},E=.05,c=26/(1.4*S.r2*k*k||1);L.t+=dt;
+  const ax=-c*(up(_lieX,E)-up(_lieX,-E))/(2*E),az=-c*(up(_lieZ,E)-up(_lieZ,-E))/(2*E),d=Math.exp(-1.8*dt);L.x=clamp((L.x+ax*dt)*d,-2.5,2.5);L.z=clamp((L.z+az*dt)*d,-2.5,2.5);
+  const w=Math.hypot(L.x,L.z);_lieV.copy(S.m).multiplyScalar(k).applyQuaternion(q).add(p);if(w>1e-4)q.premultiply(_wq.setFromAxisAngle(_lieP.set(L.x/w,0,L.z/w),w*dt)).normalize();_lieP.copy(S.m).multiplyScalar(k).applyQuaternion(q);p.x=_lieV.x-_lieP.x;p.z=_lieV.z-_lieP.z;
+  if(L.gy<-1e8){lieMid(S,g);L.gy=groundAt(_lieV.x,_lieV.z,_lieV.y+1)}const o=X.tr?0:lieClear(X,S,g,dt,L.gy);lieMid(S,g);L.gy=groundAt(_lieV.x,_lieV.z,Math.max(_lieV.y,L.gy)+1);const fl=L.gy-hullLow(S,g);L.v=(L.v||0)-26*dt;if(p.y>fl)p.y=Math.max(fl,p.y+L.v*dt);else p.y=Math.min(fl,p.y+6*dt);if(p.y<=fl)L.v=0;
+  return L.t>6||Math.abs(p.y-fl)<.01&&o<.02&&L.t>.3&&w<.06&&Math.hypot(ax,az)<.5}
+// how far a body in the plan reaches along (x,z), from its 42 outermost points
+function lieSpan(S,g,D){const e=_hlM.compose(g.position,g.quaternion,g.scale).elements,O=D.map(()=>[1e9,-1e9]);for(let k=0;k<126;k+=3){const P=S.P,x=e[0]*P[k]+e[4]*P[k+1]+e[8]*P[k+2]+e[12],z=e[2]*P[k]+e[6]*P[k+1]+e[10]*P[k+2]+e[14];D.forEach((d,i)=>{const u=x*d[0]+z*d[1];if(u<O[i][0])O[i][0]=u;if(u>O[i][1])O[i][1]=u})}return O}
+const LIE_D=[...Array(8)].map((_,i)=>[Math.cos(i*PI/8),Math.sin(i*PI/8)]);
+function lieClear(X,S,g,dt,gy){const p=g.position,f=hullFoot(S,g);let mx=0,mz=0;for(const u of[-1,-.5,0,.5,1]){_lieP.set(f.x+f.ux*f.l*u,gy,f.z+f.uz*f.l*u);const x=_lieP.x,z=_lieP.z;if(collide(_lieP,f.r,.6)){if(Math.abs(_lieP.x-x)>Math.abs(mx))mx=_lieP.x-x;if(Math.abs(_lieP.z-z)>Math.abs(mz))mz=_lieP.z-z}}
+  const A=lieSpan(S,g,LIE_D);for(const F of FIGHTERS)for(const Y of F.wreck?[F.wreck]:F.halves||[]){const T=Y.pts,h=F.wreck?F.H.root:Y.grp;if(Y===X||!T||F.wreck&&Y.land<0||Math.abs(h.position.y-p.y)>8||Math.hypot(h.position.x-p.x,h.position.z-p.z)>40)continue;
+    const B=lieSpan(T,h,LIE_D);let b=1e9,n=0;for(let i=0;i<8;i++){const l=A[i][1]-B[i][0],r=B[i][1]-A[i][0],v=Math.min(l,r);if(v<b){b=v;n=l<r?-i-1:i+1}}if(b>.05){const d=LIE_D[Math.abs(n)-1],m=n<0?-b:b;mx+=d[0]*m;mz+=d[1]*m}}
+  // cars are shoved out of its way
+  let cr=0;for(const c of props){const dx=c.pos.x-f.x,dz=c.pos.z-f.z,u=clamp(dx*f.ux+dz*f.uz,-f.l,f.l),x=dx-f.ux*u,z=dz-f.uz*u,d=Math.hypot(x,z)||.01,o=f.r*1.2+c.r-d;if(o<.1||Math.abs(c.pos.y-gy)>4)continue;cr=.1;const v=Math.min(7,2+o*3);if(c.rb&&c.rb.rb)c.rb.rb.setLinvel({x:x/d*v,y:c.rb.rb.linvel().y,z:z/d*v},true);else{c.vel.x=x/d*v;c.vel.z=z/d*v}}
+  const m=Math.hypot(mx,mz);if(m>1e-3){const o=Math.min(m,5*dt)/m;p.x+=mx*o;p.z+=mz*o}return Math.max(m,cr)}
+function updWreck(F,dt){const W=F.wreck,H=F.H,r=H.root,P=F.P,q=r.position;W.t+=dt;W.tr=!!F.tn;
+  if(W.lay){if(W.yaw){r.quaternion.premultiply(_wq.setFromAxisAngle(_UP,W.yaw));W.yaw=0}/* a train takes it round the bend */if(W.rest&&!F.tn)return;if(!W.rest&&lieRoll(W,W.pts,r,dt)){W.rest=true;W.fp=hullFoot(W.pts,r,W.ly.gy)}}
+  else{if(W.land<0){W.v.y-=26*dt;q.addScaledVector(W.v,dt);W.yaw+=W.spin*dt}W.tilt=Math.min(W.tmax,W.tilt+dt*(W.land<0?W.tv:3));
+    _wq.setFromAxisAngle(W.ax,W.tilt);r.quaternion.setFromAxisAngle(_UP,W.yaw).multiply(W.q0).premultiply(_wq);lieMid(W.pts,r);const gy=groundAt(_lieV.x,_lieV.z,_lieV.y+1),fl=gy-hullLow(W.pts,r);
+    if(W.land<0){if(q.y<=fl&&W.v.y<0){q.y=fl;if(W.v.y<-4&&!W.b){W.b=1;W.v.y*=-.28;W.v.x*=.45;W.v.z*=.45;W.spin*=.4;puff(q.x,gy+.3,q.z,8,5,1.2)}else{W.land=0;try{sfx.land()}catch(e){}}}else if(W.t>12)W.land=0}
+    else{W.land+=dt;q.y=fl}if(W.land>=0&&W.tilt>=W.tmax){W.lay=true;W.yaw=0;W.ly={x:W.ax.x*1.2,z:W.ax.z*1.2,t:0,gy}}}
+  P.pos.set(q.x,P.pos.y,q.z);r.updateMatrixWorld(true)}
+function wreckEnd(F){F.wreck=null;if(F.halves){for(const d of F.halves){if(d.rb)physDel(d.rb);const i=DEBRIS.indexOf(d);if(i>=0)DEBRIS.splice(i,1);scene.remove(d.grp)}F.halves=null}}
+// a half of a robot cut in two: it tumbles as a body, and once it lies still it stays where it is
+function halfTick(d,dt){const g=d.grp;if(d.rest)return;/* the two halves measure themselves in different frames */if(!d.pts){if(d.t<(d.sg<0?-1.45:-1.6))return;d.pts=hullPts(g)}let on=false;
+  if(d.rb){const v=d.rb.rb.linvel(),w=d.rb.rb.angvel();if(d.t>2||d.t>-1.2&&Math.hypot(v.x,v.y,v.z)<1.6&&Math.hypot(w.x,w.y,w.z)<1.6){d.ly={x:w.x,z:w.z,t:0,gy:-1e9,v:Math.min(0,v.y)};physDel(d.rb)}}
+  else on=lieRoll(d,d.pts,g,dt);// the box it tumbled in is gone: from here it goes by its own shape
+  if(on){d.rest=true;d.fp=hullFoot(d.pts,g,d.ly.gy)}g.updateMatrixWorld(true);if(d.cut)d.cut.plane.copy(d.cut.local).applyMatrix4(g.matrixWorld)}
+// nobody walks through a fallen robot: the living go round it (not on the roof of a train, there is no room)
+function corpseKeep(dt){for(const C of FIGHTERS){if(C.P.hp>0)continue;const L=C.wreck?[C.wreck]:C.halves;if(!L||C.tn)continue;for(const W of L){const f=W.fp;if(!f)continue;
+    for(const A of FIGHTERS){const a=A.P;if(a.hp<=0||a.thr||a.held||a.state==='down'||A.tn||!A.H.root.visible||a.climbW>0||a.cpO>time||Math.abs(a.pos.y-f.y)>2.5)continue;const dx=a.pos.x-f.x,dz=a.pos.z-f.z,u=dx*f.ux+dz*f.uz,k=clamp(u,-f.l,f.l);let nx=dx-f.ux*k,nz=dz-f.uz*k;const d=Math.hypot(nx,nz),R=f.r+(a.mode==='car'?1.1:.7)*A.H.HSC;if(d>=R)continue;
+      // held up between a body and a wall: after a second he climbs over it
+      if(!(time-a.cpL<.25)){a.cpT=time;a.cpX=a.pos.x;a.cpZ=a.pos.z}a.cpL=time;if(time-a.cpT>1){if(A.inp.mag>.3&&Math.hypot(a.pos.x-a.cpX,a.pos.z-a.cpZ)<5){a.cpO=time+2;continue}a.cpT=time;a.cpX=a.pos.x;a.cpZ=a.pos.z}
+      if(d>1e-3){nx/=d;nz/=d}else{nx=-f.uz;nz=f.ux}const vn=a.vel.x*nx+a.vel.z*nz,o=Math.min(R-d,Math.max(7,-vn*1.05)*dt);a.pos.x+=nx*o;a.pos.z+=nz*o;
+      if(vn<0){const vt=a.vel.x*f.ux+a.vel.z*f.uz,g=Math.abs(vt)>.5?Math.sign(vt):u<0?-1:1,s=Math.min(9,-vn)*dt*Math.min(1,Math.abs(-nx*f.uz+nz*f.ux)+.2);a.pos.x+=f.ux*g*s;a.pos.z+=f.uz*g*s}}}}}
 function canSeverDead(T){return T&&T.type!=='speed'&&T.P.mode==='robot'&&T.H.bn&&T.H.bn.el}
 function deathTick(F,dt){const P=F.P;if(P.hp>0)return;if(!P.exploded&&P.deathT>0){P.deathT-=dt;if(P.deathT<=0)explodeRobot(F)}
   if(P.exploded&&P.burnT>0){P.burnT-=dt;const s=F.H.HSC,k=P.burnT/5;if(F.H.CHARM)for(const m of F.H.CHARM)if(m.userData.ember)m.emissiveIntensity=m.userData.ember*Math.pow(k,3)*(.8+.2*Math.sin(time*9+m.id));const j=()=>(Math.random()-.5)*2*s;if(Math.random()<.42*k)fireFx(P.pos.x+j(),P.pos.y+(.3+Math.random()*1.3)*s,P.pos.z+j(),(1.3+Math.random()*1.3)*s*(.4+.6*k),2);
@@ -9856,6 +9900,7 @@ function airSlamHit(F){const P=F.P,s=F.H.HSC,f=fwd(F),M=SMV.airSlam,cx=P.pos.x+f
   hitstop=Math.max(hitstop,any?.09:.05);shake=Math.max(shake,.75);try{sfx.slam();bladeSfx(2);bnoise(.4,.35,300,1)}catch(e){}}
 // cut an enemy in half down the line of the attack: two clipped copies of the robot fall apart as rigid bodies
 function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.split)return;H.root.updateMatrixWorld(true);
+  {const B=RB.F.get(T);if(B)for(const r of B.R)if(r.on)rbOff(B,r)}// parts that are drawn in groups (20d) are switched off one by one: on again, or the halves would be copied unseen
   // vertical: down the line of the cut; horizontal: across the waist
   const wy=horiz&&H.bn&&H.bn.waist?H.bn.waist.getWorldPosition(new V3()).y:pos.y+2*s,n=horiz?new V3(0,1,0):new V3(f.z,0,-f.x),d0=horiz?wy:n.dot(pos),orig=[];H.root.traverse(o=>{if(o.isMesh)orig.push(o)});
   // 1 / -1: whole mesh on that side, 2: crosses the cut -> clipped into both halves, 0: hidden
@@ -9863,13 +9908,13 @@ function bisect(T,f,horiz){try{const H=T.H,pos=T.P.pos,s=H.HSC;if(!PHYS.ok||T.sp
     const bs=g.boundingSphere,c=bs?bs.center.clone().applyMatrix4(o.matrixWorld):o.getWorldPosition(new V3()),r=bs?bs.radius*o.matrixWorld.getMaxScaleOnAxis():0,dd=n.dot(c)-d0;
     return Math.abs(dd)<r*.55?2:dd>=0?1:-1});
   renderer.localClippingEnabled=true;
-  const halves=[];for(const sg of[1,-1]){const ud=[];H.root.traverse(o=>{ud.push(o.userData);o.userData={}});/* three copies userData as JSON, textures and all: that froze the game for most of a second */let g;try{g=H.root.clone(true)}finally{let q=0;H.root.traverse(o=>{o.userData=ud[q++]})}const off=sg*.12*s,plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*(d0+off));let k=0;
-    let used=false;g.traverse(o=>{if(!o.isMesh)return;const sd=side[k++];if(sd===2){used=true;const cl=m=>{const c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;return redetail(c)};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
+  const halves=[];for(const sg of[1,-1]){const ud=[];H.root.traverse(o=>{ud.push(o.userData);o.userData={}});/* three copies userData as JSON, textures and all: that froze the game for most of a second */let g;try{g=H.root.clone(true)}finally{let q=0;H.root.traverse(o=>{o.userData=ud[q++]})}const off=sg*.12*s,plane=new THREE.Plane(n.clone().multiplyScalar(sg),-sg*(d0+off));let k=0;const CM=new Map();
+    let used=false;g.traverse(o=>{if(!o.isMesh)return;const src=orig[k],sd=side[k++];if(src.onBeforeRender===MECH_ON){o.onBeforeRender=MECH_ON;o.onAfterRender=src.onAfterRender}if(sd===2){used=true;const cl=m=>{let c=CM.get(m);if(!c){c=m.clone();c.clippingPlanes=[plane];c.side=THREE.DoubleSide;CM.set(m,redetail(c))}return c};o.material=Array.isArray(o.material)?o.material.map(cl):cl(o.material)}else if(sd!==sg)o.visible=false});
     g.position.addScaledVector(n,off);scene.add(g);g.updateMatrixWorld(true);
     // the cut plane rides with the half (clipping planes are in world space, so re-place it every frame)
     const local=plane.clone().applyMatrix4(new THREE.Matrix4().copy(g.matrixWorld).invert());halves.push([g,sg,used?{plane,local}:null])}
-  H.root.visible=false;T.split=true;
-  for(const[g,sg,cut]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag',cut};DEBRIS.push(nd);
+  H.root.visible=false;T.split=true;T.halves=[];
+  for(const[g,sg,cut]of halves){g.updateMatrixWorld(true);const B=localBox(g),gy=groundAt(g.position.x,g.position.z,g.position.y+2);if(g.position.y+B.min.y<gy+.05){g.position.y=gy+.05-B.min.y;g.updateMatrixWorld(true)}const nd={grp:g,small:true,phys:true,t:-2,h:1,kind:'frag',cut,sg,keep:true};DEBRIS.push(nd);T.halves.push(nd);rbAdd(nd,{root:g},true);
     physAdd(nd,'deb',{p:g.position,q:g.quaternion,shapes:[boxShape(B,.42,1)],v:horiz?{x:f.x*(sg>0?6:1),y:sg>0?4.5:0,z:f.z*(sg>0?6:1)}:{x:n.x*sg*3.6+f.x*1.5,y:2.6,z:n.z*sg*3.6+f.z*1.5},w:horiz?{x:f.z*(sg>0?6:-2.5),y:(Math.random()-.5)*2,z:-f.x*(sg>0?6:-2.5)}:{x:-f.x*sg*5,y:(Math.random()-.5)*.6,z:-f.z*sg*5},ccd:true,gm:6,rad:2,temp:true,fr:.9,rs:.05,ld:.1,ad:.6,grp:PG_H,sync:cut?(r=>{grpSync(g)(r);g.updateMatrixWorld(true);cut.plane.copy(cut.local).applyMatrix4(g.matrixWorld)}):grpSync(g)}).retT=7}
   // the cut line: a sheet of sparks and molten drips down the middle
   if(horiz){for(let k=0;k<8;k++){const a=k/8*6.283;burst(pos.x+Math.cos(a)*1.2*s,wy,pos.z+Math.sin(a)*1.2*s,6,9,1);fireFx(pos.x+Math.cos(a)*s,wy,pos.z+Math.sin(a)*s,1.2,1)}sparks2(pos.x,wy,pos.z,f.x,.3,f.z,60,12,1.2)}
@@ -10472,7 +10517,7 @@ function update(dt){
   trMove(dt);
   for(const F of FIGHTERS)if(!(G.free&&!F.isPlayer))stepFighter(F,dt);
   trStand(dt);seaMove(dt);
-  for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}cutTick(dt);
+  for(const F of FIGHTERS){deathTick(F,dt);stumpTick(F,dt)}cutTick(dt);corpseKeep(dt);
   // all active robots gently push one another apart
   for(let i=0;i<FIGHTERS.length;i++)for(let j=i+1;j<FIGHTERS.length;j++){
     const A=FIGHTERS[i],B=FIGHTERS[j];if(A.P.hp<=0||B.P.hp<=0||A.P.thr||B.P.thr||A.P.held||B.P.held)continue;
@@ -11838,7 +11883,7 @@ await ldStep(0.65);
 // a frame are copied into a second store of the robot (they keep their last picture until it is their turn), so a long fight does not bring the calls back.
 // Panels that bend between car and robot (08l): the group holds the car shape and the way to the robot shape (rbDP, rbDN) at each vertex, and the bent share
 // goes along with the matrix, so nothing has to be sent to the graphics card while a robot transforms.
-const RB={G:new THREE.Group(),F:new Map(),hold:0,st:0,fr:0,at:-1,blk:new THREE.MeshBasicMaterial({color:0,fog:false,skinning:true})};
+const RB={G:new THREE.Group(),F:new Map(),CM:new WeakMap(),hold:0,st:0,fr:0,at:-1,blk:new THREE.MeshBasicMaterial({color:0,fog:false,skinning:true})};
 RB.G.updateMatrixWorld=()=>{};scene.add(RB.G);
 // in the texture: three texels with the rows of the part's matrix, and a fourth with the bent share, read only where a vertex bends
 {const S=THREE.ShaderChunk,cut=(k,a)=>S[k]='#ifdef USE_SKINNING\n'+a+'\n#endif';
@@ -11848,7 +11893,7 @@ RB.G.updateMatrixWorld=()=>{};scene.add(RB.G);
   cut('skinnormal_vertex','{vec3 rN=objectNormal+rbW*2.*rbDN,rK=cross(rbB.xyz,rbC.xyz);objectNormal=vec3(dot(rK,rN),dot(cross(rbC.xyz,rbA.xyz),rN),dot(cross(rbA.xyz,rbB.xyz),rN));if(dot(rbA.xyz,rK)<0.)objectNormal=-objectNormal;objectNormal=normalize(objectNormal+vec3(1e-30));}');
   cut('skinning_vertex','{vec4 rP=vec4(transformed+rbW*rbDP,1.);transformed=vec3(dot(rbA,rP),dot(rbB,rP),dot(rbC,rP));}')}
 const RB_NOP=THREE.Object3D.prototype.onBeforeRender,RB_STUB=new Map();
-function rbSig(o){const g=o.geometry,m=o.material;if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!m||Array.isArray(m)||m.transparent||m.wireframe||!(m.isMeshStandardMaterial||m.isMeshBasicMaterial)||(m.clippingPlanes&&m.clippingPlanes.length)||(o.onBeforeRender!==RB_NOP&&o.onBeforeRender!==MECH_ON)||o.customDepthMaterial)return null;
+function rbSig(o,half){const g=o.geometry,m=o.material;if(!o.isMesh||o.isInstancedMesh||o.isSkinnedMesh||!m||Array.isArray(m)||m.transparent||m.wireframe||!(m.isMeshStandardMaterial||m.isMeshBasicMaterial)||(!half&&m.clippingPlanes&&m.clippingPlanes.length)||(o.onBeforeRender!==RB_NOP&&o.onBeforeRender!==MECH_ON)||o.customDepthMaterial)return null;
   const A=g&&g.attributes;if(!A||!A.position||!(A.position.array instanceof Float32Array)||(g.morphAttributes&&g.morphAttributes.position))return null;
   const s=[];for(const k of Object.keys(A).sort()){const a=A[k];if(!a.isBufferAttribute||!a.array)return null;s.push(k+a.itemSize+a.array.constructor.name+(a.normalized?1:0))}
   return[m.uuid,o.layers.mask,o.receiveShadow?1:0,o.renderOrder,s.join()].join('|')}
@@ -11858,15 +11903,17 @@ function rbMat(m){const p=Object.create(m),t=new THREE.Material();Object.defineP
 function rbStub(A){const k=A.map(a=>a[0]+a[1].itemSize+a[1].array.constructor.name).join();let g=RB_STUB.get(k);if(!g){g=new THREE.BufferGeometry();for(const [n,a] of A)g.setAttribute(n,new THREE.BufferAttribute(new a.array.constructor(3*a.itemSize),a.itemSize,a.normalized));
   g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(3),1));g.setIndex([0,1,2]);g.boundingSphere=new THREE.Sphere();RB_STUB.set(k,g)}return g}
 function rbProxy(B,mat,geo,shadow){const p=new THREE.Mesh(geo,mat);p.isSkinnedMesh=true;p.skeleton=B.sk;p.matrixAutoUpdate=false;p.visible=false;p.castShadow=!!shadow;p.updateMatrixWorld=()=>{};RB.G.add(p);return p}
-function rbInit(){if(!renderer.capabilities.isWebGL2)return;for(const k in ALL){const F=ALL[k],H=F.H,M=new Map(),FM=new Map(),B={F,H,R:[],P:[],S:[],D:new Map(),nd:0,ok:0,gone:0,gen:null,sp:new THREE.Sphere(),lo:false};
-    for(const p of H.partList||Object.values(H.parts))if(p&&p.form)for(const e of p.form)if(e.m)FM.set(e.m,{p,e});
-    H.root.updateMatrixWorld(true);H.root.traverse(o=>{const s=rbSig(o);if(s){let L=M.get(s);if(!L)M.set(s,L=[]);L.push(o)}});
-    const n=[...M.values()].reduce((a,L)=>a+(L.length>1?L.length:0),0);if(!n)continue;B.sk={bones:[],boneMatrices:null,boneTexture:null,boneTextureSize:4,frame:-1,update(){}};rbTex(B,n);
+function rbInit(){if(renderer.capabilities.isWebGL2)for(const k in ALL)rbAdd(ALL[k],ALL[k].H)}
+// half: one half of a robot that was cut in two (15), a body of its own
+function rbAdd(F,H,half){if(!renderer.capabilities.isWebGL2)return;{const M=new Map(),FM=new Map(),B={F,H,half,R:[],P:[],S:[],D:new Map(),nd:0,ok:0,gone:0,gen:null,sp:new THREE.Sphere(),lo:false};
+    for(const p of H.partList||Object.values(H.parts||{}))if(p&&p.form)for(const e of p.form)if(e.m)FM.set(e.m,{p,e});
+    H.root.updateMatrixWorld(true);H.root.traverse(o=>{const s=rbSig(o,half);if(s){let L=M.get(s);if(!L)M.set(s,L=[]);L.push(o)}});
+    const n=[...M.values()].reduce((a,L)=>a+(L.length>1?L.length:0),0);if(!n)return;B.sk={bones:[],boneMatrices:null,boneTexture:null,boneTextureSize:4,frame:-1,update(){}};rbTex(B,n);
     // no more than 65000 points in a group: what goes to the graphics card in one frame stays small. Bending panels first
     const Q=[];for(const L of M.values()){if(L.length<2)continue;L.sort((a,b)=>FM.has(b)-FM.has(a));let c=[],s=0;for(const o of L){const n=o.geometry.attributes.position.count;if(c.length&&s+n>65000){Q.push(c);c=[];s=0}c.push(o);s+=n}Q.push(c)}
     for(const L of Q){const o=L[0],m=o.material,A=Object.keys(o.geometry.attributes).map(k=>[k,o.geometry.attributes[k]]),P={L:[],m,A:A.map(a=>a[0]),stub:rbStub(A),ok:false,r:[0,0,0,0]};
       P.o=rbProxy(B,rbMat(m),P.stub,false);P.o.receiveShadow=o.receiveShadow;P.o.renderOrder=o.renderOrder;P.o.layers.mask=o.layers.mask;
-      P.dm=VCM.get(m)||null;
+      P.dm=!half&&VCM.get(m)||null;P.mt=P.o.material;
       P.o.onBeforeRender=function(){const r=P.r,l=B.lo||MECH_LO.v?2:0;this.geometry.setDrawRange(r[l],r[l+1])};
       for(const q of L){const r={o:q,m,g:q.geometry,k:q.layers.mask,i:B.R.length,mech:q.onBeforeRender===MECH_ON,fm:FM.get(q)||null,on:0,P,d:null};B.R.push(r);P.L.push(r)}B.P.push(P)}
     // stores for the dented panels: one per side and shadow, and in it one index per material
@@ -11899,18 +11946,30 @@ function rbLists(B){for(const D of B.D.values()){let y=false;for(const d of D.L)
 function rbDentGeo(B,N,ix,all){const g=new THREE.BufferGeometry();for(const k in N)if(all||k==='position'||k==='skinIndex')g.setAttribute(k,N[k]);if(ix)g.setIndex(ix);g.boundingSphere=B.sp;return g}
 function rbDentFree(B){for(const r of B.R)r.d=null;for(const D of B.D.values()){for(const E of D.M.values()){if(E.o.geometry!==E.stub)E.o.geometry.dispose();E.o.geometry=E.stub;E.ix=null;E.L=[];E.o.visible=false}if(D.sh){if(D.sh.geometry!==D.stub)D.sh.geometry.dispose();D.sh.geometry=D.stub}D.at=D.ix=null;D.L=[];D.n=0;D.any=false}B.nd=0}
 const rbDet=e=>e[0]*(e[5]*e[10]-e[9]*e[6])-e[4]*(e[1]*e[10]-e[9]*e[2])+e[8]*(e[1]*e[6]-e[5]*e[2]);
+// Corners that agree in everything (place, normal, colour, bend) are one point: the graphics card works each out once. J.m: point > its number without
+// the repeats, J.u: the first point of each. It is worked out once per part and kept with its geometry, while the start screen is up (rbPrep, 21c) or when first needed
+const rbBits=a=>new(a.BYTES_PER_ELEMENT===4?Uint32Array:a.BYTES_PER_ELEMENT===2?Uint16Array:Uint8Array)(a.buffer,a.byteOffset,a.length),RB_J=[new WeakMap(),new WeakMap()];
+// what a part brings into a group: [name, numbers, numbers per point]. A bending panel: its car shape and the way to the robot shape
+function rbSrc(r,names){const A=r.g.attributes,L=names.map(k=>[k,A[k].array,A[k].itemSize]),e=r.fm&&r.fm.e;if(!e)return L;const c=A.position.count*3,n=e.n,put=(k,v)=>{const q=L.find(q=>q[0]===k);q[1]=q[1].slice(0,c);q[1].set(v)};
+  put('position',e.Pc);const d=new Float32Array(c);for(let i=0;i<n;i++)d[i]=e.Pr[i]-e.Pc[i];L.push(['rbDP',d,3]);if(e.Nr&&names.includes('normal')){put('normal',e.Nc);const d=new Int16Array(c);for(let i=0;i<n;i++)d[i]=Math.round((e.Nr[i]-e.Nc[i])*16383);L.push(['rbDN',d,3])}return L}
+function* rbSame(r,names,sh){const g=r.g,A=g.attributes,n=A.position.count,e=r.fm&&r.fm.e||null,W=RB_J[sh?1:0],J=W.get(g);let ver=0;for(const k of names)if(!e||k!=='position'&&k!=='normal')ver+=A[k].version;if(J&&J.e===e&&J.v===ver&&J.m.length===n)return J;
+  const K=rbSrc(r,names).map(q=>[rbBits(q[1]),q[2]]);let s=1024;while(s<n*2)s*=2;const H=new Uint32Array(n),T=new Int32Array(s).fill(-1),O=new Uint32Array(n),m=s-1,M=new(n<65537?Uint16Array:Uint32Array)(n);let w=0;
+  for(const [A,z] of K)for(let v=0,p=0;v<n;v++){let h=H[v];for(let c=0;c<z;c++)h=Math.imul(h^A[p++],0x9E3779B1)+0x7F4A7C15|0;H[v]=h^h>>>15;if((v&16383)===16383)yield 1}
+  for(let v=0;v<n;v++){const h=H[v];let i=(h^h>>>13)&m,q;for(;;){q=T[i];if(q<0)break;if(H[O[q]]===h){let same=true;for(let k=0;k<K.length&&same;k++){const A=K[k][0],z=K[k][1];for(let c=0,x=O[q]*z,y=v*z;c<z;c++)if(A[x+c]!==A[y+c]){same=false;break}}if(same)break}i=i+1&m}
+    if(q<0){q=w++;T[i]=q;O[q]=v}M[v]=q;if((v&8191)===8191)yield 1}
+  const N={e,v:ver,m:M,u:new M.constructor(O.subarray(0,w))};if(!J||e||!J.e)W.set(g,N);return N}
+function* rbPrep(){for(const B of RB.F.values())if(!B.half){for(const S of B.S)for(const r of S.L){yield* rbSame(r,['position'],true);yield 1}for(const P of B.P)for(const r of P.L){yield* rbSame(r,P.A,false);yield 1}}}
 // one geometry out of many: index = full version of the mechanics | plain parts | light version, so either version is one stretch
-function* rbMerge(B,Q,names,sh){let nv=0,ni=0;const D=Q.L.map(r=>{const g=r.g,dr=g.drawRange,n=g.index?g.index.count:g.attributes.position.count,m=r.mech&&g.userData.mech,co=m?null:[Math.min(dr.start,n),Math.min(n,dr.start+dr.count)],hi=m&&!sh?[0,m[0]]:null,lo=m?[m[0],m[0]+m[1]]:null,q={r,v:nv,co,hi,lo};
-      nv+=g.attributes.position.count;for(const x of[co,hi,lo])if(x)ni+=x[1]-x[0];if(!sh){r.ds=dr.start;r.dc=dr.count;r.pv=g.attributes.position.version;r.w=rbDet(r.o.matrixWorld.elements)<0;if(!g.boundingSphere)g.computeBoundingSphere()}return q});
+function* rbMerge(B,Q,names,sh){let nv=0,ni=0;const D=Q.L.map(r=>{const g=r.g,dr=g.drawRange,n=g.index?g.index.count:g.attributes.position.count,m=r.mech&&g.userData.mech,co=m?null:[Math.min(dr.start,n),Math.min(n,dr.start+dr.count)],hi=m&&!sh?[0,m[0]]:null,lo=m?[m[0],m[0]+m[1]]:null,q={r,v:0,J:null,co,hi,lo};
+      for(const x of[co,hi,lo])if(x)ni+=x[1]-x[0];if(!sh){r.ds=dr.start;r.dc=dr.count;r.pv=g.attributes.position.version;r.w=rbDet(r.o.matrixWorld.elements)<0;if(!g.boundingSphere)g.computeBoundingSphere()}return q});
+  for(const q of D){q.J=yield* rbSame(q.r,names,sh);q.v=nv;nv+=q.J.u.length;yield 1}
   const G=new THREE.BufferGeometry(),X={},I=nv<65536?new Uint16Array(ni):new Uint32Array(ni),V=new Uint16Array(nv);for(const k of names){const a=Q.L[0].g.attributes[k];X[k]=new a.array.constructor(nv*a.itemSize)}
-  for(const q of D){const g=q.r.g,c=g.attributes.position.count;for(const k of names)X[k].set(g.attributes[k].array.length===c*g.attributes[k].itemSize?g.attributes[k].array:g.attributes[k].array.subarray(0,c*g.attributes[k].itemSize),q.v*g.attributes[k].itemSize);
-    const e=q.r.fm&&q.r.fm.e;if(e){const v=q.v*3,n=e.n,at=(k,c)=>X[k]||(X[k]=new c(nv*3));X.position.set(e.Pc,v);const d=at('rbDP',Float32Array);for(let i=0;i<n;i++)d[v+i]=e.Pr[i]-e.Pc[i];if(e.Nr&&X.normal){X.normal.set(e.Nc,v);const d=at('rbDN',Int16Array);for(let i=0;i<n;i++)d[v+i]=Math.round((e.Nr[i]-e.Nc[i])*16383)}}
-    V.fill(q.r.i,q.v,q.v+c);yield 1}
-  let o=0;for(const s of['hi','co','lo'])for(const q of D){const x=q[s];if(!x)continue;const a=q.r.g.index&&q.r.g.index.array,b=o;for(let i=x[0];i+2<x[1];i+=3,o+=3){const j=q.r.w?1:0;I[o]=(a?a[i]:i)+q.v;I[o+1]=(a?a[i+1+j]:i+1+j)+q.v;I[o+2]=(a?a[i+2-j]:i+2-j)+q.v}(sh?(q.r.sx||(q.r.sx={})):(q.r.x||(q.r.x={})))[s]=[b,o];yield 1}
+  for(const q of D){const u=q.J.u,n=u.length;for(const [k,a,z] of rbSrc(q.r,names)){const x=X[k]||(X[k]=new a.constructor(nv*z));for(let i=0,p=q.v*z;i<n;i++)for(let c=0,s=u[i]*z;c<z;c++)x[p++]=a[s++]}V.fill(q.r.i,q.v,q.v+n);yield 1}
+  let o=0;for(const s of['hi','co','lo'])for(const q of D){const x=q[s];if(!x)continue;const a=q.r.g.index&&q.r.g.index.array,b=o,mp=q.J.m,v=q.v,j=q.r.w?1:0;for(let i=x[0];i+2<x[1];i+=3){const A=mp[a?a[i]:i],B=mp[a?a[i+1+j]:i+1+j],C=mp[a?a[i+2-j]:i+2-j];if(A===B||B===C||A===C)continue;/* no area in any shape */I[o]=A+v;I[o+1]=B+v;I[o+2]=C+v;o+=3}(sh?(q.r.sx||(q.r.sx={})):(q.r.x||(q.r.x={})))[s]=[b,o];yield 1}
   const drop=function(){this.array=null};// the graphics card has it: the copy in memory can go
   for(const k of names){const a=Q.L[0].g.attributes[k];G.setAttribute(k,new THREE.BufferAttribute(X[k],a.itemSize,a.normalized).onUpload(drop))}
   if(X.rbDP)G.setAttribute('rbDP',new THREE.BufferAttribute(X.rbDP,3).onUpload(drop));if(X.rbDN)G.setAttribute('rbDN',new THREE.BufferAttribute(X.rbDN,3,true).onUpload(drop));
-  G.setAttribute('skinIndex',new THREE.BufferAttribute(V,1).onUpload(drop));G.setIndex(new THREE.BufferAttribute(I,1).onUpload(drop));G.boundingSphere=B.sp;return G}
+  G.setAttribute('skinIndex',new THREE.BufferAttribute(V,1).onUpload(drop));G.setIndex(new THREE.BufferAttribute(o<ni?I.slice(0,o):I,1).onUpload(drop));G.boundingSphere=B.sp;return G}
 function* rbBuild(B){B.H.root.updateMatrixWorld(true);
   for(const S of B.S){for(const r of S.L)r.sx=null;const G=yield* rbMerge(B,S,['position'],true);S.o.geometry=G;S.ok=true;S.o.frustumCulled=false;yield 2}
   B.ok=1;for(const P of B.P){for(const r of P.L)r.x=null;const G=yield* rbMerge(B,P,P.A,false);P.o.geometry=G;P.ok=true;P.o.frustumCulled=false;for(const r of P.L)r.g.dispose();/* off the graphics card; three.js puts it back should the part ever be drawn alone */yield 2}
@@ -11923,19 +11982,19 @@ const rbSent=P=>{const n=!!P.o.geometry.index.array;P.o.frustumCulled=!n;return 
 function rbTick(){RB.st++;RB.at=RB.fr;let bake=3;for(const B of RB.F.values()){const R=B.H.root,vis=R.visible&&!RB.hold&&B.ok;
     if(!vis){if(B.live){B.live=false;for(const r of B.R)if(r.on)rbOff(B,r);for(const P of B.P)P.o.visible=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.o.visible=false}}continue}
     B.live=true;const w=R.matrixWorld.elements,bx=w[12],by=w[13],bz=w[14];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,nd=0;B.lo=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.on=0}
-    for(const P of B.P){if(!P.ok)continue;const nw=rbSent(P),q=P.r;q[0]=q[2]=1e9;q[1]=q[3]=0;for(const r of P.L){const o=r.o,g=r.g,e=o.matrixWorld.elements;let on=0,s=g.boundingSphere;
-        if(o.geometry===g)on=o.material===r.m&&(r.mech||g.drawRange.start===r.ds&&g.drawRange.count===r.dc)&&rbSeen(o,R)&&(rbDet(e)<0)===r.w&&(r.fm||g.attributes.position.version===r.pv)?1:0;
-        else if(r.E&&o.material===P.dm&&rbSeen(o,R)){const G=o.geometry,A=G.attributes,w=rbDet(e)<0;nd++;
+    for(const P of B.P){if(!P.ok)continue;let pm=null;const nw=rbSent(P),q=P.r;q[0]=q[2]=1e9;q[1]=q[3]=0;for(const r of P.L){const o=r.o,g=r.g,e=o.matrixWorld.elements;let on=0,s=g.boundingSphere;const mm=o.material,m0=o.userData.charOrig||mm;/* burnt out: the same group in its scorched material */
+        if(o.geometry===g)on=m0===r.m&&(!pm||pm===mm)&&(r.mech||g.drawRange.start===r.ds&&g.drawRange.count===r.dc)&&rbSeen(o,R)&&(rbDet(e)<0)===r.w&&(r.fm||g.attributes.position.version===r.pv)?1:0;
+        else if(r.E&&m0===P.dm&&rbSeen(o,R)){const G=o.geometry,A=G.attributes,w=rbDet(e)<0;nd++;
           if(A.color&&A.normal&&!G.index&&G.boundingSphere&&A.position.count<RB_CAP){let d=r.d;if(bake>0&&!(d&&d.g===G&&d.v===A.position.version)){bake--;rbDent(B,r);d=r.d}
             if(d){on=w===d.w?2:0;s=G.boundingSphere}else on=w===r.w&&(r.fm||g.attributes.position.version===r.pv)?1:0}}
         if(r.on!==on&&r.on)rbOff(B,r);if(!on)continue;const a=B.a,k=(on===2?r.d.s:r.i)*16;
         r.on=on;o.layers.mask=0;const X=e[12]-bx,Y=e[13]-by,Z=e[14]-bz;a[k]=e[0];a[k+1]=e[4];a[k+2]=e[8];a[k+3]=X;a[k+4]=e[1];a[k+5]=e[5];a[k+6]=e[9];a[k+7]=Y;a[k+8]=e[2];a[k+9]=e[6];a[k+10]=e[10];a[k+11]=Z;a[k+12]=on===1&&r.fm?r.fm.p.fw:0;
         const c=s.center,u=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10])),cx=X+e[0]*c.x+e[4]*c.y+e[8]*c.z,cy=Y+e[1]*c.x+e[5]*c.y+e[9]*c.z,cz=Z+e[2]*c.x+e[6]*c.y+e[10]*c.z;
         if(cx-u<x0)x0=cx-u;if(cx+u>x1)x1=cx+u;if(cy-u<y0)y0=cy-u;if(cy+u>y1)y1=cy+u;if(cz-u<z0)z0=cz-u;if(cz+u>z1)z1=cz+u;
-        if(on===2){r.d.E.on=1;r.d.E.D.any=true;continue}
+        if(on===2){const E=r.d.E;E.on=1;E.D.any=true;if(E.src!==mm){E.src=mm;E.o.material=mm===P.dm?E.mt||E.o.material:(E.mt=E.mt||E.o.material,rbChar(mm))}continue}if(o.geometry===g)pm=mm;
         const v=r.x;if(v.co){if(v.co[0]<q[0])q[0]=v.co[0];if(v.co[1]>q[1])q[1]=v.co[1];if(v.co[0]<q[2])q[2]=v.co[0];if(v.co[1]>q[3])q[3]=v.co[1]}
         else{if(o.userData.far===1)B.lo=true;if(v.hi[0]<q[0])q[0]=v.hi[0];if(v.hi[1]>q[1])q[1]=v.hi[1];if(v.lo[0]<q[2])q[2]=v.lo[0];if(v.lo[1]>q[3])q[3]=v.lo[1]}}
-      P.o.visible=q[1]>0||nw;q[1]=Math.max(0,q[1]-q[0]);q[3]=Math.max(0,q[3]-q[2]);rbAt(P.o,bx,by,bz)}
+      if(pm&&P.src!==pm){P.src=pm;P.o.material=pm===P.m?P.mt:rbChar(pm)}P.o.visible=q[1]>0||nw;q[1]=Math.max(0,q[1]-q[0]);q[3]=Math.max(0,q[3]-q[2]);rbAt(P.o,bx,by,bz)}
     for(const D of B.D.values()){for(const E of D.M.values()){E.o.visible=E.on>0;rbAt(E.o,bx,by,bz)}if(D.sh)rbAt(D.sh,bx,by,bz)}
     if(!nd&&B.nd)rbDentFree(B);// repaired: the store is emptied
     rbLists(B);
@@ -11944,7 +12003,9 @@ function rbTick(){RB.st++;RB.at=RB.fr;let bake=3;for(const B of RB.F.values()){c
 const rbAt=(o,x,y,z)=>{const m=o.matrixWorld.elements;m[12]=x;m[13]=y;m[14]=z};
 // once a frame, before anything is drawn: the geometries are put together a few milliseconds at a time after a robot has appeared, and given back
 // when it has been away for a while
-function rbStep(){RB.fr++;if(!started||RB.hold)return;const t=performance.now();for(const B of RB.F.values()){if(!B.H.root.visible){if(B.ok||B.gen){if(++B.gone>900){rbFree(B);B.gone=0}}continue}B.gone=0;if(B.all)continue;
+const rbChar=m=>{let p=RB.CM.get(m);if(!p)RB.CM.set(m,p=rbMat(m));return p};
+function rbDrop(k,B){rbFree(B);for(const o of[...B.P.map(P=>P.o),...B.S.map(S=>S.o),...[...B.D.values()].flatMap(D=>[D.sh,...[...D.M.values()].map(E=>E.o)])])if(o)RB.G.remove(o);if(B.t)B.t.dispose();RB.F.delete(k)}
+function rbStep(){RB.fr++;for(const [k,B] of RB.F)if(B.half&&!B.H.root.parent)rbDrop(k,B);if(!started||RB.hold)return;const t=performance.now();for(const B of RB.F.values()){if(!B.H.root.visible){if(B.ok||B.gen){if(++B.gone>900){rbFree(B);B.gone=0}}continue}B.gone=0;if(B.all)continue;
     if(!B.gen)B.gen=rbBuild(B);while(performance.now()-t<4){const x=B.gen.next();if(x.done){B.gen=null;break}if(x.value===2)return/* its upload is enough for one frame */}if(performance.now()-t>=4)return}}
 {const f=scene.onBeforeRender;scene.onBeforeRender=function(r,s,c){f.call(this,r,s,c);if(RB.at!==RB.fr)rbTick()};
   // the shadow shapes take part in the shadow pass only
@@ -12370,6 +12431,8 @@ async function bootJob(k,onp){const ms=()=>BOOT.want?28:6,pause=()=>nextFrame();
     // draw each variant once, a few per frame, so the driver has its pipelines ready too
     scene.add(tmp);try{await drawWarm(p=>onp(.8+.2*p),tmp.children,BOOT.want?12:6)}finally{scene.remove(tmp)}
     for(const f in ALL){dmgInit(ALL[f]);await pause()}return}
+  // the points the robots' groups share (20d): only while nobody waits or plays, what is left is done when a robot first appears
+  if(k==='join'){for(const g=rbPrep();!BOOT.want&&!started;await pause())for(const t=performance.now(),e=ms();performance.now()-t<e;)if(g.next().done)return;return}
   const O=k==='free'?SHOW:OW2,set=k==='free'?shSet:ow2Set;let n=0;
   while(!genRun(O,ms())){onp(Math.min(.6,++n*(BOOT.want?.012:.003)));await pause()}
   const F=FIGHTERS[0],v=F?F.H.root.visible:true;WARMING=true;let c;try{set(true);fwWarm(()=>{c=shStart()});c=c||shStart()}finally{set(false);WARMING=false;if(F)F.H.root.visible=v}
@@ -12386,7 +12449,7 @@ async function bootNeed(k){if(BOOT.want)return false;BOOT.want=k;const show=p=>{
 function bootView(){return started||BOOT.done.fight&&$('start').classList.contains('prev')}
 // end of the load: the start screen comes up at once and the rest is got ready in the background
 async function bootWarm(){fxWarmup();if(FX.ready)await FX.ready;for(const k in ALL)scorchPrep(ALL[k].H);/* the wear shaders are part of the robots' materials from the first frame */rbInit();loop();BOOT.up=true;await nextFrame();await nextFrame();ldSet(1);$('ld').classList.add('hide');dispatchEvent(new Event('resize'));
-  const low=navigator.deviceMemory&&navigator.deviceMemory<4;for(const k of low?['fight']:['fight','free','free2']){for(let i=0;i<20;i++)await nextFrame();while(started||BOOT.want||BOOT.busy)await new Promise(r=>setTimeout(r,1500));await bootRun(k)}}
+  const low=navigator.deviceMemory&&navigator.deviceMemory<4;for(const k of low?['fight','join']:['fight','join','free','free2']){for(let i=0;i<20;i++)await nextFrame();while(started||BOOT.want||BOOT.busy)await new Promise(r=>setTimeout(r,1500));await bootRun(k)}}
 await ldStep(0.68);
 // ---------- city battle (V353): the squad fight on the grand avenue of map 2, staged like a short film scene ----------
 // CB (declared in 09d6d) is the switch. A round: cbStart -> cbIntro (three camera cuts: the enemy column drives out from the tower, the hero
