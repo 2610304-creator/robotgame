@@ -9,7 +9,7 @@ const SHED={n:{speed:[1,4,8],mixer:[2,5,8]},g:[2,5,10],
   U:{ac_sh:[[0,1],[2],[3]],ac_el:[[2],[0],[1]],ac_th:[[1],[0],[2],[3],[4]],ac_kn:[[3,5],[0],[1],[2],[4],[6]],ag_sh:[[0,1],[2]],ag_el:[[0],[1],[2]],ag_th:[[1],[0],[2],[3],[4]],ag_kn:[[0],[1],[2]],
     am_sh:[[0,3],[1],[2],[4]],am_el:[[0,1]],am_th:[[0],[1]],am_kn:[[0,1],[2],[3]]},
   A:{ac_el:1,ac_th:1,ag_th:1},/* here the second one laps over the first */whole:/_sh|c_th[23]|c_kn1|g_th2|g_kn|m_kn1/,/* no strip stays: crowns, and plates with nothing close behind their top edge that would hold it */
-  P:{speed:/^(door|quarter)/,g2:/^(fender|trunk)/,mixer:/^(door|fender|cov|lbar)/},p:/^(fender|quarter|trunk)/,dead:/^(nose|hood|rearWin|cab$|tank)/,lie:14,rim:.062,F:{ac_th:[281,1]}};/* F: the sheet of 281 triangles under Chugo's lower thigh plate goes whole */
+  P:{speed:/^(door|quarter)/,g2:/^(fender|trunk)/,mixer:/^(door|fender|cov|lbar)/},p:/^(fender|quarter|trunk)/,dead:/^(nose|hood|rearWin|cab$|tank)/,lie:14,rim:.062,F:{ac_th:[281,1,137,64]}};/* F: the sheet of 281 triangles under Chugo's lower thigh plate goes whole; 64 = the one under the side plate gets an inner side */
 const SHED_ID=new Map(),_sdV=new V3(),_sdW=new V3(),_sdN=new V3(),_sdT=new THREE.Triangle();
 // which plate each triangle belongs to (1.. = place in SHED.U, 0 = stays): triangles that share corners are one piece, small pieces go with the plate they lie on.
 // (the mirrored version has its triangles in the same order)
@@ -28,7 +28,7 @@ function* shedRim(k){const fk={ac:'c',ag:'s',am:'m'}[k.slice(0,2)]+k.slice(2);le
   for(const s of L){let ok=true;const r=thin(s)?SHED.rim*2.2:SHED.rim;for(const q of s){for(let j=0;j<3&&ok;j++)ok=inB(I[q+j]*3);if(!ok)break}if(!ok)continue;const own=[];
     for(const q of s){const S=[];for(let j=0;j<3&&ok;j++){const v=I[q+j];let d=near.get(v);if(!d){d=B.map((b,u)=>b?to(v*3,b):9);near.set(v,d)}ok=d.some(x=>x<r);S.push(d)}if(c>2000){c=0;yield 1}if(!ok)break;let bu=0,bd=9;for(let u=1;u<B.length;u++)if(B[u]){const m=S[0][u]+S[1][u]+S[2][u];if(m<bd){bd=m;bu=u}}own.push(bu)}
     if(ok)s.forEach((q,i)=>R[q/3]=own[i])}
-  {const w=SHED.F[k],s=w&&L.find(s=>s.length===w[0]);if(s)for(const q of s)R[q/3]=w[1]}
+  {const w=SHED.F[k]||[];for(let e=0;e<w.length;e+=2){const s=L.find(s=>s.length===w[e]);if(s)for(const q of s)R[q/3]=w[e+1]}}
   SHED_ID.set(fk,R);return R}
 function* shedPrep(){for(const k in SHED.U){shedId(k);yield 1;yield* shedRim(k)}}
 function shedId(k){let R=SHED_ID.get(k);if(R)return R;const g=mechGeo(k,false),P=g.attributes.position.array,I=g.index.array,n=g.userData.mech[0],L=shedRun(shedIsl(P,I,n)),U=SHED.U[k],own=L.map((s,i)=>U.findIndex(u=>u.includes(i))),big=Math.max(...U.flat())+1,D=new Uint8Array(n/3);
@@ -59,8 +59,8 @@ function shedOff(T,u,dir){const DM=T.H.DM;u.lost=true;DM.shed++;DM.cnt.set(u.b,(
 const SHN=10,shMix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
 function* shedJob(J,u,dir){const T=J.T,m=u.m,g=m.geometry,fresh=!m.userData.orig,D=g.userData.pid,at=g.attributes,I=g.index?g.index.array:null,[a,b]=crumpleTris(g);if(!D||!at.normal||!at.color)return;yield 1;
   const rd=k=>{const t=at[k];if(!t)return()=>1;const s=t.array,z=t.itemSize,f=t.normalized?1/255:1;return(v,c)=>s[v*z+c]*f},rp=rd('position'),rn=rd('normal'),rc=rd('color'),ru=rd('uv'),rr=rd('rim'),
-    C=v=>[rp(v,0),rp(v,1),rp(v,2),rn(v,0),rn(v,1),rn(v,2),rc(v,0),ru(v,0),ru(v,1),rr(v,0)],stay=[],off=[];
-  for(let q=a;q+2<b;q+=3)(D[(q-a)/3]===u.u?off:stay).push(q);if(!off.length)return;yield 1;
+    C=v=>[rp(v,0),rp(v,1),rp(v,2),rn(v,0),rn(v,1),rn(v,2),rc(v,0),ru(v,0),ru(v,1),rr(v,0)],stay=[],off=[];let bk=false;/* 128+unit: the inner side of a plate, made below */
+  for(let q=a;q+2<b;q+=3){const d=D[(q-a)/3];if(d>127)bk=true;if((d&127)!==u.u)stay.push(q);else if(d<128)off.push(q)}if(!off.length)return;yield 1;
   // the strip that stays: above a line of three long pieces across the plate
   let y0=1e9,y1=-1e9,x0=1e9,x1=-1e9;const n=u.n,wx=Math.abs(n.x)<Math.abs(n.z)?0:2;for(const q of off)for(let k=0;k<3;k++){const v=I?I[q+k]:q+k,y=rp(v,1),x=rp(v,wx);y0=Math.min(y0,y);y1=Math.max(y1,y);x0=Math.min(x0,x);x1=Math.max(x1,x)}
   const h=y1-y0,w=x1-x0,R=[],K=[],O=[],lap=T.H.DM.U.some(q=>q.after===u);let cut=null;
@@ -77,7 +77,9 @@ function* shedJob(J,u,dir){const T=J.T,m=u.m,g=m.geometry,fresh=!m.userData.orig
       const put=(i,c)=>{for(let k=0;k<3;k++){S.position[i*3+k]=c[k];S.normal[i*3+k]=c[3+k];S.color[i*3+k]=c[6]}if(S.uv){S.uv[i*2]=c[7];S.uv[i*2+1]=c[8]}if(S.rim)S.rim[i]=c[9]};f(put);
       for(const[k,z]of CR_AT)if(S[k])G.setAttribute(k,new THREE.BufferAttribute(S[k],z));return G};
   // the robot keeps the rest
-  const N=(stay.length+K.length)*3,pd=new Uint8Array(N/3+400),G=make(N,1200,put=>{let i=0;for(const q of stay){pd[i/3]=D[(q-a)/3];for(let k=0;k<3;k++)put(i++,C(I?I[q+k]:q+k))}for(const t of K)for(const c of t)put(i++,c)});
+  // (the plates have no inner side where the next one hid it: they get a dark one as soon as one is gone, else only their rims show from behind)
+  const inn=(put,i,t)=>{for(const k of[0,2,1]){const q=[...t[k]];for(let j=0;j<3;j++){q[j]-=q[3+j]*.006;q[3+j]=-q[3+j]}q[6]*=.3;put(i++,q)}return i};
+  const N=(stay.length*(bk?1:2)+K.length*2)*3,pd=new Uint8Array(N/3+400),G=make(N,1200,put=>{let i=0;for(const q of stay){const d=D[(q-a)/3],t=[0,1,2].map(k=>C(I?I[q+k]:q+k));pd[i/3]=d;for(const c of t)put(i++,c);if(!bk){pd[i/3]=d|128;i=inn(put,i,t)}}for(const t of K){for(const c of t)put(i++,c);i=inn(put,i,t)}});
   G.boundingSphere=g.boundingSphere.clone();G.userData.n=Math.max(3,N);G.userData.pid=pd;crBalls(G);if(fresh){m.userData.orig=g;m.userData.origMat=m.material;m.material=dentMat(m.material)}else g.dispose();m.geometry=G;J.up+=N*48;
   if(J.tw&&J.tw.has(m))for(const c of J.tw.get(m)){c.geometry=G;c.material=m.material}
   yield 1;yield* shedFrame(J,u);
@@ -94,8 +96,8 @@ function* shedJob(J,u,dir){const T=J.T,m=u.m,g=m.geometry,fresh=!m.userData.orig
 // the rim of the plate leaves the frame
 const shedMk=o=>(o.userData.orig||o.geometry).userData.mk||'',shedFr=m=>{const k=shedMk(m),f={ac:'c',ag:'s',am:'m'}[k.slice(0,2)]+k.slice(2);return m.parent.children.find(o=>o.isMesh&&shedMk(o)===f)};
 function* shedFrame(J,u){const m=shedFr(u.m);if(!m||!m.geometry.userData.pid)return;const g=m.geometry,fresh=!m.userData.orig;const D=g.userData.pid,at=g.attributes,I=g.index?g.index.array:null,[a,b]=crumpleTris(g),st=[];
-  for(let q=a;q+2<b;q+=3)if(D[(q-a)/3]!==u.u)st.push(q);if(st.length*3===b-a)return;const N=st.length*3,cap=N+1200,G=new THREE.BufferGeometry(),pd=new Uint8Array(cap/3);st.forEach((q,i)=>pd[i]=D[(q-a)/3]);yield 1;
-  for(const[k,z]of CR_AT){const t=at[k];if(!t&&k!=='color')continue;const d=new Float32Array(cap*z);if(!t)d.fill(1,0,N*z);else{const s=t.array,f=t.normalized?1/(s instanceof Uint8Array?255:s instanceof Int8Array?127:s instanceof Uint16Array?65535:32767):1;let w=0;for(const q of st)for(let j=0;j<3;j++){const v=(I?I[q+j]:q+j)*z;for(let e=0;e<z;e++)d[w++]=s[v+e]*f}}G.setAttribute(k,new THREE.BufferAttribute(d,z));yield 1}
+  for(let q=a;q+2<b;q+=3)if(D[(q-a)/3]!==u.u)st.push(q);const bk=st.filter(q=>D[(q-a)/3]===64),n1=st.length;if(n1*3===b-a&&!bk.length)return;st.push(...bk);const N=st.length*3,cap=N+1200,G=new THREE.BufferGeometry(),pd=new Uint8Array(cap/3);st.forEach((q,i)=>pd[i]=D[(q-a)/3]&63);yield 1;
+  for(const[k,z]of CR_AT){const t=at[k];if(!t&&k!=='color')continue;const d=new Float32Array(cap*z);if(!t)d.fill(1,0,N*z);else{const s=t.array,f=t.normalized?1/(s instanceof Uint8Array?255:s instanceof Int8Array?127:s instanceof Uint16Array?65535:32767):1;let w=0;st.forEach((q,i)=>{const h=i>=n1,x=h?k==='normal'?-f:k==='color'?f*.5:f:f;for(let j=0;j<3;j++){const v=(I?I[q+(h?2-j:j)]:q+(h?2-j:j))*z;for(let e=0;e<z;e++)d[w++]=s[v+e]*x}})}G.setAttribute(k,new THREE.BufferAttribute(d,z));yield 1}
   G.boundingSphere=g.boundingSphere.clone();G.userData.n=N;G.userData.pid=pd;crBalls(G);J.up+=N*44;if(fresh){m.userData.orig=g;m.userData.origMat=m.material;m.material=dentMat(m.material)}else g.dispose();m.geometry=G;if(J.tw&&J.tw.has(m))for(const c of J.tw.get(m)){c.geometry=G;c.material=m.material}yield 1}
 // at its death a robot sheds a few more
 function shedDead(T,n,dir){const DM=dmgInit(T),P=T.P.pos;for(let i=0;i<n;i++){const d=dir(),u=shedPick(T,_sdW.set(P.x-d.x,P.y+(1+3*Math.random())*T.H.HSC,P.z-d.z).clone(),d);if(u)shedOff(T,u,d)}}
