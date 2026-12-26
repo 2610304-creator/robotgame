@@ -47,13 +47,13 @@ function panelForms(H){const D=typeof PFORM!=='undefined'&&PFORM[H.type];if(!D)r
           for(const q of[...o.children])W(q)};
       W(p.g);p.fw=0}}}
 // the bent share w of a panel: 0 in the car, 1 on the robot
-function formSet(p,w){p.fw=w;if(DENTQ&&DENTQ.length)dentFlush(J=>p.form.some(e=>e.m===J.m));for(const e of p.form){if(e.s){e.s.position.lerpVectors(e.a,e.b,w);continue}
+function formSet(p,w){p.fw=w;if(DENTQ&&DENTQ.length)dentFlush(J=>p.form.some(e=>J.has(e.m)));for(const e of p.form){if(e.s){e.s.position.lerpVectors(e.a,e.b,w);continue}
     const mix=(at,a,b)=>{const o=at.array,n=e.n;for(let i=0;i<n;i++)o[i]=a[i]+(b[i]-a[i])*w;at.updateRange.offset=0;at.updateRange.count=n<o.length?n:-1;at.needsUpdate=true};
     mix(e.G.attributes.position,e.Pc,e.Pr);if(e.Nr)mix(e.G.attributes.normal,e.Nc,e.Nr);
     // a dented copy keeps its dents: its points follow the same bending (in two steps, it is the dearer way)
     if(e.m.geometry!==e.G){const q=w<=0?0:w>=1?1:.5;if(q!==e.at)formDent(e,e.at,q)}e.at=w<=0?0:w>=1?1:.5}}
-function formDent(e,w0,w1){const G=e.m.geometry,A=G.attributes&&G.attributes.position&&G.attributes.position.array;if(!A)return;const M=e.M.elements,I=e.I.elements,o=[0,0,0];
+function formDent(e,w0,w1){const G=e.m.geometry,A=G.attributes&&G.attributes.position&&G.attributes.position.array;if(!A)return;const M=e.M.elements,I=e.I.elements,o=[0,0,0],A0=A.slice();
   for(let i=0;i<A.length;i+=3){const x=A[i],y=A[i+1],z=A[i+2],X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],Z=M[2]*x+M[6]*y+M[10]*z+M[14];let a=X,b=Y,c=Z;
     if(w0>0)for(let k=0;k<7;k++){pfAt(e.f,a,b,c,o);a=X-o[0]*w0;b=Y-o[1]*w0;c=Z-o[2]*w0}
     pfAt(e.f,a,b,c,o);a+=o[0]*w1;b+=o[1]*w1;c+=o[2]*w1;A[i]=I[0]*a+I[4]*b+I[8]*c+I[12];A[i+1]=I[1]*a+I[5]*b+I[9]*c+I[13];A[i+2]=I[2]*a+I[6]*b+I[10]*c+I[14]}
-  upRange(G.attributes.position,0,A.length/3-1);smoothNormals(G);G.computeBoundingSphere()}
+  upRange(G.attributes.position,0,A.length/3-1);bendNormals(G,A0);G.computeBoundingSphere()}

@@ -82,67 +82,20 @@ function dmgInit(T){const H=T.H;if(H.DM)return H.DM;const area=new Map(),pm=[];
   const sedan=!H.MIX&&H.parts.length>=25,P=[];
   H.parts.forEach((p,i)=>{if(p.rig||riders.has(p)||p.skip)return;const ms=pm[i];if(!ms.length)return;let a=0;for(const m of ms)a+=meshArea(m);if(a<.04)return;
     const c=new V3();let n=0;for(const m of ms){const g=m.geometry;if(!g.boundingSphere&&g.computeBoundingSphere)g.computeBoundingSphere();const bs=g.boundingSphere;if(bs){c.add(bs.center.clone().applyMatrix4(m.matrix));n++}}if(n)c.multiplyScalar(1/n);
-    P.push({p,i,ms,c,det:true,pair:sedan&&SEDAN_PAIR[i]!=null?H.parts[SEDAN_PAIR[i]]:null,dmg:0,dents:0})});
-  return H.DM={P,lost:0}}
-// crumpled armour: on the first hit a panel is tessellated (so a dent is a local bowl, not a whole face pulled in),
-// then every hit presses a smooth bowl, throws up a lip around it, adds sharp creases and darkens the bent metal
-function tessellate(g,maxEdge,cap){const P=g.attributes.position.array,ix=g.index?g.index.array:null;let A;
-  if(ix){A=new Float32Array(ix.length*3);for(let i=0,w=0;i<ix.length;i++){const o=ix[i]*3;A[w++]=P[o];A[w++]=P[o+1];A[w++]=P[o+2]}}else A=new Float32Array(P);
-  for(let pass=0;pass<5;pass++){const n=A.length/9;if(n*4>cap)break;let lo=0;
-    for(let o=0;o<A.length;o+=9)for(const[a,b]of[[0,3],[3,6],[6,0]]){const L=(A[o+a]-A[o+b])**2+(A[o+a+1]-A[o+b+1])**2+(A[o+a+2]-A[o+b+2])**2;if(L>lo)lo=L}
-    if(Math.sqrt(lo)<maxEdge)break;
-    const B=new Float32Array(A.length*4);let w=0;const put=(x,y,z)=>{B[w++]=x;B[w++]=y;B[w++]=z};
-    for(let o=0;o<A.length;o+=9){const ax=A[o],ay=A[o+1],az=A[o+2],bx=A[o+3],by=A[o+4],bz=A[o+5],cx=A[o+6],cy=A[o+7],cz=A[o+8],
-        px=(ax+bx)/2,py=(ay+by)/2,pz=(az+bz)/2,qx=(bx+cx)/2,qy=(by+cy)/2,qz=(bz+cz)/2,rx=(cx+ax)/2,ry=(cy+ay)/2,rz=(cz+az)/2;
-      put(ax,ay,az);put(px,py,pz);put(rx,ry,rz); put(px,py,pz);put(bx,by,bz);put(qx,qy,qz); put(rx,ry,rz);put(qx,qy,qz);put(cx,cy,cz); put(px,py,pz);put(qx,qy,qz);put(rx,ry,rz)}
-    A=B}
-  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(A,3));G.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(A.length),3));G.setAttribute('color',new THREE.BufferAttribute(new Float32Array(A.length).fill(1),3));
-  if(!g.boundingSphere)g.computeBoundingSphere();G.boundingSphere=g.boundingSphere.clone();return G}
+    P.push({p,i,ms,c,det:true,pair:sedan&&SEDAN_PAIR[i]!=null?H.parts[SEDAN_PAIR[i]]:null,dmg:0})});
+  return H.DM={P,lost:0,C:[],...crumpleParts(H)}}
 // only the touched stretch of a vertex buffer goes to the graphics card (what is still waiting there is kept)
 function upRange(at,lo,hi){const r=at.updateRange,a=lo*3,b=(hi+1)*3;if(r.count>0){const e=Math.max(r.offset+r.count,b);r.offset=Math.min(r.offset,a);r.count=e-r.offset}else{r.offset=a;r.count=b-a}at.needsUpdate=true}
-// smooth shading across coincident vertices (groups found once per panel, so each dent stays cheap); both jobs pause every few thousand points
-function* vertGroups(G){if(G.userData.grp)return;const A=G.attributes.position.array,n=A.length/3,gi=new Int32Array(n),C=new Int32Array(n*3);let sz=256,c=0;while(sz<n*2)sz*=2;const H=new Int32Array(sz).fill(-1);
-  for(let v=0;v<n;v++){const q=v*3,x=C[q]=Math.round(A[q]*500),y=C[q+1]=Math.round(A[q+1]*500),z=C[q+2]=Math.round(A[q+2]*500);let h=Math.imul(x,73856093)^Math.imul(y,19349663)^Math.imul(z,83492791);h=(h^h>>>15)&sz-1;
-    for(;;){const r=H[h];if(r<0){H[h]=v;gi[v]=c++;break}const o=r*3;if(C[o]===x&&C[o+1]===y&&C[o+2]===z){gi[v]=gi[r];break}h=h+1&sz-1}
-    if((v&4095)===4095)yield 1}
-  G.userData.grp=gi;G.userData.ng=c}
-const _fn=new Float32Array(3);
-function* smoothJob(G,D){yield* vertGroups(G);const A=G.attributes.position.array,Na=G.attributes.normal,N=Na.array,n=A.length/3,gi=G.userData.grp,S=new Float32Array(G.userData.ng*3);let lo=n,hi=-1;/* D: the groups to do again, null = all */
-  for(let v=0;v<n;v+=3){if(D&&!(D[gi[v]]|D[gi[v+1]]|D[gi[v+2]]))continue;const q=v*3,bx=A[q+3],by=A[q+4],bz=A[q+5],cx=A[q+6]-bx,cy=A[q+7]-by,cz=A[q+8]-bz,ax=A[q]-bx,ay=A[q+1]-by,az=A[q+2]-bz;
-    _fn[0]=cy*az-cz*ay;_fn[1]=cz*ax-cx*az;_fn[2]=cx*ay-cy*ax;const l=1/(Math.sqrt(_fn[0]*_fn[0]+_fn[1]*_fn[1]+_fn[2]*_fn[2])||1);_fn[0]*=l;_fn[1]*=l;_fn[2]*=l;
-    for(let k=0;k<3;k++){const g=gi[v+k];if(D&&!D[g])continue;const w=q+k*3,o=g*3;S[o]+=N[w]=_fn[0];S[o+1]+=N[w+1]=_fn[1];S[o+2]+=N[w+2]=_fn[2]}
-    if(v%6144===6141)yield 1}
-  for(let v=0;v<n;v++){const e=gi[v];if(D&&!D[e])continue;if(v<lo)lo=v;hi=v;const g=e*3,q=v*3,l=Math.sqrt(S[g]*S[g]+S[g+1]*S[g+1]+S[g+2]*S[g+2])||1,x=S[g]/l,y=S[g+1]/l,z=S[g+2]/l;if(N[q]*x+N[q+1]*y+N[q+2]*z>.7){N[q]=x;N[q+1]=y;N[q+2]=z}
-    if((v&8191)===8191)yield 1}
-  if(hi>=0)upRange(Na,lo,hi);return (hi-lo+1)*12}
-function smoothNormals(G){const J=smoothJob(G,null);while(!J.next().done);}
-const _dh=(x,y,z,s)=>{const h=Math.sin(Math.round(x*997)*12.9898+Math.round(y*997)*78.233+Math.round(z*997)*37.719+s*13.7)*43758.5453;return h-Math.floor(h)-.5};
+// where a fold is scraped down to the steel its vertex colour goes above 1 (armour plates have their own way: rim)
+function dentBare(c){if(c.userData.skin==='p')return;const f=c.onBeforeCompile,k=c.customProgramCacheKey;c.onBeforeCompile=function(sh,r){if(f)f.call(this,sh,r);sh.fragmentShader=sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{float crS=clamp(vColor.r-1.,0.,1.);diffuseColor.rgb=mix(diffuseColor.rgb/max(vColor.r,1.),vec3(.46,.48,.51),crS);}')};
+  c.customProgramCacheKey=function(){return(k?k.call(this):'')+'-bare'}}
 // the vertex-coloured copy a dented panel is drawn with: one per material, shared, made at load (see scorchPrep), never disposed
 const VCM=new Map();
-function dentMat(m){let c=VCM.get(m);if(!c){c=m.clone();c.vertexColors=true;c.flatShading=false;redetail(c);c.userData.shared=1;VCM.set(m,c)}return c}
-// a hit only notes its dents (place, direction and depth in the panel's own space); they are pressed in small slices over the next few frames,
-// nearest panel first, so neither a hit nor the last blow holds up a frame
+function dentMat(m){let c=VCM.get(m);if(!c){c=m.clone();c.vertexColors=true;c.flatShading=false;redetail(c);dentBare(c);c.userData.shared=1;VCM.set(m,c)}return c}
+// (how the armour crumples: 11b-crumple.js)
 var DENTQ=[];
-function dentMesh(T,m,hit,dir,depth,seed){const P=m.geometry.attributes&&m.geometry.attributes.position;if(!P||!P.array||m.geometry.index&&!m.geometry.index.array)return;
-  const isc=1/(m.matrixWorld.getMaxScaleOnAxis()||1);_dkM.copy(m.matrixWorld).invert();const J={T,m,isc,h:hit.clone().applyMatrix4(_dkM),d:dir.clone().transformDirection(_dkM),dep:depth*isc*1.2,seed,up:0,tw:null};J.it=dentJob(J);DENTQ.push(J)}
-function* dentJob(J){const{m,isc,seed,dep}=J,hl=J.h,dl=J.d,g=m.geometry,fresh=!m.userData.orig;let G=g;if(fresh){G=tessellate(g,.32*isc,1600);yield 1}
-  yield* vertGroups(G);const A=G.attributes.position.array,Cc=G.attributes.color?G.attributes.color.array:null,gi=G.userData.grp,D=fresh?null:new Uint8Array(G.userData.ng);
-  let nx=0,ny=0,nz=0,bd=1e9;for(let q=0;q<A.length;q+=3){const d=(A[q]-hl.x)**2+(A[q+1]-hl.y)**2+(A[q+2]-hl.z)**2;if(d<bd){bd=d;nx=A[q];ny=A[q+1];nz=A[q+2]}}
-  yield 1;const R=.7*isc*(.8+seed*.4),R2=R*R;let lo=1e9,hi=-1,mv=0,nd=0;
-  for(let q=0,v=0;q<A.length;q+=3,v++){const x=A[q],y=A[q+1],z=A[q+2],d2=(x-nx)**2+(y-ny)**2+(z-nz)**2;if(d2>=R2)continue;
-    const bowl=(Math.cos(Math.sqrt(d2)/R*PI)+1)/2,cr=_dh(x*6,y*6,z*6,seed),cr2=_dh(x*17,y*17,z*17,seed+3),disp=dep*bowl*(1+.4*cr+.18*cr2),
-      ex=dl.x*disp+cr2*.06*bowl*isc,ey=dl.y*disp+cr*.04*bowl*isc,ez=dl.z*disp-cr2*.06*bowl*isc;
-    A[q]+=ex;A[q+1]+=ey;A[q+2]+=ez;mv=Math.max(mv,ex*ex+ey*ey+ez*ez);if(v<lo)lo=v;hi=v;if(D){const t=v-v%3;D[gi[t]]=D[gi[t+1]]=D[gi[t+2]]=1}
-    if(Cc){const k=1-.4*bowl-(cr<-.3?.15*bowl:0);for(let j=0;j<3;j++)Cc[q+j]=Math.max(.28,Cc[q+j]*k)}
-    if((++nd&1023)===0)yield 1}
-  yield 1;const nb=yield* smoothJob(G,D);if(hi>=0){upRange(G.attributes.position,lo,hi);if(Cc)upRange(G.attributes.color,lo,hi)}
-  G.boundingSphere.radius+=Math.sqrt(mv);J.up=fresh?A.length*12:nb+(hi>=0?(hi-lo+1)*24:0);
-  if(fresh){m.userData.orig=g;m.geometry=G;const mat=m.material;if(mat&&!Array.isArray(mat)&&mat.clone){m.userData.origMat=mat;m.material=dentMat(mat)}
-    if(J.tw)for(const c of J.tw){c.geometry=G;c.material=m.material}}}
-function dentStep(){if(!DENTQ.length)return;const t=performance.now(),ms=DENTQ.length>150?4:2;let up=0;while(DENTQ.length){const J=DENTQ[0];if(J.it.next().done){DENTQ.shift();up+=J.up;if(up>5e5)break}if(performance.now()-t>ms)break}}
-function dentFlush(f){for(let i=0;i<DENTQ.length;){const J=DENTQ[i];if(f(J)){while(!J.it.next().done);DENTQ.splice(i,1)}else i++}}
 // a flying copy of a mesh; a dent still on its way reaches the copy too
-function meshCopy(o){const c=new THREE.Mesh(o.geometry,o.material);c.castShadow=true;for(const J of DENTQ)if(J.m===o)(J.tw||(J.tw=[])).push(c);return c}
+function meshCopy(o){const c=new THREE.Mesh(o.geometry,o.material);c.castShadow=true;for(const J of DENTQ)if(J.has(o)){if(!J.tw)J.tw=new Map();if(!J.tw.has(o))J.tw.set(o,[]);J.tw.get(o).push(c)}return c}
 function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
   for(const p of list){if(p.lost)continue;p.g.updateMatrixWorld(true);const H0=new THREE.Group();p.g.matrixWorld.decompose(H0.position,H0.quaternion,H0.scale);
     p.g.traverse(o=>{if(!o.isMesh||!o.visible)return;const c=meshCopy(o);_dkM.copy(p.g.matrixWorld).invert().multiply(o.matrixWorld);_dkM.decompose(c.position,c.quaternion,c.scale);H0.add(c)});
@@ -152,11 +105,11 @@ function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
   T.H.DM.lost++;const q=e.p.g.getWorldPosition(new V3());burst(q.x,q.y,q.z,22,12,1.2);puff(q.x,q.y,q.z,6,4,.8);try{clank(150,0,.2);clank(95,.04,.18)}catch(_){}}
 function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const DM=dmgInit(T),s=T.H.HSC;T.H.root.updateMatrixWorld(true);const hit=new V3(hx,hy,hz);
   const C=[];for(const e of DM.P){if(e.p.lost)continue;const w=e.c.clone().applyMatrix4(e.p.g.matrixWorld),d=w.distanceTo(hit);if(d<2.6*s)C.push([d,e])}C.sort((a,b)=>a[0]-b[0]);
-  const pq=Math.pow(T.S.hpx||1,-.7);C.slice(0,3).forEach(([d,e],k)=>{const amt=dmg*(k?.5:1);e.dmg+=amt*pq;
-    if(e.dents<16){e.dents++;const dep=Math.min(.45,.06+amt*.006)*s;for(const m of e.ms)dentMesh(T,m,hit,dir,dep,Math.random())}
+  const pq=Math.pow(T.S.hpx||1,-.7);crumple(T,hit,dir,dmg);C.slice(0,3).forEach(([d,e],k)=>{const amt=dmg*(k?.5:1);e.dmg+=amt*pq;
     if(e.det&&DM.lost<60&&e.dmg>135&&(e.dmg>270||Math.random()<(e.dmg-135)/190+(amt*pq>=60?.2:0)))tearOff(T,e,dir)})}
-function resetDamage(F){if(DENTQ.length)DENTQ=DENTQ.filter(J=>J.T!==F);limbReset(F);const DM=F.H.DM;if(!DM)return;for(const e of DM.P){e.dmg=0;e.dents=0;for(const m of e.ms){if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}if(m.userData.origMat){const c=m.material;m.material=m.userData.origMat;m.userData.origMat=null;if(!c.userData.shared)c.dispose&&c.dispose()}}
-  for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0}
+function resetDamage(F){if(DENTQ.length)DENTQ=DENTQ.filter(J=>J.T!==F);limbReset(F);const DM=F.H.DM;if(!DM)return;DM.C.length=0;
+  for(const m of DM.A){if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}if(m.userData.origMat){const c=m.material;m.material=m.userData.origMat;m.userData.origMat=null;if(!c.userData.shared)c.dispose&&c.dispose()}}
+  for(const e of DM.P){e.dmg=0;for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0}
 function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.position;L.t+=dt;
   if(L.phys){if(L.rb&&L.t>9)physDel(L.rb);if(!L.rb){if(!dropRest(L,q,dt)&&L.t>9)q.y-=dt*.35;if(L.t>12){scene.remove(L.g);LOOSE.splice(i,1)}}continue}
   if(L.t<9){L.v.y-=26*dt;q.addScaledVector(L.v,dt);const gy=groundAt(q.x,q.z,q.y+1)+L.r;if(q.y<gy){q.y=gy;if(L.v.y<-3){L.v.y*=-.32;try{clank(220+Math.random()*120,0,.06)}catch(_){}}else L.v.y=0;L.v.x*=.6;L.v.z*=.6;L.w.multiplyScalar(.55)}

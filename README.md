@@ -17,7 +17,8 @@
 | 08-robot-model | 로봇 모델(뼈대, 외장, 자동차 모드) |
 | 09-arena-props | 소품, 1대1 경기장 |
 | 10-fx-audio-collision | 입자, 소리, 충돌 |
-| 11-fighters-damage | 로봇 능력치, 피해, 찌그러짐 |
+| 11-fighters-damage | 로봇 능력치, 피해, 부품 떨어짐 |
+| 11a-crumple-data, 11b-crumple | 맞은 자리의 철판이 구겨지는 효과 (블렌더 `tools/fx-blender/crumple.py`) |
 | 12-ult-flame-sword | 불꽃 효과, 예전 불꽃검(지금은 쓰지 않음) |
 | 13-sparks-explosions | 스파크, 폭발, 그을림 |
 | 14-dismemberment | 팔다리 절단, 잘린 단면 |
@@ -45,8 +46,8 @@
 
 ## Death and hits without a stall (V341)
 
-- A hit only notes its dents (`dentMesh` in `src/11-fighters-damage.js`); `dentStep` presses them in slices of about 2 ms per frame, nearest panel
-  first. The result is bit for bit what doing it at once gives. Only the touched stretch of each vertex buffer is uploaded (`upRange`).
+- A hit only notes its dents (`crumple` in `src/11b-crumple.js`, see V380); `dentStep` works them out in slices of about 3.5 ms per frame, one
+  after the other. The result is bit for bit what doing it at once gives. Only the touched stretch of each vertex buffer is uploaded (`upRange`).
 - `meshCopy` makes the flying copies of torn-off parts, so a dent still on its way reaches the copy too. `dentFlush` finishes waiting dents
   before the scorch swap and before a panel is bent.
 - The blast of a dead robot no longer sets `hitstop`.
@@ -166,3 +167,16 @@ skyways, bridges, canals and shafts. (3) Buildings stand on the pavement again (
 - `tools/motion-blender/mkjs.py` packs the clips (a channel that never moves is stored once); the values are bit for bit the same.
 
 **V379, field of view by speed** (`spdFov` in `src/20-camera-roster.js`). 60 degrees standing, .3 more per m/s above 4 (the map's own speed factor taken out), 25 more at most, robot and car alike; it opens faster than it closes.
+
+**V380, crumpled metal** (`src/11b-crumple.js`, sheets in `src/11a-crumple-data.js` from `tools/fx-blender/crumple.py`). A blow folds the plates into flat facets with sharp creases. The eight fold patterns
+are a steel sheet pressed in with Blender's cloth solver; a pattern is laid over the place that was hit, the triangles are cut along its creases and the points only ever go inwards, no fold steeper than
+`CRU.slope`: the area of the metal stays the same or shrinks by up to 3 %, so nothing looks drawn out. Facets are scuffed darker by different amounts, on car panels some are scraped a little towards the steel.
+- Armour, frame and panels of one bone (`DM.bone`; the neck counts as chest, sliding panels of 19a each by themselves) are bent by one and the same field, so they never pass through each other: the movement is made of flat pieces (`crH`, `CRU.k`) and every triangle is cut where they meet. Wheels,
+  head, hands and cabin (`DM.O`) are never bent. Whatever belongs to another piece below the dent is measured on a small grid, for a sliding panel along its whole way. It gives every spot a floor (`K.Z`): nothing at or below it moves, so joints and mounts
+  keep their hold, and metal above goes at most `CRU.k` of its way down to it. So the outer plates cave in even where the frame deep below them rests on something.
+- The trunk gives way widely (`CRU.body`). A thin limb gets smaller and shallower dents, three at most (`CRU.limb`): it keeps its shape, only its plates are folded.
+- Hits are aimed at the middle of the robot, `crumple` spreads them over its width; strong ones leave two or three dents. Where the metal cannot give way (another piece right below it) the blow tells on a place
+  beside it (`crumpleJob`, `CRU.try` places at most).
+- `crBalls`: a ball round every 48 triangles, kept with the geometry, lets a dent pass over everything that is far away. The shape is the same as without.
+- Seen along the blow the metal must cover the same area before and after; check that after every change here (a sliver that left no piece once took other triangles away: holes). Small triangles are only cut
+  where a fold would otherwise be missed by more than `CRU.eps`. Coarser means layers that cross (plates of one panel lie 1-5 mm apart), finer means more triangles; `CRU.max` dents on the trunk also keep the number down.
