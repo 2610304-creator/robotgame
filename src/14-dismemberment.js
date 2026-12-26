@@ -20,7 +20,7 @@ function sever(T,k,s,dir,clean,dead){const L=limbState(T)[k+s];if(L.cut)return;L
   if(H.LINK)for(const l of H.LINK)if(bones.has(l.bone)&&l.grp.visible){add(l.grp);l.grp.visible=false}// the hinges of its door go with it
   B.visible=false;H.SEV.push(B);scene.add(G0);const S=stumpMake(T,B.parent,B.position,k,s,'body'),S2=stumpMake(T,G0,new V3(),k,s,'limb');(H.STUMPS=H.STUMPS||[]).push(S);
   // thrown off the way the blade went and up, turning end over end
-  const q=k==='leg'?.7:1,v=new V3(dir.x*fxR(8,12)*q+fxR(-2,2),fxR(8,12)*q,dir.z*fxR(8,12)*q+fxR(-2,2)),w=new V3(-dir.z,0,dir.x).multiplyScalar(-fxR(5,9)).add(new V3(fxR(-2,2),fxR(-3,3),fxR(-2,2)));dropPart(G0,v,w,S2);
+  const q=k==='leg'?.7:1,v=new V3(dir.x*fxR(8,12)*q+fxR(-2,2),fxR(8,12)*q,dir.z*fxR(8,12)*q+fxR(-2,2)),w=new V3(-dir.z,0,dir.x).multiplyScalar(-fxR(5,9)).add(new V3(fxR(-2,2),fxR(-3,3),fxR(-2,2)));dropPart(G0,v,w,S2);rbAdd(DROPS[DROPS.length-1],{root:G0},true);/* its parts are drawn in groups (20d) for as long as it is there */
   if(k==='leg'){T.P.legLost=(T.P.legLost||0)+1;T.P.legSide=T.P.legSide||s}else T.P.armLost=(T.P.armLost||0)+1;
   cutStart(T,S,S2,dir,clean,dead);
   if(!dead){hitstop=Math.max(hitstop,.1);/* the blast of a dead robot does not stop the clock */if(CB.on)cbSlow(k==='leg'?.75:.5,.3);if(k==='leg')legFall(T)}shake=Math.max(shake,dead?.3:.5);try{clank(clean?900:140,0,.22);clank(clean?1400:90,.05,.2);sfx.crash()}catch(e){}}

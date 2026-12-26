@@ -29,7 +29,7 @@ function rbStub(A){const k=A.map(a=>a[0]+a[1].itemSize+a[1].array.constructor.na
   g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(3),1));g.setIndex([0,1,2]);g.boundingSphere=new THREE.Sphere();RB_STUB.set(k,g)}return g}
 function rbProxy(B,mat,geo,shadow){const p=new THREE.Mesh(geo,mat);p.isSkinnedMesh=true;p.skeleton=B.sk;p.matrixAutoUpdate=false;p.visible=false;p.castShadow=!!shadow;p.updateMatrixWorld=()=>{};RB.G.add(p);return p}
 function rbInit(){if(renderer.capabilities.isWebGL2)for(const k in ALL)rbAdd(ALL[k],ALL[k].H)}
-// half: one half of a robot that was cut in two (15), a body of its own
+// half: a body of its own made of copies: one half of a robot that was cut in two (15), or a limb that was cut off (14)
 function rbAdd(F,H,half){if(!renderer.capabilities.isWebGL2)return;{const M=new Map(),FM=new Map(),B={F,H,half,R:[],P:[],S:[],D:new Map(),nd:0,ok:0,gone:0,gen:null,sp:new THREE.Sphere(),lo:false};
     for(const p of H.partList||Object.values(H.parts||{}))if(p&&p.form)for(const e of p.form)if(e.m)FM.set(e.m,{p,e});
     H.root.updateMatrixWorld(true);H.root.traverse(o=>{const s=rbSig(o,half);if(s){let L=M.get(s);if(!L)M.set(s,L=[]);L.push(o)}});
@@ -104,8 +104,11 @@ function rbFree(B){for(const r of B.R)if(r.on)rbOff(B,r);rbDentFree(B);for(const
 const rbSeen=(o,R)=>{if(o===R)return true;if(!o)return false;if(o._rs===RB.st)return o._rv;o._rs=RB.st;return o._rv=o.visible&&rbSeen(o.parent,R)};
 // a new group goes to the graphics card at once, also when it is out of view or belongs to the other shape, or all would go in the one frame a squad transforms
 const rbSent=P=>{const n=!!P.o.geometry.index.array;P.o.frustumCulled=!n;return n};
+// a loose body that has not stirred for 90 frames (every dent has reached it by then, every group is on the graphics card) is left as it is
+function rbQuiet(B,w){const m=B.mw||(B.mw=new Float32Array(16));let s=true;for(let i=0;i<16;i++)if(m[i]!==Math.fround(w[i])){s=false;m[i]=w[i]}if(!s||!B.all)B.qt=0;else B.qt++;return B.qt>90}
 function rbTick(){RB.st++;RB.at=RB.fr;let bake=3;for(const B of RB.F.values()){const R=B.H.root,vis=R.visible&&!RB.hold&&B.ok;
-    if(!vis){if(B.live){B.live=false;for(const r of B.R)if(r.on)rbOff(B,r);for(const P of B.P)P.o.visible=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.o.visible=false}}continue}
+    if(!vis){B.qt=0;if(B.live){B.live=false;for(const r of B.R)if(r.on)rbOff(B,r);for(const P of B.P)P.o.visible=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.o.visible=false}}continue}
+    if(B.half&&rbQuiet(B,R.matrixWorld.elements))continue;
     B.live=true;const w=R.matrixWorld.elements,bx=w[12],by=w[13],bz=w[14];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,nd=0;B.lo=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.on=0}
     for(const P of B.P){if(!P.ok)continue;let pm=null;const nw=rbSent(P),q=P.r;q[0]=q[2]=1e9;q[1]=q[3]=0;for(const r of P.L){const o=r.o,g=r.g,e=o.matrixWorld.elements;let on=0,s=g.boundingSphere;const mm=o.material,m0=o.userData.charOrig||mm;/* burnt out: the same group in its scorched material */
         if(o.geometry===g)on=m0===r.m&&(!pm||pm===mm)&&(r.mech||g.drawRange.start===r.ds&&g.drawRange.count===r.dc)&&rbSeen(o,R)&&(rbDet(e)<0)===r.w&&(r.fm||g.attributes.position.version===r.pv)?1:0;
