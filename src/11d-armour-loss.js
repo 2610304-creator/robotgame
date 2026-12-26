@@ -44,11 +44,11 @@ function shedInit(H,DM){const L=[],ty=H.MIX?'mixer':H.type,pn=e=>H.MIX?MIX_PN[e.
     if(SHED.A[k]&&F[1])F[1].after=F[0]}
   for(const e of DM.P){const n=pn(e);e.det=re.test(n)?1:SHED.dead.test(n)?2:0;if(e.det!==1)continue;const c=new V3();let a=0,bm=null,ba=0;for(const m of e.ms){const w=meshArea(m);if(w>ba){ba=w;bm=m}a+=w}
     if(!bm.geometry.boundingSphere)bm.geometry.computeBoundingSphere();c.copy(bm.geometry.boundingSphere.center);L.push({m:bm,e,c,n:null,a:Math.min(.4,a/3),b:DM.bone.get(bm)||bm.parent,lost:false,after:null})}
-  DM.U=L;DM.shed=0;DM.cnt=new Map()}
+  DM.U=L;DM.shed=0;DM.cnt=new Map();chestInit(H,DM)}
 const shedGone=u=>u.lost||!!(u.e&&u.e.p.lost);
 // how many should be off with this much health left
 function shedWant(T){const q=T.H.MIX?SHED.n.mixer:SHED.n[T.H.type]||SHED.g,x=4*(1-clamp(T.P.hp/(T.S.hp||1),0,1));return x<1?0:x<2?q[0]+Math.floor((q[1]-q[0])*(x-1)):x<3?q[1]+Math.floor((q[2]-q[1])*(x-2)):q[2]+Math.floor(2*(x-3))}
-function shedHit(T,hit,dir,dmg){const DM=T.H.DM,n=Math.min(shedWant(T)-DM.shed,dmg>.1*T.S.hp?2:1);for(let i=0;i<n;i++){const u=shedPick(T,hit,dir);if(!u)return;shedOff(T,u,dir)}}
+function shedHit(T,hit,dir,dmg){chestHit(T,hit);const DM=T.H.DM,n=Math.min(shedWant(T)-DM.shed,dmg>.1*T.S.hp?2:1);for(let i=0;i<n;i++){const u=shedPick(T,hit,dir);if(!u)return;shedOff(T,u,dir)}}
 function shedPick(T,hit,dir){const DM=T.H.DM,s=T.H.HSC,lim=DM.shed<7?2:3;let best=null,bs=1e9;
   for(const u of DM.U){if(shedGone(u)||(DM.cnt.get(u.b)||0)>=lim||!crumpleShown(u.m,T.H.root))continue;_sdV.copy(u.c).applyMatrix4(u.m.matrixWorld);let q=_sdV.distanceTo(hit)/s-1.4*Math.min(1,u.a/.35)+1.5*Math.random();
     if(u.n&&_sdN.copy(u.n).transformDirection(u.m.matrixWorld).dot(dir)>.25)q+=.9;if(q<bs){bs=q;best=u}}
@@ -101,7 +101,7 @@ function* shedFrame(J,u){const m=shedFr(u.m);if(!m||!m.geometry.userData.pid)ret
   G.boundingSphere=g.boundingSphere.clone();G.userData.n=N;G.userData.pid=pd;crBalls(G);J.up+=N*44;if(fresh){m.userData.orig=g;m.userData.origMat=m.material;m.material=dentMat(m.material)}else g.dispose();m.geometry=G;if(J.tw&&J.tw.has(m))for(const c of J.tw.get(m)){c.geometry=G;c.material=m.material}yield 1}
 // at its death a robot sheds a few more
 function shedDead(T,n,dir){const DM=dmgInit(T),P=T.P.pos;for(let i=0;i<n;i++){const d=dir(),u=shedPick(T,_sdW.set(P.x-d.x,P.y+(1+3*Math.random())*T.H.HSC,P.z-d.z).clone(),d);if(u)shedOff(T,u,d)}}
-function shedReset(DM){if(!DM.U)return;for(const u of DM.U)u.lost=false;DM.shed=0;DM.cnt.clear()}
+function shedReset(DM){if(!DM.U)return;for(const u of DM.U)u.lost=false;DM.shed=0;DM.cnt.clear();chestReset(DM)}
 // ---- what lies on the ground: SHED.lie pieces at most, the oldest goes first, rather when nobody looks ----
 function dropLie(d,dt){if(d.land<0){if(d.t<6)limbStep(d,dt);else d.land=0;return false}
   d.land+=dt;if(!d.end){d.chk=(d.chk||0)-dt;if(d.chk<=0){d.chk=.4+.2*Math.random();const B=d.B;if(groundAt(B.x.x,B.x.z,B.x.y+1)<d.gy-.3){/* what it lay on has gone (a train) */d.land=-1;d.t=0;B.q=0;B.gt=0;return false}}}
