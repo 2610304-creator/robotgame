@@ -28,14 +28,16 @@ function rbMat(m){const p=Object.create(m),t=new THREE.Material();Object.defineP
 function rbStub(A){const k=A.map(a=>a[0]+a[1].itemSize+a[1].array.constructor.name).join();let g=RB_STUB.get(k);if(!g){g=new THREE.BufferGeometry();for(const [n,a] of A)g.setAttribute(n,new THREE.BufferAttribute(new a.array.constructor(3*a.itemSize),a.itemSize,a.normalized));
   g.setAttribute('skinIndex',new THREE.BufferAttribute(new Uint16Array(3),1));g.setIndex([0,1,2]);g.boundingSphere=new THREE.Sphere();RB_STUB.set(k,g)}return g}
 function rbProxy(B,mat,geo,shadow){const p=new THREE.Mesh(geo,mat);p.isSkinnedMesh=true;p.skeleton=B.sk;p.matrixAutoUpdate=false;p.visible=false;p.castShadow=!!shadow;p.updateMatrixWorld=()=>{};RB.G.add(p);return p}
+// (a part alone in its material is worth a group too when it can wear: its numbers come with the matrix)
+const rbOne=L=>L.length>1||!!L[0].material.userData.skin;
 function rbInit(){if(renderer.capabilities.isWebGL2)for(const k in ALL)rbAdd(ALL[k],ALL[k].H)}
 // half: a body of its own made of copies: one half of a robot that was cut in two (15), or a limb that was cut off (14)
 function rbAdd(F,H,half){if(!renderer.capabilities.isWebGL2)return;{const M=new Map(),FM=new Map(),B={F,H,half,R:[],P:[],S:[],D:new Map(),nd:0,ok:0,gone:0,gen:null,sp:new THREE.Sphere(),lo:false};
     for(const p of H.partList||Object.values(H.parts||{}))if(p&&p.form)for(const e of p.form)if(e.m)FM.set(e.m,{p,e});
     H.root.updateMatrixWorld(true);H.root.traverse(o=>{const s=rbSig(o,half);if(s){let L=M.get(s);if(!L)M.set(s,L=[]);L.push(o)}});
-    const n=[...M.values()].reduce((a,L)=>a+(L.length>1?L.length:0),0);if(!n)return;B.sk={bones:[],boneMatrices:null,boneTexture:null,boneTextureSize:4,frame:-1,update(){}};rbTex(B,n);
+    const n=[...M.values()].reduce((a,L)=>a+(rbOne(L)?L.length:0),0);if(!n)return;B.sk={bones:[],boneMatrices:null,boneTexture:null,boneTextureSize:4,frame:-1,update(){}};rbTex(B,n);
     // no more than 65000 points in a group: what goes to the graphics card in one frame stays small. Bending panels first
-    const Q=[];for(const L of M.values()){if(L.length<2)continue;L.sort((a,b)=>FM.has(b)-FM.has(a));let c=[],s=0;for(const o of L){const n=o.geometry.attributes.position.count;if(c.length&&s+n>65000){Q.push(c);c=[];s=0}c.push(o);s+=n}Q.push(c)}
+    const Q=[];for(const L of M.values()){if(!rbOne(L))continue;L.sort((a,b)=>FM.has(b)-FM.has(a));let c=[],s=0;for(const o of L){const n=o.geometry.attributes.position.count;if(c.length&&s+n>65000){Q.push(c);c=[];s=0}c.push(o);s+=n}Q.push(c)}
     for(const L of Q){const o=L[0],m=o.material,A=Object.keys(o.geometry.attributes).map(k=>[k,o.geometry.attributes[k]]),P={L:[],m,A:A.map(a=>a[0]),stub:rbStub(A),ok:false,r:[0,0,0,0]};
       P.o=rbProxy(B,rbMat(m),P.stub,false);P.o.receiveShadow=o.receiveShadow;P.o.renderOrder=o.renderOrder;P.o.layers.mask=o.layers.mask;
       P.dm=!half&&VCM.get(m)||null;P.mt=P.o.material;
@@ -55,7 +57,7 @@ function rbDentE(E,n){for(;;){const D=E.D;if(!D.at||D.n+n<=RB_CAP)return E;let X
     let F=X.M.get(E.q);if(!F){const o=E.o;F={D:X,q:E.q,ix:null,L:[],on:0,stub:E.stub,o:rbProxy(D.B,o.material,E.stub,false)};F.o.receiveShadow=o.receiveShadow;F.o.renderOrder=o.renderOrder;F.o.layers.mask=o.layers.mask;X.M.set(E.q,F)}E=F}}
 function rbDent(B,r){const G=r.o.geometry,A=G.attributes,n=A.position.count,m=Math.min(n,G.userData.n||n);let d=r.d;if(d&&d.n!==n){B.a.fill(0,d.s*16,d.s*16+16);d=null}
   if(!d){const s=B.R.length+B.nd++;if(s>=B.max)rbTex(B,s+40);const E=rbDentE(r.E,n),D=E.D;d=r.d={s,n,E,b:D.n,r,m:0,l:0,c:0,av:null};D.L.push(d);E.L.push(d);
-    if(!D.at){const c=Math.max(RB_CAP,n),N=D.at={};for(const [k,s] of[['position',3],['normal',3],['color',3],['rim',1],['uv',2],['skinIndex',1]]){N[k]=new THREE.BufferAttribute(new(s===1?Uint16Array:Float32Array)(c*s),s);N[k].setUsage(THREE.DynamicDrawUsage)}}
+    if(!D.at){const c=Math.max(RB_CAP,n),N=D.at={};for(const [k,s] of[['position',3],['normal',3],['color',3],['rim',1],['uv',2],['skinIndex',1]]){N[k]=new THREE.BufferAttribute(new(k==='skinIndex'?Uint16Array:Float32Array)(c*s),s);N[k].setUsage(THREE.DynamicDrawUsage)}}
     D.n+=n;D.at.skinIndex.array.fill(s,d.b,d.b+n);rbUp(D.at.skinIndex,d.b,n)}
   // only what is drawn is copied (a panel keeps spare room behind its last triangle), and of that only what has changed: bending leaves colours alone
   const N=d.E.D.at,w=rbDet(r.o.matrixWorld.elements)<0,av=d.g===G&&d.w===w&&m<=d.m?d.av:null,nv=d.av={};d.w=w;
@@ -109,14 +111,14 @@ function rbQuiet(B,w){const m=B.mw||(B.mw=new Float32Array(16));let s=true;for(l
 function rbTick(){RB.st++;RB.at=RB.fr;let bake=3;for(const B of RB.F.values()){const R=B.H.root,vis=R.visible&&!RB.hold&&B.ok;
     if(!vis){B.qt=0;if(B.live){B.live=false;for(const r of B.R)if(r.on)rbOff(B,r);for(const P of B.P)P.o.visible=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.o.visible=false}}continue}
     if(B.half&&rbQuiet(B,R.matrixWorld.elements))continue;
-    B.live=true;const w=R.matrixWorld.elements,bx=w[12],by=w[13],bz=w[14];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,nd=0;B.lo=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.on=0}
+    B.live=true;const wb=B.H.wear|0,w=R.matrixWorld.elements,bx=w[12],by=w[13],bz=w[14];let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9,z0=1e9,z1=-1e9,nd=0;B.lo=false;for(const D of B.D.values()){D.any=false;for(const E of D.M.values())E.on=0}
     for(const P of B.P){if(!P.ok)continue;let pm=null;const nw=rbSent(P),q=P.r;q[0]=q[2]=1e9;q[1]=q[3]=0;for(const r of P.L){const o=r.o,g=r.g,e=o.matrixWorld.elements;let on=0,s=g.boundingSphere;const mm=o.material,m0=o.userData.charOrig||mm;/* burnt out: the same group in its scorched material */
         if(o.geometry===g)on=m0===r.m&&(!pm||pm===mm)&&(r.mech||g.drawRange.start===r.ds&&g.drawRange.count===r.dc)&&rbSeen(o,R)&&(rbDet(e)<0)===r.w&&(r.fm||g.attributes.position.version===r.pv)?1:0;
         else if(r.E&&m0===P.dm&&rbSeen(o,R)){const G=o.geometry,A=G.attributes,w=rbDet(e)<0;nd++;
           if(A.color&&A.normal&&!G.index&&G.boundingSphere&&A.position.count<RB_CAP){let d=r.d;if(bake>0&&!(d&&d.g===G&&d.v===A.position.version)){bake--;rbDent(B,r);d=r.d}
             if(d){on=w===d.w?2:0;s=G.boundingSphere}else on=w===r.w&&(r.fm||g.attributes.position.version===r.pv)?1:0}}
         if(r.on!==on&&r.on)rbOff(B,r);if(!on)continue;const a=B.a,k=(on===2?r.d.s:r.i)*16;
-        r.on=on;o.layers.mask=0;const X=e[12]-bx,Y=e[13]-by,Z=e[14]-bz;a[k]=e[0];a[k+1]=e[4];a[k+2]=e[8];a[k+3]=X;a[k+4]=e[1];a[k+5]=e[5];a[k+6]=e[9];a[k+7]=Y;a[k+8]=e[2];a[k+9]=e[6];a[k+10]=e[10];a[k+11]=Z;a[k+12]=on===1&&r.fm?r.fm.p.fw:0;
+        r.on=on;o.layers.mask=0;const X=e[12]-bx,Y=e[13]-by,Z=e[14]-bz;a[k]=e[0];a[k+1]=e[4];a[k+2]=e[8];a[k+3]=X;a[k+4]=e[1];a[k+5]=e[5];a[k+6]=e[9];a[k+7]=Y;a[k+8]=e[2];a[k+9]=e[6];a[k+10]=e[10];a[k+11]=Z;a[k+12]=on===1&&r.fm?r.fm.p.fw:0;{const q=wb?o.userData.wr:null;a[k+13]=q?q.y:0;a[k+14]=q?q.z:0;a[k+15]=wb+(q?q.w:0)}
         const c=s.center,u=s.radius*Math.sqrt(Math.max(e[0]*e[0]+e[1]*e[1]+e[2]*e[2],e[4]*e[4]+e[5]*e[5]+e[6]*e[6],e[8]*e[8]+e[9]*e[9]+e[10]*e[10])),cx=X+e[0]*c.x+e[4]*c.y+e[8]*c.z,cy=Y+e[1]*c.x+e[5]*c.y+e[9]*c.z,cz=Z+e[2]*c.x+e[6]*c.y+e[10]*c.z;
         if(cx-u<x0)x0=cx-u;if(cx+u>x1)x1=cx+u;if(cy-u<y0)y0=cy-u;if(cy+u>y1)y1=cy+u;if(cz-u<z0)z0=cz-u;if(cz+u>z1)z1=cz+u;
         if(on===2){const E=r.d.E;E.on=1;E.D.any=true;if(E.src!==mm){E.src=mm;E.o.material=mm===P.dm?E.mt||E.o.material:(E.mt=E.mt||E.o.material,rbChar(mm))}continue}if(o.geometry===g)pm=mm;

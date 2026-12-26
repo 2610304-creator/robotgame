@@ -95,19 +95,19 @@ function dentMat(m){let c=VCM.get(m);if(!c){c=m.clone();c.vertexColors=true;c.fl
 // (how the armour crumples: 11b-crumple.js)
 var DENTQ=[];
 // a flying copy of a mesh; a dent still on its way reaches the copy too
-function meshCopy(o){const c=new THREE.Mesh(o.geometry,o.material);c.castShadow=true;for(const J of DENTQ)if(J.has(o)){if(!J.tw)J.tw=new Map();if(!J.tw.has(o))J.tw.set(o,[]);J.tw.get(o).push(c)}return c}
+function meshCopy(o){const c=new THREE.Mesh(o.geometry,o.material);c.castShadow=true;wearCopy(c,o);for(const J of DENTQ)if(J.has(o)){if(!J.tw)J.tw=new Map();if(!J.tw.has(o))J.tw.set(o,[]);J.tw.get(o).push(c)}return c}
 function tearOff(T,e,dir){const list=[e.p];if(e.pair)list.push(e.pair);
   for(const p of list){if(p.lost)continue;p.g.updateMatrixWorld(true);const H0=new THREE.Group();p.g.matrixWorld.decompose(H0.position,H0.quaternion,H0.scale);
     p.g.traverse(o=>{if(!o.isMesh||!o.visible)return;const c=meshCopy(o);_dkM.copy(p.g.matrixWorld).invert().multiply(o.matrixWorld);_dkM.decompose(c.position,c.quaternion,c.scale);H0.add(c)});
     scene.add(H0);p.g.visible=false;p.lost=true;const v=new V3(dir.x*(6+Math.random()*5)+(Math.random()-.5)*4,6+Math.random()*5,dir.z*(6+Math.random()*5)+(Math.random()-.5)*4);
     {const w=new V3((Math.random()-.5)*9,(Math.random()-.5)*9,(Math.random()-.5)*9),isWheel=T.H.wheels&&T.H.wheels.some(q=>q.w&&q.w.g===p.g);
-     dropPart(H0,v,w)}}
+     dropPart(H0,v,w);rbAdd(DROPS[DROPS.length-1],{root:H0,wear:T.H.wear},true)}}
   T.H.DM.lost++;const q=e.p.g.getWorldPosition(new V3());burst(q.x,q.y,q.z,22,12,1.2);puff(q.x,q.y,q.z,6,4,.8);try{clank(150,0,.2);clank(95,.04,.18)}catch(_){}}
 function panelHit(T,dmg,dir,hx,hy,hz){if(!(dmg>0)||hx===undefined)return;const DM=dmgInit(T),s=T.H.HSC;T.H.root.updateMatrixWorld(true);const hit=new V3(hx,hy,hz);
   const C=[];for(const e of DM.P){if(e.p.lost)continue;const w=e.c.clone().applyMatrix4(e.p.g.matrixWorld),d=w.distanceTo(hit);if(d<2.6*s)C.push([d,e])}C.sort((a,b)=>a[0]-b[0]);
   const pq=Math.pow(T.S.hpx||1,-.7);crumple(T,hit,dir,dmg);C.slice(0,3).forEach(([d,e],k)=>{const amt=dmg*(k?.5:1);e.dmg+=amt*pq;
     if(e.det&&DM.lost<60&&e.dmg>135&&(e.dmg>270||Math.random()<(e.dmg-135)/190+(amt*pq>=60?.2:0)))tearOff(T,e,dir)})}
-function resetDamage(F){if(DENTQ.length)DENTQ=DENTQ.filter(J=>J.T!==F);limbReset(F);const DM=F.H.DM;if(!DM)return;DM.C.length=0;
+function resetDamage(F){if(DENTQ.length)DENTQ=DENTQ.filter(J=>J.T!==F);wearClear(F.H);limbReset(F);const DM=F.H.DM;if(!DM)return;DM.C.length=0;
   for(const m of DM.A){if(m.userData.orig){const c=m.geometry;m.geometry=m.userData.orig;m.userData.orig=null;c.dispose&&c.dispose()}if(m.userData.origMat){const c=m.material;m.material=m.userData.origMat;m.userData.origMat=null;if(!c.userData.shared)c.dispose&&c.dispose()}}
   for(const e of DM.P){e.dmg=0;for(const p of[e.p,e.pair])if(p&&p.lost){p.lost=false;p.g.visible=true}}DM.lost=0}
 function updLoose(dt){for(let i=LOOSE.length-1;i>=0;i--){const L=LOOSE[i],q=L.g.position;L.t+=dt;

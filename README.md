@@ -208,3 +208,9 @@ Checked old against new in one frozen frame, transforming, turned back, settled:
 
 **V386, limbs that were cut off are drawn in groups too.** `sever` (`14`) gives a limb groups of its own (`rbAdd` with `half`), 3 to 36 draw calls fewer per limb. A loose body (limb or half) that has not stirred for 90 frames is no longer worked out each frame (`rbQuiet`, `20d`).
 Grouped against drawn singly in one frame: 0 to 5 pixels of 129,600 differ, by at most 5 of 255.
+
+**V387, paint scraped off, fewer dents.** The old wear shader (`scrapMat`) hardly showed, and every dented plate lost its surface: `clone()` drops `onBeforeCompile` and `redetail` did not put it back. The wear is now part of the robots' surface
+(`WEAR_V`, `wearCol` in `08b3`): dark undercoat and bare steel where a blow landed and along the edges (`rim` on armour, the curve of the surface on car panels), dirt in the recesses. Nothing of it is worked out while a robot is unhurt.
+- `src/11c-wear.js`: each part keeps two places that were hit (`userData.wr`), packed into the free three numbers of its texel in the group's texture (`20d`); `H.wear` is the robot as a whole and follows its health, the player's a little earlier. Dented copies, cut-off limbs, torn-off plates and halves take the numbers along; `resetDamage` clears them.
+- Only grouped parts can show it, so a part that is alone in its material gets a group too (`rbOne`).
+- Dents (`CRU`): one for a blow (two above 140), 40 % shallower, at most 3 on a body part, 2 on a limb; the light sees only 55 % of a fold (`turn`), so the facets look less like paper.

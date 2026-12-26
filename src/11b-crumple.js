@@ -6,7 +6,7 @@
 // - wheels, head and hands are never bent, and nothing is bent where they lie close under it;
 // - small triangles are only cut where that changes the shape by more than CRU.eps, else just their points move: a hit adds few triangles;
 // - metal only goes inwards and no fold is steeper than CRU.slope, so nothing looks drawn out.
-const CRU={dep:[.2,.005,.5],wide:2.5,R:[.48,1.05],slope:.82,k:.62,limb:[.8,.21,3],body:[.85,1.45,.6],elbow:.6,see:.075,try:4,gap:.05,eps:.001,N:22,max:6,near:2};
+const CRU={dep:[.12,.003,.3],wide:2.5,R:[.48,1.05],slope:.82,k:.62,limb:[.8,.14,2],body:[.85,1.2,.36],elbow:.6,see:.05,try:2,gap:.05,eps:.001,N:22,max:3,near:1,turn:.55,tone:.16};
 const _crA=new V3(),_crB=new V3(),_crC=new V3(),_crN=new V3(),_crS=new THREE.Sphere();
 const crumpleShown=(o,R)=>{for(;o;o=o.parent){if(!o.visible)return false;if(o===R)return true}return true};
 // (lo: the light version of the mechanics is enough to measure what lies below)
@@ -25,7 +25,7 @@ function crumpleParts(H){const W=new Set(),A=[],O=[],no=new Set(),bone=new Map()
     let b=o;while(b&&!bs.has(b)&&!part.has(b))b=b.parent;const g=part.get(b)||b;bone.set(o,free.has(b)?b:H.bn&&g===H.bn.neck?H.bn.chest:g);(no.has(o)||o.userData.cabin?O:A).push(o);crBalls(o.geometry)});
   return{A,O,bone,free}}
 // a hit only notes the dent; it is worked out in small slices over the next few frames (dentStep), so no hit holds up a frame
-function crumple(T,hit,dir,amt){const s=T.H.HSC,r=T.H.root.matrixWorld.elements,c=_crA.set(r[12]+r[4]*2.7,r[13]+r[5]*2.7,r[14]+r[6]*2.7),d=_crN.copy(dir).normalize(),n=amt>140?3:amt>55?2:1;
+function crumple(T,hit,dir,amt){const s=T.H.HSC,r=T.H.root.matrixWorld.elements,c=_crA.set(r[12]+r[4]*2.7,r[13]+r[5]*2.7,r[14]+r[6]*2.7),d=_crN.copy(dir).normalize(),n=amt>140?2:1;/* (most of what a blow leaves is the wear, 11c) */
   // the blows are aimed at the middle of the robot: spread over its width; a place far off the body (thrown, held) counts as the chest
   const h=_crB.copy(hit);if(h.distanceTo(c)>2.4*s)h.copy(c);const sx=d.z,sz=-d.x,l=Math.hypot(sx,sz)||1,side=Math.random()<.5?-1:1;
   for(let k=0;k<n;k++){const w=(k?-side*(.25+.5*Math.random()):side*(.15+.5*Math.random()))*s,y=(k?(k===1?-.7:.7):.25)*s+(Math.random()-.5)*.5*s;
@@ -65,7 +65,7 @@ function* crumpleTry(J){const{T,L,B,hit,dir,s}=J,DM=T.H.DM,o=crT;let n=0,R=J.R;
       const ux=o[3]-o[0],uy=o[4]-o[1],uz=o[5]-o[2],vx=o[6]-o[0],vy=o[7]-o[1],vz=o[8]-o[2],nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;if(!((nx*dir.x+ny*dir.y+nz*dir.z)*(l.f=l.f||(l.w.determinant()<0?-1:1))<-.2*Math.hypot(nx,ny,nz)))continue;
       const ed=Math.sqrt(Math.max(ux*ux+uy*uy+uz*uz,vx*vx+vy*vy+vz*vz)),d0=Math.hypot(o[0]-hit.x,o[1]-hit.y,o[2]-hit.z)-ed;if(d0>0&&d0*d0>best)continue;
       tr.a.set(o[0],o[1],o[2]);tr.b.set(o[3],o[4],o[5]);tr.c.set(o[6],o[7],o[8]);tr.closestPointToPoint(hit,_crA);const d=(_crA.distanceTo(hit)+pl)**2;if(d<best){best=d;bl=l;at.copy(_crA)}}}
-  if(!bl)return false;
+  if(!bl)return false;if(J.no===1)wearHit(T,[...L,...B],at,J.amt);
   // 2. the way in: against the mean face of the metal there, leaning a little with the blow
   const nm=new V3();for(const l of L){if(l!==bl&&!(_crS.copy(l.m.geometry.boundingSphere).applyMatrix4(l.w).center.distanceTo(at)<_crS.radius+R*.5))continue;const g=l.m.geometry,A=g.attributes.position.array,I=g.index?g.index.array:null,e=l.w.elements,[a,b]=crumpleTris(g,1),fl=l.w.determinant()<0?-1:1,S=crBalls(g),ms=l.w.getMaxScaleOnAxis(),dm=l===bl?3.5:1;
     for(let q=a;q+2<b;q+=3){if((q%CRN===0||q===a)&&(crNear(S,q,e,ms),Math.hypot(crC[0]-at.x,crC[1]-at.y,crC[2]-at.z)-crC[3]>dm*R*.6)){q=crNext(q);continue}crTri(A,I,q,e,o);if((++n&1023)===0)yield 1;const d=Math.hypot((o[0]+o[3]+o[6])/3-at.x,(o[1]+o[4]+o[7])/3-at.y,(o[2]+o[5]+o[8])/3-at.z)/(R*.6);if(d>dm)continue;
@@ -107,7 +107,7 @@ function* crumpleTry(J){const{T,L,B,hit,dir,s}=J,DM=T.H.DM,o=crT;let n=0,R=J.R;
   return true}
 // a sheet made ready once: its facets, which of them touch each cell of the grid, its outline
 function crSheet(D){if(D.K)return D.K;const K=D.K={tris:[],hull:[],cell:[]},N=CRU.N,V=i=>[D.v[i*3]/1000,D.v[i*3+1]/1000];
-  for(let i=0;i<D.f.length;i+=3){const a=D.f[i],b=D.f[i+1],c=D.f[i+2],A=V(a),B=V(b),C=V(c);K.tris.push({sh:.25+1.1*((i*.618034/3)%1),bare:(i/3*7+3)%5===0,/* scuffed more or less, each facet by itself; on car panels some are scraped a little towards the steel */p:[A,B,C],i:[a,b,c],d:(B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1]),x0:Math.min(A[0],B[0],C[0]),x1:Math.max(A[0],B[0],C[0]),y0:Math.min(A[1],B[1],C[1]),y1:Math.max(A[1],B[1],C[1]),on:false,z:0,st:0})}
+  for(let i=0;i<D.f.length;i+=3){const a=D.f[i],b=D.f[i+1],c=D.f[i+2],A=V(a),B=V(b),C=V(c);K.tris.push({sh:.25+1.1*((i*.618034/3)%1),/* scuffed more or less, each facet by itself */p:[A,B,C],i:[a,b,c],d:(B[0]-A[0])*(C[1]-A[1])-(C[0]-A[0])*(B[1]-A[1]),x0:Math.min(A[0],B[0],C[0]),x1:Math.max(A[0],B[0],C[0]),y0:Math.min(A[1],B[1],C[1]),y1:Math.max(A[1],B[1],C[1]),on:false,z:0,st:0})}
   for(let c=0;c<N*N;c++){const x=-1+(c%N)*2/N,y=-1+(c/N|0)*2/N,h=2/N;K.cell.push(K.tris.filter(t=>t.x1>=x&&t.x0<=x+h&&t.y1>=y&&t.y0<=y+h&&t.p.every((p,k)=>{const q=t.p[(k+1)%3],s=(u,v)=>(q[0]-p[0])*(v-p[1])-(q[1]-p[1])*(u-p[0]);return Math.max(s(x,y),s(x+h,y),s(x,y+h),s(x+h,y+h))>=0})))}
   const c=new Map();for(const t of K.tris)for(let k=0;k<3;k++){const a=t.i[k],b=t.i[(k+1)%3];if(c.has(b+'_'+a))c.delete(b+'_'+a);else c.set(a+'_'+b,[a,b])}for(const[a,b]of c.values())K.hull.push([...V(a),...V(b)]);return K}
 // one mesh: triangles over the disc are cut along the folds, the pieces moved; the others stay exactly as they are
@@ -122,7 +122,7 @@ let CRO=new Float32Array(3e5),crn=0;
 const crIn=(t,x,y)=>{const p=t.p;for(let k=0;k<3;k++){const a=p[k],b=p[k<2?k+1:0];if((b[0]-a[0])*(y-a[1])-(b[1]-a[1])*(x-a[0])<0)return false}return true};
 const crG=(K,t,x,y,z)=>t&&t.on?Math.min(crH(K,t,x,y),K.k*Math.max(0,crL(K.Z,t,x,y)-z)):0,crW=[],crW3=[0,0,0];
 function crOut(K,t,x,y,z,a,b,c,dp){const h=crG(K,t,x,y,z);
-  if(crn+5>CRO.length){const q=new Float32Array(CRO.length*2);q.set(CRO);CRO=q}CRO[crn++]=a;CRO[crn++]=b;CRO[crn++]=c;CRO[crn++]=h;CRO[crn++]=t?t.bare?-h/dp:h/dp*t.sh:0}
+  if(crn+5>CRO.length){const q=new Float32Array(CRO.length*2);q.set(CRO);CRO=q}CRO[crn++]=a;CRO[crn++]=b;CRO[crn++]=c;CRO[crn++]=h;CRO[crn++]=t?h/dp*t.sh:0}
 // the facet over a point (the one it is deepest inside of: a point on a fold belongs to one of the two, never to none); outside the sheet: null
 const crAt=(L,x,y)=>{let b=null,m=-1e-6;for(const t of L){const p=t.p;let q=9;for(let k=0;k<3;k++){const a=p[k],c=p[k<2?k+1:0];q=Math.min(q,(c[0]-a[0])*(y-a[1])-(c[1]-a[1])*(x-a[0]))}if(q>m){m=q;b=t}}return b};
 let crSt=0;
@@ -161,9 +161,9 @@ function* crumplePut(J,m,g,I,a,b,hitT,wx,wy,wz){const fresh=!m.userData.orig,S={
   for(let c=0;c<hitT.length;c+=3){if(grow&&(y+=hitT[c+2]-hitT[c+1])>9000){y=0;yield 1}const q=fresh?hitT[c]-a:hitT[c],p=crSrc(P,3,q,crP),nr=crSrc(Nn,3,q,crNr),cl=crSrc(C,3,q,crCl),uv=Uv&&crSrc(Uv,2,q,crUv),rm=Rm&&crSrc(Rm,1,q,crRm);if(hitT[c+2]===hitT[c+1])continue;
     let ax=p[3]-p[0],ay=p[4]-p[1],az=p[5]-p[2],bx=p[6]-p[0],by=p[7]-p[1],bz=p[8]-p[2],fx=ay*bz-az*by,fy=az*bx-ax*bz,fz=ax*by-ay*bx,fl=Math.hypot(fx,fy,fz)||1;fx/=fl;fy/=fl;fz/=fl;
     for(let t=hitT[c+1];t<hitT[c+2];t+=15){const f=t===hitT[c+1],d=f?q:w;if(!f)w+=3;if(d<lo)lo=d;if(d+2>hi)hi=d+2;
-      for(let k=0;k<3;k++){const i=t+k*5,x=O[i],y=O[i+1],z=O[i+2],h=O[i+3],dk=O[i+4],v=(d+k)*3;for(let j=0;j<3;j++){P[v+j]=x*p[j]+y*p[3+j]+z*p[6+j]+h*(j?j>1?wz:wy:wx);Nn[v+j]=x*nr[j]+y*nr[3+j]+z*nr[6+j];const c0=x*cl[j]+y*cl[3+j]+z*cl[6+j];C[v+j]=dk>=0||Rm?c0*(1-.42*Math.abs(dk)):c0>1?c0:c0-dk*.6*(c0>.5?1:0)}
+      for(let k=0;k<3;k++){const i=t+k*5,x=O[i],y=O[i+1],z=O[i+2],h=O[i+3],dk=O[i+4],v=(d+k)*3;for(let j=0;j<3;j++){P[v+j]=x*p[j]+y*p[3+j]+z*p[6+j]+h*(j?j>1?wz:wy:wx);Nn[v+j]=x*nr[j]+y*nr[3+j]+z*nr[6+j];const c0=x*cl[j]+y*cl[3+j]+z*cl[6+j];C[v+j]=dk>=0||Rm?c0*(1-CRU.tone*Math.abs(dk)):c0>1?c0:c0-dk*.6*(c0>.5?1:0)}
         if(Uv)for(let j=0;j<2;j++)Uv[(d+k)*2+j]=x*uv[j]+y*uv[2+j]+z*uv[4+j];if(Rm)Rm[d+k]=x*rm[0]+y*rm[1]+z*rm[2]}
-      crTurn(P,Nn,d*3,fx,fy,fz)}}
+      crTurn(P,Nn,d*3,fx,fy,fz,CRU.turn)/* not all the way: the folds stay but stand out less */}}
   // the balls of what was touched
   {const c=Math.ceil(G.attributes.position.count/CRN)*4,S0=crBalls(g);let S=S0;if(grow){S=new Float32Array(c);if(!fresh||a%CRN===0)S.set(S0.subarray(fresh?a/CRN*4:0,(fresh?a/CRN*4:0)+Math.min(c,Math.ceil(n0/CRN)*4)));else for(let k=0;k*CRN<need;k++)crBall(S,P,null,k,need)}
     let l=-1;for(let k=0;k<hitT.length;k+=3){const q=((fresh?hitT[k]-a:hitT[k])/CRN)|0;if(q!==l)crBall(S,P,null,l=q,need)}for(let k=n0/CRN|0;k*CRN<need;k++)crBall(S,P,null,k,need);G.userData.ch={A:P,v:0,S}}
@@ -174,9 +174,9 @@ function* crumplePut(J,m,g,I,a,b,hitT,wx,wy,wz){const fresh=!m.userData.orig,S={
   if(J.tw&&J.tw.has(m))for(const c of J.tw.get(m)){c.geometry=m.geometry;c.material=m.material}}
 function crUp(at,a,b){const r=at.updateRange;if(r.count>0){const e=Math.max(r.offset+r.count,b);r.offset=Math.min(r.offset,a);r.count=e-r.offset}else{r.offset=a;r.count=b-a}at.needsUpdate=true}
 // the normals of the triangle at v turn along with its face (was f): curved metal stays smooth, folds stay sharp
-function crTurn(P,N,v,fx,fy,fz){const ax=P[v+3]-P[v],ay=P[v+4]-P[v+1],az=P[v+5]-P[v+2],bx=P[v+6]-P[v],by=P[v+7]-P[v+1],bz=P[v+8]-P[v+2];let gx=ay*bz-az*by,gy=az*bx-ax*bz,gz=ax*by-ay*bx;const l=Math.hypot(gx,gy,gz);
+function crTurn(P,N,v,fx,fy,fz,u=1){const ax=P[v+3]-P[v],ay=P[v+4]-P[v+1],az=P[v+5]-P[v+2],bx=P[v+6]-P[v],by=P[v+7]-P[v+1],bz=P[v+8]-P[v+2];let gx=ay*bz-az*by,gy=az*bx-ax*bz,gz=ax*by-ay*bx;const l=Math.hypot(gx,gy,gz);
   let cx=0,cy=0,cz=0,c=1;if(l>1e-12){gx/=l;gy/=l;gz/=l;cx=fy*gz-fz*gy;cy=fz*gx-fx*gz;cz=fx*gy-fy*gx;c=fx*gx+fy*gy+fz*gz}const k=c>-.99?1/(1+c):0;
-  for(let i=v;i<v+9;i+=3){const x=N[i],y=N[i+1],z=N[i+2],d=(cx*x+cy*y+cz*z)*k,X=c*x+cy*z-cz*y+cx*d,Y=c*y+cz*x-cx*z+cy*d,Z=c*z+cx*y-cy*x+cz*d,q=1/(Math.hypot(X,Y,Z)||1);N[i]=X*q;N[i+1]=Y*q;N[i+2]=Z*q}}
+  for(let i=v;i<v+9;i+=3){const x=N[i],y=N[i+1],z=N[i+2],d=(cx*x+cy*y+cz*z)*k,X=c*x+cy*z-cz*y+cx*d,Y=c*y+cz*x-cx*z+cy*d,Z=c*z+cx*y-cy*x+cz*d,q=1/(Math.hypot(X,Y,Z)||1);const nx=x+(X*q-x)*u,ny=y+(Y*q-y)*u,nz=z+(Z*q-z)*u,e=1/(Math.hypot(nx,ny,nz)||1);N[i]=nx*e;N[i+1]=ny*e;N[i+2]=nz*e}}
 // the same for a whole panel whose points were moved from A0 (null: flat faces)
 function bendNormals(G,A0){const P=G.attributes.position.array,at=G.attributes.normal,N=at.array;for(let v=0;v+8<P.length;v+=9){const S=A0||P,ax=S[v+3]-S[v],ay=S[v+4]-S[v+1],az=S[v+5]-S[v+2],bx=S[v+6]-S[v],by=S[v+7]-S[v+1],bz=S[v+8]-S[v+2];let x=ay*bz-az*by,y=az*bx-ax*bz,z=ax*by-ay*bx;const l=Math.hypot(x,y,z);if(l<1e-14)continue;x/=l;y/=l;z/=l;
     if(A0)crTurn(P,N,v,x,y,z);else for(let i=0;i<9;i+=3){N[v+i]=x;N[v+i+1]=y;N[v+i+2]=z}}upRange(at,0,P.length/3-1)}
