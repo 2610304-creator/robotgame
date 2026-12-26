@@ -194,3 +194,8 @@ called `stumpMat` now, and `build.py` stops when two functions have the same nam
 
 **V383, the slope round the plaza keeps its colour.** The eight parts of the stands are drawn as steps within 400 m and as plain slopes further out, and the slopes were two to four times as bright (a slope takes light and wetness unlike treads and risers), so
 each part changed colour as the camera moved. `stepMat` (`09d6f`) shades a slope twice, as tread and as riser, and mixes them by how much of each is seen from there: it matches the steps to within one step of 255 from every side.
+
+**V384, robots: no hitch when a dented one transforms, no empty triangles.** `formDent` (`08l`) bends each distinct point once, without lists, and stops searching when the value stands still: 6 to 8 times as fast, every number the same bit for bit.
+The dent stores (`20d`) draw through lists (`rbIx`) of the real triangles of the panels that are shown: the spare room behind a panel and copies that were hidden or replaced are neither drawn (about a third of the dented triangles, in the picture and
+in the shadow) nor copied, and only attributes that changed are sent again. Checked old against new in one frozen battle frame, fought, transforming, turned back, torn, cut, repaired: no pixel differs. (Views differ by a distant robot's level of
+detail, which depends on where the camera was before: the old code does the same.) Known and left as it looks: the stores keep `rim` as a whole number, so the worn edge of a dented plate is lost.

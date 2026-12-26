@@ -40,8 +40,8 @@ function rbInit(){if(!renderer.capabilities.isWebGL2)return;for(const k in ALL){
       P.o.onBeforeRender=function(){const r=P.r,l=B.lo||MECH_LO.v?2:0;this.geometry.setDrawRange(r[l],r[l+1])};
       for(const q of L){const r={o:q,m,g:q.geometry,k:q.layers.mask,i:B.R.length,mech:q.onBeforeRender===MECH_ON,fm:FM.get(q)||null,on:0,P,d:null};B.R.push(r);P.L.push(r)}B.P.push(P)}
     // stores for the dented panels: one per side and shadow, and in it one index per material
-    for(const r of B.R){const P=r.P;if(!P.dm)continue;const k=[P.dm.side,P.dm.shadowSide,r.o.castShadow?1:0].join('|');let D=B.D.get(k);if(!D){D={k,M:new Map(),n:0,at:null,sh:null,nx:null,any:false};D.B=B;B.D.set(k,D);if(r.o.castShadow){const m=new THREE.MeshBasicMaterial({side:P.dm.side,skinning:true});m.shadowSide=P.dm.shadowSide;D.stub=rbStub([['position',new THREE.BufferAttribute(new Float32Array(9),3)]]);D.sh=rbProxy(B,m,D.stub,true)}}
-      const q=[P.dm.uuid,r.k,r.o.receiveShadow?1:0,r.o.renderOrder].join('|');let E=D.M.get(q);if(!E){E={D,q,ix:null,n:0,on:0,stub:rbStub([['color',3],['normal',3],['position',3],['rim',1],['uv',2]].map(([k,n])=>[k,new THREE.BufferAttribute(new Float32Array(3*n),n)]))};E.o=rbProxy(B,rbMat(P.dm),E.stub,false);E.o.receiveShadow=r.o.receiveShadow;E.o.renderOrder=r.o.renderOrder;E.o.layers.mask=r.k;D.M.set(q,E)}r.E=E}
+    for(const r of B.R){const P=r.P;if(!P.dm)continue;const k=[P.dm.side,P.dm.shadowSide,r.o.castShadow?1:0].join('|');let D=B.D.get(k);if(!D){D={k,M:new Map(),L:[],ix:null,n:0,at:null,sh:null,nx:null,any:false};D.B=B;B.D.set(k,D);if(r.o.castShadow){const m=new THREE.MeshBasicMaterial({side:P.dm.side,skinning:true});m.shadowSide=P.dm.shadowSide;D.stub=rbStub([['position',new THREE.BufferAttribute(new Float32Array(9),3)]]);D.sh=rbProxy(B,m,D.stub,true)}}
+      const q=[P.dm.uuid,r.k,r.o.receiveShadow?1:0,r.o.renderOrder].join('|');let E=D.M.get(q);if(!E){E={D,q,ix:null,L:[],on:0,stub:rbStub([['color',3],['normal',3],['position',3],['rim',1],['uv',2]].map(([k,n])=>[k,new THREE.BufferAttribute(new Float32Array(3*n),n)]))};E.o=rbProxy(B,rbMat(P.dm),E.stub,false);E.o.receiveShadow=r.o.receiveShadow;E.o.renderOrder=r.o.renderOrder;E.o.layers.mask=r.k;D.M.set(q,E)}r.E=E}
     const S=new Map();for(const r of B.R)if(r.o.castShadow){const k=r.m.side+'|'+r.m.shadowSide;let q=S.get(k);if(!q){const m=new THREE.MeshBasicMaterial({side:r.m.side,skinning:true});m.shadowSide=r.m.shadowSide;S.set(k,q={L:[],ok:false,r:[0,0],stub:rbStub([['position',r.g.attributes.position]])});q.o=rbProxy(B,m,q.stub,true);B.S.push(q)}r.S=q;q.L.push(r)}
     RB.F.set(F,B)}}
 // room for n matrices (a square texture); what is in it already is kept
@@ -49,17 +49,25 @@ function rbTex(B,n){let z=4;while(z*z<n*4)z*=2;const a=new Float32Array(z*z*4);i
 const rbUp=(at,a,n)=>{const r=at.updateRange,b=a+n;if(r.count>0){const e=Math.max(r.offset+r.count,b);r.offset=Math.min(r.offset,a);r.count=e-r.offset}else{r.offset=a;r.count=n}at.needsUpdate=true};
 // copy a dented panel into its store; a panel dented again keeps its place there. A store holds RB_CAP points, then another one is opened
 const RB_CAP=62000;
-function rbDentE(E,n){for(;;){const D=E.D;if(!D.at||D.n+n<=RB_CAP)return E;let X=D.nx;if(!X){X=D.nx={k:D.k+'+',M:new Map(),n:0,at:null,sh:null,nx:null,any:false,stub:D.stub};if(D.sh)X.sh=rbProxy(D.B,D.sh.material,D.stub,true);X.B=D.B;D.B.D.set(X.k,X)}
-    let F=X.M.get(E.q);if(!F){const o=E.o;F={D:X,q:E.q,ix:null,n:0,on:0,stub:E.stub,o:rbProxy(D.B,o.material,E.stub,false)};F.o.receiveShadow=o.receiveShadow;F.o.renderOrder=o.renderOrder;F.o.layers.mask=o.layers.mask;X.M.set(E.q,F)}E=F}}
-function rbDent(B,r){const G=r.o.geometry,A=G.attributes,n=A.position.count;let d=r.d;if(d&&d.n!==n){B.a.fill(0,d.s*16,d.s*16+16);d=null}
-  if(!d){const s=B.R.length+B.nd++;if(s>=B.max)rbTex(B,s+40);const E=rbDentE(r.E,n),D=E.D;d=r.d={s,n,E,b:D.n};
-    if(!D.at){const c=Math.max(RB_CAP,n),N=D.at={};for(const [k,s] of[['position',3],['normal',3],['color',3],['rim',1],['uv',2],['skinIndex',1]]){N[k]=new THREE.BufferAttribute(new(s===1?Uint16Array:Float32Array)(c*s),s);N[k].setUsage(THREE.DynamicDrawUsage)}if(D.sh)D.sh.geometry=rbDentGeo(B,N,null,0)}
-    D.n+=n;let ix=E.ix;if(!ix||E.n+n>ix.array.length){const a=new Uint16Array(Math.min(Math.max(12000,2*(E.n+n)),Math.max(RB_CAP,n)));if(ix)a.set(ix.array.subarray(0,E.n));ix=E.ix=new THREE.BufferAttribute(a,1);{const g=E.o.geometry;if(g!==E.stub){for(const k in g.attributes)g.deleteAttribute(k);g.dispose()}}/* only the index goes: the points are shared, and three.js would take them from the other panels too */E.o.geometry=rbDentGeo(B,D.at,ix,1)}
-    for(let i=0;i<n;i++)ix.array[E.n+i]=d.b+i;rbUp(ix,E.n,n);E.n+=n;E.o.geometry.setDrawRange(0,E.n);if(D.sh)D.sh.geometry.setDrawRange(0,D.n);D.at.skinIndex.array.fill(s,d.b,d.b+n);rbUp(D.at.skinIndex,d.b,n)}
-  const N=d.E.D.at;d.w=rbDet(r.o.matrixWorld.elements)<0;for(const k of['position','normal','color','rim','uv']){const s=A[k]&&A[k].array,o=N[k].array,z=N[k].itemSize,b=d.b*z;if(s)o.set(s,b);else o.fill(0,b,b+n*z);if(d.w)for(let i=b+z;i<b+n*z;i+=3*z)for(let j=0;j<z;j++){const v=o[i+j];o[i+j]=o[i+z+j];o[i+z+j]=v}rbUp(N[k],b,n*z)}
-  d.g=G;d.v=A.position.version}
+function rbDentE(E,n){for(;;){const D=E.D;if(!D.at||D.n+n<=RB_CAP)return E;let X=D.nx;if(!X){X=D.nx={k:D.k+'+',M:new Map(),L:[],ix:null,n:0,at:null,sh:null,nx:null,any:false,stub:D.stub};if(D.sh)X.sh=rbProxy(D.B,D.sh.material,D.stub,true);X.B=D.B;D.B.D.set(X.k,X)}
+    let F=X.M.get(E.q);if(!F){const o=E.o;F={D:X,q:E.q,ix:null,L:[],on:0,stub:E.stub,o:rbProxy(D.B,o.material,E.stub,false)};F.o.receiveShadow=o.receiveShadow;F.o.renderOrder=o.renderOrder;F.o.layers.mask=o.layers.mask;X.M.set(E.q,F)}E=F}}
+function rbDent(B,r){const G=r.o.geometry,A=G.attributes,n=A.position.count,m=Math.min(n,G.userData.n||n);let d=r.d;if(d&&d.n!==n){B.a.fill(0,d.s*16,d.s*16+16);d=null}
+  if(!d){const s=B.R.length+B.nd++;if(s>=B.max)rbTex(B,s+40);const E=rbDentE(r.E,n),D=E.D;d=r.d={s,n,E,b:D.n,r,m:0,l:0,c:0,av:null};D.L.push(d);E.L.push(d);
+    if(!D.at){const c=Math.max(RB_CAP,n),N=D.at={};for(const [k,s] of[['position',3],['normal',3],['color',3],['rim',1],['uv',2],['skinIndex',1]]){N[k]=new THREE.BufferAttribute(new(s===1?Uint16Array:Float32Array)(c*s),s);N[k].setUsage(THREE.DynamicDrawUsage)}}
+    D.n+=n;D.at.skinIndex.array.fill(s,d.b,d.b+n);rbUp(D.at.skinIndex,d.b,n)}
+  // only what is drawn is copied (a panel keeps spare room behind its last triangle), and of that only what has changed: bending leaves colours alone
+  const N=d.E.D.at,w=rbDet(r.o.matrixWorld.elements)<0,av=d.g===G&&d.w===w&&m<=d.m?d.av:null,nv=d.av={};d.w=w;
+  for(const k of['position','normal','color','rim','uv']){nv[k]=A[k]?A[k].version:-1;if(av&&av[k]===nv[k])continue;const s=A[k]&&A[k].array,o=N[k].array,z=N[k].itemSize,b=d.b*z,e=b+m*z;if(s)o.set(m<n?s.subarray(0,m*z):s,b);else o.fill(0,b,e);if(w)for(let i=b+z;i<e;i+=3*z)for(let j=0;j<z;j++){const v=o[i+j];o[i+j]=o[i+z+j];o[i+z+j]=v}rbUp(N[k],b,m*z)}
+  d.m=m;d.g=G;d.v=A.position.version}
+// the triangles of the panels that are shown, in the order they came in: no spare room and no copy that has been replaced or hidden. Q: one material of
+// a store, or the store itself for its shadow. d.c is what a panel shows now (0 = nothing), d.l what the list has
+function rbIx(B,Q,D,o,all){let n=0,f=-1;for(const d of Q.L){if(f<0&&d.c!==d.l)f=n;n+=d.c}if(f<0)return;let ix=Q.ix;
+  if(!ix||n>ix.array.length){ix=Q.ix=new THREE.BufferAttribute(new Uint16Array(Math.min(Math.max(12000,2*n),D.at.position.count)),1);ix.setUsage(THREE.DynamicDrawUsage);f=0;const g=o.geometry;if(g!==Q.stub){for(const k in g.attributes)g.deleteAttribute(k);g.dispose()}/* only the index goes: the points are shared, and three.js would take them from the other panels too */o.geometry=rbDentGeo(B,D.at,ix,all)}
+  const a=ix.array;let p=0;for(const d of Q.L){if(p>=f)for(let i=0,b=d.b;i<d.c;i++)a[p+i]=b+i;p+=d.c}if(n>f)rbUp(ix,f,n-f);o.geometry.setDrawRange(0,n)}
+function rbLists(B){for(const D of B.D.values()){let y=false;for(const d of D.L){const r=d.r;d.c=r.d===d&&r.on===2?d.m:0;if(d.c!==d.l)y=true}if(!y)continue;
+    for(const E of D.M.values())rbIx(B,E,D,E.o,1);if(D.sh)rbIx(B,D,D,D.sh,0);for(const d of D.L)d.l=d.c}}
 function rbDentGeo(B,N,ix,all){const g=new THREE.BufferGeometry();for(const k in N)if(all||k==='position'||k==='skinIndex')g.setAttribute(k,N[k]);if(ix)g.setIndex(ix);g.boundingSphere=B.sp;return g}
-function rbDentFree(B){for(const r of B.R)r.d=null;for(const D of B.D.values()){for(const E of D.M.values()){if(E.o.geometry!==E.stub)E.o.geometry.dispose();E.o.geometry=E.stub;E.ix=null;E.n=0;E.o.visible=false}if(D.sh){if(D.sh.geometry!==D.stub)D.sh.geometry.dispose();D.sh.geometry=D.stub}D.at=null;D.n=0;D.any=false}B.nd=0}
+function rbDentFree(B){for(const r of B.R)r.d=null;for(const D of B.D.values()){for(const E of D.M.values()){if(E.o.geometry!==E.stub)E.o.geometry.dispose();E.o.geometry=E.stub;E.ix=null;E.L=[];E.o.visible=false}if(D.sh){if(D.sh.geometry!==D.stub)D.sh.geometry.dispose();D.sh.geometry=D.stub}D.at=D.ix=null;D.L=[];D.n=0;D.any=false}B.nd=0}
 const rbDet=e=>e[0]*(e[5]*e[10]-e[9]*e[6])-e[4]*(e[1]*e[10]-e[9]*e[2])+e[8]*(e[1]*e[6]-e[5]*e[2]);
 // one geometry out of many: index = full version of the mechanics | plain parts | light version, so either version is one stretch
 function* rbMerge(B,Q,names,sh){let nv=0,ni=0;const D=Q.L.map(r=>{const g=r.g,dr=g.drawRange,n=g.index?g.index.count:g.attributes.position.count,m=r.mech&&g.userData.mech,co=m?null:[Math.min(dr.start,n),Math.min(n,dr.start+dr.count)],hi=m&&!sh?[0,m[0]]:null,lo=m?[m[0],m[0]+m[1]]:null,q={r,v:nv,co,hi,lo};
@@ -100,6 +108,7 @@ function rbTick(){RB.st++;RB.at=RB.fr;let bake=3;for(const B of RB.F.values()){c
       P.o.visible=q[1]>0||nw;q[1]=Math.max(0,q[1]-q[0]);q[3]=Math.max(0,q[3]-q[2]);rbAt(P.o,bx,by,bz)}
     for(const D of B.D.values()){for(const E of D.M.values()){E.o.visible=E.on>0;rbAt(E.o,bx,by,bz)}if(D.sh)rbAt(D.sh,bx,by,bz)}
     if(!nd&&B.nd)rbDentFree(B);// repaired: the store is emptied
+    rbLists(B);
     B.t.needsUpdate=true;B.sp.center.set((x0+x1)/2,(y0+y1)/2,(z0+z1)/2);B.sp.radius=Math.max(0,Math.hypot(x1-x0,y1-y0,z1-z0)/2);
     for(const S of B.S){if(!S.ok)continue;const nw=rbSent(S);let p=1e9,q=0;for(const r of S.L)if(r.on===1)for(const s of['co','lo']){const x=r.sx[s];if(x){if(x[0]<p)p=x[0];if(x[1]>q)q=x[1]}}if(nw&&q<=p)p=q=0;S.any=q>p||nw;if(S.any)S.o.geometry.setDrawRange(p,q-p);rbAt(S.o,bx,by,bz)}}}
 const rbAt=(o,x,y,z)=>{const m=o.matrixWorld.elements;m[12]=x;m[13]=y;m[14]=z};

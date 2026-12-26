@@ -52,8 +52,18 @@ function formSet(p,w){p.fw=w;if(DENTQ&&DENTQ.length)dentFlush(J=>p.form.some(e=>
     mix(e.G.attributes.position,e.Pc,e.Pr);if(e.Nr)mix(e.G.attributes.normal,e.Nc,e.Nr);
     // a dented copy keeps its dents: its points follow the same bending (in two steps, it is the dearer way)
     if(e.m.geometry!==e.G){const q=w<=0?0:w>=1?1:.5;if(q!==e.at)formDent(e,e.at,q)}e.at=w<=0?0:w>=1?1:.5}}
-function formDent(e,w0,w1){const G=e.m.geometry,A=G.attributes&&G.attributes.position&&G.attributes.position.array;if(!A)return;const M=e.M.elements,I=e.I.elements,o=[0,0,0],A0=A.slice();
-  for(let i=0;i<A.length;i+=3){const x=A[i],y=A[i+1],z=A[i+2],X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],Z=M[2]*x+M[6]*y+M[10]*z+M[14];let a=X,b=Y,c=Z;
-    if(w0>0)for(let k=0;k<7;k++){pfAt(e.f,a,b,c,o);a=X-o[0]*w0;b=Y-o[1]*w0;c=Z-o[2]*w0}
-    pfAt(e.f,a,b,c,o);a+=o[0]*w1;b+=o[1]*w1;c+=o[2]*w1;A[i]=I[0]*a+I[4]*b+I[8]*c+I[12];A[i+1]=I[1]*a+I[5]*b+I[9]*c+I[13];A[i+2]=I[2]*a+I[6]*b+I[10]*c+I[14]}
+// (it is worked out once for all corners that share a point, and the search for the unbent point ends as soon as it stands still: the numbers are the same)
+const PFW={id:new Uint32Array(1<<16),ht:new Int32Array(1<<17),o:new Float64Array(3)};
+function pfWeld(U,n){if(PFW.id.length<n)PFW.id=new Uint32Array(n*2);let c=4096;while(c<n*2)c*=2;if(c>PFW.ht.length)PFW.ht=new Int32Array(c);const H=PFW.ht,id=PFW.id,m=c-1;H.fill(-1,0,c);
+  for(let v=0,p=0;v<n;v++,p+=3){const x=U[p],y=U[p+1],z=U[p+2];let h=Math.imul(x,0x9E3779B1)^Math.imul(y,0x85EBCA6B)^Math.imul(z,0xC2B2AE35);h=(h^h>>>15)&m;
+    for(;;){const q=H[h];if(q<0){H[h]=v;id[v]=v;break}if(U[q*3]===x&&U[q*3+1]===y&&U[q*3+2]===z){id[v]=q;break}h=h+1&m}}return id}
+// pfAt without its lists
+function pfShift(f,x,y,z,o){const b=f.b,n=f.n,d=f.d,n0=n[0],n1=n[1];let m=n0-1,u=(x-b[0])/b[3]*m;const i=Math.max(0,Math.min(m-1,Math.floor(u)));let s=u-i;s=s<0?0:s>1?1:s;m=n1-1;u=(y-b[1])/b[4]*m;const j=Math.max(0,Math.min(m-1,Math.floor(u)));let t=u-j;t=t<0?0:t>1?1:t;
+  m=n[2]-1;u=(z-b[2])/b[5]*m;const k=Math.max(0,Math.min(m-1,Math.floor(u)));let r=u-k;r=r<0?0:r>1?1:r;let X=0,Y=0,Z=0;
+  for(let q=0;q<8;q++){const e=q&1,g=q>>1&1,h=q>>2,p=(i+e+n0*(j+g+n1*(k+h)))*3,w=(e?s:1-s)*(g?t:1-t)*(h?r:1-r);X+=d[p]*1e-4*w;Y+=d[p+1]*1e-4*w;Z+=d[p+2]*1e-4*w}o[0]=X;o[1]=Y;o[2]=Z}
+function formDent(e,w0,w1){const G=e.m.geometry,A=G.attributes&&G.attributes.position&&G.attributes.position.array;if(!A)return;const M=e.M.elements,I=e.I.elements,f=e.f,o=PFW.o,A0=A.slice(),n=A.length/3,id=pfWeld(new Uint32Array(A0.buffer),n);
+  for(let v=0,i=0;v<n;v++,i+=3){if(id[v]!==v){const j=id[v]*3;A[i]=A[j];A[i+1]=A[j+1];A[i+2]=A[j+2];continue}
+    const x=A[i],y=A[i+1],z=A[i+2],X=M[0]*x+M[4]*y+M[8]*z+M[12],Y=M[1]*x+M[5]*y+M[9]*z+M[13],Z=M[2]*x+M[6]*y+M[10]*z+M[14];let a=X,b=Y,c=Z;
+    if(w0>0)for(let k=0;k<7;k++){pfShift(f,a,b,c,o);const p=X-o[0]*w0,q=Y-o[1]*w0,r=Z-o[2]*w0;if(p===a&&q===b&&r===c)break;a=p;b=q;c=r}
+    pfShift(f,a,b,c,o);a+=o[0]*w1;b+=o[1]*w1;c+=o[2]*w1;A[i]=I[0]*a+I[4]*b+I[8]*c+I[12];A[i+1]=I[1]*a+I[5]*b+I[9]*c+I[13];A[i+2]=I[2]*a+I[6]*b+I[10]*c+I[14]}
   upRange(G.attributes.position,0,A.length/3-1);bendNormals(G,A0);G.computeBoundingSphere()}
