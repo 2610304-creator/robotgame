@@ -209,7 +209,7 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
   {const a=AP[2],L0=2*a*Math.tan(PI/8),D=SB[SB.length-1][1];OW2.stair=[cx,cz,a+D];OW2.stSB=SB;OW2.stRS=RS;OW2.stS=[];
     const far=B=>{const F=[];for(let i=0;i<B.length;){const c=B[i];if(c[3]!==7){F.push(c);i++;continue}let j=i;while(j+1<B.length&&B[j+1][3]===7)j++;
         F.push([c[0],B[j][1],i?B[i-1][2]:c[2]+RS,7,B[j][2]]);i=j+1}return F},hE=c=>c[4]===undefined?c[2]:c[4];
-    let MB;const q=(m,P,n)=>{const o=MB[m]||(MB[m]=[]);const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]],
+    let MB,LO=0;const FS=stepMat(OW2.MAT[7]),q=(m,P,n)=>{const o=MB[m]||(MB[m]=[]);const e1=[P[1][0]-P[0][0],P[1][1]-P[0][1],P[1][2]-P[0][2]],e2=[P[2][0]-P[0][0],P[2][1]-P[0][1],P[2][2]-P[0][2]],
         c=[e1[1]*e2[2]-e1[2]*e2[1],e1[2]*e2[0]-e1[0]*e2[2],e1[0]*e2[1]-e1[1]*e2[0]],f=c[0]*n[0]+c[1]*n[1]+c[2]*n[2]<0;const T=f?[0,2,1,0,3,2]:[0,1,2,0,2,3];for(const k of T)o.push(...P[k],...n)};
     // bands of one strip (flat rows, or sloped flights from h to h2): risers between them, the last one down to the ground
     const strip=(B,Pt,nr)=>{B.forEach((c,i)=>{const [d0,d1,h,m]=c,h2=hE(c);let n=[0,1,0];if(h2!==h){const r=nr(d0),k=(h-h2)/(d1-d0),l=Math.hypot(k,1);n=[r[0]*k/l,1/l,r[2]*k/l]}
@@ -218,10 +218,10 @@ OW2.make=function*(){const G=new THREE.Group();G.visible=false;scene.add(G);OW2.
       const n=nr(D),h=hE(B[B.length-1]);q(7,[Pt(D,0,0),Pt(D,1,0),Pt(D,1,h),Pt(D,0,h)],n)};
     const mesh=()=>{const grp=new THREE.Group();for(const m in MB){const A=new Float32Array(MB[m]),n=A.length/6,pos=new Float32Array(n*3),nor=new Float32Array(n*3);for(let v=0;v<n;v++){pos[v*3]=MB[m][v*6]-cx;pos[v*3+1]=A[v*6+1];pos[v*3+2]=MB[m][v*6+2]-cz;nor.set(A.subarray(v*6+3,v*6+6),v*3)}
       const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('normal',new THREE.BufferAttribute(nor,3));g.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));g.computeBoundingSphere();
-      const I=new THREE.InstancedMesh(g,OW2.MAT[m],1);I.setMatrixAt(0,new THREE.Matrix4());I.setColorAt(0,new THREE.Color().setScalar(m==7?.15:m==12?.5:m==4?1:.8));I.receiveShadow=true;I.frustumCulled=true;I.position.set(cx,0,cz);grp.add(I)}G.add(grp);return grp};
+      const I=new THREE.InstancedMesh(g,LO&&m==7?FS:OW2.MAT[m],1);I.setMatrixAt(0,new THREE.Matrix4());I.setColorAt(0,new THREE.Color().setScalar(m==7?.15:m==12?.5:m==4?1:.8));I.receiveShadow=true;I.frustumCulled=true;I.position.set(cx,0,cz);grp.add(I)}G.add(grp);return grp};
     for(let i=0;i<8;i++){const fa=i*PI/4,ux=Math.sin(fa),uz=Math.cos(fa),W=(l,u,y)=>[cx+ux*l+uz*u,y,cz+uz*l-ux*u],N=[ux,0,uz],Tn=[uz,0,-ux],
         cw=i%2?18:48,hb=i%2?(e=>skY(a+e)-5.3):(e=>TOP-2.3-e*TOP/(3300-a)),CB=SB.map(([d0,d1,h,m])=>[d0,d1,Math.min(h,hb(d1)),m]),V=W(a,L0/2,0),NC=10,S=[];
-      for(let lod=0;lod<2;lod++){MB={};const sb=lod?far(SB):SB,cb=lod?far(CB):CB;
+      for(let lod=0;lod<2;lod++){MB={};LO=lod;const sb=lod?far(SB):SB,cb=lod?far(CB):CB;
         for(const [u0,u1,B] of[[-L0/2,-cw,sb],[-cw,cw,cb],[cw,L0/2,sb]])strip(B,(e,s,y)=>W(a+e,s?u1:u0,y),()=>N);
         // the walls where the rows are cut down under the deck
         for(const u of[-cw,cw])sb.forEach((c,b)=>{const [d0,d1,h]=c,h2=hE(c),l0=cb[b][2],l1=hE(cb[b]);if(l0===h&&l1===h2)return;const s=u<0?1:-1;

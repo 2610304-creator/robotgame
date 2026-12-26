@@ -63,6 +63,16 @@ function wetMat(src,o){const m=src.clone(),f=src.onBeforeCompile,ck=src.customPr
       // the low sun would lay a grey veil over every flat face
       .replace('#include <lights_fragment_end>','#include <lights_fragment_end>\n'+(o.fl&&!o.yard?'reflectedLight.directSpecular*=.08;reflectedLight.indirectSpecular*=.45;':'reflectedLight.directSpecular*=1.-.92*wetK;reflectedLight.indirectSpecular*=1.-.55*wetK;'))};
   m.customProgramCacheKey=()=>ck+'|wet'+(o.key||'')+(o.av?'a':'')+(o.fl?'f':'')+(o.yard?'y'+o.yard:'')+(o.low||'')+o.k+(o.r===undefined?'':o.r);return m}
+// a slope that stands for a flight of steps far away: every pixel is shaded twice, as a tread and as a riser, and the two are mixed by how much of
+// each the eye sees from where it is. So it has the colour of the steps themselves, from every side, and nothing changes when they take its place
+function stepMat(src){const m=src.clone(),f=src.onBeforeCompile,ck=src.customProgramCacheKey.call(src);m.defines=Object.assign({},src.defines||{});if(src.extensions)m.extensions=src.extensions;
+  m.onBeforeCompile=(s,r)=>{f.call(m,s,r);s.fragmentShader='vec3 spN;\n'+s.fragmentShader.replace(/(varying vec3 )?\b(vWU|vWN)\b/g,(q,v)=>v?q:'spN')
+      .replace('#include <normal_fragment_begin>','float faceDirection=1.;vec3 normal=normalize((viewMatrix*vec4(spN,0.)).xyz),geometryNormal=normal;')
+      .replace('void main() {','void spShade() {')+`
+    void main(){vec3 n=normalize(vWU);spN=n;if(n.y<.5||n.y>.98){spShade();return;}
+      vec2 h=normalize(n.xz);vec3 v=cameraPosition-vec3(${OW2X}.,0.,0.)-vWG;float a=max(0.,dot(v.xz,h))*length(n.xz)/n.y,b=max(0.,v.y);
+      spN=vec3(0.,1.,0.);spShade();vec4 c=gl_FragColor;spN=vec3(h.x,0.,h.y);spShade();gl_FragColor=mix(c,gl_FragColor,a/max(a+b,1e-4));}`};
+  m.customProgramCacheKey=()=>ck+'|step';return m}
 // the fighters on the avenue, handed over once a frame
 function wetTick(){let n=0;if(CB.on||OW2W.on)for(const F of FIGHTERS){if(n>7)break;const P=F.P;if(!F.H.root.visible||F.wreck||P.pos.x<OW2X-OW2H)continue;const c=F.S&&F.S.color,car=P.mode==='car'&&!(P.K>.3);WET.u.wetF.value[n].set(P.pos.x-OW2X,P.pos.y,P.pos.z,car?2.6:7.4);
     const C=WET.u.wetC.value[n];C.setHex(0x14171a);n++}

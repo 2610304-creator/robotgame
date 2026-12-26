@@ -191,3 +191,6 @@ are a steel sheet pressed in with Blender's cloth solver; a pattern is laid over
 
 **V382, the city's own colours again.** V378 had a second function called `stMat` (torn metal); all files share one scope, so it took the place of the city's (`09d6g`) and every building was drawn in bare white metal from V378 to V381. It is
 called `stumpMat` now, and `build.py` stops when two functions have the same name. After any change compare pictures of the map with the version before it, not only the new version with itself.
+
+**V383, the slope round the plaza keeps its colour.** The eight parts of the stands are drawn as steps within 400 m and as plain slopes further out, and the slopes were two to four times as bright (a slope takes light and wetness unlike treads and risers), so
+each part changed colour as the camera moved. `stepMat` (`09d6f`) shades a slope twice, as tread and as riser, and mixes them by how much of each is seen from there: it matches the steps to within one step of 255 from every side.
