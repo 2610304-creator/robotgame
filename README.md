@@ -186,5 +186,8 @@ are a steel sheet pressed in with Blender's cloth solver; a pattern is laid over
   put what is hidden aside (`pend`); the moment it comes into sight it is added in the same frame (`xxPut(n,up)`), so nothing pops up late.
 - `OCC_D` comes from the models: `cores.js` in two halves, then `bake.py`. Bake again whenever a building's shape changes, above all when a hall or gate is opened: a core that is too large hides things that can be seen. The foot of a tower is worked out by itself in cells of 1 m.
 - Check with `compare.js` (`OCC.on=false` draws everything) on streets, inside halls, on stations and on the avenue: a few pixels at the edge of glass at most. `moving.js` does the same in motion.
-- Plaza paving has three steps now (full to 150 m, light with lamps to 320 m, beyond that only what looks up); lit signs belong to the list of their tower, wreck chips draw only as many as there are.
-- About half the triangles (street 0.88 -> 0.45 million, avenue 1.8 -> 1.05 million), 90 calls less, .1 ms more to work out. Robots are not part of this.
+- Plaza modules are drawn without their undersides (`owLid`); lit signs belong to the list of their tower, wreck chips draw only as many as there are. What is seen stays exactly as it was: no coarser models for the sake of speed.
+- About half the triangles in the streets (0.96 -> 0.45 million), a fifth less on the avenue (1.8 -> 1.4 million), 80 to 100 calls less, .1 ms more to work out. Robots are not part of this.
+
+**V382, the city's own colours again.** V378 had a second function called `stMat` (torn metal); all files share one scope, so it took the place of the city's (`09d6g`) and every building was drawn in bare white metal from V378 to V381. It is
+called `stumpMat` now, and `build.py` stops when two functions have the same name. After any change compare pictures of the map with the version before it, not only the new version with itself.

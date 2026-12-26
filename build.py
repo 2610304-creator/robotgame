@@ -14,6 +14,12 @@ def tx(m):
     return '"~%d:%s"' % (n, ''.join(r))
 D = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'src')
 F = sorted(os.listdir(D)); out = ''
+# all files share one scope: a second function of the same name would silently take the place of the first (V378 turned the city's buildings white that way)
+seen = {}
+for f in F:
+    for n in re.findall(r'^(?:async )?function\*?\s*([\w$]+)', open(os.path.join(D, f), encoding='utf-8').read(), re.M):
+        if n in seen: sys.exit('two functions are called %s: %s and %s' % (n, seen[n], f))
+        seen[n] = f
 for i, f in enumerate(F):
     # between two source files the page may draw (loading bar); every file ends at the top level of the game's async function
     if i > 1: out += 'await ldStep(%.2f);\n' % (.02 + .68 * i / len(F))

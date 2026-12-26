@@ -15,7 +15,7 @@ function stdGeo(k){if(STG[k])return STG[k];const D=STD[k],n=D.n,t=D.t,S=new Uint
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(A,4));g.setIndex(J);g.computeBoundingSphere();return STG[k]=g}
 // the metal: worn and sooty, the torn edges glow and cool down (u.h: heat, 1 at the cut); every joint has its own copy, all share one shader
 const STN3='float sh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float sn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(sh3(i),sh3(i+vec3(1,0,0)),f.x),mix(sh3(i+vec3(0,1,0)),sh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(sh3(i+vec3(0,0,1)),sh3(i+vec3(1,0,1)),f.x),mix(sh3(i+vec3(0,1,1)),sh3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n';
-function stMat(col){const u={h:{value:0},c:{value:new THREE.Color(col||0x888888)},g:{value:0}},m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:1,vertexColors:true});m.userData.u=u;
+function stumpMat(col){const u={h:{value:0},c:{value:new THREE.Color(col||0x888888)},g:{value:0}},m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:1,vertexColors:true});m.userData.u=u;
   m.onBeforeCompile=sh=>{const u=m.userData.u;sh.uniforms.uHt=u.h;sh.uniforms.uPc=u.c;sh.uniforms.uGl=u.g;LOGC(sh);
     sh.vertexShader='attribute vec4 aS;varying vec4 vS;varying vec3 vOb;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvS=aS;vOb=position;');
     sh.fragmentShader='uniform float uHt,uGl;uniform vec3 uPc;varying vec4 vS;varying vec3 vOb;\n'+STN3+sh.fragmentShader
@@ -30,7 +30,7 @@ const STP={body:{arm:{d:[1,0,0],o:-.25,s:1},leg:{d:[1,-.06,0],o:-.29,s:1},armM:{
 // one torn end: par: what carries it; at: the joint in it; k: arm / leg; s: side; what: body / limb
 function stumpMake(T,par,at,k,s,what){const Q=STP[what][k+(T.H.MIX?'M':'')],d=new V3(Q.d[0]*s,Q.d[1],Q.d[2]).normalize(),g=new THREE.Group();g.position.copy(at).addScaledVector(d,Q.o);g.quaternion.setFromUnitVectors(_UP,d).multiply(new Q4().setFromAxisAngle(_UP,Math.random()*6.283));g.scale.setScalar(Q.s);par.add(g);
   let c=0x8a8f96;try{const e=dmgInit(T).P[0];c=e.ms[0].material.color.getHex()}catch(e){}
-  const m=stMat(c),o=new THREE.Mesh(stdGeo(what),m);o.castShadow=true;o.receiveShadow=true;o.layers.enable(1);o.onBeforeRender=stGlow;g.add(o);
+  const m=stumpMat(c),o=new THREE.Mesh(stdGeo(what),m);o.castShadow=true;o.receiveShadow=true;o.layers.enable(1);o.onBeforeRender=stGlow;g.add(o);
   return{g,m,k,t:0,heat:1.25,next:.05,oil:0,d,C:cabMake(m,Q.s*T.H.HSC),s:Q.s*T.H.HSC}}
 function stumpFree(S){if(!S)return;if(S.g.parent)S.g.parent.remove(S.g);S.m.dispose();if(S.C){scene.remove(S.C.o);S.C.o.geometry.dispose();S.C.m.dispose()}}
 // ---- cables that hang out of it: chains of points that fall and swing, drawn as one mesh ----
@@ -40,7 +40,7 @@ function cabMake(m0,sc){const n=CAB.n,R=CAB.r,S=CAB.s,V=n*R*S,g=new THREE.Buffer
     L.push({a:new V3(Math.cos(a)*.115,.20,Math.sin(a)*.115),d:new V3(Math.cos(a)*.5,.85,Math.sin(a)*.5).normalize(),l:len/(CAB.p-1),rad,P:[],O:[]});
     for(let r=0;r<R;r++)for(let q=0;q<S;q++){const i=(k*R+r)*S+q,t=r>=CAB.p,z=t?cu:c;C.set([z.r,z.g,z.b],i*3);A.set(t?[.9,.36,.12,0]:[.05,.4,0,0],i*4);if(r<R-1){const j=(k*R+r)*S+(q+1)%S;I.push(i,i+S,j,j,i+S,j+S)}}}
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(V*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(V*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('aS',new THREE.BufferAttribute(A,4));g.setIndex(I);
-  const m=stMat(),o=new THREE.Mesh(g,m);o.frustumCulled=false;o.castShadow=true;o.layers.enable(1);o.onBeforeRender=stGlow;o.visible=false;scene.add(o);return{o,m,L,on:false,gy:0,gt:0}}
+  const m=stumpMat(),o=new THREE.Mesh(g,m);o.frustumCulled=false;o.castShadow=true;o.layers.enable(1);o.onBeforeRender=stGlow;o.visible=false;scene.add(o);return{o,m,L,on:false,gy:0,gt:0}}
 function cabTick(S,dt,vis){const C=S.C,o=C.o;S.g.updateWorldMatrix(true,false);S.g.getWorldPosition(_cb0);const far=camera.position.distanceToSquared(_cb0)>4900;o.visible=vis&&!far;if(!o.visible){C.on=false;return}
   C.m.userData.u.h.value=S.m.userData.u.h.value;S.g.getWorldQuaternion(_cbq);_cb1.copy(_UP).applyQuaternion(_cbq);const bd=_cb1.dot(_cb0),e=S.g.matrixWorld;C.gt-=dt;if(C.gt<=0){C.gt=.3;C.gy=groundAt(_cb0.x,_cb0.z,_cb0.y+1)}
   const n=dt>0?Math.min(3,Math.ceil(dt*75)):0,h=n?Math.min(dt,.05)/n:0;
@@ -65,7 +65,7 @@ const ARCO={c:[.12,.5,2.3],st:1,gy:-1e4};
 function fxOil(x,y,z,dx,dy,dz,n,sp){const gy=groundAt(x,z,y+1);n=fxQ(n);for(let k=0;k<n;k++){const s=sp*fxR(.45,1);fxSpark(x,y,z,dx*s+fxR(-.16,.16)*sp,dy*s+fxR(-.12,.2)*sp,dz*s+fxR(-.16,.16)*sp,fxR(.35,.75),fxR(.018,.04),{c:[1.5,.95,.42],wat:1,g:20,gy})}}
 // ---- small machine parts that fly out of the joint: three shapes, one draw call each ----
 const BIT_N=26,BITS=[];let bitI=0,BITM=null;
-function bitInit(){if(BITS.length)return;BITM=stMat(0x3a3f47);for(const k of['gear','rod','claw']){const o=new THREE.InstancedMesh(stdGeo(k),BITM,BIT_N);o.frustumCulled=false;o.castShadow=false;o.count=0;o.visible=false;scene.add(o);const L=[];for(let i=0;i<BIT_N;i++)L.push({t:0,p:new V3(),v:new V3(),q:new Q4(),a:new V3(),w:0,s:1,gy:0});BITS.push({o,L})}}
+function bitInit(){if(BITS.length)return;BITM=stumpMat(0x3a3f47);for(const k of['gear','rod','claw']){const o=new THREE.InstancedMesh(stdGeo(k),BITM,BIT_N);o.frustumCulled=false;o.castShadow=false;o.count=0;o.visible=false;scene.add(o);const L=[];for(let i=0;i<BIT_N;i++)L.push({t:0,p:new V3(),v:new V3(),q:new Q4(),a:new V3(),w:0,s:1,gy:0});BITS.push({o,L})}}
 function fxBits(x,y,z,d,n,sp,s){bitInit();const gy=groundAt(x,z,y+1);n=fxQ(n);for(let k=0;k<n;k++){const B=BITS[k%BITS.length],q=B.L[bitI++%BIT_N];q.t=fxR(2.2,3.6);q.p.set(x+fxR(-.2,.2),y+fxR(-.2,.2),z+fxR(-.2,.2));q.v.set(d.x*sp*fxR(.2,1)+fxR(-.4,.4)*sp,fxR(.2,.8)*sp,d.z*sp*fxR(.2,1)+fxR(-.4,.4)*sp);q.q.set(fxR(-1,1),fxR(-1,1),fxR(-1,1),fxR(-1,1)).normalize();q.a.set(fxR(-1,1),fxR(-1,1),fxR(-1,1)).normalize();q.w=fxR(6,20);q.s=s*fxR(.6,1.3);q.gy=gy;q.b=0}}
 const _biM=new THREE.Matrix4(),_biQ=new Q4(),_biS=new V3();
 function bitTick(dt){for(const B of BITS){let n=0;for(const q of B.L){if(q.t<=0)continue;q.t-=dt;if(q.b<3){q.v.y-=26*dt;q.p.addScaledVector(q.v,dt);q.q.premultiply(_biQ.setFromAxisAngle(q.a,q.w*dt));const g=q.gy+q.s*.45;if(q.p.y<g){q.p.y=g;if(q.v.y>-2.5)q.b=3;else{q.b++;q.v.y*=-.36;q.v.x*=.55;q.v.z*=.55;q.w*=.5}}}

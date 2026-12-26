@@ -6646,21 +6646,17 @@ function owCorner(n){const T=OW_T,R=5,c=.09,K=.9,o=2,U=[],S=[],A=[],L=[[[-3,3],[
   for(let i=0;i<=n+1;i++){const p=L[i],q=L[i+1],m=[p[3][0]+q[3][0],p[3][1]+q[3][1]],l=Math.hypot(...m),N=[m[0]/l,0,m[1]/l],g=(t,y)=>[t[0],y,t[1]],k=Math.SQRT1_2;
     owQ(U,g(p[0],0),g(q[0],0),g(q[0],T-c),g(p[0],T-c),N);owQ(U,g(p[0],T-c),g(q[0],T-c),g(q[1],T),g(p[1],T),[N[0]*k,k,N[2]*k]);owQ(U,g(p[1],T),g(q[1],T),g(q[2],T),g(p[2],T),[0,1,0]);S.push([[g(p[2],T),g(q[2],T),[3,T,3]],[0,1,0]]);if(i>0&&i<=n)A.push([[g(p[0],.33),g(q[0],.33),[-3,.33,-3]],[0,1,0]])}
   return owGeo({curb:U,panel:S,asph:A})}
-// only what is seen of a plaza module from more than 320 m: its upward and slanting faces of .2 square metres and more
-function owTop(g){const P=g.attributes.position.array,I=g.index.array,J=[];for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],wx=P[c]-P[a],wy=P[c+1]-P[a+1],wz=P[c+2]-P[a+2],Y=uz*wx-ux*wz;if(Y>.4&&Y>.35*Math.hypot(uy*wz-uz*wy,Y,ux*wy-uy*wx))J.push(I[i],I[i+1],I[i+2])}
-  if(!J.length)return null;const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(J);return o}
-// the plaza's modules in three steps: full to 150 m; to 320 m the light model with the full one's lamps (24 on; the lit grating, 2, stays full);
-// further out what of them looks up
-const OWG_N=150;
+// a module without its underside, which lies on the block and is never seen
+function owLid(g){const P=g.attributes.position.array,I=g.index.array,J=[];for(let i=0;i<I.length;i+=3){const a=I[i]*3,b=I[i+1]*3,c=I[i+2]*3,ux=P[b]-P[a],uy=P[b+1]-P[a+1],uz=P[b+2]-P[a+2],wx=P[c]-P[a],wy=P[c+1]-P[a+1],wz=P[c+2]-P[a+2],Y=uz*wx-ux*wz;if(Y>-.999*Math.hypot(uy*wz-uz*wy,Y,ux*wy-uy*wx))J.push(I[i],I[i+1],I[i+2])}
+  const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(J);return o}
 function ow2GroundInit(G){if(OW2G.I)return;const D=shData().B,MB=shMatsB(),PD=bcData(),CAP=[[1500,1500,1500,1500,1500,1500,3500,1400,900,3500,1400,4500],[7000,7000,7000,7000,7000,7000,14000,5000,3500,14000,5000,16000]],NV=12;OW2G.I=[];const WM={};
-  for(let lo=0;lo<3;lo++)for(let v=0;v<(lo>1?8:NV);v++){const b=v<8?D['b'+((lo?80:90)+v)]:v===8?PD['b250'+(lo?'_l':'')]:v===9?PD['b256'+(lo?'_l':'')]:v===10?owCorner(lo?4:12):owPlain(),cap=CAP[lo&1?1:0][v],A=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16),C=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3),ms=[];
+  for(let lo=0;lo<2;lo++)for(let v=0;v<NV;v++){const b=v<8?D['b'+((lo?80:90)+v)]:v===8?PD['b250'+(lo?'_l':'')]:v===9?PD['b256'+(lo?'_l':'')]:v===10?owCorner(lo?4:12):owPlain(),cap=CAP[lo][v],A=new THREE.InstancedBufferAttribute(new Float32Array(cap*16),16),C=new THREE.InstancedBufferAttribute(new Float32Array(cap*3).fill(1),3),ms=[];
     A.setUsage(THREE.DynamicDrawUsage);
-    const src=b.parts.flatMap(p=>p.mats.map(m=>[b,m]));if(lo>1)for(const p of D['b'+(90+v)].parts)for(const m of p.mats)if((MB[m.m]||MB.gun).type==='MeshBasicMaterial')src.push([D['b'+(90+v)],m]);
-    for(const [b,m] of src){const m0=MB[m.m]||MB.gun,mat=v>7?WM['p'+m.m]||(WM['p'+m.m]=flMat(FL_M[m.m]||3)):m0.type==='MeshStandardMaterial'?WM[m.m]||(WM[m.m]=wetMat(m0,{k:.4})):m0,ge=lo===1&&v<8?owTop(shGeo(b,m)):shGeo(b,m);if(!ge)continue;const I=new THREE.InstancedMesh(ge,mat,cap);I.instanceMatrix=A;I.instanceColor=C;I.count=0;I.frustumCulled=false;I.receiveShadow=mat.type!=='MeshBasicMaterial';G.add(I);ms.push(I)}
+    for(const part of b.parts)for(const m of part.mats){const m0=MB[m.m]||MB.gun,mat=v>7?WM['p'+m.m]||(WM['p'+m.m]=flMat(FL_M[m.m]||3)):m0.type==='MeshStandardMaterial'?WM[m.m]||(WM[m.m]=wetMat(m0,{k:.4})):m0,I=new THREE.InstancedMesh(v<8?owLid(shGeo(b,m)):shGeo(b,m),mat,cap);I.instanceMatrix=A;I.instanceColor=C;I.count=0;I.frustumCulled=false;I.receiveShadow=mat.type!=='MeshBasicMaterial';G.add(I);ms.push(I)}
     OW2G.I.push({A,ms,cap,n:0,S:new Float32Array(cap*16),T:new Float32Array(cap*16)})}}
 // a generator: the lists are worked out a little per frame into spare arrays, then swapped in
 function*ow2GroundFill(cx,cy,cz){const ox=insO(cx),oz=insO(cz);const g=GOV.far(),R1=1100*g,R0=320*g,R1q=R1*R1,R0q=R0*R0,L=OW2G.I,B=OW2.blk,HS=300;for(const q of L)q.m=0;
-  const put=(v,x,y,z,yaw,sx,sz,sy=y>300?.45:1)=>{const dq=(x-cx)**2+(y-cy)**2+(z-cz)**2;if(dq>R1q)return;const q=L[dq>R0q?12+v:v<8&&v!==2&&dq>OWG_N*OWG_N?24+v:v];if(q.m>=q.cap)return;const e=q.T,o=q.m++*16,c=Math.cos(yaw),s=Math.sin(yaw);
+  const put=(v,x,y,z,yaw,sx,sz,sy=y>300?.45:1)=>{const dq=(x-cx)**2+(y-cy)**2+(z-cz)**2;if(dq>R1q)return;const q=L[(dq<R0q?0:12)+v];if(q.m>=q.cap)return;const e=q.T,o=q.m++*16,c=Math.cos(yaw),s=Math.sin(yaw);
     e[o]=c*sx;e[o+1]=0;e[o+2]=-s*sx;e[o+3]=0;e[o+4]=0;e[o+5]=sy;e[o+6]=0;e[o+7]=0;e[o+8]=s*sz;e[o+9]=0;e[o+10]=c*sz;e[o+11]=0;e[o+12]=x-ox;e[o+13]=y;e[o+14]=z-oz;e[o+15]=1};
   if(!OW2G.seen||OW2G.seen.length<B.length)OW2G.seen=new Uint32Array(B.length);if(!OW2G.rseen)OW2G.rseen=new Uint32Array(OW2.rd.length);const seen=OW2G.seen,st=++OW2G.st;
   for(let i=Math.floor((cx-R1)/HS);i<=Math.floor((cx+R1)/HS);i++)for(let j=Math.floor((cz-R1)/HS);j<=Math.floor((cz+R1)/HS);j++){const A=OW2.bh.get(i*100000+j);if(!A)continue;
@@ -9469,7 +9465,7 @@ function fxVariants(){try{renderer.localClippingEnabled=true;const tmp=new THREE
     for(const k in ALL)ALL[k].H.root.traverse(o=>{if(!o.isMesh)return;for(const m of(Array.isArray(o.material)?o.material:[o.material])){if(!m||seen.has(m)||!m.clone)continue;seen.add(m);
       const vc=dentMat(m);add(vc);
       for(const b of[m,vc]){const c=b.clone();c.clippingPlanes=[pl];c.side=THREE.DoubleSide;add(redetail(c))}}});
-    for(const k of['body','limb']){const o=new THREE.Mesh(stdGeo(k),stMat());o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}bitInit();for(const B of BITS)B.o.visible=true;/* torn joints and machine parts (14a) */
+    for(const k of['body','limb']){const o=new THREE.Mesh(stdGeo(k),stumpMat());o.position.set(0,-900,0);o.frustumCulled=false;o.castShadow=true;tmp.add(o)}bitInit();for(const B of BITS)B.o.visible=true;/* torn joints and machine parts (14a) */
     return tmp}catch(e){return new THREE.Group()}}
 function deathBoom(x,y,z,sc){try{bnoise(.5,.4,320,1);tone(70,.4,'sawtooth',.1,35)}catch(e){}
   fxBlast(x,y,z,6.3*sc);
@@ -9594,7 +9590,7 @@ function stdGeo(k){if(STG[k])return STG[k];const D=STD[k],n=D.n,t=D.t,S=new Uint
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('aS',new THREE.Float32BufferAttribute(A,4));g.setIndex(J);g.computeBoundingSphere();return STG[k]=g}
 // the metal: worn and sooty, the torn edges glow and cool down (u.h: heat, 1 at the cut); every joint has its own copy, all share one shader
 const STN3='float sh3(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}float sn3(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(sh3(i),sh3(i+vec3(1,0,0)),f.x),mix(sh3(i+vec3(0,1,0)),sh3(i+vec3(1,1,0)),f.x),f.y),mix(mix(sh3(i+vec3(0,0,1)),sh3(i+vec3(1,0,1)),f.x),mix(sh3(i+vec3(0,1,1)),sh3(i+vec3(1,1,1)),f.x),f.y),f.z);}\n';
-function stMat(col){const u={h:{value:0},c:{value:new THREE.Color(col||0x888888)},g:{value:0}},m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:1,vertexColors:true});m.userData.u=u;
+function stumpMat(col){const u={h:{value:0},c:{value:new THREE.Color(col||0x888888)},g:{value:0}},m=new THREE.MeshStandardMaterial({color:0xffffff,metalness:1,roughness:1,vertexColors:true});m.userData.u=u;
   m.onBeforeCompile=sh=>{const u=m.userData.u;sh.uniforms.uHt=u.h;sh.uniforms.uPc=u.c;sh.uniforms.uGl=u.g;LOGC(sh);
     sh.vertexShader='attribute vec4 aS;varying vec4 vS;varying vec3 vOb;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvS=aS;vOb=position;');
     sh.fragmentShader='uniform float uHt,uGl;uniform vec3 uPc;varying vec4 vS;varying vec3 vOb;\n'+STN3+sh.fragmentShader
@@ -9609,7 +9605,7 @@ const STP={body:{arm:{d:[1,0,0],o:-.25,s:1},leg:{d:[1,-.06,0],o:-.29,s:1},armM:{
 // one torn end: par: what carries it; at: the joint in it; k: arm / leg; s: side; what: body / limb
 function stumpMake(T,par,at,k,s,what){const Q=STP[what][k+(T.H.MIX?'M':'')],d=new V3(Q.d[0]*s,Q.d[1],Q.d[2]).normalize(),g=new THREE.Group();g.position.copy(at).addScaledVector(d,Q.o);g.quaternion.setFromUnitVectors(_UP,d).multiply(new Q4().setFromAxisAngle(_UP,Math.random()*6.283));g.scale.setScalar(Q.s);par.add(g);
   let c=0x8a8f96;try{const e=dmgInit(T).P[0];c=e.ms[0].material.color.getHex()}catch(e){}
-  const m=stMat(c),o=new THREE.Mesh(stdGeo(what),m);o.castShadow=true;o.receiveShadow=true;o.layers.enable(1);o.onBeforeRender=stGlow;g.add(o);
+  const m=stumpMat(c),o=new THREE.Mesh(stdGeo(what),m);o.castShadow=true;o.receiveShadow=true;o.layers.enable(1);o.onBeforeRender=stGlow;g.add(o);
   return{g,m,k,t:0,heat:1.25,next:.05,oil:0,d,C:cabMake(m,Q.s*T.H.HSC),s:Q.s*T.H.HSC}}
 function stumpFree(S){if(!S)return;if(S.g.parent)S.g.parent.remove(S.g);S.m.dispose();if(S.C){scene.remove(S.C.o);S.C.o.geometry.dispose();S.C.m.dispose()}}
 // ---- cables that hang out of it: chains of points that fall and swing, drawn as one mesh ----
@@ -9619,7 +9615,7 @@ function cabMake(m0,sc){const n=CAB.n,R=CAB.r,S=CAB.s,V=n*R*S,g=new THREE.Buffer
     L.push({a:new V3(Math.cos(a)*.115,.20,Math.sin(a)*.115),d:new V3(Math.cos(a)*.5,.85,Math.sin(a)*.5).normalize(),l:len/(CAB.p-1),rad,P:[],O:[]});
     for(let r=0;r<R;r++)for(let q=0;q<S;q++){const i=(k*R+r)*S+q,t=r>=CAB.p,z=t?cu:c;C.set([z.r,z.g,z.b],i*3);A.set(t?[.9,.36,.12,0]:[.05,.4,0,0],i*4);if(r<R-1){const j=(k*R+r)*S+(q+1)%S;I.push(i,i+S,j,j,i+S,j+S)}}}
   g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(V*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(new Float32Array(V*3),3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('aS',new THREE.BufferAttribute(A,4));g.setIndex(I);
-  const m=stMat(),o=new THREE.Mesh(g,m);o.frustumCulled=false;o.castShadow=true;o.layers.enable(1);o.onBeforeRender=stGlow;o.visible=false;scene.add(o);return{o,m,L,on:false,gy:0,gt:0}}
+  const m=stumpMat(),o=new THREE.Mesh(g,m);o.frustumCulled=false;o.castShadow=true;o.layers.enable(1);o.onBeforeRender=stGlow;o.visible=false;scene.add(o);return{o,m,L,on:false,gy:0,gt:0}}
 function cabTick(S,dt,vis){const C=S.C,o=C.o;S.g.updateWorldMatrix(true,false);S.g.getWorldPosition(_cb0);const far=camera.position.distanceToSquared(_cb0)>4900;o.visible=vis&&!far;if(!o.visible){C.on=false;return}
   C.m.userData.u.h.value=S.m.userData.u.h.value;S.g.getWorldQuaternion(_cbq);_cb1.copy(_UP).applyQuaternion(_cbq);const bd=_cb1.dot(_cb0),e=S.g.matrixWorld;C.gt-=dt;if(C.gt<=0){C.gt=.3;C.gy=groundAt(_cb0.x,_cb0.z,_cb0.y+1)}
   const n=dt>0?Math.min(3,Math.ceil(dt*75)):0,h=n?Math.min(dt,.05)/n:0;
@@ -9644,7 +9640,7 @@ const ARCO={c:[.12,.5,2.3],st:1,gy:-1e4};
 function fxOil(x,y,z,dx,dy,dz,n,sp){const gy=groundAt(x,z,y+1);n=fxQ(n);for(let k=0;k<n;k++){const s=sp*fxR(.45,1);fxSpark(x,y,z,dx*s+fxR(-.16,.16)*sp,dy*s+fxR(-.12,.2)*sp,dz*s+fxR(-.16,.16)*sp,fxR(.35,.75),fxR(.018,.04),{c:[1.5,.95,.42],wat:1,g:20,gy})}}
 // ---- small machine parts that fly out of the joint: three shapes, one draw call each ----
 const BIT_N=26,BITS=[];let bitI=0,BITM=null;
-function bitInit(){if(BITS.length)return;BITM=stMat(0x3a3f47);for(const k of['gear','rod','claw']){const o=new THREE.InstancedMesh(stdGeo(k),BITM,BIT_N);o.frustumCulled=false;o.castShadow=false;o.count=0;o.visible=false;scene.add(o);const L=[];for(let i=0;i<BIT_N;i++)L.push({t:0,p:new V3(),v:new V3(),q:new Q4(),a:new V3(),w:0,s:1,gy:0});BITS.push({o,L})}}
+function bitInit(){if(BITS.length)return;BITM=stumpMat(0x3a3f47);for(const k of['gear','rod','claw']){const o=new THREE.InstancedMesh(stdGeo(k),BITM,BIT_N);o.frustumCulled=false;o.castShadow=false;o.count=0;o.visible=false;scene.add(o);const L=[];for(let i=0;i<BIT_N;i++)L.push({t:0,p:new V3(),v:new V3(),q:new Q4(),a:new V3(),w:0,s:1,gy:0});BITS.push({o,L})}}
 function fxBits(x,y,z,d,n,sp,s){bitInit();const gy=groundAt(x,z,y+1);n=fxQ(n);for(let k=0;k<n;k++){const B=BITS[k%BITS.length],q=B.L[bitI++%BIT_N];q.t=fxR(2.2,3.6);q.p.set(x+fxR(-.2,.2),y+fxR(-.2,.2),z+fxR(-.2,.2));q.v.set(d.x*sp*fxR(.2,1)+fxR(-.4,.4)*sp,fxR(.2,.8)*sp,d.z*sp*fxR(.2,1)+fxR(-.4,.4)*sp);q.q.set(fxR(-1,1),fxR(-1,1),fxR(-1,1),fxR(-1,1)).normalize();q.a.set(fxR(-1,1),fxR(-1,1),fxR(-1,1)).normalize();q.w=fxR(6,20);q.s=s*fxR(.6,1.3);q.gy=gy;q.b=0}}
 const _biM=new THREE.Matrix4(),_biQ=new Q4(),_biS=new V3();
 function bitTick(dt){for(const B of BITS){let n=0;for(const q of B.L){if(q.t<=0)continue;q.t-=dt;if(q.b<3){q.v.y-=26*dt;q.p.addScaledVector(q.v,dt);q.q.premultiply(_biQ.setFromAxisAngle(q.a,q.w*dt));const g=q.gy+q.s*.45;if(q.p.y<g){q.p.y=g;if(q.v.y>-2.5)q.b=3;else{q.b++;q.v.y*=-.36;q.v.x*=.55;q.v.z*=.55;q.w*=.5}}}
